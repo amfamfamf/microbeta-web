@@ -32,7 +32,7 @@ export function SharePage() {
     const gone = error.status === 404 || error.status === 410
     return (
       <div className="stack narrow">
-        <h1>{error.status === 410 ? 'Link expired' : error.status === 404 ? 'Link not found' : 'Could not load'}</h1>
+        <h1>{error.status === 410 ? 'Video unavailable' : error.status === 404 ? 'Link not found' : 'Could not load'}</h1>
         <ErrorBox message={error.message} onRetry={
             gone
               ? undefined
