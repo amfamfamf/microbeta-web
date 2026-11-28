@@ -120,7 +120,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 ### Video controls
 - Every player control sits **on** the video. There is no control row under it.
 - Before the first play: only `.vc-center` (64 px circle, middle of the video). After the first play, seek or cue
-  jump: only the `.vc-btn` in the bar (44 px circle, play/pause). The center button never comes back, so it never covers the
+  jump: only the `.vc-btn` in the bar (44 px circle, play/pause). The bar button's slot is reserved from the start
+  (`.reserved`: hidden, `inert`, out of the tab order), so the track never moves; it fades in (no fade with reduced motion). The center button never comes back, so it never covers the
   overlay of a paused moment.
 - `.vc-bar`: along the bottom edge, over `--vc-scrim`: the play/pause button (after the first play), the track, and
   one time label `current / total` (12 px, `--vc-fg`). The fall is the dashed mark on the track only (no text).

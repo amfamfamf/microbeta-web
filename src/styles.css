@@ -281,10 +281,12 @@ input[type='email'], select, .share-url {
   width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
   display: grid; place-items: center; align-self: end; margin-bottom: 10px;
   background: var(--vc-btn); color: var(--vc-fg);
-  transition: background var(--motion-fast) ease, transform var(--motion-fast) ease;
+  transition: background var(--motion-fast) ease, transform var(--motion-fast) ease, opacity var(--motion-base) ease;
 }
 .vc-btn:hover { background: var(--vc-btn-press); }
-.vc-bar.pre { grid-template-columns: 1fr; }
+/* Before the first play the bar button keeps its slot but is hidden, so the track does not move when it appears. */
+.vc-btn.reserved { visibility: hidden; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .vc-btn { transition: none; } }
 
 /* Top-right corner of the video: Overlay and Legend icon buttons over a light scrim. */
 .vc-top {

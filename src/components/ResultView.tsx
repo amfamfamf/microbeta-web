@@ -375,12 +375,19 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
             )}
           </div>
           {overlayOn && legendOpen && <LegendSheet layers={layers} onClose={() => setLegendOpen(false)} />}
-          <div className={'vc-bar' + (started ? '' : ' pre')}>
-            {started && (
-              <button type="button" className="vc-btn" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
-                {playing ? <PauseIcon /> : <PlayIcon />}
-              </button>
-            )}
+          <div className="vc-bar">
+            {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
+            <button
+              type="button"
+              className={'vc-btn' + (started ? '' : ' reserved')}
+              onClick={togglePlay}
+              aria-label={playing ? 'Pause' : 'Play'}
+              aria-hidden={started ? undefined : true}
+              tabIndex={started ? undefined : -1}
+              inert={!started}
+            >
+              {playing ? <PauseIcon /> : <PlayIcon />}
+            </button>
             <Scrubber
               time={time}
               start={lo}
