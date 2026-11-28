@@ -241,9 +241,14 @@ input[type='email'], select, .share-url {
 /* Phones: the video spans the full screen width (no side margins, no rounded corners at the screen edge). */
 @media (max-width: 639px) {
   .player { max-width: none; }
-  .player .video-box { width: auto; margin: 0 calc(var(--gutter) * -1); border-radius: 0; }
+  .player .video-stage { width: calc(100% + 2 * var(--gutter)); margin: 0 calc(var(--gutter) * -1); border-radius: 0; }
 }
-.video-box { position: relative; width: 100%; background: #000; border-radius: var(--r-card); overflow: hidden; }
+/* Stage: full player width, dark band; capped height (set inline). The box inside keeps the video's ratio. */
+.video-stage {
+  position: relative; width: 100%; background: #000; border-radius: var(--r-card); overflow: hidden;
+  display: flex; justify-content: center;
+}
+.video-box { position: relative; height: 100%; max-width: 100%; flex: none; background: #000; }
 .video-box video, .video-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .video-box video { object-fit: fill; }
 .video-box canvas { pointer-events: none; }

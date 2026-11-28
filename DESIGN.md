@@ -140,8 +140,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   (no stored choice).
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
-- Below 640 px the video is full-bleed: it spans the screen width (negative `--gutter` margins) with no corner radius.
-  From 640 px up it is a `--r-card` box, at most `62vh` tall.
+- `.video-stage` holds the video and its controls. Its height is capped on load to the screen height below its
+  top minus 8 px (measured, so a filming tip above it is counted), so the whole video and bar fit without
+  scrolling. `.video-box` inside keeps the video's own ratio and is centered; when capped, the stage shows dark
+  bands at the sides. The overlay canvas fills `.video-box`, so it always matches the drawn video.
+- Below 640 px the stage is full-bleed: it spans the screen width (negative `--gutter` margins) with no corner
+  radius. From 640 px up it is a `--r-card` box, at most `62vh` tall.
 
 ### Cue card
 - Face: title (19/25 semibold), advice text (muted), and the timestamp as a `.chip.time-chip` (▶ 0:02.3; one chip

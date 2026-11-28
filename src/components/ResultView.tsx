@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, frameAt, layersFor, type Layer } from '../lib/overlay'
@@ -57,6 +57,21 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  // Height cap for the stage: the screen height below the stage's top on load (minus 8 px), so the whole video and
+  // its bar fit without scrolling. Measured, because a filming tip above the video changes the space left.
+  const [stageMax, setStageMax] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY
+      setStageMax(Math.max(240, Math.floor(window.innerHeight - top - 8)))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
   const [playing, setPlaying] = useState(false)
@@ -309,7 +324,15 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
             )}
           </div>
         )}
-        <div className="video-box" ref={boxRef} style={{ aspectRatio: aspect }}>
+        {/* The stage is as wide as the player and at most as tall as the screen space left on load. The video box
+            keeps the video's own aspect ratio inside it (dark bands at the sides when capped), so the overlay
+            canvas always matches the drawn video. The controls sit on the stage. */}
+        <div
+          className="video-stage"
+          ref={stageRef}
+          style={{ aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
+        >
+          <div className="video-box" ref={boxRef} style={{ aspectRatio: aspect }}>
           <video
             ref={videoRef}
             src={videoUrl}
@@ -327,6 +350,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
             onClick={togglePlay}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
+          </div>
           {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
               so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
           {!started && !videoError && (
