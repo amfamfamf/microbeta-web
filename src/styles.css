@@ -279,6 +279,8 @@ input[type='email'], select, .share-url {
 .more-cues { display: flex; flex-direction: column; gap: 8px; }
 .analysis-details { background: var(--surface-2); border-radius: var(--r-card); padding: 10px 16px; }
 .analysis-details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.stuck-tips p { margin: 0 0 8px; }
+.stuck-tips ul { margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 
 /* Target-hold tap (v1.1) */
 .target-picker { margin: 8px 0; }
@@ -440,3 +442,20 @@ dialog.modal h2 { margin: 0 0 8px; }
 .fall-reason .eyebrow { margin: 0 0 4px; }
 .fall-reason p { margin: 0 0 4px; }
 .fall-reason-label .muted { white-space: nowrap; }
+
+/* Carousel (cue cards) */
+.carousel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.carousel-track {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); scroll-padding: 0 var(--gutter);
+  overscroll-behavior-x: contain;
+}
+.carousel-track::-webkit-scrollbar { display: none; }
+.carousel-slide { flex: 0 0 88%; scroll-snap-align: start; min-width: 0; display: flex; }
+.carousel-slide > .cue-card { flex: 1; }
+.carousel-slide:only-child { flex-basis: 100%; }
+.carousel-dots { display: flex; justify-content: center; gap: 0; }
+.carousel-dot { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+.carousel-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text-muted); box-sizing: border-box; }
+.carousel-dot.on::before { background: var(--text); border-color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .carousel-track { scroll-behavior: auto; } }

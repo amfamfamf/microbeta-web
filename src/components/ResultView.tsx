@@ -3,6 +3,7 @@ import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../li
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, frameAt, layersFor, type Layer } from '../lib/overlay'
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
+import { Carousel } from './Carousel'
 import { CueCard } from './CueCard'
 import { Scrubber, type Marker } from './Scrubber'
 
@@ -215,43 +216,6 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
         </div>
       )}
 
-      {(result.warnings?.length ?? 0) > 0 && (
-        <div className="banner info tips" role="note" aria-label="Filming tips">
-          {result.warnings!.map((w, i) => (
-            <p key={i} className="tip">
-              <span aria-hidden>💡</span>
-              <span>
-                <strong>Filming tip:</strong> {w}
-              </span>
-            </p>
-          ))}
-        </div>
-      )}
-
-      {top ? (
-        <CueCard
-          cue={top}
-          index={0}
-          hero
-          active={activeCue === 0}
-          feedback={feedback}
-          onShow={() => showCue(0)}
-          seenIn={seenIn(0)}
-          onShowAt={(t) => showCue(0, t)}
-        />
-      ) : (
-        <article className="cue-card hero">
-          <p className="eyebrow">No cue this time</p>
-          <p className="cue-text">
-            {result.no_cue_reason ??
-              (multi
-                ? `The app did not find a clear fix in any of your ${atts.length} attempts.`
-                : 'The app did not find a clear fix in this clip.')}
-          </p>
-          <p className="muted small">Tip: film again with your whole body and the target hold in frame.</p>
-        </article>
-      )}
-
       <div className="player" style={{ maxWidth: `calc(62vh * ${features.width / features.height})` }}>
         {multi && (
           <div className="attempts" role="group" aria-label={`${atts.length} attempts in this video`}>
@@ -325,9 +289,18 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
 
       {actions && <div className="result-actions">{actions}</div>}
 
-      {rest.length > 0 && (
-        <section className="more-cues">
-          <h3>Also worth trying</h3>
+      {top ? (
+        <Carousel label="Fixes to try" goTo={activeCue}>
+          <CueCard
+            cue={top}
+            index={0}
+            hero
+            active={activeCue === 0}
+            feedback={feedback}
+            onShow={() => showCue(0)}
+            seenIn={seenIn(0)}
+            onShowAt={(t) => showCue(0, t)}
+          />
           {rest.map((c, j) => (
             <CueCard
               key={j + 1}
@@ -340,7 +313,53 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
               onShowAt={(t) => showCue(j + 1, t)}
             />
           ))}
-        </section>
+        </Carousel>
+      ) : (
+        <article className="cue-card hero">
+          <p className="eyebrow">No cue this time</p>
+          <p className="cue-text">
+            {result.no_cue_reason ??
+              (multi
+                ? `The app did not find a clear fix in any of your ${atts.length} attempts.`
+                : 'The app did not find a clear fix in this clip.')}
+          </p>
+          <p className="muted small">Tip: film again with your whole body and the target hold in frame.</p>
+        </article>
+      )}
+
+
+      <details className="analysis-details stuck-tips">
+        <summary>Still can’t do it?</summary>
+        <p className="muted">If after these tips you still can’t do it, try these:</p>
+        <ul>
+          <li>
+            <strong>Make it easier first.</strong> Use better holds or a lower wall angle. Keep a foot on an extra hold.
+            Have someone spot.
+          </li>
+          <li>
+            <strong>Start from the crux position.</strong> Start from right before you fall off. Use other holds to get
+            into position, so you save energy and can practice the crux.
+          </li>
+          <li>
+            <strong>Feel the end position.</strong> Get into the finish position from below and hang there.
+          </li>
+          <li>
+            <strong>Manage attempts.</strong> Rest 3 minutes. Stop when your tries get worse.
+          </li>
+        </ul>
+      </details>
+
+      {(result.warnings?.length ?? 0) > 0 && (
+        <div className="banner info tips" role="note" aria-label="Filming tips">
+          {result.warnings!.map((w, i) => (
+            <p key={i} className="tip">
+              <span aria-hidden>💡</span>
+              <span>
+                <strong>Filming tip:</strong> {w}
+              </span>
+            </p>
+          ))}
+        </div>
       )}
 
       <details className="analysis-details">
