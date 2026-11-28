@@ -4,7 +4,6 @@ import type { Cue, CueFlag, CueRating, FeedbackApi } from '../lib/types'
 interface Props {
   cue: Cue
   index: number
-  hero?: boolean
   active?: boolean
   feedback?: FeedbackApi
   onShow: () => void
@@ -12,6 +11,8 @@ interface Props {
   seenIn?: { attempt: number; time: number }[]
   onShowAt?: (time: number) => void
 }
+
+const NOTE_MAX = 500
 
 function fmtValue(v: unknown): string {
   if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(2)
@@ -29,13 +30,30 @@ function label(key: string) {
   return key.replace(/_/g, ' ')
 }
 
-export function CueCard({ cue, index, hero, active, feedback, onShow, seenIn, onShowAt }: Props) {
-  const [details, setDetails] = useState(false)
-  const [askWhy, setAskWhy] = useState(false)
+const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+const ThumbUp = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <path d="M7 10v10H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h5.5a2 2 0 0 1 2 2.4l-1.4 6A2 2 0 0 1 17.2 20H7" />
+  </svg>
+)
+const ThumbDown = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <path d="M17 14V4h3v10zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5.5a2 2 0 0 1-2-2.4l1.4-6A2 2 0 0 1 6.8 4H17" />
+  </svg>
+)
+const PlaySmall = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden focusable="false">
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+  </svg>
+)
+
+export function CueCard({ cue, index, active, feedback, onShow, seenIn, onShowAt }: Props) {
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const current = feedback?.get(index)
+  const [note, setNote] = useState<string | null>(null)
+  const noteValue = note ?? current?.note ?? ''
 
-  const save = async (patch: { rating?: CueRating | null; flag?: CueFlag | null }) => {
+  const save = async (patch: { rating?: CueRating | null; flag?: CueFlag | null; note?: string | null }) => {
     if (!feedback) return
     setStatus('saving')
     try {
@@ -46,45 +64,50 @@ export function CueCard({ cue, index, hero, active, feedback, onShow, seenIn, on
     }
   }
 
+  const down = current?.rating === 'down'
+  const high = cue.confidence >= 0.7
+
   return (
-    <article className={'cue-card' + (hero ? ' hero' : '') + (active ? ' active' : '')}>
-      <div className="cue-head">
-        <span className="cue-num" aria-hidden>{index + 1}</span>
-        <span className="cue-cat">{cue.category}</span>
-        <span className={'badge ' + (cue.confidence >= 0.7 ? 'high' : 'med')}>
-          {cue.confidence >= 0.7 ? 'High confidence' : 'Medium'}
-        </span>
-        <button type="button" className="link-btn" onClick={onShow} aria-label={`Show the moment at ${fmtTime(cue.time)}`}>
-          ▶ {fmtTime(cue.time)}
-        </button>
-      </div>
-      {hero && <p className="eyebrow">Your top fix</p>}
+    <article className={'cue-card' + (active ? ' active' : '')}>
       <h2 className="cue-title">{cue.title}</h2>
       <p className="cue-text">{cue.text}</p>
-      {seenIn && seenIn.length > 0 && (
-        <div className="seen-in" role="group" aria-label="Attempts where this happened">
-          <span className="seen-in-label">{seenIn.length > 1 ? `Seen in ${seenIn.length} attempts` : 'Seen in'}</span>
-          {seenIn.map((o) => (
+      <div className="cue-times" role="group" aria-label="Where this happened">
+        {seenIn && seenIn.length > 0 ? (
+          seenIn.map((o) => (
             <button
               key={`${o.attempt}@${o.time}`}
               type="button"
-              className="chip"
+              className="chip time-chip"
               onClick={() => onShowAt?.(o.time)}
               aria-label={`Show attempt ${o.attempt + 1} at ${fmtTime(o.time)}`}
             >
-              Attempt {o.attempt + 1} · {fmtTime(o.time)}
+              <PlaySmall /> Attempt {o.attempt + 1} · {fmtTime(o.time)}
             </button>
-          ))}
-        </div>
-      )}
+          ))
+        ) : (
+          <button
+            type="button"
+            className="chip time-chip"
+            onClick={onShow}
+            aria-label={`Show the moment at ${fmtTime(cue.time)}`}
+          >
+            <PlaySmall /> {fmtTime(cue.time)}
+          </button>
+        )}
+      </div>
 
-      <button type="button" className="link-btn details-toggle" aria-expanded={details} onClick={() => setDetails(!details)}>
-        {details ? 'Hide details' : 'Details'}
-      </button>
-      {details && (
+      <details className="disclosure mini">
+        <summary>
+          <span className="disclosure-title">Details</span>
+          <span className="chev" aria-hidden />
+        </summary>
         <dl className="details">
+          <dt>Category</dt>
+          <dd>{cue.category}</dd>
           <dt>Confidence</dt>
-          <dd>{Math.round(cue.confidence * 100)}%</dd>
+          <dd>
+            {high ? 'High' : 'Medium'} ({Math.round(cue.confidence * 100)}%)
+          </dd>
           <dt>At</dt>
           <dd>{cue.time.toFixed(2)} s (frame {cue.frame})</dd>
           {Object.entries(cue.evidence ?? {}).map(([k, v]) => (
@@ -94,7 +117,7 @@ export function CueCard({ cue, index, hero, active, feedback, onShow, seenIn, on
             </div>
           ))}
         </dl>
-      )}
+      </details>
 
       {feedback && (
         <div className="feedback">
@@ -104,25 +127,25 @@ export function CueCard({ cue, index, hero, active, feedback, onShow, seenIn, on
               type="button"
               className={'icon-btn' + (current?.rating === 'up' ? ' on' : '')}
               aria-pressed={current?.rating === 'up'}
-              aria-label="Thumbs up"
+              aria-label="Helpful"
+              title="Helpful"
               onClick={() => save({ rating: current?.rating === 'up' ? null : 'up' })}
             >
-              👍
+              <ThumbUp />
             </button>
             <button
               type="button"
-              className={'icon-btn' + (current?.rating === 'down' ? ' on' : '')}
-              aria-pressed={current?.rating === 'down'}
-              aria-label="Thumbs down"
-              onClick={() => save({ rating: current?.rating === 'down' ? null : 'down' })}
+              className={'icon-btn' + (down ? ' on' : '')}
+              aria-pressed={down}
+              aria-expanded={down}
+              aria-label="Not helpful"
+              title="Not helpful"
+              onClick={() => save({ rating: down ? null : 'down' })}
             >
-              👎
-            </button>
-            <button type="button" className="link-btn wrong-btn" aria-expanded={askWhy} onClick={() => setAskWhy(!askWhy)}>
-              {current?.flag ? 'Marked wrong ✓' : 'This cue is wrong'}
+              <ThumbDown />
             </button>
           </div>
-          {askWhy && (
+          {down && (
             <div className="feedback-why" role="group" aria-label="What is wrong?">
               <button
                 type="button"
@@ -139,6 +162,27 @@ export function CueCard({ cue, index, hero, active, feedback, onShow, seenIn, on
                 onClick={() => save({ flag: current?.flag === 'wrong_fall_frame' ? null : 'wrong_fall_frame' })}
               >
                 It picked the wrong fall moment
+              </button>
+              <label className="feedback-note">
+                <span className="sr-only">Note (optional)</span>
+                <textarea
+                  rows={2}
+                  maxLength={NOTE_MAX}
+                  placeholder="Anything else? (optional)"
+                  value={noteValue}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn small ghost"
+                disabled={note == null || note.trim() === (current?.note ?? '')}
+                onClick={async () => {
+                  await save({ note: note?.trim() || null })
+                  setNote(null)
+                }}
+              >
+                Send note
               </button>
             </div>
           )}

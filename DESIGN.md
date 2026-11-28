@@ -79,8 +79,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | Class | Spec component |
 |---|---|
 | `.btn`, `.btn.ghost`, `.btn.small`, `.btn.wide` | Primary, secondary, small, large (all pills) |
-| `.card`, `.cue-card`, `.job-row` | One card style |
-| `.badge.high` / `.badge.med` | Confidence: filled ice dot / hollow ring, always with text |
+| `.card`, `.cue-card`, `.job-row` | One card style (cue card: see below) |
 | `.pill.ready` / `.pill.analyzing` / `.pill.failed` | Status chips that differ by shape: dot / pulsing ring / ✕ |
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
@@ -143,6 +142,17 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
 - Below 640 px the video is full-bleed: it spans the screen width (negative `--gutter` margins) with no corner radius.
   From 640 px up it is a `--r-card` box, at most `62vh` tall.
+
+### Cue card
+- Face: title (19/25 semibold), advice text (muted), and the timestamp as a `.chip.time-chip` (▶ 0:02.3; one chip
+  per attempt on multi-attempt clips). A tap seeks the video and opens the cue. No number, category, confidence or
+  eyebrow on the face. The card of the cue on screen has a 2 px `--accent` inner ring.
+- Details: `.disclosure.mini` (no fill, 44 px row, 28 px chevron circle). Inside: category, confidence
+  (High ≥ 70% / Medium, with the %), time and frame, then the evidence numbers.
+- Feedback: "Helpful?" with two `.icon-btn` line icons (thumbs up / down, `--border` ring until pressed, primary
+  fill when pressed). Thumbs-down also opens the reasons: "The advice is wrong" (`wrong_cue`), "It picked the wrong
+  fall moment" (`wrong_fall_frame`) and an optional note (≤ 500 characters, "Send note"). Same `cue_feedback`
+  row per cue: `rating`, `flag`, `note`.
 
 ### Disclosure
 - `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.

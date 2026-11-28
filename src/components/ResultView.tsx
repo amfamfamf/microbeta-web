@@ -382,7 +382,6 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
           <CueCard
             cue={top}
             index={0}
-            hero
             active={activeCue === 0}
             feedback={feedback}
             onShow={() => showCue(0)}

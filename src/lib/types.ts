@@ -214,6 +214,6 @@ export interface CueFeedbackRow {
 
 /** Callbacks the result view uses to save feedback. Absent = read-only (share, demo). */
 export interface FeedbackApi {
-  get(cueIndex: number): Pick<CueFeedbackRow, 'rating' | 'flag'> | undefined
-  save(cueIndex: number, patch: { rating?: CueRating | null; flag?: CueFlag | null }): Promise<void>
+  get(cueIndex: number): Pick<CueFeedbackRow, 'rating' | 'flag' | 'note'> | undefined
+  save(cueIndex: number, patch: { rating?: CueRating | null; flag?: CueFlag | null; note?: string | null }): Promise<void>
 }
