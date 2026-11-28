@@ -142,10 +142,11 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
 - `.video-stage` holds the video and its controls. Its height is capped on load to the screen height below its
   top minus 8 px (measured, so a filming tip above it is counted), so the whole video and bar fit without
-  scrolling. `.video-box` inside keeps the video's own ratio and is centered; when capped, the stage shows dark
-  bands at the sides. The overlay canvas fills `.video-box`, so it always matches the drawn video.
-- Below 640 px the stage is full-bleed: it spans the screen width (negative `--gutter` margins) with no corner
-  radius. From 640 px up it is a `--r-card` box, at most `62vh` tall.
+  scrolling. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
+  all on-video controls. When capped, the space at its sides is the page background (never black, so it does not
+  read as a border). The overlay canvas fills `.video-box`, so it always matches the drawn video.
+- Below 640 px the stage is full-bleed: it spans the screen width (negative `--gutter` margins) and the video box
+  has no corner radius. From 640 px up the video box has `--r-card` corners and is at most `62vh` tall.
 
 ### Cue card
 - Face: title (19/25 semibold), advice text (muted), and the timestamp as a `.chip.time-chip` (▶ 0:02.3; one chip
@@ -159,11 +160,11 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   row per cue: `rating`, `flag`, `note`.
 
 ### Result page order
-- Header row, (safety note), (filming tips that changed the result), player, "Why you fell", cue carousel, then
-  two disclosures: "Still can't do it?" and "Analysis details".
-- Filming tips (`result.warnings`) live in Analysis details under a "Filming tips" eyebrow. They show as a
-  `.banner.info` at the top only when they changed the result: today that is `camera.moved` with
-  `camera.tracked` not true (hold checks were skipped). The contract has no per-tip flag yet.
+- Header row, (safety note), player, "Why you fell", cue carousel, then two disclosures: "Still can't do it?" and
+  "Analysis details".
+- Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
+  the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
+  `camera.tracked` not true), else last.
 
 ### Disclosure
 - `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.
