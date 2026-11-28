@@ -85,7 +85,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
-| `.scrubber-*`, `.cue-marker` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue markers |
+| `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue dots |
 | `.vc-top`, `.vc-icon`, `.vc-sheet` | On-video icon buttons and the Legend sheet (see Video controls) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
 | `.icon-btn` | Icon button (see below) |
@@ -126,6 +126,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - `.vc-bar`: along the bottom edge, over `--vc-scrim`: the play/pause button (after the first play), the track, and
   one time label `current / total` (12 px, `--vc-fg`). The fall is the dashed mark on the track only (no text).
 - Track: 28 px visual, 44 px hit area (`::after`).
+- Cue dots `.cue-dot`: one per cue moment, on the track. 10 px white dot with a Deep outline; the dot of the cue
+  open in the carousel is 14 px `--cog` with a glow. Each has a 44 px hit area and sits above the track, so a tap
+  on a dot opens its cue instead of seeking.
+- Sync both ways: a tap on a dot or on a cue's timestamp seeks the video and opens that cue in the carousel;
+  swiping the carousel highlights that cue's dot; playing past a cue's moment opens that cue, except within
+  2.5 s of the viewer touching the carousel.
 - `.vc-top`: top-right corner over `--vc-scrim-top` (light). `.vc-icon` buttons, 40 px circles with a 44 px hit
   area, `--vc-btn` fill, white 20 px line icons:
   - Overlay (`aria-pressed`): eye; off = eye with a slash and 75% white.

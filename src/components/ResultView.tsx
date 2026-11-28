@@ -85,6 +85,10 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     live.current = { result, features, overlayOn, layers, lo, hi, atts, att }
   })
 
+  // Playing past a cue's moment opens that cue (see onCross below). Not while the viewer is swiping the cue cards.
+  const crossRef = useRef<(from: number, to: number) => void>(() => {})
+  const lastSwipe = useRef(0)
+
   const paint = useCallback((t: number) => {
     const canvas = canvasRef.current
     const box = boxRef.current
@@ -128,8 +132,11 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
       return t > hi + 0.02
     }
     const onTimeUpdate = () => atEnd(v.currentTime)
+    let lastT = -1
     const tick = (t: number, force = false) => {
       if (atEnd(t)) return
+      if (!v.paused && lastT >= 0) crossRef.current(lastT, t)
+      lastT = t
       const frame = Math.floor(t * fpsOf() + 0.01)
       if (!force && frame === lastFrame) return
       lastFrame = frame
@@ -225,6 +232,14 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
   const markers: Marker[] = result.cues.flatMap((c, i) =>
     occurrencesOf(c, cur.index).map((o) => ({ index: i, time: o.time, title: c.title })),
   )
+  useEffect(() => {
+    crossRef.current = (from, to) => {
+      if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
+      let hit: Marker | null = null
+      for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
+      if (hit && hit.index !== activeCue) setActiveCue(hit.index)
+    }
+  })
   const seenIn = (i: number) =>
     multi
       ? occurrencesOf(result.cues[i], cur.index).map((o) => ({ attempt: o.attempt, time: o.time }))
@@ -358,7 +373,12 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
 
 
       {top ? (
-        <Carousel label="Fixes to try" goTo={activeCue}>
+        <Carousel
+          label="Fixes to try"
+          goTo={activeCue}
+          onSelect={setActiveCue}
+          onUserScroll={() => (lastSwipe.current = Date.now())}
+        >
           <CueCard
             cue={top}
             index={0}
