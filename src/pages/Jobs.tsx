@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { STATUS_LABEL, useJobs } from '../lib/jobs'
 import { useTiles, type Tile } from '../lib/thumbs'
 import type { Job } from '../lib/types'
+import { fmtLength } from '../lib/time'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function when(iso: string) {
@@ -51,10 +52,6 @@ export function StatusPill({ status }: { status: Job['status'] }) {
   )
 }
 
-function dur(s: number) {
-  const r = Math.round(s)
-  return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`
-}
 
 function JobTile({ job, tile }: { job: Job; tile?: Tile }) {
   return (
@@ -76,7 +73,7 @@ function JobTile({ job, tile }: { job: Job; tile?: Tile }) {
             {STATUS_LABEL[job.status]}
           </span>
         )}
-        {job.duration_s != null && job.duration_s > 0 && <span className="tile-dur">{dur(job.duration_s)}</span>}
+        {job.duration_s != null && job.duration_s > 0 && <span className="tile-dur">{fmtLength(job.duration_s)}</span>}
       </Link>
     </li>
   )

@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { fmtClock, fmtLength } from '../lib/time'
 /** A cue marker: `index` = the cue's position in the cue list (shown as its number). */
 export interface Marker {
   index: number
@@ -24,10 +25,6 @@ function pctIn(t: number, start: number, end: number) {
   return d > 0 ? Math.max(0, Math.min(100, ((t - start) / d) * 100)) : 0
 }
 
-function fmt(t: number) {
-  const s = Math.max(0, t)
-  return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
-}
 
 export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSeek, onCue }: Props) {
   const trackRef = useRef<HTMLDivElement>(null)
@@ -56,7 +53,7 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
           aria-valuemin={Math.round(start * 10) / 10}
           aria-valuemax={Math.round(end * 10) / 10}
           aria-valuenow={Math.round(time * 10) / 10}
-          aria-valuetext={fmt(time)}
+          aria-valuetext={`${fmtClock(time)} of ${fmtLength(end)}`}
           onPointerDown={(e) => {
             dragging.current = true
             e.currentTarget.setPointerCapture(e.pointerId)
@@ -86,14 +83,14 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
             className={'cue-dot' + (m.index === activeCue ? ' active' : '')}
             style={{ left: `${pct(m.time)}%` }}
             onClick={() => onCue(m.index, m.time)}
-            aria-label={`Cue ${m.index + 1}: ${m.title}, at ${fmt(m.time)}`}
+            aria-label={`Cue ${m.index + 1}: ${m.title}, at ${fmtClock(m.time)}`}
             aria-current={m.index === activeCue}
             title={m.title}
           />
         ))}
       </div>
       <div className="scrubber-times">
-        {fmt(time)} / {fmt(end)}
+        {fmtClock(time)} / {fmtLength(end)}
       </div>
     </div>
   )

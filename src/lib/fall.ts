@@ -1,4 +1,5 @@
 import type { DynoCause, Fall, FallEvidence, FallKind, LimbName } from './types'
+import { fmtClock } from './time'
 
 /** Contract v1.8: show the reason only at or above this kind_confidence. */
 export const SHOW_REASON_AT = 0.5
@@ -48,7 +49,7 @@ export function fallReason(f: Fall): Reason {
 const LIMB: Record<LimbName, string> = { l_hand: 'left hand', r_hand: 'right hand', l_foot: 'left foot', r_foot: 'right foot' }
 
 function phrase(e: FallEvidence): string {
-  const at = `at ${e.time.toFixed(1)} s`
+  const at = `at ${fmtClock(e.time)}`
   const limb = e.limb ? `your ${LIMB[e.limb]}` : null
   const deg = e.extra?.degrees
   switch (e.kind) {

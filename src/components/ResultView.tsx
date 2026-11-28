@@ -6,6 +6,7 @@ import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { Carousel } from './Carousel'
 import { CueCard } from './CueCard'
 import { Scrubber, type Marker } from './Scrubber'
+import { fmtClock } from '../lib/time'
 
 interface Props {
   result: ResultJson
@@ -547,7 +548,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
               <div key={a.index} className="details-row">
                 <dt>Attempt {a.index + 1}</dt>
                 <dd>
-                  {a.fall ? `${reasonText(a.fall)} at ${a.fall.time.toFixed(2)} s` : 'No fall found'}
+                  {a.fall ? `${reasonText(a.fall)} at ${fmtClock(a.fall.time)}` : 'No fall found'}
                   {` · ${a.cues.length} cue${a.cues.length === 1 ? '' : 's'}`}
                 </dd>
               </div>
@@ -563,7 +564,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
                 </>
               )}
               <dt>Fall time</dt>
-              <dd>{result.fall.time.toFixed(2)} s (frame {result.fall.frame}, drop {result.fall.drop_frame})</dd>
+              <dd>{fmtClock(result.fall.time)} (frame {result.fall.frame}, drop {result.fall.drop_frame})</dd>
               <dt>Fall time confidence</dt>
               <dd>{Math.round(result.fall.confidence * 100)}%</dd>
             </>
