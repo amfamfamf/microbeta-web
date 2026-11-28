@@ -282,7 +282,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .video-box video { object-fit: fill; }
 .video-box canvas { pointer-events: none; }
 .video-error {
-  position: absolute; inset: 10px 10px auto 10px; padding: 10px; border-radius: var(--r-inner);
+  /* Below the on-video icon row (8 px + 40 px + 8 px), so the icons never cover it. */
+  position: absolute; inset: 56px 10px auto 10px; z-index: 1; padding: 10px; border-radius: var(--r-inner);
   background: var(--surface); color: var(--text); border-left: 3px solid var(--danger); font-size: 14px;
 }
 
@@ -331,6 +332,10 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .vc-icon:active { transform: scale(0.98); }
 .vc-icon[aria-pressed='false'] { color: rgb(255 255 255 / 0.75); }
 .vc-icon[aria-expanded='true'] { box-shadow: inset 0 0 0 1.5px var(--cog); }
+/* Disabled while the overlay is off: stays in place, greyed out. */
+.vc-icon[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
+.vc-icon[aria-disabled='true']:hover { background: var(--vc-btn); }
+.vc-icon[aria-disabled='true']:active { transform: none; }
 .vc-icon:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 
 /* Legend sheet over the video. */
@@ -407,6 +412,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .sw.plumb::after { content: ''; position: absolute; left: 6px; top: 1px; bottom: 1px; border-left: 2px dashed var(--ov-cog); }
 .sw.angle::after { content: ''; position: absolute; inset: 2px; border: 2px solid var(--ov-cog); border-radius: 50%; border-left-color: transparent; border-bottom-color: transparent; }
+.sw.ghost::after { content: ''; position: absolute; inset: 2px; border: 1.5px dashed var(--ov-ghost); border-radius: 50%; }
 .sw.reach::after { content: '→'; position: absolute; inset: 0; color: var(--ov-reach); font: 700 12px/14px var(--font-ui); text-align: center; }
 
 .more-cues { display: flex; flex-direction: column; gap: 8px; }

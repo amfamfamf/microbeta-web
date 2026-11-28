@@ -1,4 +1,4 @@
-import { type Cue, type FeaturesJson, type LimbName, type Point, type ResultJson } from './types'
+import { type Cue, type FeaturesJson, type Ghost, type GhostKind, type LimbName, type Point, type ResultJson } from './types'
 import { apply, reproject, wallAt } from './wall'
 
 /**
@@ -15,6 +15,8 @@ export const COLORS = {
   plumb: 'rgba(142,227,255,0.95)',
   reach: '#FFFFFF', // --ov-reach
   labelBg: 'rgba(6,40,58,0.8)',
+  ghost: 'rgba(142,227,255,0.45)', // --ov-ghost (Ice 300 at 45%)
+  ghostTag: '#8EE3FF', // --ov-ghost-tag: text and dashed edge of the ghost's label
   label: '#FFFFFF',
   font: 'Barlow, "Helvetica Neue", Arial, sans-serif',
 }
@@ -74,6 +76,82 @@ const EVENT_LABEL: Record<string, string> = {
   foot_place: 'Foot placed',
   deadpoint: 'Deadpoint',
   dyno: 'Dyno',
+}
+
+const GHOST_KINDS: ReadonlySet<string> = new Set<GhostKind>(['dyno_drive', 'reach_closer', 'feet_stay'])
+
+/** The ghost of cue `cueIndex`, if there is one of a kind the web knows (contract v1.11). */
+export function ghostFor(r: ResultJson, cueIndex: number): Ghost | null {
+  return r.ghosts?.find((g) => g.cue_index === cueIndex && GHOST_KINDS.has(g.kind) && g.keypoints?.length > 0) ?? null
+}
+
+/**
+ * Ghost for frame `i`: dashed bones, hollow joints, a hollow COG ring, all ice at 45%, no face points, no outline,
+ * so it never reads as the climber. Returns where to put its label (above its head), or null when nothing is drawn.
+ */
+function drawGhost(ctx: CanvasRenderingContext2D, f: FeaturesJson, g: Ghost, i: number, lw: (px: number) => number): Point | null {
+  if (i < g.start_frame || i > g.end_frame) return null
+  const kp = g.keypoints[i - g.start_frame]
+  if (!kp) return null
+  const hidden = (j: number) => HIDDEN.has(f.keypoint_names[j])
+  ctx.save()
+  ctx.strokeStyle = COLORS.ghost
+  ctx.lineWidth = lw(2.5)
+  ctx.setLineDash([lw(6), lw(5)])
+  ctx.beginPath()
+  for (const [a, b] of f.edges) {
+    const pa = kp[a]
+    const pb = kp[b]
+    if (hidden(a) || hidden(b) || !pa || !pb) continue
+    ctx.moveTo(pa[0], pa[1])
+    ctx.lineTo(pb[0], pb[1])
+  }
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.lineWidth = lw(1.5)
+  let top: Point | null = null
+  kp.forEach((p, j) => {
+    if (!p) return
+    if (!top || p[1] < top[1]) top = p
+    if (hidden(j)) return
+    ctx.beginPath()
+    ctx.arc(p[0], p[1], lw(3), 0, Math.PI * 2)
+    ctx.stroke()
+  })
+  const c = g.cog[i - g.start_frame]
+  if (c) {
+    ctx.lineWidth = lw(2)
+    ctx.beginPath()
+    ctx.arc(c[0], c[1], lw(7), 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.restore()
+  const head = kp[f.keypoint_names.indexOf('head')] ?? kp[f.keypoint_names.indexOf('nose')] ?? top
+  return head
+}
+
+/** Small tag with the ghost's label just above its head: ice text and a dashed ice edge on the dark label fill. */
+function drawGhostTag(ctx: CanvasRenderingContext2D, f: FeaturesJson, at: Point, text: string, lw: (px: number) => number) {
+  ctx.font = `600 ${lw(13)}px ${COLORS.font}`
+  const w = ctx.measureText(text).width + lw(14)
+  const h = lw(22)
+  const x = Math.max(lw(4), Math.min(at[0] - w / 2, f.width - w - lw(4)))
+  const y = Math.max(lw(4), at[1] - lw(18) - h)
+  ctx.save()
+  ctx.fillStyle = COLORS.labelBg
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, lw(8))
+  ctx.fill()
+  ctx.strokeStyle = COLORS.ghostTag
+  ctx.lineWidth = lw(1)
+  ctx.setLineDash([lw(3), lw(2)])
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.fillStyle = COLORS.ghostTag
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, x + w / 2, y + h / 2 + lw(0.5))
+  ctx.restore()
 }
 
 export function frameAt(time: number, f: FeaturesJson): number {
@@ -142,6 +220,7 @@ export function drawOverlay(
   i: number,
   unit: number,
   layers: Set<Layer> = new Set(['plumb', 'reach']),
+  ghost: Ghost | null = null,
 ) {
   const lw = (px: number) => px * unit
   ctx.lineCap = 'round'
@@ -169,6 +248,9 @@ export function drawOverlay(
       arrow(ctx, hand, center, lw(12))
     }
   }
+
+  // Ghost (suggested movement) under the real skeleton, so the climber always reads on top.
+  const ghostAt = ghost ? drawGhost(ctx, f, ghost, i, lw) : null
 
   // Skeleton.
   const kp = f.keypoints[i]
@@ -249,6 +331,8 @@ export function drawOverlay(
     ctx.lineWidth = lw(2)
     ctx.stroke()
   }
+
+  if (ghost && ghostAt) drawGhostTag(ctx, f, ghostAt, ghost.label, lw)
 
   // Event label for ~0.4 s after each event.
   const ev = f.events.find((e) => i >= e.frame && i - e.frame < f.fps * 0.4)

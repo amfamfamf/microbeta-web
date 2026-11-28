@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
-import { drawOverlay, frameAt, layersFor, type Layer } from '../lib/overlay'
+import { drawOverlay, frameAt, ghostFor, layersFor, type Layer } from '../lib/overlay'
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { Carousel } from './Carousel'
 import { CueCard } from './CueCard'
@@ -37,6 +37,22 @@ const EyeIcon = ({ off }: { off?: boolean }) => (
     <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
     <circle cx="12" cy="12" r="3" />
     {off && <path d="M4 4l16 16" />}
+  </svg>
+)
+/** Per-viewer choice to show the ghost (suggested movement). On unless the viewer turned it off. */
+const GHOST_KEY = 'mb.ghost'
+function readGhostOn(): boolean {
+  try {
+    return localStorage.getItem(GHOST_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+/** Ghost: a dashed figure. */
+const GhostIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line} strokeDasharray="3 2.5">
+    <circle cx="12" cy="5" r="2.5" />
+    <path d="M12 8v7M12 10l-5 3M12 10l5-3M12 15l-4 6M12 15l4 6" />
   </svg>
 )
 const LegendIcon = () => (
@@ -80,6 +96,16 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
   const [videoError, setVideoError] = useState(false)
   // The Legend is a sheet over the video; it starts closed on every visit.
   const [legendOpen, setLegendOpen] = useState(false)
+  const [ghostOn, setGhostOn] = useState(readGhostOn)
+  const toggleGhost = () => {
+    const next = !ghostOn
+    setGhostOn(next)
+    try {
+      localStorage.setItem(GHOST_KEY, next ? '1' : '0')
+    } catch {
+      // Private mode or blocked storage: the choice lasts for this page only.
+    }
+  }
   // Before the first play only the center button shows; after it, only the button in the bar.
   const [started, setStarted] = useState(false)
   // Attempts (v1.5): each attempt is played like its own video, from just before leaving the ground to just after
@@ -95,9 +121,13 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
 
   // Latest values for the paint loop without re-subscribing it.
   const layers = useMemo(() => layersFor(result.cues[activeCue]), [result, activeCue])
-  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att })
+  // The ghost of the open cue only (v1.11); it follows the carousel. Hidden with the overlay or by its toggle.
+  const hasGhosts = useMemo(() => result.cues.some((_, i) => ghostFor(result, i) != null), [result])
+  const openGhost = useMemo(() => ghostFor(result, activeCue), [result, activeCue])
+  const ghost = ghostOn ? openGhost : null
+  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghost })
   useEffect(() => {
-    live.current = { result, features, overlayOn, layers, lo, hi, atts, att }
+    live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghost }
   })
 
   // Playing past a cue's moment opens that cue (see onCross below). Not while the viewer is swiping the cue cards.
@@ -108,7 +138,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     const canvas = canvasRef.current
     const box = boxRef.current
     if (!canvas || !box) return
-    const { features: f, result: res, overlayOn: on, layers: ls, atts: as, att: sel } = live.current
+    const { features: f, result: res, overlayOn: on, layers: ls, atts: as, att: sel, ghost: gh } = live.current
     // The overlay uses the fall and target hold of the attempt on screen (in "full video", the one at time t).
     const r = viewFor(res, as[attemptAt(as, t, sel)])
     const dpr = window.devicePixelRatio || 1
@@ -126,7 +156,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     ctx.clearRect(0, 0, w, h)
     if (!on || !cssW) return
     ctx.setTransform((w / f.width), 0, 0, (h / f.height), 0, 0)
-    drawOverlay(ctx, f, r, frameAt(t, f), f.width / cssW, ls)
+    drawOverlay(ctx, f, r, frameAt(t, f), f.width / cssW, ls, gh)
   }, [])
 
   // Frame-accurate sync: repaint once per video frame (see the two clocks below).
@@ -198,7 +228,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
 
   useEffect(() => {
     paint(videoRef.current?.currentTime ?? 0)
-  }, [overlayOn, layers, paint])
+  }, [overlayOn, layers, ghost, paint])
 
   const seek = (t: number) => {
     const v = videoRef.current
@@ -235,7 +265,8 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     // The tap itself touched the carousel; it is not a swipe, so let playback move the cards again.
     lastSwipe.current = 0
     showCue(i)
-    videoRef.current?.play().catch(() => setVideoError(true))
+    const v = videoRef.current
+    if (v) startPlay(v)
   }
 
   /** Pause and jump to a time inside the current window (fall evidence). */
@@ -266,12 +297,23 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     }
   })
 
+  /**
+   * play() also rejects when a pause, seek or new source interrupts it (AbortError) or the browser blocks it
+   * (NotAllowedError). Those are not load failures: only a media error means the video did not load. Real load
+   * failures also arrive through the video's error event.
+   */
+  const startPlay = (v: HTMLVideoElement) => {
+    v.play().catch(() => {
+      if (v.error) setVideoError(true)
+    })
+  }
+
   const togglePlay = () => {
     const v = videoRef.current
     if (!v) return
     if (v.paused) {
       if (v.ended || v.currentTime >= hi - 0.02 || v.currentTime < lo) v.currentTime = lo
-      v.play().catch(() => setVideoError(true))
+      startPlay(v)
     } else v.pause()
   }
 
@@ -353,32 +395,51 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
               The video did not load. The link may have expired. Reload the page to get a new one.
             </div>
           )}
+          {/* Fixed order, left to right: Ghost, Legend, Overlay (the eye at the right edge). Turning the overlay off
+              never adds or removes a button: Ghost and Legend stay in place, greyed out, so nothing moves. */}
           <div className="vc-top">
+            {hasGhosts && (
+              <button
+                type="button"
+                className="vc-icon"
+                aria-pressed={ghostOn}
+                aria-label="Ghost"
+                aria-disabled={overlayOn ? undefined : true}
+                title={overlayOn ? 'Suggested movement' : 'Turn on Overlay to use'}
+                onClick={() => overlayOn && toggleGhost()}
+              >
+                <GhostIcon />
+              </button>
+            )}
+            <button
+              type="button"
+              className="vc-icon legend-btn"
+              aria-expanded={overlayOn && legendOpen}
+              aria-controls="overlay-legend"
+              aria-label="Legend"
+              aria-disabled={overlayOn ? undefined : true}
+              title={overlayOn ? 'Legend' : 'Turn on Overlay to use'}
+              onClick={() => overlayOn && setLegendOpen((x) => !x)}
+            >
+              <LegendIcon />
+            </button>
             <button
               type="button"
               className="vc-icon"
               aria-pressed={overlayOn}
               aria-label="Overlay"
               title={overlayOn ? 'Hide overlay' : 'Show overlay'}
-              onClick={() => setOverlayOn((x) => !x)}
+              onClick={() => {
+                if (overlayOn) setLegendOpen(false)
+                setOverlayOn((x) => !x)
+              }}
             >
               <EyeIcon off={!overlayOn} />
             </button>
-            {overlayOn && (
-              <button
-                type="button"
-                className="vc-icon legend-btn"
-                aria-expanded={legendOpen}
-                aria-controls="overlay-legend"
-                aria-label="Legend"
-                title="Legend"
-                onClick={() => setLegendOpen((x) => !x)}
-              >
-                <LegendIcon />
-              </button>
-            )}
           </div>
-          {overlayOn && legendOpen && <LegendSheet layers={layers} onClose={() => setLegendOpen(false)} />}
+          {overlayOn && legendOpen && (
+            <LegendSheet layers={layers} ghost={ghost != null} onClose={() => setLegendOpen(false)} />
+          )}
           <div className="vc-bar">
             {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
             <button
@@ -552,7 +613,7 @@ function FilmingTips({ tips, first }: { tips: string[]; first?: boolean }) {
 }
 
 /** Legend as a small sheet over the video. Closes on the X, Escape or a tap outside it (and outside its button). */
-function LegendSheet({ layers, onClose }: { layers: Set<Layer>; onClose: () => void }) {
+function LegendSheet({ layers, ghost, onClose }: { layers: Set<Layer>; ghost: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
@@ -575,12 +636,12 @@ function LegendSheet({ layers, onClose }: { layers: Set<Layer>; onClose: () => v
           <CloseIcon />
         </button>
       </div>
-      <Legend layers={layers} />
+      <Legend layers={layers} ghost={ghost} />
     </div>
   )
 }
 
-function Legend({ layers }: { layers: Set<Layer> }) {
+function Legend({ layers, ghost }: { layers: Set<Layer>; ghost?: boolean }) {
   const angles = (['elbow', 'knee', 'hip'] as const).filter((j) => layers.has(j))
   const ANGLE_NAME = { elbow: 'Elbow', knee: 'Knee', hip: 'Hip (thigh to body)' }
   return (
@@ -591,6 +652,7 @@ function Legend({ layers }: { layers: Set<Layer> }) {
       {angles.length > 0 && (
         <li><i className="sw angle" />{angles.map((j) => ANGLE_NAME[j]).join(', ')} angle (180° = straight)</li>
       )}
+      {ghost && <li><i className="sw ghost" />Ghost: suggested movement (estimate)</li>}
     </ul>
   )
 }

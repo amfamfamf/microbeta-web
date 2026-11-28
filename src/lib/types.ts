@@ -166,6 +166,26 @@ export interface ResultJson {
   cues: Cue[]
   no_cue_reason: string | null
   safety_note: string | null
+  /** v1.11: suggested-movement ghosts, at most one per top-level cue. Missing or [] = none. */
+  ghosts?: Ghost[]
+}
+
+/** v1.11 ghost kinds the web knows. Others are ignored. */
+export type GhostKind = 'dyno_drive' | 'reach_closer' | 'feet_stay'
+
+/**
+ * v1.11 ghost: an estimate of a better movement for one cue, from the climber's own pose. Frames start_frame..end_frame
+ * (inclusive) of video.mp4; keypoints[k] is frame start_frame + k, 26 joints in features.json keypoint_names order.
+ */
+export interface Ghost {
+  cue_index: number
+  kind: string
+  label: string
+  start_frame: number
+  end_frame: number
+  keypoints: (([number, number] | null)[] | null)[]
+  cog: (Point | null)[]
+  confidence: number
 }
 
 export type Point = [number, number]
