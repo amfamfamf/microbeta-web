@@ -620,17 +620,16 @@ dialog.modal h2 { margin: 0 0 8px; }
 .fall-reason p { margin: 0 0 4px; }
 .fall-reason-label .muted { white-space: nowrap; }
 
-/* Waitlist form (hero, footer card, demo banner): email + the page's one filled button */
-.waitlist-form { display: flex; flex-direction: column; gap: 8px; }
-.waitlist-form p { margin: 0; }
-.waitlist-phone { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-.waitlist-phone .field-label { margin: 0; }
-.waitlist-done { margin: 0; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); border-left: 3px solid var(--cog); }
-.hero-block .waitlist-form { margin-top: 16px; }
-.hero-signin { margin: 4px 0 0; color: var(--text-muted); }
-.hero-signin a, .demo-banner a { font-weight: 600; }
-.demo-banner .waitlist-form { margin: 8px 0 4px; }
+/* Sign-in call to action (hero, demo banner) and the waitlist page */
+.google-start { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.google-start p { margin: 0; }
+.hero-block .google-start { margin-top: 16px; }
+.demo-banner .google-start { margin: 8px 0 4px; }
 .demo-cta { font-weight: 600; font-size: 15px; }
+.phone-card { display: flex; flex-direction: column; gap: 8px; }
+.phone-card p, .phone-card .field-label { margin: 0; }
+.phone-card .link-btn { align-self: flex-start; min-height: 36px; padding: 0; }
+.link-btn.inline { min-height: 0; padding: 0; display: inline; font-size: inherit; }
 
 /* Landing: "Try a demo" row (swipeable, full-bleed like the cue carousel) and the demo clip banner */
 .demo-section h2 { margin-bottom: 2px; }

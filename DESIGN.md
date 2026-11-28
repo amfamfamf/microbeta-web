@@ -193,33 +193,32 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
 
-### Landing and demo clips (public, no sign-in)
-Goal: waitlist joins. Join is the only filled button on these pages.
-- Landing order: hero (h1, one-line lead, `WaitlistForm`, "Have an invite? Sign in" text link), "Try a demo" row,
-  "How it works" card (3 short lines), "Get an invite" card (`#waitlist`, second `WaitlistForm`). Email and Join are
-  above the fold at 375x812.
-- `WaitlistForm` (`src/components/WaitlistForm.tsx`): email field + filled "Join" pill in `.form-row`, then the muted
-  note "Invite only for now. Join and we'll email you when there's a spot." Errors in `.err` under the field. After a
-  join (a repeat email counts) every form on the page becomes `.waitlist-done`: "**You're on the list.** We invite new
-  climbers each week." (`--surface-2`, `--cog` left edge). Remembered per browser (`mb.waitlist`, in try/catch).
-- Optional phone under the email row (never in the row, so email + Join keep their place): visible label
-  "Phone (optional)", `type="tel"`, `autoComplete="tel"`, and the muted helper "We'll text you once when your invite
-  is ready. Msg & data rates may apply. Reply STOP to opt out." Typing a number is the SMS consent: the insert then
-  adds `phone` (E.164, `toE164` in `src/lib/phone.ts`: 10 digits = +1, 11 digits starting 1 = +1, a leading + kept)
-  and `sms_consent_at`. An invalid number shows an inline error under the field and nothing is sent. Landing shows
-  the field always; the demo banner shows it once the email is valid (`phoneAfterEmail`), so the video stays large.
+### Landing, demo clips and the waitlist
+Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invites.
+- Landing order: hero (h1, one-line lead, `GoogleButton` "Get started with Google": the only filled button), "Try a
+  demo" row, "How it works" card (3 short lines). Signed-in visitors are sent on: invited to `/jobs`, not invited to
+  `/waitlisted`.
+- `GoogleButton` (`src/components/GoogleButton.tsx`): filled `.btn` pill, "Opening Google…" while it starts, error
+  under it in `.err`. Counts `signin_click` on every tap (with the demo id on a demo page).
+- `/waitlisted` (signed in, not invited): one `join_waitlist` RPC per visit (spinner "Adding you to the list…"; on
+  failure a calm `.banner.info` with Try again), then h1 "You're on the list." and "We invite new climbers each week.
+  We'll email **{Google email}**." Then a `.card` "Get a text instead (optional)": tel field + filled "Add", the helper
+  "We'll text you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out.", saved with
+  `set_waitlist_phone` (E.164 via `toE164`: 10 digits = +1). Saved state: "Phone added: +1…" (`.ok`) and a "Remove
+  phone" link (sends null). Starting state from `my_waitlist`. A sign-out link sits at the bottom.
 - "Try a demo" `.demo-row`: a horizontal row of `.demo-card`s that swipes and snaps, full-bleed like the cue
   carousel. Card: 136 px wide, 3:4 thumb (`--r-inner`, `--surface-2` while loading, `loading="lazy"`; a missing thumb
   leaves the plain placeholder), the length in a `.tile-dur` chip (`m:ss`), and the top cue title under it (13 px
   medium, 2 lines max; the fall reason if there is no cue). Shown only when `demo/clips/index.json` loads.
-- `#/demo/:clip`: `.banner.info` with "Want this for your climbs? Join the waitlist." (15 px semibold), a
-  `WaitlistForm` without the note, "Have an invite? Sign in", then "← Previous", "n of N", "Next →". Then the normal
+- `#/demo/:clip`: `.banner.info` with "Want this for your climbs?" (15 px semibold) and the `GoogleButton`
+  (signed in: "Upload a video" link if invited, else "You're on the list."), then "← Previous", "n of N",
+  "Next →". Then the normal
   result view (read-only: no thumbs, notes or share), video `preload="metadata"`. A missing or unreadable clip shows
   the ErrorBox; a missing one has no Try again.
-- Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, anon
-  insert only, fire and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load),
-  `demo_open` and `demo_play` (once per clip per page load), `join_submit`, `join_ok` (clip set on demo pages, max 64
-  chars). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, user id or other personal data.
+- Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
+  and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
+  `demo_play` (once per clip per page load), `signin_click` (every tap; demo id in clip), `join_ok` (once per user
+  per browser), `phone_added`. Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
 ### Disclosure

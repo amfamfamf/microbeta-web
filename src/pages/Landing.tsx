@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { WaitlistForm } from '../components/WaitlistForm'
+import { GoogleButton } from '../components/GoogleButton'
 import { trackOnce } from '../lib/track'
 import { fetchClipIndex, thumbUrl, type DemoClip } from '../lib/demoClips'
 import { FALL_KIND } from '../lib/fall'
@@ -10,13 +10,11 @@ import type { FallKind } from '../lib/types'
 
 export function Landing() {
   const { session, invite } = useAuth()
-  const { hash } = useLocation()
   const clips = useDemoClips()
-  useEffect(() => {
-    if (hash === '#waitlist') document.getElementById('waitlist')?.scrollIntoView()
-  }, [hash])
   useEffect(() => trackOnce('landing_view'), [])
+  // Google sign-in returns here. Invited: the app. Not invited: /waitlisted joins the list.
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
+  if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 
   return (
     <div className="stack">
@@ -25,10 +23,7 @@ export function Landing() {
         <p className="lead">
           Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.
         </p>
-        <WaitlistForm />
-        <p className="small hero-signin">
-          Have an invite? <Link to="/login">Sign in</Link>
-        </p>
+        <GoogleButton className="hero-cta" />
       </section>
 
       {clips && clips.length > 0 && <DemoRow clips={clips} />}
@@ -40,11 +35,6 @@ export function Landing() {
           <li>Upload the clip.</li>
           <li>Get one cue, marked on the video.</li>
         </ol>
-      </section>
-
-      <section className="card" id="waitlist">
-        <h2>Get an invite</h2>
-        <WaitlistForm />
       </section>
     </div>
   )

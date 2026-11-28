@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { ResultView } from '../components/ResultView'
-import { WaitlistForm } from '../components/WaitlistForm'
+import { GoogleButton } from '../components/GoogleButton'
+import { useAuth } from '../lib/auth'
 import { DemoNotFound, fetchClip, fetchClipIndex, type DemoClip } from '../lib/demoClips'
 import { trackOnce } from '../lib/track'
 import type { FeaturesJson, ResultJson } from '../lib/types'
@@ -12,6 +13,7 @@ type Loaded = { id: string; result: ResultJson; features: FeaturesJson; videoUrl
 /** Public page for one real demo clip (`#/demo/:clip`), from public/demo/clips/. Read-only: no feedback, no share. */
 export function DemoClipPage() {
   const { clip = '' } = useParams()
+  const { session, invite } = useAuth()
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<{ id: string; message: string; gone: boolean } | null>(null)
   const [list, setList] = useState<DemoClip[]>([])
@@ -50,11 +52,20 @@ export function DemoClipPage() {
   return (
     <div className="stack">
       <div className="banner info demo-banner">
-        <p className="demo-cta">Want this for your climbs? Join the waitlist.</p>
-        <WaitlistForm clip={clip} note={false} phoneAfterEmail />
-        <p className="small">
-          Have an invite? <Link to="/login">Sign in</Link>
-        </p>
+        {!session ? (
+          <>
+            <p className="demo-cta">Want this for your climbs?</p>
+            <GoogleButton clip={clip} />
+          </>
+        ) : invite === 'invited' ? (
+          <p className="demo-cta">
+            Want this for your climbs? <Link to="/upload">Upload a video</Link>
+          </p>
+        ) : (
+          <p>
+            <Link to="/waitlisted">You’re on the list.</Link> We invite new climbers each week.
+          </p>
+        )}
         {(prev || next || pos >= 0) && (
           <nav className="demo-nav" aria-label="Demo clips">
             {prev ? <Link to={`/demo/${encodeURIComponent(prev.id)}`}>← Previous</Link> : <span />}

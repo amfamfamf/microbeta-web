@@ -7,7 +7,7 @@ import { supabase } from './supabase'
  *
  * Dev builds do not write (local testing must not count in production) unless `VITE_TRACK=1` is set; they log instead.
  */
-export type FunnelEvent = 'landing_view' | 'demo_open' | 'demo_play' | 'join_submit' | 'join_ok'
+export type FunnelEvent = 'landing_view' | 'demo_open' | 'demo_play' | 'signin_click' | 'join_ok' | 'phone_added'
 
 const CLIP_MAX = 64
 const WRITE = !import.meta.env.DEV || import.meta.env.VITE_TRACK === '1'
