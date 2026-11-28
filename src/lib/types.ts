@@ -51,7 +51,19 @@ export interface ResultsRow {
   created_at: string
 }
 
-export type FallKind = 'hand_off' | 'foot_cut_then_off' | 'swing_off' | 'barn_door' | 'short_reach'
+export type FallKind = 'hand_off' | 'foot_cut_then_off' | 'swing_off' | 'barn_door' | 'short_reach' | 'dyno' | 'unclear'
+
+/** v1.8: a moment the fall reason rests on. */
+export interface FallEvidence {
+  kind: 'foot_off' | 'hand_off' | 'reach_short' | 'rotate' | 'swing_out' | 'launch' | 'apex'
+  frame: number
+  time: number
+  limb?: LimbName
+  /** Numbers, e.g. lateral_speed, out_rise, degrees, cog_offset. */
+  extra?: Record<string, number>
+}
+
+export type DynoCause = 'short' | 'overshoot' | 'off_line' | 'swing_after_catch' | 'unclear'
 export type WallClass = WallHint | 'unknown'
 
 /** Hold box: `x`, `y` = CENTER, `w`, `h` = size, pixels (reference coordinates from v1.6). */
@@ -89,7 +101,16 @@ export interface Fall {
   drop_frame: number
   time: number
   kind: FallKind
+  /** Confidence in the fall TIME (0.8 found, 0.35 fallback), not in the reason. */
   confidence: number
+  /** v1.8: confidence in `kind`. Show the reason only when kind != 'unclear' and this is >= 0.5. */
+  kind_confidence?: number
+  /** v1.8: score per kind (every kind except 'unclear'). Details only. */
+  kind_scores?: Partial<Record<FallKind, number>>
+  /** v1.8: moments the reason rests on, time order. */
+  evidence?: FallEvidence[]
+  /** v1.8: only when kind == 'dyno'. apex_gap = torso lengths below the target at the top of the jump (> 0 = short). */
+  dyno?: { cause: DynoCause; apex_gap?: number; aim_err_deg?: number }
 }
 
 /** v1.5: one attempt (leave the ground → land), analyzed like a whole v1.4 clip. Seconds/frames in video.mp4. */

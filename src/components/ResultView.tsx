@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
+import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, frameAt, layersFor, type Layer } from '../lib/overlay'
-import type { FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
+import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { CueCard } from './CueCard'
 import { Scrubber, type Marker } from './Scrubber'
 
@@ -20,13 +21,6 @@ type VideoWithVfc = HTMLVideoElement & {
   cancelVideoFrameCallback?: (handle: number) => void
 }
 
-const FALL_KIND: Record<string, string> = {
-  hand_off: 'Hand came off',
-  foot_cut_then_off: 'Feet cut, then hands came off',
-  swing_off: 'Swung off',
-  barn_door: 'Barn-door',
-  short_reach: 'Came up short on the reach',
-}
 
 export function ResultView({ result, features, videoUrl, feedback, actions }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
@@ -177,6 +171,12 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
     boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
+  /** Pause and jump to a time inside the current window (fall evidence). */
+  const showAt = (t: number) => {
+    videoRef.current?.pause()
+    seek(t)
+  }
+
   const pickAttempt = (pos: number) => {
     const v = videoRef.current
     v?.pause()
@@ -320,6 +320,7 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
           </button>
         )}
         {overlayOn && <Legend layers={layers} tapped={result.holds?.tapped_id != null && layers.has('reach')} />}
+        {!(full && multi) && cur.fall && <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />}
       </div>
 
       {actions && <div className="result-actions">{actions}</div>}
@@ -350,9 +351,7 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
               <div key={a.index} className="details-row">
                 <dt>Attempt {a.index + 1}</dt>
                 <dd>
-                  {a.fall
-                    ? `${FALL_KIND[a.fall.kind] ?? a.fall.kind} at ${a.fall.time.toFixed(2)} s (${Math.round(a.fall.confidence * 100)}%)`
-                    : 'No fall found'}
+                  {a.fall ? `${reasonText(a.fall)} at ${a.fall.time.toFixed(2)} s` : 'No fall found'}
                   {` · ${a.cues.length} cue${a.cues.length === 1 ? '' : 's'}`}
                 </dd>
               </div>
@@ -360,10 +359,16 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
           ) : result.fall ? (
             <>
               <dt>Fall</dt>
-              <dd>{FALL_KIND[result.fall.kind] ?? result.fall.kind}</dd>
+              <dd>{reasonText(result.fall)}</dd>
+              {result.fall.kind_scores && (
+                <>
+                  <dt>Reason scores</dt>
+                  <dd>{scoresText(result.fall)}</dd>
+                </>
+              )}
               <dt>Fall time</dt>
               <dd>{result.fall.time.toFixed(2)} s (frame {result.fall.frame}, drop {result.fall.drop_frame})</dd>
-              <dt>Fall confidence</dt>
+              <dt>Fall time confidence</dt>
               <dd>{Math.round(result.fall.confidence * 100)}%</dd>
             </>
           ) : (
@@ -410,5 +415,47 @@ function Legend({ layers, tapped }: { layers: Set<Layer>; tapped: boolean }) {
         <li><i className="sw angle" />{angles.map((j) => ANGLE_NAME[j]).join(', ')} angle (180° = straight)</li>
       )}
     </ul>
+  )
+}
+
+/** Reason for the details list: label plus reason confidence (v1.8), or the old label. */
+function reasonText(f: Fall): string {
+  const r = fallReason(f)
+  if (!r.v18) return r.label
+  const pct = `${Math.round((r.confidence ?? 0) * 100)}%`
+  return r.shown ? `${r.label} (${pct} sure)` : `${r.label} (best guess ${pct})`
+}
+
+function scoresText(f: Fall): string {
+  return rankedScores(f)
+    .map(([k, v]) => `${FALL_KIND[k] ?? k} ${Math.round(v * 100)}%`)
+    .join(' · ')
+}
+
+/** v1.8 "Why you fell" line under the player. Older results (no kind_confidence) show nothing here, as before. */
+function FallReasonLine({ fall, attempt, onShow }: { fall: Fall; attempt: number | null; onShow: (t: number) => void }) {
+  const r = fallReason(fall)
+  if (!r.v18) return null
+  const line = r.shown ? evidenceLine(fall) : null
+  const first = r.shown ? fall.evidence?.reduce((m, e) => Math.min(m, e.time), Infinity) : undefined
+  return (
+    <section className="fall-reason" aria-label="Why you fell">
+      <p className="eyebrow">Why you fell{attempt != null ? ` · attempt ${attempt}` : ''}</p>
+      {r.shown ? (
+        <>
+          <p className="fall-reason-label">
+            <strong>{r.label}</strong> <span className="muted small">{Math.round((r.confidence ?? 0) * 100)}% sure</span>
+          </p>
+          {line && <p className="small">{line}</p>}
+          {first != null && Number.isFinite(first) && (
+            <button type="button" className="link-btn small" onClick={() => onShow(first)}>
+              Show this moment
+            </button>
+          )}
+        </>
+      ) : (
+        <p className="small muted">This video does not show clearly why you fell, so the app does not guess.</p>
+      )}
+    </section>
   )
 }

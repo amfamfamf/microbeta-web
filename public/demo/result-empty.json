@@ -8,8 +8,31 @@
     "frame": 60,
     "drop_frame": 66,
     "time": 2,
+    "confidence": 0.82,
     "kind": "foot_cut_then_off",
-    "confidence": 0.82
+    "kind_confidence": 0.74,
+    "kind_scores": {
+      "foot_cut_then_off": 0.74,
+      "swing_off": 0.36,
+      "short_reach": 0.31,
+      "barn_door": 0.08,
+      "hand_off": 0.12,
+      "dyno": 0.02
+    },
+    "evidence": [
+      {
+        "kind": "foot_off",
+        "frame": 48,
+        "time": 1.6,
+        "limb": "l_foot"
+      },
+      {
+        "kind": "hand_off",
+        "frame": 60,
+        "time": 2,
+        "limb": "l_hand"
+      }
+    ]
   },
   "wall": {
     "class": "overhang",
@@ -139,8 +162,31 @@
         "frame": 60,
         "drop_frame": 66,
         "time": 2,
+        "confidence": 0.82,
         "kind": "foot_cut_then_off",
-        "confidence": 0.82
+        "kind_confidence": 0.74,
+        "kind_scores": {
+          "foot_cut_then_off": 0.74,
+          "swing_off": 0.36,
+          "short_reach": 0.31,
+          "barn_door": 0.08,
+          "hand_off": 0.12,
+          "dyno": 0.02
+        },
+        "evidence": [
+          {
+            "kind": "foot_off",
+            "frame": 48,
+            "time": 1.6,
+            "limb": "l_foot"
+          },
+          {
+            "kind": "hand_off",
+            "frame": 60,
+            "time": 2,
+            "limb": "l_hand"
+          }
+        ]
       },
       "target_hold": {
         "id": 7,
@@ -162,8 +208,18 @@
         "frame": 156,
         "drop_frame": 162,
         "time": 5.2,
-        "kind": "foot_cut_then_off",
-        "confidence": 0.77
+        "confidence": 0.77,
+        "kind": "unclear",
+        "kind_confidence": 0.46,
+        "kind_scores": {
+          "foot_cut_then_off": 0.46,
+          "short_reach": 0.42,
+          "swing_off": 0.2,
+          "barn_door": 0.06,
+          "hand_off": 0.15,
+          "dyno": 0.03
+        },
+        "evidence": []
       },
       "target_hold": {
         "id": 7,

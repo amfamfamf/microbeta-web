@@ -1,0 +1,86 @@
+import type { DynoCause, Fall, FallEvidence, FallKind, LimbName } from './types'
+
+/** Contract v1.8: show the reason only at or above this kind_confidence. */
+export const SHOW_REASON_AT = 0.5
+
+export const FALL_KIND: Record<FallKind, string> = {
+  hand_off: 'Hand came off',
+  foot_cut_then_off: 'Feet cut, then hands came off',
+  swing_off: 'Swung off',
+  barn_door: 'Barn-door',
+  short_reach: 'Came up short on the reach',
+  dyno: 'Missed the dyno',
+  unclear: 'Reason unclear',
+}
+
+const DYNO_CAUSE: Record<DynoCause, string | null> = {
+  short: 'came up short',
+  overshoot: 'overshot',
+  off_line: 'off line',
+  swing_after_catch: 'caught it, then swung off',
+  unclear: null,
+}
+
+/** Plain label for a fall kind, with the dyno cause when there is one. */
+export function kindLabel(f: Pick<Fall, 'kind' | 'dyno'>): string {
+  const base = FALL_KIND[f.kind] ?? f.kind
+  const cause = f.kind === 'dyno' && f.dyno ? DYNO_CAUSE[f.dyno.cause] : null
+  return cause ? `${base}: ${cause}` : base
+}
+
+export interface Reason {
+  /** v1.8 data present (kind_confidence). Older results: false, keep the old display. */
+  v18: boolean
+  /** The reason is reliable enough to show. */
+  shown: boolean
+  label: string
+  /** Confidence in the reason (v1.8 only). */
+  confidence: number | null
+}
+
+export function fallReason(f: Fall): Reason {
+  if (f.kind_confidence == null) return { v18: false, shown: true, label: kindLabel(f), confidence: null }
+  const shown = f.kind !== 'unclear' && f.kind_confidence >= SHOW_REASON_AT
+  return { v18: true, shown, label: shown ? kindLabel(f) : FALL_KIND.unclear, confidence: f.kind_confidence }
+}
+
+const LIMB: Record<LimbName, string> = { l_hand: 'left hand', r_hand: 'right hand', l_foot: 'left foot', r_foot: 'right foot' }
+
+function phrase(e: FallEvidence): string {
+  const at = `at ${e.time.toFixed(1)} s`
+  const limb = e.limb ? `your ${LIMB[e.limb]}` : null
+  const deg = e.extra?.degrees
+  switch (e.kind) {
+    case 'foot_off':
+      return `${limb ?? 'your feet'} left the wall ${at}`
+    case 'hand_off':
+      return `${limb ?? 'your hands'} came off ${at}`
+    case 'reach_short':
+      return `${limb ?? 'your reaching hand'} stopped short of the hold ${at}`
+    case 'rotate':
+      return `your body turned away from the wall${deg != null ? ` by ${Math.round(deg)}°` : ''} ${at}`
+    case 'swing_out':
+      return `your body swung out ${at}`
+    case 'launch':
+      return `you jumped ${at}`
+    case 'apex':
+      return `you reached the top of the jump ${at}`
+    default:
+      return `${(e as FallEvidence).kind} ${at}`
+  }
+}
+
+/** One sentence from the evidence, e.g. "Your left foot left the wall at 9.6 s, then your left hand came off at 10.0 s." */
+export function evidenceLine(f: Fall, max = 3): string | null {
+  const ev = [...(f.evidence ?? [])].sort((a, b) => a.time - b.time).slice(0, max)
+  if (!ev.length) return null
+  const s = ev.map(phrase).join(', then ')
+  return s[0].toUpperCase() + s.slice(1) + '.'
+}
+
+/** kind_scores, best first, without 'unclear'. */
+export function rankedScores(f: Fall): [FallKind, number][] {
+  return (Object.entries(f.kind_scores ?? {}) as [FallKind, number][])
+    .filter(([k]) => k !== 'unclear')
+    .sort((a, b) => b[1] - a[1])
+}

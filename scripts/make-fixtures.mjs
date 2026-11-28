@@ -224,13 +224,29 @@ const attemptCues = [
       A1.off + A1.FOOT_CUT - 2, 0.66, { foot_cut_time: t3(A1.off + A1.FOOT_CUT), hand_arrival_time: null, outward_speed: 1.4 }),
   ],
 ]
+// v1.8 fall reason. Attempt 1: clear foot cut. Attempt 2: two reasons close together, so "unclear".
+const REASON = [
+  (a) => ({
+    kind: 'foot_cut_then_off', kind_confidence: 0.74,
+    kind_scores: { foot_cut_then_off: 0.74, swing_off: 0.36, short_reach: 0.31, barn_door: 0.08, hand_off: 0.12, dyno: 0.02 },
+    evidence: [
+      { kind: 'foot_off', frame: a.off + a.FOOT_CUT, time: t3(a.off + a.FOOT_CUT), limb: 'l_foot' },
+      { kind: 'hand_off', frame: a.off + a.FALL, time: t3(a.off + a.FALL), limb: 'l_hand' },
+    ],
+  }),
+  () => ({
+    kind: 'unclear', kind_confidence: 0.46,
+    kind_scores: { foot_cut_then_off: 0.46, short_reach: 0.42, swing_off: 0.2, barn_door: 0.06, hand_off: 0.15, dyno: 0.03 },
+    evidence: [],
+  }),
+]
 const attempts = ATTEMPTS.map((a, k) => ({
   index: k,
   start: t3(a.off),
   end: Math.min(t3(a.off + A_LEN), t3(a.off + a.DROP) + 0.9),
   leave_ground: null, // the synthetic climber starts on the wall
   land: null, // and falls out of view
-  fall: { frame: a.off + a.FALL, drop_frame: a.off + a.DROP, time: t3(a.off + a.FALL), kind: 'foot_cut_then_off', confidence: k ? 0.77 : 0.82 },
+  fall: { frame: a.off + a.FALL, drop_frame: a.off + a.DROP, time: t3(a.off + a.FALL), confidence: k ? 0.77 : 0.82, ...REASON[k](a) },
   target_hold: TARGET_BOX,
   cues: attemptCues[k],
   no_cue_reason: null,

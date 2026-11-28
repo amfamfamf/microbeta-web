@@ -434,3 +434,9 @@ dialog.modal h2 { margin: 0 0 8px; }
 }
 .attempts .chip { min-height: var(--btn-md); }
 .seen-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
+
+/* v1.8 fall reason under the player. */
+.fall-reason { margin-top: 12px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--r-card); }
+.fall-reason .eyebrow { margin: 0 0 4px; }
+.fall-reason p { margin: 0 0 4px; }
+.fall-reason-label .muted { white-space: nowrap; }

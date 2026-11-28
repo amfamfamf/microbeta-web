@@ -48,6 +48,7 @@ const CATEGORY_LAYERS: Record<string, Layer[]> = {
   Mantle: ['reach'],
   Head: ['reach'],
   'Load direction': ['reach'],
+  Dyno: ['reach'],
 }
 const EVIDENCE_LAYERS: [string, Layer][] = [
   ['elbow_angle', 'elbow'],
