@@ -1,4 +1,4 @@
-import type { Affine, Box, FeaturesJson, Point } from './types'
+import type { Affine, FeaturesJson, Point } from './types'
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0]
 const filled = new WeakMap<FeaturesJson, Affine[]>()
@@ -48,20 +48,4 @@ export function invert([a, b, c, d, tx, ty]: Affine): Affine {
 export function reproject(f: FeaturesJson, p: Point, from: number, to: number): Point {
   if (!f.wall_transform || from === to) return p
   return apply(wallAt(f, to), apply(invert(wallAt(f, from)), p))
-}
-
-/**
- * Path of a hold box (grown by `pad` on each side) as it appears in the frame of transform `T`.
- * Hold boxes are CENTER x, y plus w, h, in reference coordinates (CONTRACT.md).
- */
-export function boxPath(ctx: CanvasRenderingContext2D, T: Affine, b: Box, pad = 0) {
-  const x0 = b.x - b.w / 2 - pad
-  const y0 = b.y - b.h / 2 - pad
-  const x1 = b.x + b.w / 2 + pad
-  const y1 = b.y + b.h / 2 + pad
-  const pts = ([[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as Point[]).map((p) => apply(T, p))
-  ctx.beginPath()
-  ctx.moveTo(pts[0][0], pts[0][1])
-  for (let k = 1; k < 4; k++) ctx.lineTo(pts[k][0], pts[k][1])
-  ctx.closePath()
 }

@@ -339,7 +339,7 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
           )}
         </div>
         {overlayOn && legendOn && (
-          <Legend layers={layers} tapped={result.holds?.tapped_id != null && layers.has('reach')} />
+          <Legend layers={layers} />
         )}
         {!(full && multi) && cur.fall && <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />}
       </div>
@@ -490,7 +490,7 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
   )
 }
 
-function Legend({ layers, tapped }: { layers: Set<Layer>; tapped: boolean }) {
+function Legend({ layers }: { layers: Set<Layer> }) {
   const angles = (['elbow', 'knee', 'hip'] as const).filter((j) => layers.has(j))
   const ANGLE_NAME = { elbow: 'Elbow', knee: 'Knee', hip: 'Hip (thigh to body)' }
   return (
@@ -498,7 +498,6 @@ function Legend({ layers, tapped }: { layers: Set<Layer>; tapped: boolean }) {
       <li><i className="sw cog" />Center of gravity + last 1 s</li>
       {layers.has('plumb') && <li><i className="sw plumb" />Straight down from center</li>}
       {layers.has('reach') && <li><i className="sw reach" />Reach to target hold</li>}
-      {tapped && <li><i className="sw tapped" />Hold you tapped</li>}
       {angles.length > 0 && (
         <li><i className="sw angle" />{angles.map((j) => ANGLE_NAME[j]).join(', ')} angle (180° = straight)</li>
       )}

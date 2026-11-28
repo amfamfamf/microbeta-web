@@ -28,8 +28,9 @@ When the artifact changes: update `tokens.css` first, then components, then this
 
 **Video overlay (same in both themes):** skeleton `#FFF`, COG `#8EE3FF` with glow, reach `#FFF`,
 fall/outside `#B2B2B2`, outline `#06283A`. Line style always differs as well as color
-(plumb = dashed, target hold = thick outline, tapped hold = ice outline, joint angle = ice arc + label).
-Overlay layers: skeleton (no face points) and COG always; plumb line, reach/target and joint angles only for the
+(plumb = dashed, reach = arrow to the target hold's center, joint angle = ice arc + label).
+Holds are never outlined on the result video (not the target hold, not the hold the user tapped).
+Overlay layers: skeleton (no face points) and COG always; plumb line, reach arrow and joint angles only for the
 selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
 
 **Video controls (on the video, same in both themes):** `--vc-fg` `#FFF` (icons, scrubber fill, times),
