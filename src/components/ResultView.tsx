@@ -383,42 +383,47 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
               The video did not load. The link may have expired. Reload the page to get a new one.
             </div>
           )}
+          {/* Fixed order, left to right: Ghost, Legend, Overlay (the eye at the right edge). Turning the overlay off
+              never adds or removes a button: Ghost and Legend stay in place, greyed out, so nothing moves. */}
           <div className="vc-top">
+            {hasGhosts && (
+              <button
+                type="button"
+                className="vc-icon"
+                aria-pressed={ghostOn}
+                aria-label="Ghost"
+                aria-disabled={overlayOn ? undefined : true}
+                title={overlayOn ? 'Suggested movement' : 'Turn on Overlay to use'}
+                onClick={() => overlayOn && toggleGhost()}
+              >
+                <GhostIcon />
+              </button>
+            )}
+            <button
+              type="button"
+              className="vc-icon legend-btn"
+              aria-expanded={overlayOn && legendOpen}
+              aria-controls="overlay-legend"
+              aria-label="Legend"
+              aria-disabled={overlayOn ? undefined : true}
+              title={overlayOn ? 'Legend' : 'Turn on Overlay to use'}
+              onClick={() => overlayOn && setLegendOpen((x) => !x)}
+            >
+              <LegendIcon />
+            </button>
             <button
               type="button"
               className="vc-icon"
               aria-pressed={overlayOn}
               aria-label="Overlay"
               title={overlayOn ? 'Hide overlay' : 'Show overlay'}
-              onClick={() => setOverlayOn((x) => !x)}
+              onClick={() => {
+                if (overlayOn) setLegendOpen(false)
+                setOverlayOn((x) => !x)
+              }}
             >
               <EyeIcon off={!overlayOn} />
             </button>
-            {overlayOn && (
-              <button
-                type="button"
-                className="vc-icon legend-btn"
-                aria-expanded={legendOpen}
-                aria-controls="overlay-legend"
-                aria-label="Legend"
-                title="Legend"
-                onClick={() => setLegendOpen((x) => !x)}
-              >
-                <LegendIcon />
-              </button>
-            )}
-            {overlayOn && hasGhosts && (
-              <button
-                type="button"
-                className="vc-icon"
-                aria-pressed={ghostOn}
-                aria-label="Ghost"
-                title="Suggested movement"
-                onClick={toggleGhost}
-              >
-                <GhostIcon />
-              </button>
-            )}
           </div>
           {overlayOn && legendOpen && (
             <LegendSheet layers={layers} ghost={ghost != null} onClose={() => setLegendOpen(false)} />

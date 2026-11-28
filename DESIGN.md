@@ -135,14 +135,17 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Sync both ways: a tap on a dot or on a cue's timestamp seeks the video and opens that cue in the carousel;
   swiping the carousel highlights that cue's dot; playing past a cue's moment opens that cue, except within
   2.5 s of the viewer touching the carousel.
-- `.vc-top`: top-right corner over `--vc-scrim-top` (light). `.vc-icon` buttons, 40 px circles with a 44 px hit
+- `.vc-top`: top-right corner over `--vc-scrim-top` (light). Fixed order, left to right: Ghost (when the result has
+  one), Legend, Overlay (eye at the right edge). Toggling Overlay never adds or removes a button: while it is off,
+  Ghost and Legend stay in place at 40% opacity, `aria-disabled`, tooltip "Turn on Overlay to use"; the Legend sheet
+  closes. They come back as they were (the Ghost choice is kept). `.vc-icon` buttons, 40 px circles with a 44 px hit
   area, `--vc-btn` fill, white 20 px line icons:
   - Overlay (`aria-pressed`): eye; off = eye with a slash and 75% white.
-  - Legend (`aria-expanded`, only while the overlay is on): list icon; open = `--cog` ring.
-  - Ghost (`aria-pressed`, tooltip "Suggested movement"; only when the result has a ghost and the overlay is on):
+  - Legend (`aria-expanded`): list icon; open = `--cog` ring.
+  - Ghost (`aria-pressed`, tooltip "Suggested movement"; only when the result has a ghost):
     dashed figure icon; off = 75% white. On by default; the viewer's choice is kept in `localStorage`
     (`mb.ghost`, inside try/catch). Only the open cue's ghost is drawn, only between its `start_frame` and
-    `end_frame` (the cue's best moment), and it follows the carousel. Overlay off hides it too.
+    `end_frame` (the cue's best moment), and it follows the carousel. Overlay off hides the ghost drawing too.
     The Legend lists "Ghost: suggested movement (estimate)" while a ghost is shown.
 - Legend sheet `.vc-sheet`: small panel under the corner icons, `--vc-sheet` fill with blur, `--r-card`,
   white text, an X button. Closes on the X, Escape, or a tap outside the sheet. Starts closed on every visit
