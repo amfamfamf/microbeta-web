@@ -34,8 +34,9 @@ Overlay layers: skeleton (no face points) and COG always; plumb line, reach arro
 selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
 
 **Video controls (on the video, same in both themes):** `--vc-fg` `#FFF` (icons, scrubber fill, times),
-`--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles), `--vc-rail` white 40%, `--vc-scrim`
-(Deep 900 gradient, 80% at the bottom edge to 0%), `--vc-focus` `#8EE3FF` (focus ring on the video; the page
+`--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles, icon buttons), `--vc-rail` white 40%, `--vc-scrim`
+(Deep 900 gradient, 80% at the bottom edge to 0%), `--vc-scrim-top` (Deep 900, 35% at the top edge to 0%),
+`--vc-sheet` Deep 900 at 86% (Legend sheet), `--vc-focus` `#8EE3FF` (focus ring on the video; the page
 `--accent` is too dark on video). Fall mark on the scrubber = `--ov-fall`, dashed.
 
 Rules:
@@ -85,7 +86,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
 | `.scrubber-*`, `.cue-marker` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue markers |
-| `.toggle-btn` (+ `.toggle-dot` or `.chev`) | Toggle button (see below) |
+| `.vc-top`, `.vc-icon`, `.vc-sheet` | On-video icon buttons and the Legend sheet (see Video controls) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
 | `.icon-btn` | Icon button (see below) |
 | `.toast` | Toast (see below) |
@@ -118,27 +119,24 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - If the link cannot be copied, the toast shows the link in a read-only field and a "Close" link, and stays open.
 
 ### Video controls
-- The player has no control rows of its own. Play/pause and the scrubber sit **on** the video.
-- `.vc-bar`: along the bottom edge, over `--vc-scrim`. Left: `.vc-btn` (44 px circle, play/pause icon).
-  Right: cue markers (only when there are any), the track, then the times and the fall time.
-- Track: 28 px visual, 44 px hit area (`::after`). Cue markers stack above the track (`z-index`), so a tap on a
-  marker never seeks.
-- `.vc-center`: 64 px circle in the middle of the video. Shown only when paused **at the start or end of the play
-  window**. When paused mid-clip (a cue, a fall, a scrub), it stays hidden so it never covers the overlay; the bar
-  button is the control then.
+- Every player control sits **on** the video. There is no control row under it.
+- Before the first play: only `.vc-center` (64 px circle, middle of the video). After playback starts: only the
+  `.vc-btn` in the bar (44 px circle, play/pause). The center button never comes back, so it never covers the
+  overlay of a paused moment.
+- `.vc-bar`: along the bottom edge, over `--vc-scrim`: the play/pause button (after the first play), the track, and
+  one time label `current / total` (12 px, `--vc-fg`). The fall is the dashed mark on the track only (no text).
+- Track: 28 px visual, 44 px hit area (`::after`).
+- `.vc-top`: top-right corner over `--vc-scrim-top` (light). `.vc-icon` buttons, 40 px circles with a 44 px hit
+  area, `--vc-btn` fill, white 20 px line icons:
+  - Overlay (`aria-pressed`): eye; off = eye with a slash and 75% white.
+  - Legend (`aria-expanded`, only while the overlay is on): list icon; open = `--cog` ring.
+- Legend sheet `.vc-sheet`: small panel under the corner icons, `--vc-sheet` fill with blur, `--r-card`,
+  white text, an X button. Closes on the X, Escape, or a tap outside the sheet. Starts closed on every visit
+  (no stored choice).
+- Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
 - Below 640 px the video is full-bleed: it spans the screen width (negative `--gutter` margins) with no corner radius.
   From 640 px up it is a `--r-card` box, at most `62vh` tall.
-- Below the video, one row: `Overlay` and `Legend` toggle buttons, then "Show full video" (link) on the right.
-
-### Toggle button
-- Pill, 44 px, `--surface` fill, 1.5 px `--border` edge, 14 px semibold text. Hover `--surface-hover`,
-  pressed `scale(.98)`, focus ring as all buttons.
-- On/off (`aria-pressed`): leading `.toggle-dot`, hollow ring when off, filled ice dot with Deep outline when on.
-- Show/hide a panel (`aria-expanded` + `aria-controls`): trailing `.chev`, points down when closed, up when open.
-- On or open: edge becomes `--text`. Never the primary fill (one primary per screen).
-- The Legend is hidden by default. The viewer's choice is kept in `localStorage` (`mb.legend`), read and written
-  inside try/catch, so the page works without storage.
 
 ### Disclosure
 - `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.

@@ -97,9 +97,7 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
         <div className="scrubber-thumb" style={{ left: `${pct(time)}%` }} />
       </div>
       <div className="scrubber-times">
-        <span>{fmt(time)}</span>
-        {fallTime != null && <span className="fall-label">▼ fall {fmt(fallTime)}</span>}
-        <span>{fmt(end)}</span>
+        {fmt(time)} / {fmt(end)}
       </div>
     </div>
   )
