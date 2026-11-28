@@ -115,7 +115,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 }
 .chip.on { background: var(--primary); color: var(--on-primary); }
 
-input[type='email'], select, .share-url {
+input[type='email'], input[type='tel'], select, .share-url {
   width: 100%; min-height: var(--btn-md); padding: 0 18px; border-radius: var(--r-pill);
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
   font: 400 16px/20px var(--font-ui);
@@ -619,6 +619,37 @@ dialog.modal h2 { margin: 0 0 8px; }
 .fall-reason .eyebrow { margin: 0 0 4px; }
 .fall-reason p { margin: 0 0 4px; }
 .fall-reason-label .muted { white-space: nowrap; }
+
+/* Sign-in call to action (hero, demo banner) and the waitlist page */
+.google-start { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.google-start p { margin: 0; }
+.hero-block .google-start { margin-top: 16px; }
+.demo-banner .google-start { margin: 8px 0 4px; }
+.demo-cta { font-weight: 600; font-size: 15px; }
+.phone-card { display: flex; flex-direction: column; gap: 8px; }
+.phone-card p, .phone-card .field-label { margin: 0; }
+.phone-card .link-btn { align-self: flex-start; min-height: 36px; padding: 0; }
+.link-btn.inline { min-height: 0; padding: 0; display: inline; font-size: inherit; }
+
+/* Landing: "Try a demo" row (swipeable, full-bleed like the cue carousel) and the demo clip banner */
+.demo-section h2 { margin-bottom: 2px; }
+.demo-row {
+  list-style: none; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 10px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter) 4px; scroll-padding: 0 var(--gutter);
+  overscroll-behavior-x: contain;
+}
+.demo-row::-webkit-scrollbar { display: none; }
+.demo-row li { flex: 0 0 136px; scroll-snap-align: start; }
+.demo-card { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; border-radius: var(--r-inner); }
+.demo-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.demo-thumb {
+  position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden;
+  background: var(--surface-2); border-radius: var(--r-inner);
+}
+.demo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.demo-title { font: 500 13px/18px var(--font-ui); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (hover: hover) { .demo-card:hover .demo-title { text-decoration: underline; } }
+.demo-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; }
 
 /* Carousel (cue cards) */
 .carousel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
