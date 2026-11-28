@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { WaitlistForm } from '../components/WaitlistForm'
-import { track } from '../lib/track'
+import { trackOnce } from '../lib/track'
 import { fetchClipIndex, thumbUrl, type DemoClip } from '../lib/demoClips'
 import { FALL_KIND } from '../lib/fall'
 import { fmtLength } from '../lib/time'
@@ -15,7 +15,7 @@ export function Landing() {
   useEffect(() => {
     if (hash === '#waitlist') document.getElementById('waitlist')?.scrollIntoView()
   }, [hash])
-  useEffect(() => track('landing_view'), [])
+  useEffect(() => trackOnce('landing_view'), [])
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
 
   return (
@@ -25,7 +25,7 @@ export function Landing() {
         <p className="lead">
           Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.
         </p>
-        <WaitlistForm source="hero" />
+        <WaitlistForm />
         <p className="small hero-signin">
           Have an invite? <Link to="/login">Sign in</Link>
         </p>
@@ -44,7 +44,7 @@ export function Landing() {
 
       <section className="card" id="waitlist">
         <h2>Get an invite</h2>
-        <WaitlistForm source="footer" />
+        <WaitlistForm />
       </section>
     </div>
   )

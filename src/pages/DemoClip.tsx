@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { ResultView } from '../components/ResultView'
 import { WaitlistForm } from '../components/WaitlistForm'
 import { DemoNotFound, fetchClip, fetchClipIndex, type DemoClip } from '../lib/demoClips'
-import { track } from '../lib/track'
+import { trackOnce } from '../lib/track'
 import type { FeaturesJson, ResultJson } from '../lib/types'
 
 type Loaded = { id: string; result: ResultJson; features: FeaturesJson; videoUrl: string }
@@ -16,8 +16,6 @@ export function DemoClipPage() {
   const [error, setError] = useState<{ id: string; message: string; gone: boolean } | null>(null)
   const [list, setList] = useState<DemoClip[]>([])
   const [nonce, setNonce] = useState(0)
-  // One demo_play count per clip view, not one per play/pause.
-  const played = useRef<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -32,7 +30,11 @@ export function DemoClipPage() {
   useEffect(() => {
     let cancelled = false
     fetchClip(clip)
-      .then((d) => !cancelled && setData({ id: clip, ...d }))
+      .then((d) => {
+        if (cancelled) return
+        setData({ id: clip, ...d })
+        trackOnce('demo_open', clip)
+      })
       .catch((e: Error) => !cancelled && setError({ id: clip, message: e.message, gone: e instanceof DemoNotFound }))
     return () => {
       cancelled = true
@@ -49,7 +51,7 @@ export function DemoClipPage() {
     <div className="stack">
       <div className="banner info demo-banner">
         <p className="demo-cta">Want this for your climbs? Join the waitlist.</p>
-        <WaitlistForm source="demo" note={false} />
+        <WaitlistForm clip={clip} note={false} />
         <p className="small">
           Have an invite? <Link to="/login">Sign in</Link>
         </p>
@@ -81,11 +83,8 @@ export function DemoClipPage() {
           features={shown.features}
           videoUrl={shown.videoUrl}
           preload="metadata"
-          onPlay={() => {
-            if (played.current === shown.id) return
-            played.current = shown.id
-            track('demo_play', { clip: shown.id })
-          }}
+          // One count per clip per visit, not one per play or pause.
+          onPlay={() => trackOnce('demo_play', shown.id)}
         />
       ) : (
         <Spinner label="Loading demo…" />

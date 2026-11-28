@@ -210,8 +210,10 @@ Goal: waitlist joins. Join is the only filled button on these pages.
   `WaitlistForm` without the note, "Have an invite? Sign in", then "← Previous", "n of N", "Next →". Then the normal
   result view (read-only: no thumbs, notes or share), video `preload="metadata"`. A missing or unreadable clip shows
   the ErrorBox; a missing one has no Try again.
-- Funnel counts (`src/lib/track.ts`): `landing_view`, `demo_play` (once per clip view), `waitlist_join` (with the
-  form's source). No vendor yet: dev logs only. Never send an email or user id.
+- Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, anon
+  insert only, fire and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load),
+  `demo_open` and `demo_play` (once per clip per page load), `join_submit`, `join_ok` (clip set on demo pages, max 64
+  chars). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, user id or other personal data.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
 ### Disclosure

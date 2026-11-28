@@ -34,14 +34,14 @@ function useJoined(): [boolean, () => void] {
 }
 
 interface Props {
-  /** Where the form sits, for the join count: 'hero', 'footer', 'demo'. */
-  source: string
+  /** On a demo clip page: the clip id, stored with the join counts. */
+  clip?: string
   /** Show the "Invite only for now" note under the form. */
   note?: boolean
 }
 
 /** Email + Join (the page's one filled button). Writes to the `waitlist` table; a repeat email counts as joined. */
-export function WaitlistForm({ source, note = true }: Props) {
+export function WaitlistForm({ clip, note = true }: Props) {
   const id = useId()
   const [joined, markJoined] = useJoined()
   const [email, setEmail] = useState('')
@@ -62,11 +62,12 @@ export function WaitlistForm({ source, note = true }: Props) {
       return
     }
     setState('sending')
+    track('join_submit', clip)
     const { error } = await supabase.from('waitlist').insert({ email: clean })
     // 23505 = unique violation: the email is already on the list. That is a success for the user.
     if (!error || error.code === '23505') {
       setState('idle')
-      track('waitlist_join', { source })
+      track('join_ok', clip)
       markJoined()
     } else {
       setState('error')
