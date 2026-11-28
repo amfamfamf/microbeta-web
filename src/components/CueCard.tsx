@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type SyntheticEvent } from 'react'
 import type { Cue, CueFlag, CueRating, FeedbackApi } from '../lib/types'
+import { fmtClock } from '../lib/time'
 
 interface Props {
   cue: Cue
@@ -13,11 +14,6 @@ interface Props {
 const NOTE_MAX = 500
 /** A pointer that moves more than this between down and up is a swipe, not a tap. */
 const TAP_SLOP_PX = 10
-
-function fmtTime(t: number) {
-  const m = Math.floor(t / 60)
-  return `${m}:${(t - m * 60).toFixed(1).padStart(4, '0')}`
-}
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 const ThumbUp = () => (
@@ -77,7 +73,7 @@ export function CueCard({ cue, index, active, feedback, onPlay }: Props) {
   }
 
   const rating = current?.rating ?? null
-  const at = fmtTime(cue.time)
+  const at = fmtClock(cue.time)
 
   return (
     <>
