@@ -119,8 +119,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ### Video controls
 - Every player control sits **on** the video. There is no control row under it.
-- Before the first play: only `.vc-center` (64 px circle, middle of the video). After playback starts: only the
-  `.vc-btn` in the bar (44 px circle, play/pause). The center button never comes back, so it never covers the
+- Before the first play: only `.vc-center` (64 px circle, middle of the video). After the first play, seek or cue
+  jump: only the `.vc-btn` in the bar (44 px circle, play/pause). The center button never comes back, so it never covers the
   overlay of a paused moment.
 - `.vc-bar`: along the bottom edge, over `--vc-scrim`: the play/pause button (after the first play), the track, and
   one time label `current / total` (12 px, `--vc-fg`). The fall is the dashed mark on the track only (no text).
@@ -153,6 +153,13 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   fill when pressed). Thumbs-down also opens the reasons: "The advice is wrong" (`wrong_cue`), "It picked the wrong
   fall moment" (`wrong_fall_frame`) and an optional note (≤ 500 characters, "Send note"). Same `cue_feedback`
   row per cue: `rating`, `flag`, `note`.
+
+### Result page order
+- Header row, (safety note), (filming tips that changed the result), player, "Why you fell", cue carousel, then
+  two disclosures: "Still can't do it?" and "Analysis details".
+- Filming tips (`result.warnings`) live in Analysis details under a "Filming tips" eyebrow. They show as a
+  `.banner.info` at the top only when they changed the result: today that is `camera.moved` with
+  `camera.tracked` not true (hold checks were skipped). The contract has no per-tip flag yet.
 
 ### Disclosure
 - `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.

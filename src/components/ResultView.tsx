@@ -188,6 +188,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
   const seek = (t: number) => {
     const v = videoRef.current
     if (!v) return
+    setStarted(true)
     v.currentTime = Math.max(lo, Math.min(t, hi))
     setTime(v.currentTime)
   }
@@ -202,6 +203,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
   const showCue = (i: number, time?: number) => {
     const v = videoRef.current
     setActiveCue(i)
+    setStarted(true)
     v?.pause()
     const t = time ?? result.cues[i].time
     const pos = attemptAt(atts, t, -1)
@@ -255,6 +257,11 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
   }
 
   const [top, ...rest] = result.cues
+  // Filming tips go in Analysis details, except when they changed the result: the camera moved and the backend
+  // could not follow it, so hold checks were skipped (contract v1.6). Then they show at the top of the page.
+  // The contract has no per-tip flag for this yet; the camera fields are the only signal.
+  const tips = result.warnings ?? []
+  const tipsChangedResult = tips.length > 0 && result.camera?.moved === true && result.camera.tracked !== true
   const aspect = `${features.width} / ${features.height}`
 
   return (
@@ -262,6 +269,18 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
       {result.safety_note && (
         <div className="banner warn" role="note">
           <strong>Safety:</strong> {result.safety_note}
+        </div>
+      )}
+      {tipsChangedResult && (
+        <div className="banner info tips" role="note" aria-label="Filming tips">
+          {tips.map((w, i) => (
+            <p key={i} className="tip">
+              <span aria-hidden>💡</span>
+              <span>
+                <strong>Filming tip:</strong> {w}
+              </span>
+            </p>
+          ))}
         </div>
       )}
 
@@ -308,8 +327,8 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
             onClick={togglePlay}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
-          {/* Big play button only before the first play. After that the bar button is the control, so nothing
-              covers the overlay of a paused moment (a cue, a fall, a scrub). */}
+          {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
+              so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
           {!started && !videoError && (
             <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
               <PlayIcon />
@@ -442,24 +461,13 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
         </ul>
       </details>
 
-      {(result.warnings?.length ?? 0) > 0 && (
-        <div className="banner info tips" role="note" aria-label="Filming tips">
-          {result.warnings!.map((w, i) => (
-            <p key={i} className="tip">
-              <span aria-hidden>💡</span>
-              <span>
-                <strong>Filming tip:</strong> {w}
-              </span>
-            </p>
-          ))}
-        </div>
-      )}
-
       <details className="disclosure">
         <summary>
           <span className="disclosure-text">
             <span className="disclosure-title">Analysis details</span>
-            <span className="disclosure-sub">Fall, wall, target hold and camera</span>
+            <span className="disclosure-sub">
+              {tips.length > 0 && !tipsChangedResult ? 'Fall, wall, camera and filming tips' : 'Fall, wall, target hold and camera'}
+            </span>
           </span>
           <span className="chev" aria-hidden />
         </summary>
@@ -515,6 +523,16 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
             </>
           )}
         </dl>
+        {tips.length > 0 && !tipsChangedResult && (
+          <div className="details-tips">
+            <p className="eyebrow">Filming tips</p>
+            <ul>
+              {tips.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </details>
     </div>
   )

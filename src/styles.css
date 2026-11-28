@@ -208,6 +208,9 @@ input[type='email'], select, .share-url {
 .details dt { color: var(--text-muted); text-transform: capitalize; }
 .details dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-word; }
 .details-row { display: contents; }
+.details-tips { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.details-tips .eyebrow { margin: 0 0 6px; }
+.details-tips ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; }
 .feedback { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 .feedback-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .feedback-q { font-size: 14px; color: var(--text-muted); }
