@@ -33,6 +33,8 @@
   --ov-reach: #FFFFFF;
   --ov-fall: #B2B2B2;
   --ov-outline: #06283A;
+  --ov-ghost: rgb(142 227 255 / 0.45); /* ghost (suggested movement): Ice 300 at 45%, dashed, hollow */
+  --ov-ghost-tag: #8EE3FF;           /* ghost label text and dashed edge */
 
   /* Video controls on the video (play buttons, scrubber): same in both themes */
   --vc-fg: #FFFFFF;

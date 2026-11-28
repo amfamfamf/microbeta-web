@@ -30,6 +30,9 @@ When the artifact changes: update `tokens.css` first, then components, then this
 fall/outside `#B2B2B2`, outline `#06283A`. Line style always differs as well as color
 (plumb = dashed, reach = arrow to the target hold's center, joint angle = ice arc + label).
 Holds are never outlined on the result video (not the target hold, not the hold the user tapped).
+Ghost (v1.11 suggested movement): `--ov-ghost` Ice 300 at 45%, dashed bones, hollow joints, a hollow COG ring, no
+face points, no outline, drawn under the real skeleton so it never reads as the climber. Its label tag
+("Drive higher") sits above its head: label fill with `--ov-ghost-tag` text and a dashed edge.
 Overlay layers: skeleton (no face points) and COG always; plumb line, reach arrow and joint angles only for the
 selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
 
@@ -136,6 +139,11 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   area, `--vc-btn` fill, white 20 px line icons:
   - Overlay (`aria-pressed`): eye; off = eye with a slash and 75% white.
   - Legend (`aria-expanded`, only while the overlay is on): list icon; open = `--cog` ring.
+  - Ghost (`aria-pressed`, tooltip "Suggested movement"; only when the result has a ghost and the overlay is on):
+    dashed figure icon; off = 75% white. On by default; the viewer's choice is kept in `localStorage`
+    (`mb.ghost`, inside try/catch). Only the open cue's ghost is drawn, only between its `start_frame` and
+    `end_frame` (the cue's best moment), and it follows the carousel. Overlay off hides it too.
+    The Legend lists "Ghost: suggested movement (estimate)" while a ghost is shown.
 - Legend sheet `.vc-sheet`: small panel under the corner icons, `--vc-sheet` fill with blur, `--r-card`,
   white text, an X button. Closes on the X, Escape, or a tap outside the sheet. Starts closed on every visit
   (no stored choice).

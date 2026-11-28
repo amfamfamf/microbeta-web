@@ -407,6 +407,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .sw.plumb::after { content: ''; position: absolute; left: 6px; top: 1px; bottom: 1px; border-left: 2px dashed var(--ov-cog); }
 .sw.angle::after { content: ''; position: absolute; inset: 2px; border: 2px solid var(--ov-cog); border-radius: 50%; border-left-color: transparent; border-bottom-color: transparent; }
+.sw.ghost::after { content: ''; position: absolute; inset: 2px; border: 1.5px dashed var(--ov-ghost); border-radius: 50%; }
 .sw.reach::after { content: '→'; position: absolute; inset: 0; color: var(--ov-reach); font: 700 12px/14px var(--font-ui); text-align: center; }
 
 .more-cues { display: flex; flex-direction: column; gap: 8px; }
