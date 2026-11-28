@@ -31,9 +31,44 @@ const ShareIcon = () => (
   </svg>
 )
 
-/** Share icon button: makes a share link, then opens the share sheet or copies the link. Result shows in a toast. */
+/** Share icon button for a job: makes a share link (once), then shares or copies it. */
 export function ShareButton({ job }: { job: Job }) {
   const [url, setUrl] = useState<string | null>(null)
+  const makeLink = async (): Promise<string> => {
+    if (url) return url
+    const token = randomToken(32)
+    const { error } = await requireSupabase().from('share_links').insert({
+      token,
+      job_id: job.id,
+      user_id: job.user_id,
+    })
+    if (error) throw error
+    const link = `${siteRoot()}#/s/${token}`
+    setUrl(link)
+    return link
+  }
+  return (
+    <ShareLink
+      getLink={makeLink}
+      title="My climbing fall, analyzed"
+      note="The link works until you delete the video."
+      failText="We could not make a share link. Check your connection, then tap Share again."
+    />
+  )
+}
+
+interface ShareLinkProps {
+  /** The link to share (made on tap). */
+  getLink: () => Promise<string>
+  title: string
+  /** Added after "Shared." / "Link copied." */
+  note?: string
+  failText?: string
+  className?: string
+}
+
+/** Share icon button: opens the system share sheet where there is one, else copies the link. Result in a toast. */
+export function ShareLink({ getLink, title, note, failText, className = 'float-btn' }: ShareLinkProps) {
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -50,34 +85,20 @@ export function ShareButton({ job }: { job: Job }) {
   const copy = async (link: string) => {
     try {
       await navigator.clipboard.writeText(link)
-      show({ text: 'Link copied. It works until you delete the video.' })
+      show({ text: `Link copied.${note ? ` ${note}` : ''}` })
     } catch {
-      show({ text: 'Copy this link. It works until you delete the video.', link })
+      show({ text: `Copy this link.${note ? ` ${note}` : ''}`, link })
     }
-  }
-
-  const makeLink = async (): Promise<string> => {
-    if (url) return url
-    const token = randomToken(32)
-    const { error } = await requireSupabase().from('share_links').insert({
-      token,
-      job_id: job.id,
-      user_id: job.user_id,
-    })
-    if (error) throw error
-    const link = `${siteRoot()}#/s/${token}`
-    setUrl(link)
-    return link
   }
 
   const share = async () => {
     setBusy(true)
     try {
-      const link = await makeLink()
+      const link = await getLink()
       if (navigator.share) {
         try {
-          await navigator.share({ title: 'My climbing fall, analyzed', url: link })
-          show({ text: 'Shared. The link works until you delete the video.' })
+          await navigator.share({ title, url: link })
+          show({ text: `Shared.${note ? ` ${note}` : ''}` })
           return
         } catch {
           /* user closed the share sheet: fall back to copy */
@@ -85,7 +106,7 @@ export function ShareButton({ job }: { job: Job }) {
       }
       await copy(link)
     } catch {
-      show({ text: 'We could not make a share link. Check your connection, then tap Share again.', error: true })
+      show({ text: failText ?? 'We could not share the link. Tap Share again.', error: true })
     } finally {
       setBusy(false)
     }
@@ -95,7 +116,7 @@ export function ShareButton({ job }: { job: Job }) {
     <>
       <button
         type="button"
-        className="icon-btn"
+        className={className}
         aria-label="Share"
         title="Share"
         aria-busy={busy}

@@ -78,6 +78,12 @@ const EVENT_LABEL: Record<string, string> = {
   dyno: 'Dyno',
 }
 
+/** Label of the event shown at frame `i` (for ~0.4 s after it), or null. Drawn as a chip on the video, not here. */
+export function eventAt(f: FeaturesJson, i: number): string | null {
+  const ev = f.events?.find((e) => i >= e.frame && i - e.frame < f.fps * 0.4)
+  return ev ? (EVENT_LABEL[ev.kind] ?? ev.kind) : null
+}
+
 const GHOST_KINDS: ReadonlySet<string> = new Set<GhostKind>(['to_target', 'dyno_drive', 'reach_closer', 'feet_stay'])
 
 function usable(g: Ghost): boolean {
@@ -352,21 +358,6 @@ export function drawOverlay(
   }
 
   if (ghost && ghostAt) drawGhostTag(ctx, f, ghostAt, ghost.label, lw)
-
-  // Event label for ~0.4 s after each event.
-  const ev = f.events.find((e) => i >= e.frame && i - e.frame < f.fps * 0.4)
-  if (ev) {
-    const label = EVENT_LABEL[ev.kind] ?? ev.kind
-    ctx.font = `600 ${lw(15)}px ${COLORS.font}`
-    const w = ctx.measureText(label).width + lw(16)
-    ctx.fillStyle = COLORS.labelBg
-    ctx.beginPath()
-    ctx.roundRect(lw(10), lw(10), w, lw(26), lw(8))
-    ctx.fill()
-    ctx.fillStyle = COLORS.label
-    ctx.textBaseline = 'middle'
-    ctx.fillText(label, lw(18), lw(23))
-  }
 }
 
 type Kp = NonNullable<FeaturesJson['keypoints'][number]>

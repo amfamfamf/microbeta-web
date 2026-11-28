@@ -39,7 +39,7 @@ selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never dra
 **Video controls (on the video, same in both themes):** `--vc-fg` `#FFF` (icons, scrubber fill, times),
 `--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles, icon buttons), `--vc-rail` white 40%, `--vc-scrim`
 (Deep 900 gradient, 80% at the bottom edge to 0%), `--vc-scrim-top` (Deep 900, 35% at the top edge to 0%),
-`--vc-sheet` Deep 900 at 86% (Legend sheet), `--vc-focus` `#8EE3FF` (focus ring on the video; the page
+`--vc-focus` `#8EE3FF` (focus ring on the video; the page
 `--accent` is too dark on video). Fall mark on the scrubber = `--ov-fall`, dashed.
 
 Rules:
@@ -88,17 +88,22 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
 | `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, dashed ghost windows, cue dots (`.ghosted` ring) |
-| `.vc-top`, `.vc-icon`, `.vc-sheet` | On-video icon buttons and the Legend sheet (see Video controls) |
+| `.vc-top`, `.vc-icon`, `.vc-event`, `.vc-nav` | On-video icon buttons, event chip, clip arrows (see Video controls) |
+| `.float-bar`, `.float-btn` | Floating back / share / ⋯ on result pages (see below) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
 | `.icon-btn` | Icon button (see below) |
 | `.toast` | Toast (see below) |
-| `.demo-row`, `.demo-card` | Landing "Try a demo" row (see below) |
 
-### Page header row (job page)
-- `.page-head` replaces the app bar on the job page: one sticky, frosted row (same as `.topbar`).
-- Left to right: back `.icon-btn` (← to My videos), the clip's date as the title (17 px semibold, one line,
-  ellipsis), the status pill only while not ready, then Share and the ⋯ menu. No "Ready" pill on a ready clip.
-- Icon buttons in the header have no fill until hover (`--surface-hover`).
+### Floating controls (result pages)
+- Job page, share link page and `#/demo/:clip` have no app bar. `FloatBar` puts their controls in `.float-bar`:
+  fixed at the top (safe area aware), max 640 px wide like the page, so they stay visible while the page scrolls.
+  Left: back (← My videos on the job page, ← Home on a demo clip, ← "What is Micro-Beta?" on a share link).
+  Right: Share, then ⋯ (job page only: Delete video).
+- `.float-btn` (and an `.icon-btn` inside the bar): 44 px circle, frosted (`--frost`, blur 14 px, `--border`
+  hairline, `--frost-edge`), so it reads over the video and over the page in both themes. Hover `--surface-hover`.
+- The page leaves 60 px at the top (`.page.has-float`) so the controls do not cover the video on load.
+- The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
+  line above the status card.
 
 ### ⋯ menu
 - `MoreMenu`: `.icon-btn` with three dots (`aria-haspopup="menu"`), opens `.menu.right` under it.
@@ -112,8 +117,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - 44 px circle, `--surface` fill, `--text` icon (22 px line icon, 2 px stroke). Hover `--surface-hover`,
   pressed `scale(.98)`, disabled 40% opacity, focus ring as all buttons. `.on` = primary fill (rating thumbs).
 - Always has `aria-label` and a `title` tooltip with the same word.
-- Share: one share glyph everywhere (box with an up arrow), top-right of the result screen header, next to the
-  status pill. Tap = make the link, then the system share sheet where there is one, else copy the link.
+- Share: one share glyph everywhere (box with an up arrow), in the floating controls (homepage: right of the
+  "3 of 11" line). Tap = make the link (job: a share link; demo: the clip's own URL), then the system share sheet
+  where there is one, else copy the link.
 
 ### Toast
 - Short status after an action (e.g. "Link copied. It works until you delete the video."). Bottom center, above the
@@ -136,32 +142,35 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Sync both ways: a tap on a dot or on a cue's timestamp seeks the video and opens that cue in the carousel;
   swiping the carousel highlights that cue's dot; playing past a cue's moment opens that cue, except within
   2.5 s of the viewer touching the carousel.
-- `.vc-top`: top-right corner over `--vc-scrim-top` (light). Fixed order, left to right: Ghost (when the result has
-  one), Legend, Overlay (eye at the right edge). Toggling Overlay never adds or removes a button: while it is off,
-  Ghost and Legend stay in place at 40% opacity, `aria-disabled`, tooltip "Turn on Overlay to use"; the Legend sheet
-  closes. They come back as they were (the Ghost choice is kept). `.vc-icon` buttons, 40 px circles with a 44 px hit
-  area, `--vc-btn` fill, white 20 px line icons:
+- `.vc-top`: centered at the top of the video, inside the video box (so it scrolls with the video and never floats),
+  over `--vc-scrim-top` (light). Ghost (when the result has one) then Overlay (eye), fixed in place. The event chip
+  `.vc-event` ("Release", "Foot placed"…, ~0.4 s after each event, only while the overlay is on) sits just to their
+  left, so the buttons never move when it comes and goes: `--vc-btn` fill, white 14 px semibold, `--r-inner`.
+  Toggling Overlay never adds or removes a button: while it is off, Ghost stays in place at 40% opacity,
+  `aria-disabled`, tooltip "Turn on Overlay to use", and comes back as it was. `.vc-icon` buttons, 40 px circles
+  with a 44 px hit area, `--vc-btn` fill, white 20 px line icons:
   - Overlay (`aria-pressed`): eye; off = eye with a slash and 75% white.
-  - Legend (`aria-expanded`): list icon; open = `--cog` ring.
   - Ghost (`aria-pressed`, tooltip "Suggested movement"; only when the result has a ghost):
     dashed figure icon; off = 75% white. On by default; the viewer's choice is kept in `localStorage`
     (`mb.ghost`, inside try/catch). v1.12: one ghost per attempt that ends in a fall, from the last moment of
     control to controlling the target hold. The ghost of the attempt on screen is drawn whenever the current frame
     is inside its `start_frame..end_frame`, whatever cue is open. v1.11 ghosts (no `attempt`) keep the old rule: only
     the open cue's ghost, only inside its window. Overlay off hides the ghost drawing, its track marks and its dot
-    ring. The Legend lists "Ghost: suggested movement (estimate)" while a ghost is shown.
+    ring. There is no Legend.
   - Ghost window on the track `.scrubber-ghost`: a thin 2 px dashed `--ov-ghost-tag` segment just under the rail
     for each ghost in the play window, so the viewer knows when to look. `pointer-events: none`: taps go to the
     track and the cue dots.
   - When the visible ghost has a `cue_index`, that cue's dot gets `.ghosted`: a 2 px `--ov-ghost-tag` ring outside
     its outline, only while the ghost is visible. Tapping the dot or card still plays the cue's moment.
-- Legend sheet `.vc-sheet`: small panel under the corner icons, `--vc-sheet` fill with blur, `--r-card`,
-  white text, an X button. Closes on the X, Escape, or a tap outside the sheet. Starts closed on every visit
-  (no stored choice).
+- Demo clips only: `.vc-nav` arrows on the left and right edges of the video, vertically centered (40 px
+  `--vc-btn` circle with blur, 48 px hit area, white chevron), `aria-label` "Previous clip" / "Next clip". A clear
+  sideways swipe on the video (≥ 50 px, mostly horizontal) does the same; the scrubber, the buttons and vertical
+  moves are not swipes. The list wraps around at both ends. Under the video, `.clip-nav-row`: "3 of 11"
+  (12 px, `--text-muted`), centered.
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
-- `.video-stage` holds the video and its controls. Its height is capped on load to the screen height below its
-  top minus 8 px (measured, so a filming tip above it is counted), so the whole video and bar fit without
+- `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
+  viewport, as CSS `vh`) below its top minus 8 px (homepage: also at most 50% of the screen height) (measured, so a filming tip above it is counted), so the whole video and bar fit without
   scrolling. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
   all on-video controls. When capped, the space at its sides is the page background (never black, so it does not
   read as a border). The overlay canvas fills `.video-box`, so it always matches the drawn video.
@@ -193,11 +202,18 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
 
-### Landing, demo clips and the waitlist
+### Homepage (the demo), demo clips and the waitlist
 Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invites.
-- Landing order: hero (h1, one-line lead, `GoogleButton` "Get started with Google": the only filled button), "Try a
-  demo" row, "How it works" card (3 short lines). Signed-in visitors are sent on: invited to `/jobs`, not invited to
-  `/waitlisted`.
+- The homepage is the demo, already open; a new visitor never has to leave it. Above the fold at 375x812, top to
+  bottom: the app bar (logo + compact "Get started with Google", the only filled button), a one-line title
+  `.home-title` ("Fell off? See why.", 26 px hero font, never wraps), the first demo clip in the full result view
+  with the video capped to 50% of the screen height (page-colored bands at the sides), "1 of 11" + Share, and the
+  top cue card with its title and full text. Measured: title 73–105 px, video 115–521 px, cue card 569–698 px.
+  If it ever does not fit, shorten the title before the cue text.
+- Below the fold: the other cue cards' dots, the lead ("Film your fall…"), "Why you fell", the safety note, the
+  disclosures, then "How it works". In this compact mode the attempt / "Full video" row is hidden.
+- `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be
+  shared. Signed-in visitors are sent on: invited to `/jobs`, not invited to `/waitlisted`.
 - `GoogleButton` (`src/components/GoogleButton.tsx`): filled `.btn` pill, "Opening Google…" while it starts, error
   under it in `.err`. Counts `signin_click` on every tap (with the demo id on a demo page).
 - `/waitlisted` (signed in, not invited): one `join_waitlist` RPC per visit (spinner "Adding you to the list…"; on
@@ -206,15 +222,10 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   "We'll text you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out.", saved with
   `set_waitlist_phone` (E.164 via `toE164`: 10 digits = +1). Saved state: "Phone added: +1…" (`.ok`) and a "Remove
   phone" link (sends null). Starting state from `my_waitlist`. A sign-out link sits at the bottom.
-- "Try a demo" `.demo-row`: a horizontal row of `.demo-card`s that swipes and snaps, full-bleed like the cue
-  carousel. Card: 136 px wide, 3:4 thumb (`--r-inner`, `--surface-2` while loading, `loading="lazy"`; a missing thumb
-  leaves the plain placeholder), the length in a `.tile-dur` chip (`m:ss`), and the top cue title under it (13 px
-  medium, 2 lines max; the fall reason if there is no cue). Shown only when `demo/clips/index.json` loads.
-- `#/demo/:clip`: `.banner.info` with "Want this for your climbs?" (15 px semibold) and the `GoogleButton`
-  (signed in: "Upload a video" link if invited, else "You're on the list."), then "← Previous", "n of N",
-  "Next →". Then the normal
-  result view (read-only: no thumbs, notes or share), video `preload="metadata"`. A missing or unreadable clip shows
-  the ErrorBox; a missing one has no Try again.
+- `#/demo/:clip` (deep link): floating ← Home and Share, then the same player as the homepage (arrows, swipe,
+  "n of N"; they change the route), then under the cue cards a `.banner.info` "Want this for your climbs?" with the
+  `GoogleButton` (signed in: "Upload a video" link if invited, else "You're on the list."). Read-only (no thumbs or
+  notes), video `preload="metadata"`. A missing or unreadable clip shows the ErrorBox; a missing one has no Try again.
 - Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
   and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
   `demo_play` (once per clip per page load), `signin_click` (every tap; demo id in clip), `join_ok` (once per user

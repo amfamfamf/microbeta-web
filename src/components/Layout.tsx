@@ -2,20 +2,23 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
+import { GoogleButton } from './GoogleButton'
 
-/** Pages that draw their own header row (the job page): no app bar there. */
-const OWN_HEADER = /^\/jobs\/[^/]+$/
+/** Result pages with floating controls (job, share link, demo clip): no app bar; room at the top for the controls. */
+const FLOAT_PAGES = /^\/(jobs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
 
 export function Layout({ children }: { children: ReactNode }) {
   const { session, invite, signOut } = useAuth()
   const { pathname } = useLocation()
+  const float = FLOAT_PAGES.test(pathname)
   return (
     <div className="app">
-      {!OWN_HEADER.test(pathname) && (
+      {!float && (
       <header className="topbar">
         <Link to={session ? '/jobs' : '/'} className="brand">
           <span className="dot" aria-hidden /> Micro-Beta
         </Link>
+        {!session && pathname === '/' && <GoogleButton className="small" />}
         {session && (
           <nav className="nav">
             {invite === 'invited' && <Link to="/jobs">My videos</Link>}
@@ -26,7 +29,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       </header>
       )}
-      <main className="page">{children}</main>
+      <main className={'page' + (float ? ' has-float' : '')}>{children}</main>
     </div>
   )
 }
