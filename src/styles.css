@@ -200,10 +200,60 @@ input[type='email'], select, .share-url {
 
 /* Result */
 .result { display: flex; flex-direction: column; gap: 16px; }
-.cue-card { background: var(--surface-2); border-radius: var(--r-card); padding: 16px; }
+/* Cue card: the whole card is a button (tap = seek, open, play). Title, advice, one footer row. */
+.cue-card {
+  background: var(--surface-2); border-radius: var(--r-card); padding: 14px 16px 6px;
+  display: flex; flex-direction: column; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background var(--motion-fast) ease;
+}
+.cue-card[role='button']:hover { background: var(--surface-hover); }
 .cue-card.active { box-shadow: inset 0 0 0 2px var(--accent); }
-.cue-title { font: 600 19px/25px var(--font-ui); margin: 6px 0 4px; }
-.cue-text { margin: 0 0 4px; color: var(--text-muted); }
+.cue-title { font: 600 17px/22px var(--font-ui); margin: 0 0 4px; }
+.cue-text {
+  margin: 0; font-size: 15px; line-height: 21px; color: var(--text-muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+.cue-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 2px; }
+.cue-time { font-size: 13px; line-height: 18px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cue-thumbs { display: flex; margin-right: -6px; }
+/* Thumb: 32 px ghost circle, 44 px hit area. */
+.thumb-btn {
+  width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer;
+  display: grid; place-items: center; position: relative; border-radius: 50%;
+}
+.thumb-btn::before {
+  content: ''; position: absolute; left: 6px; top: 6px; width: 32px; height: 32px; border-radius: 50%;
+  transition: background var(--motion-fast) ease;
+}
+.thumb-btn svg { position: relative; }
+.thumb-btn:hover::before { background: var(--surface); }
+.thumb-btn:hover { color: var(--text); }
+.thumb-btn.on { color: var(--on-primary); }
+.thumb-btn.on::before { background: var(--primary); }
+.cue-save-err { margin: 0 0 6px; font-size: 13px; }
+
+/* Bottom sheet (modal <dialog>), e.g. why a cue was not helpful. */
+dialog.sheet {
+  margin: auto auto 0; padding: 0; border: 0; width: 100%; max-width: 480px; background: transparent;
+  color: var(--text);
+}
+dialog.sheet::backdrop { background: var(--scrim); }
+.sheet-panel {
+  background: var(--surface); border-radius: var(--r-card) var(--r-card) 0 0;
+  padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 12px; animation: sheet-up var(--motion-base) var(--ease-standard);
+}
+.sheet-title { margin: 0; font: 600 17px/22px var(--font-ui); }
+.sheet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-chips .chip { min-height: var(--btn-md); box-shadow: inset 0 0 0 1px var(--border); }
+.sheet-note textarea {
+  width: 100%; resize: vertical; min-height: 72px; padding: 10px 14px; border-radius: var(--r-inner);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 400 16px/22px var(--font-ui);
+}
+.sheet-status { margin: 0; min-height: 1.2em; font-size: 13px; color: var(--text-muted); }
+.sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@keyframes sheet-up { from { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet-panel { animation: none; } }
 .details { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 4px 0 0; font-size: 14px; line-height: 20px; }
 .details dt { color: var(--text-muted); text-transform: capitalize; }
 .details dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-word; }
@@ -212,31 +262,6 @@ input[type='email'], select, .share-url {
 .details-tips.first { margin-top: 0; margin-bottom: 12px; padding: 0 0 10px; border-top: 0; border-bottom: 1px dashed var(--border); }
 .details-tips .eyebrow { margin: 0 0 6px; }
 .details-tips ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; }
-.feedback { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-.feedback-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.feedback-q { font-size: 14px; color: var(--text-muted); }
-.feedback-row .icon-btn:not(.on) { box-shadow: inset 0 0 0 1.5px var(--border); }
-.feedback-why { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.feedback-note { flex-basis: 100%; }
-.feedback-note textarea {
-  width: 100%; resize: vertical; min-height: 64px; padding: 10px 14px; border-radius: var(--r-inner);
-  border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 400 16px/22px var(--font-ui);
-}
-
-/* Cue card face: title, advice, timestamp chip(s). Category and confidence live in Details. */
-.cue-times { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
-.time-chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--btn-md); font-variant-numeric: tabular-nums; }
-.time-chip:hover { background: var(--surface-hover); }
-
-/* Compact disclosure inside a card: no fill, 44 px row, 28 px chevron circle. */
-.disclosure.mini { background: none; margin-top: 4px; }
-.disclosure.mini > summary { min-height: var(--btn-md); padding: 0; gap: 8px; border-radius: var(--r-pill); }
-.disclosure.mini > summary:hover { background: none; color: var(--accent); }
-.disclosure.mini .disclosure-title { font: 600 14px/20px var(--font-ui); }
-.disclosure.mini > summary > .chev { margin-left: 0; width: 28px; height: 28px; }
-.disclosure.mini > :not(summary) { margin-left: 0; margin-right: 0; }
-.disclosure.mini > :last-child:not(summary) { margin-bottom: 4px; }
-.feedback-status { min-height: 1.2em; margin: 6px 0 0; font-size: 13px; color: var(--text-muted); }
 
 .player { width: 100%; max-width: var(--player-max, none); margin: 0 auto; }
 /* Phones: the video spans the full screen width (no side margins, no rounded corners at the screen edge). */
@@ -250,6 +275,7 @@ input[type='email'], select, .share-url {
 .video-stage { position: relative; width: 100%; display: flex; justify-content: center; }
 .video-box {
   position: relative; height: 100%; max-width: 100%; flex: none;
+  scroll-margin-top: 72px; /* clear the sticky header when a cue scrolls the video into view */
   background: #000; border-radius: var(--r-card); overflow: hidden;
 }
 .video-box video, .video-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

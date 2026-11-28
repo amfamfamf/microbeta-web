@@ -230,6 +230,14 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
+  /** A tap on a cue card: show the video, seek to the cue's moment, open it and play. */
+  const playCue = (i: number) => {
+    // The tap itself touched the carousel; it is not a swipe, so let playback move the cards again.
+    lastSwipe.current = 0
+    showCue(i)
+    videoRef.current?.play().catch(() => setVideoError(true))
+  }
+
   /** Pause and jump to a time inside the current window (fall evidence). */
   const showAt = (t: number) => {
     videoRef.current?.pause()
@@ -257,10 +265,6 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
       if (hit && hit.index !== activeCue) setActiveCue(hit.index)
     }
   })
-  const seenIn = (i: number) =>
-    multi
-      ? occurrencesOf(result.cues[i], cur.index).map((o) => ({ attempt: o.attempt, time: o.time }))
-      : undefined
 
   const togglePlay = () => {
     const v = videoRef.current
@@ -271,7 +275,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     } else v.pause()
   }
 
-  const [top, ...rest] = result.cues
+  const top = result.cues[0]
   // Filming tips only ever show inside Analysis details. When the camera moved and the backend could not follow it,
   // hold checks were skipped (contract v1.6): then the tips come first there, because they changed the result.
   const tips = result.warnings ?? []
@@ -416,26 +420,8 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
           onSelect={setActiveCue}
           onUserScroll={() => (lastSwipe.current = Date.now())}
         >
-          <CueCard
-            cue={top}
-            index={0}
-            active={activeCue === 0}
-            feedback={feedback}
-            onShow={() => showCue(0)}
-            seenIn={seenIn(0)}
-            onShowAt={(t) => showCue(0, t)}
-          />
-          {rest.map((c, j) => (
-            <CueCard
-              key={j + 1}
-              cue={c}
-              index={j + 1}
-              active={activeCue === j + 1}
-              feedback={feedback}
-              onShow={() => showCue(j + 1)}
-              seenIn={seenIn(j + 1)}
-              onShowAt={(t) => showCue(j + 1, t)}
-            />
+          {result.cues.map((c, i) => (
+            <CueCard key={i} cue={c} index={i} active={activeCue === i} feedback={feedback} onPlay={() => playCue(i)} />
           ))}
         </Carousel>
       ) : (

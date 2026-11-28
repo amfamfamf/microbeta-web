@@ -150,15 +150,22 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   has no corner radius. From 640 px up the video box has `--r-card` corners and is at most `62vh` tall.
 
 ### Cue card
-- Face: title (19/25 semibold), advice text (muted), and the timestamp as a `.chip.time-chip` (▶ 0:02.3; one chip
-  per attempt on multi-attempt clips). A tap seeks the video and opens the cue. No number, category, confidence or
-  eyebrow on the face. The card of the cue on screen has a 2 px `--accent` inner ring.
-- Details: `.disclosure.mini` (no fill, 44 px row, 28 px chevron circle). Inside: category, confidence
-  (High ≥ 70% / Medium, with the %), time and frame, then the evidence numbers.
-- Feedback: "Helpful?" with two `.icon-btn` line icons (thumbs up / down, `--border` ring until pressed, primary
-  fill when pressed). Thumbs-down also opens the reasons: "The advice is wrong" (`wrong_cue`), "It picked the wrong
-  fall moment" (`wrong_fall_frame`) and an optional note (≤ 500 characters, "Send note"). Same `cue_feedback`
-  row per cue: `rating`, `flag`, `note`.
+- Three rows: title (17/22 semibold), advice (15/21 muted, at most 3 lines), and one footer row: the time as small
+  muted text ("▶ 0:02.3", 13 px, not a button) on the left, thumbs up and down on the right. No label, no divider,
+  no details, no category or confidence on the card.
+- The whole card is a button (`role="button"`, `aria-label` "Play cue: <title>, at <time>", Enter and Space):
+  a tap scrolls the video into view if needed (`scroll-margin-top` clears the sticky header), seeks to the cue,
+  opens it (its track dot is highlighted) and plays. Hover `--surface-hover`, pointer cursor, focus ring.
+- Tap vs swipe: a pointer that moves more than 10 px is a swipe of the carousel and never seeks.
+- The open cue's card keeps a 2 px `--accent` inner ring.
+- Thumbs: `.thumb-btn` ghost icon buttons, 32 px circle, 44 px hit area, muted until hover; pressed = primary fill.
+  Clicks on them never reach the card. Thumbs-down opens a bottom sheet (`dialog.sheet`): "What was wrong?" with
+  `wrong_cue` and `wrong_fall_frame` chips and an optional note (≤ 500 characters), Close and Done. Same
+  `cue_feedback` row per cue (`rating`, `flag`, `note`). Tapping thumbs-down again clears the rating.
+
+### Bottom sheet
+- `dialog.sheet` (modal): a `--surface` panel at the bottom, top corners `--r-card`, `--scrim` backdrop, up to
+  480 px wide. Closes on Escape, a tap on the backdrop, Close or Done. Slides up 16 px (no motion with reduced motion).
 
 ### Result page order
 - Header row, (safety note), player, "Why you fell", cue carousel, then two disclosures: "Still can't do it?" and
