@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, frameAt, layersFor, type Layer } from '../lib/overlay'
@@ -244,7 +244,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
         </div>
       )}
 
-      <div className="player" style={{ maxWidth: `calc(62vh * ${features.width / features.height})` }}>
+      <div className="player" style={{ '--player-max': `calc(62vh * ${features.width / features.height})` } as CSSProperties}>
         {multi && (
           <div className="attempts" role="group" aria-label={`${atts.length} attempts in this video`}>
             <span className="attempts-label">{atts.length} attempts</span>

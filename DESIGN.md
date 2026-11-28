@@ -127,6 +127,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   window**. When paused mid-clip (a cue, a fall, a scrub), it stays hidden so it never covers the overlay; the bar
   button is the control then.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
+- Below 640 px the video is full-bleed: it spans the screen width (negative `--gutter` margins) with no corner radius.
+  From 640 px up it is a `--r-card` box, at most `62vh` tall.
 - Below the video, one row: `Overlay` and `Legend` toggle buttons, then "Show full video" (link) on the right.
 
 ### Toggle button

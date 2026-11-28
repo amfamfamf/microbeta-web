@@ -229,7 +229,12 @@ input[type='email'], select, .share-url {
 .feedback-why { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .feedback-status { min-height: 1.2em; margin: 6px 0 0; font-size: 13px; color: var(--text-muted); }
 
-.player { width: 100%; margin: 0 auto; }
+.player { width: 100%; max-width: var(--player-max, none); margin: 0 auto; }
+/* Phones: the video spans the full screen width (no side margins, no rounded corners at the screen edge). */
+@media (max-width: 639px) {
+  .player { max-width: none; }
+  .player .video-box { width: auto; margin: 0 calc(var(--gutter) * -1); border-radius: 0; }
+}
 .video-box { position: relative; width: 100%; background: #000; border-radius: var(--r-card); overflow: hidden; }
 .video-box video, .video-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .video-box video { object-fit: fill; }
