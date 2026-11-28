@@ -3,10 +3,15 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
 
+/** Pages that draw their own header row (the job page): no app bar there. */
+const OWN_HEADER = /^\/jobs\/[^/]+$/
+
 export function Layout({ children }: { children: ReactNode }) {
   const { session, invite, signOut } = useAuth()
+  const { pathname } = useLocation()
   return (
     <div className="app">
+      {!OWN_HEADER.test(pathname) && (
       <header className="topbar">
         <Link to={session ? '/jobs' : '/'} className="brand">
           <span className="dot" aria-hidden /> Micro-Beta
@@ -20,6 +25,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
         )}
       </header>
+      )}
       <main className="page">{children}</main>
     </div>
   )

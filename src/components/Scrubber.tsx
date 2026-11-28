@@ -46,60 +46,54 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
 
   return (
     <div className="scrubber">
-      {shown.length > 0 && (
-      <div className="scrubber-markers" aria-label="Cue markers">
+      <div className="scrubber-line">
+        <div
+          ref={trackRef}
+          className="scrubber-track"
+          role="slider"
+          tabIndex={0}
+          aria-label="Video position"
+          aria-valuemin={Math.round(start * 10) / 10}
+          aria-valuemax={Math.round(end * 10) / 10}
+          aria-valuenow={Math.round(time * 10) / 10}
+          aria-valuetext={fmt(time)}
+          onPointerDown={(e) => {
+            dragging.current = true
+            e.currentTarget.setPointerCapture(e.pointerId)
+            seekFromEvent(e.clientX)
+          }}
+          onPointerMove={(e) => dragging.current && seekFromEvent(e.clientX)}
+          onPointerUp={() => (dragging.current = false)}
+          onPointerCancel={() => (dragging.current = false)}
+          onKeyDown={(e) => {
+            const step = e.shiftKey ? 1 : 1 / 30
+            if (e.key === 'ArrowRight') onSeek(Math.min(end, time + step))
+            if (e.key === 'ArrowLeft') onSeek(Math.max(start, time - step))
+          }}
+        >
+          <div className="scrubber-rail" />
+          <div className="scrubber-fill" style={{ width: `${pct(time)}%` }} />
+          {fallTime != null && fallTime >= start && fallTime <= end && (
+            <div className="scrubber-fall" style={{ left: `${pct(fallTime)}%` }} title="Fall" />
+          )}
+          <div className="scrubber-thumb" style={{ left: `${pct(time)}%` }} />
+        </div>
+        {/* Cue dots sit on the track, above it in the stack, each with a 44 px hit area. */}
         {shown.map((m) => (
           <button
             key={`${m.index}@${m.time}`}
             type="button"
-            className={'cue-marker' + (m.index === activeCue ? ' active' : '')}
-            style={{ left: `clamp(16px, ${pct(m.time)}%, calc(100% - 16px))` }}
+            className={'cue-dot' + (m.index === activeCue ? ' active' : '')}
+            style={{ left: `${pct(m.time)}%` }}
             onClick={() => onCue(m.index, m.time)}
             aria-label={`Cue ${m.index + 1}: ${m.title}, at ${fmt(m.time)}`}
-          >
-            {m.index + 1}
-          </button>
+            aria-current={m.index === activeCue}
+            title={m.title}
+          />
         ))}
-      </div>
-      )}
-      <div
-        ref={trackRef}
-        className="scrubber-track"
-        role="slider"
-        tabIndex={0}
-        aria-label="Video position"
-        aria-valuemin={Math.round(start * 10) / 10}
-        aria-valuemax={Math.round(end * 10) / 10}
-        aria-valuenow={Math.round(time * 10) / 10}
-        aria-valuetext={fmt(time)}
-        onPointerDown={(e) => {
-          dragging.current = true
-          e.currentTarget.setPointerCapture(e.pointerId)
-          seekFromEvent(e.clientX)
-        }}
-        onPointerMove={(e) => dragging.current && seekFromEvent(e.clientX)}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
-        onKeyDown={(e) => {
-          const step = e.shiftKey ? 1 : 1 / 30
-          if (e.key === 'ArrowRight') onSeek(Math.min(end, time + step))
-          if (e.key === 'ArrowLeft') onSeek(Math.max(start, time - step))
-        }}
-      >
-        <div className="scrubber-rail" />
-        <div className="scrubber-fill" style={{ width: `${pct(time)}%` }} />
-        {fallTime != null && fallTime >= start && fallTime <= end && (
-          <div className="scrubber-fall" style={{ left: `${pct(fallTime)}%` }} title="Fall" />
-        )}
-        {shown.map((m) => (
-          <div key={`${m.index}@${m.time}`} className="scrubber-tick" style={{ left: `${pct(m.time)}%` }} />
-        ))}
-        <div className="scrubber-thumb" style={{ left: `${pct(time)}%` }} />
       </div>
       <div className="scrubber-times">
-        <span>{fmt(time)}</span>
-        {fallTime != null && <span className="fall-label">▼ fall {fmt(fallTime)}</span>}
-        <span>{fmt(end)}</span>
+        {fmt(time)} / {fmt(end)}
       </div>
     </div>
   )

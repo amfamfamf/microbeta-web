@@ -41,6 +41,8 @@
   --vc-rail: rgb(255 255 255 / 0.4);
   --vc-focus: #8EE3FF;                  /* focus ring on the video (Ice 300 reads on dark video) */
   --vc-scrim: linear-gradient(to top, rgb(6 19 28 / 0.8), rgb(6 19 28 / 0.5) 65%, rgb(6 19 28 / 0));
+  --vc-scrim-top: linear-gradient(to bottom, rgb(6 19 28 / 0.35), rgb(6 19 28 / 0));  /* light, under the corner icons */
+  --vc-sheet: rgb(6 19 28 / 0.86);      /* Legend sheet over the video */
 
   /* Type */
   --font-ui: "Barlow", "Helvetica Neue", Arial, sans-serif;

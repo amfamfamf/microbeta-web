@@ -1,5 +1,5 @@
 import { type Cue, type FeaturesJson, type LimbName, type Point, type ResultJson } from './types'
-import { apply, boxPath, reproject, wallAt } from './wall'
+import { apply, reproject, wallAt } from './wall'
 
 /**
  * Overlay colors from the Mono ice design system (DESIGN.md, tokens --ov-*).
@@ -14,8 +14,6 @@ export const COLORS = {
   cogGlow: 'rgba(142,227,255,0.9)',
   plumb: 'rgba(142,227,255,0.95)',
   reach: '#FFFFFF', // --ov-reach
-  target: '#FFFFFF',
-  tapped: '#8EE3FF',
   labelBg: 'rgba(6,40,58,0.8)',
   label: '#FFFFFF',
   font: 'Barlow, "Helvetica Neue", Arial, sans-serif',
@@ -155,44 +153,20 @@ export function drawOverlay(
   // Holds are in reference (first-frame) coordinates; move them with the camera (v1.6 wall_transform).
   const W = wallAt(f, i)
 
-  // Hold the user tapped (v1.1): solid outline just outside the hold box.
-  const tappedId = r.holds?.tapped_id
-  if (layers.has('reach') && tappedId != null) {
-    const h = r.holds?.holds.find((x) => x.id === tappedId)
-    if (h) {
-      ctx.strokeStyle = COLORS.tapped
-      ctx.lineWidth = lw(2.5)
-      boxPath(ctx, W, h, lw(4))
-      ctx.stroke()
-    }
-  }
-
-  // Target hold + reach vector near the fall.
+  // Reach vector near the fall: moving hand → target hold center. The hold itself is not outlined.
   const t = r.target_hold
-  if (layers.has('reach') && t) {
-    const near = nearFall(r, f, i)
-    ctx.globalAlpha = near ? 1 : 0.5
-    ctx.strokeStyle = COLORS.outline
-    ctx.lineWidth = lw(6)
-    boxPath(ctx, W, t)
-    ctx.stroke()
-    ctx.strokeStyle = COLORS.target
-    ctx.lineWidth = lw(3.5)
-    ctx.stroke()
-    ctx.globalAlpha = 1
-    if (near) {
-      const center = apply(W, [t.x, t.y]) // hold x, y is already the center
-      const hand = reachingHand(f, center, i)
-      if (hand) {
-        ctx.strokeStyle = COLORS.outline
-        ctx.fillStyle = COLORS.outline
-        ctx.lineWidth = lw(5.5)
-        arrow(ctx, hand, center, lw(13))
-        ctx.strokeStyle = COLORS.reach
-        ctx.fillStyle = COLORS.reach
-        ctx.lineWidth = lw(3)
-        arrow(ctx, hand, center, lw(12))
-      }
+  if (layers.has('reach') && t && nearFall(r, f, i)) {
+    const center = apply(W, [t.x, t.y]) // hold x, y is already the center
+    const hand = reachingHand(f, center, i)
+    if (hand) {
+      ctx.strokeStyle = COLORS.outline
+      ctx.fillStyle = COLORS.outline
+      ctx.lineWidth = lw(5.5)
+      arrow(ctx, hand, center, lw(13))
+      ctx.strokeStyle = COLORS.reach
+      ctx.fillStyle = COLORS.reach
+      ctx.lineWidth = lw(3)
+      arrow(ctx, hand, center, lw(12))
     }
   }
 

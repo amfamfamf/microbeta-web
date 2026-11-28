@@ -6,7 +6,8 @@ import { STATUS_LABEL, useJobs } from '../lib/jobs'
 import { useTiles, type Tile } from '../lib/thumbs'
 import type { Job } from '../lib/types'
 
-function when(iso: string) {
+// eslint-disable-next-line react-refresh/only-export-components
+export function when(iso: string) {
   const d = new Date(iso)
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }

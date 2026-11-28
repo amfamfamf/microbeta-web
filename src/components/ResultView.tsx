@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, frameAt, layersFor, type Layer } from '../lib/overlay'
@@ -13,23 +13,11 @@ interface Props {
   videoUrl: string
   /** Absent = read-only (share page, demo). */
   feedback?: FeedbackApi
-  /** Extra actions under the video, e.g. the Share button. */
-  actions?: ReactNode
 }
 
 type VideoWithVfc = HTMLVideoElement & {
   requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number
   cancelVideoFrameCallback?: (handle: number) => void
-}
-
-/** Per-viewer choice to show the overlay legend (hidden by default). */
-const LEGEND_KEY = 'mb.legend'
-function readLegend(): boolean {
-  try {
-    return localStorage.getItem(LEGEND_KEY) === '1'
-  } catch {
-    return false
-  }
 }
 
 const PlayIcon = () => (
@@ -42,27 +30,58 @@ const PauseIcon = () => (
     <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
   </svg>
 )
+const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+/** Overlay on: an eye. Overlay off: the eye with a slash. */
+const EyeIcon = ({ off }: { off?: boolean }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    {off && <path d="M4 4l16 16" />}
+  </svg>
+)
+const LegendIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <circle cx="5" cy="7" r="1.5" />
+    <circle cx="5" cy="12" r="1.5" />
+    <circle cx="5" cy="17" r="1.5" />
+    <path d="M10 7h10M10 12h10M10 17h10" />
+  </svg>
+)
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+)
 
-export function ResultView({ result, features, videoUrl, feedback, actions }: Props) {
+export function ResultView({ result, features, videoUrl, feedback }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  // Height cap for the stage: the screen height below the stage's top on load (minus 8 px), so the whole video and
+  // its bar fit without scrolling. Measured, because a filming tip above the video changes the space left.
+  const [stageMax, setStageMax] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY
+      setStageMax(Math.max(240, Math.floor(window.innerHeight - top - 8)))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
   const [playing, setPlaying] = useState(false)
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
   const [videoError, setVideoError] = useState(false)
-  const [legendOn, setLegendOn] = useState(readLegend)
-  const toggleLegend = () => {
-    const next = !legendOn
-    setLegendOn(next)
-    try {
-      localStorage.setItem(LEGEND_KEY, next ? '1' : '0')
-    } catch {
-      // Private mode or blocked storage: the choice lasts for this page only.
-    }
-  }
+  // The Legend is a sheet over the video; it starts closed on every visit.
+  const [legendOpen, setLegendOpen] = useState(false)
+  // Before the first play only the center button shows; after it, only the button in the bar.
+  const [started, setStarted] = useState(false)
   // Attempts (v1.5): each attempt is played like its own video, from just before leaving the ground to just after
   // landing. Older results are one attempt = the v1.4 auto-trim. "Show full video" plays the whole file.
   const atts = useMemo(() => attemptsOf(result, duration), [result, duration])
@@ -80,6 +99,10 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
   useEffect(() => {
     live.current = { result, features, overlayOn, layers, lo, hi, atts, att }
   })
+
+  // Playing past a cue's moment opens that cue (see onCross below). Not while the viewer is swiping the cue cards.
+  const crossRef = useRef<(from: number, to: number) => void>(() => {})
+  const lastSwipe = useRef(0)
 
   const paint = useCallback((t: number) => {
     const canvas = canvasRef.current
@@ -124,8 +147,11 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
       return t > hi + 0.02
     }
     const onTimeUpdate = () => atEnd(v.currentTime)
+    let lastT = -1
     const tick = (t: number, force = false) => {
       if (atEnd(t)) return
+      if (!v.paused && lastT >= 0) crossRef.current(lastT, t)
+      lastT = t
       const frame = Math.floor(t * fpsOf() + 0.01)
       if (!force && frame === lastFrame) return
       lastFrame = frame
@@ -177,6 +203,7 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
   const seek = (t: number) => {
     const v = videoRef.current
     if (!v) return
+    setStarted(true)
     v.currentTime = Math.max(lo, Math.min(t, hi))
     setTime(v.currentTime)
   }
@@ -191,6 +218,7 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
   const showCue = (i: number, time?: number) => {
     const v = videoRef.current
     setActiveCue(i)
+    setStarted(true)
     v?.pause()
     const t = time ?? result.cues[i].time
     const pos = attemptAt(atts, t, -1)
@@ -221,6 +249,14 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
   const markers: Marker[] = result.cues.flatMap((c, i) =>
     occurrencesOf(c, cur.index).map((o) => ({ index: i, time: o.time, title: c.title })),
   )
+  useEffect(() => {
+    crossRef.current = (from, to) => {
+      if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
+      let hit: Marker | null = null
+      for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
+      if (hit && hit.index !== activeCue) setActiveCue(hit.index)
+    }
+  })
   const seenIn = (i: number) =>
     multi
       ? occurrencesOf(result.cues[i], cur.index).map((o) => ({ attempt: o.attempt, time: o.time }))
@@ -236,6 +272,10 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
   }
 
   const [top, ...rest] = result.cues
+  // Filming tips only ever show inside Analysis details. When the camera moved and the backend could not follow it,
+  // hold checks were skipped (contract v1.6): then the tips come first there, because they changed the result.
+  const tips = result.warnings ?? []
+  const holdChecksSkipped = result.camera?.moved === true && result.camera.tracked !== true
   const aspect = `${features.width} / ${features.height}`
 
   return (
@@ -246,31 +286,50 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
         </div>
       )}
 
-      <div className="player" style={{ maxWidth: `calc(62vh * ${features.width / features.height})` }}>
-        {multi && (
-          <div className="attempts" role="group" aria-label={`${atts.length} attempts in this video`}>
-            <span className="attempts-label">{atts.length} attempts</span>
-            {atts.map((a, pos) => (
-              <button
-                key={a.index}
-                type="button"
-                className={'chip' + (pos === att && !full ? ' on' : '')}
-                aria-pressed={pos === att && !full}
-                onClick={() => pickAttempt(pos)}
-              >
-                Attempt {a.index + 1}
+      <div className="player" style={{ '--player-max': `calc(62vh * ${features.width / features.height})` } as CSSProperties}>
+        {(multi || trimmed) && (
+          <div className="player-top">
+            {multi && (
+              <div className="attempts" role="group" aria-label={`${atts.length} attempts in this video`}>
+                {atts.map((a, pos) => (
+                  <button
+                    key={a.index}
+                    type="button"
+                    className={'chip' + (pos === att && !full ? ' on' : '')}
+                    aria-pressed={pos === att && !full}
+                    onClick={() => pickAttempt(pos)}
+                  >
+                    Attempt {a.index + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            {trimmed && (
+              <button type="button" className="link-btn small trim-toggle" onClick={() => setFull((x) => !x)}>
+                {full ? (multi ? `Back to attempt ${cur.index + 1}` : 'Show just the climb') : 'Full video'}
               </button>
-            ))}
+            )}
           </div>
         )}
-        <div className="video-box" ref={boxRef} style={{ aspectRatio: aspect }}>
+        {/* The stage is as wide as the player and at most as tall as the screen space left on load. The video box
+            keeps the video's own aspect ratio inside it (page-colored space at the sides when capped), so the overlay
+            canvas always matches the drawn video. The controls sit on the video box. */}
+        <div
+          className="video-stage"
+          ref={stageRef}
+          style={{ aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
+        >
+          <div className="video-box" ref={boxRef} style={{ aspectRatio: aspect }}>
           <video
             ref={videoRef}
             src={videoUrl}
             playsInline
             muted
             preload="auto"
-            onPlay={() => setPlaying(true)}
+            onPlay={() => {
+              setPlaying(true)
+              setStarted(true)
+            }}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
             onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
@@ -278,9 +337,9 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
             onClick={togglePlay}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
-          {/* Big play button only at the start or end of the play window, so it never hides the overlay of a
-              paused moment (a cue, a fall, a scrub). The small button in the bar is always there. */}
-          {!playing && !videoError && (time <= lo + 0.05 || time >= hi - 0.05) && (
+          {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
+              so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
+          {!started && !videoError && (
             <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
               <PlayIcon />
             </button>
@@ -290,8 +349,43 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
               The video did not load. The link may have expired. Reload the page to get a new one.
             </div>
           )}
+          <div className="vc-top">
+            <button
+              type="button"
+              className="vc-icon"
+              aria-pressed={overlayOn}
+              aria-label="Overlay"
+              title={overlayOn ? 'Hide overlay' : 'Show overlay'}
+              onClick={() => setOverlayOn((x) => !x)}
+            >
+              <EyeIcon off={!overlayOn} />
+            </button>
+            {overlayOn && (
+              <button
+                type="button"
+                className="vc-icon legend-btn"
+                aria-expanded={legendOpen}
+                aria-controls="overlay-legend"
+                aria-label="Legend"
+                title="Legend"
+                onClick={() => setLegendOpen((x) => !x)}
+              >
+                <LegendIcon />
+              </button>
+            )}
+          </div>
+          {overlayOn && legendOpen && <LegendSheet layers={layers} onClose={() => setLegendOpen(false)} />}
           <div className="vc-bar">
-            <button type="button" className="vc-btn" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
+            {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
+            <button
+              type="button"
+              className={'vc-btn' + (started ? '' : ' reserved')}
+              onClick={togglePlay}
+              aria-label={playing ? 'Pause' : 'Play'}
+              aria-hidden={started ? undefined : true}
+              tabIndex={started ? undefined : -1}
+              inert={!started}
+            >
               {playing ? <PauseIcon /> : <PlayIcon />}
             </button>
             <Scrubber
@@ -308,50 +402,23 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
               onCue={showCue}
             />
           </div>
+          </div>
         </div>
 
-        <div className="controls">
-          <button
-            type="button"
-            className="toggle-btn"
-            aria-pressed={overlayOn}
-            onClick={() => setOverlayOn((x) => !x)}
-          >
-            <span className="toggle-dot" aria-hidden />
-            Overlay
-          </button>
-          {overlayOn && (
-            <button
-              type="button"
-              className="toggle-btn"
-              aria-expanded={legendOn}
-              aria-controls="overlay-legend"
-              onClick={toggleLegend}
-            >
-              Legend
-              <span className="chev" aria-hidden />
-            </button>
-          )}
-          {trimmed && (
-            <button type="button" className="link-btn small trim-toggle" onClick={() => setFull((x) => !x)}>
-              {full ? (multi ? `Back to attempt ${cur.index + 1}` : 'Show just the climb') : 'Show full video'}
-            </button>
-          )}
-        </div>
-        {overlayOn && legendOn && (
-          <Legend layers={layers} tapped={result.holds?.tapped_id != null && layers.has('reach')} />
-        )}
         {!(full && multi) && cur.fall && <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />}
       </div>
 
-      {actions && <div className="result-actions">{actions}</div>}
 
       {top ? (
-        <Carousel label="Fixes to try" goTo={activeCue}>
+        <Carousel
+          label="Fixes to try"
+          goTo={activeCue}
+          onSelect={setActiveCue}
+          onUserScroll={() => (lastSwipe.current = Date.now())}
+        >
           <CueCard
             cue={top}
             index={0}
-            hero
             active={activeCue === 0}
             feedback={feedback}
             onShow={() => showCue(0)}
@@ -412,27 +479,21 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
         </ul>
       </details>
 
-      {(result.warnings?.length ?? 0) > 0 && (
-        <div className="banner info tips" role="note" aria-label="Filming tips">
-          {result.warnings!.map((w, i) => (
-            <p key={i} className="tip">
-              <span aria-hidden>💡</span>
-              <span>
-                <strong>Filming tip:</strong> {w}
-              </span>
-            </p>
-          ))}
-        </div>
-      )}
-
       <details className="disclosure">
         <summary>
           <span className="disclosure-text">
             <span className="disclosure-title">Analysis details</span>
-            <span className="disclosure-sub">Fall, wall, target hold and camera</span>
+            <span className="disclosure-sub">
+              {tips.length === 0
+                ? 'Fall, wall, target hold and camera'
+                : holdChecksSkipped
+                  ? 'Filming tips, fall, wall and camera'
+                  : 'Fall, wall, camera and filming tips'}
+            </span>
           </span>
           <span className="chev" aria-hidden />
         </summary>
+        {tips.length > 0 && holdChecksSkipped && <FilmingTips tips={tips} first />}
         <dl className="details">
           {multi ? (
             atts.map((a) => (
@@ -485,20 +546,62 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
             </>
           )}
         </dl>
+        {tips.length > 0 && !holdChecksSkipped && <FilmingTips tips={tips} />}
       </details>
     </div>
   )
 }
 
-function Legend({ layers, tapped }: { layers: Set<Layer>; tapped: boolean }) {
+function FilmingTips({ tips, first }: { tips: string[]; first?: boolean }) {
+  return (
+    <div className={'details-tips' + (first ? ' first' : '')}>
+      <p className="eyebrow">Filming tips</p>
+      <ul>
+        {tips.map((w, i) => (
+          <li key={i}>{w}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Legend as a small sheet over the video. Closes on the X, Escape or a tap outside it (and outside its button). */
+function LegendSheet({ layers, onClose }: { layers: Set<Layer>; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element
+      if (!ref.current?.contains(t) && !t.closest?.('.legend-btn')) onClose()
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+  return (
+    <div className="vc-sheet" id="overlay-legend" role="dialog" aria-label="Overlay legend" ref={ref}>
+      <div className="vc-sheet-head">
+        <span className="vc-sheet-title">Legend</span>
+        <button type="button" className="vc-icon" aria-label="Close legend" onClick={onClose}>
+          <CloseIcon />
+        </button>
+      </div>
+      <Legend layers={layers} />
+    </div>
+  )
+}
+
+function Legend({ layers }: { layers: Set<Layer> }) {
   const angles = (['elbow', 'knee', 'hip'] as const).filter((j) => layers.has(j))
   const ANGLE_NAME = { elbow: 'Elbow', knee: 'Knee', hip: 'Hip (thigh to body)' }
   return (
-    <ul className="legend" id="overlay-legend" aria-label="Overlay legend">
+    <ul className="legend">
       <li><i className="sw cog" />Center of gravity + last 1 s</li>
       {layers.has('plumb') && <li><i className="sw plumb" />Straight down from center</li>}
       {layers.has('reach') && <li><i className="sw reach" />Reach to target hold</li>}
-      {tapped && <li><i className="sw tapped" />Hold you tapped</li>}
       {angles.length > 0 && (
         <li><i className="sw angle" />{angles.map((j) => ANGLE_NAME[j]).join(', ')} angle (180° = straight)</li>
       )}

@@ -28,13 +28,15 @@ When the artifact changes: update `tokens.css` first, then components, then this
 
 **Video overlay (same in both themes):** skeleton `#FFF`, COG `#8EE3FF` with glow, reach `#FFF`,
 fall/outside `#B2B2B2`, outline `#06283A`. Line style always differs as well as color
-(plumb = dashed, target hold = thick outline, tapped hold = ice outline, joint angle = ice arc + label).
-Overlay layers: skeleton (no face points) and COG always; plumb line, reach/target and joint angles only for the
+(plumb = dashed, reach = arrow to the target hold's center, joint angle = ice arc + label).
+Holds are never outlined on the result video (not the target hold, not the hold the user tapped).
+Overlay layers: skeleton (no face points) and COG always; plumb line, reach arrow and joint angles only for the
 selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
 
 **Video controls (on the video, same in both themes):** `--vc-fg` `#FFF` (icons, scrubber fill, times),
-`--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles), `--vc-rail` white 40%, `--vc-scrim`
-(Deep 900 gradient, 80% at the bottom edge to 0%), `--vc-focus` `#8EE3FF` (focus ring on the video; the page
+`--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles, icon buttons), `--vc-rail` white 40%, `--vc-scrim`
+(Deep 900 gradient, 80% at the bottom edge to 0%), `--vc-scrim-top` (Deep 900, 35% at the top edge to 0%),
+`--vc-sheet` Deep 900 at 86% (Legend sheet), `--vc-focus` `#8EE3FF` (focus ring on the video; the page
 `--accent` is too dark on video). Fall mark on the scrubber = `--ov-fall`, dashed.
 
 Rules:
@@ -77,36 +79,93 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | Class | Spec component |
 |---|---|
 | `.btn`, `.btn.ghost`, `.btn.small`, `.btn.wide` | Primary, secondary, small, large (all pills) |
-| `.card`, `.cue-card`, `.job-row` | One card style |
-| `.badge.high` / `.badge.med` | Confidence: filled ice dot / hollow ring, always with text |
+| `.card`, `.cue-card`, `.job-row` | One card style (cue card: see below) |
 | `.pill.ready` / `.pill.analyzing` / `.pill.failed` | Status chips that differ by shape: dot / pulsing ring / ✕ |
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
-| `.scrubber-*`, `.cue-marker` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue markers |
-| `.toggle-btn` (+ `.toggle-dot` or `.chev`) | Toggle button (see below) |
+| `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue dots |
+| `.vc-top`, `.vc-icon`, `.vc-sheet` | On-video icon buttons and the Legend sheet (see Video controls) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
+| `.icon-btn` | Icon button (see below) |
+| `.toast` | Toast (see below) |
+
+### Page header row (job page)
+- `.page-head` replaces the app bar on the job page: one sticky, frosted row (same as `.topbar`).
+- Left to right: back `.icon-btn` (← to My videos), the clip's date as the title (17 px semibold, one line,
+  ellipsis), the status pill only while not ready, then Share and the ⋯ menu. No "Ready" pill on a ready clip.
+- Icon buttons in the header have no fill until hover (`--surface-hover`).
+
+### ⋯ menu
+- `MoreMenu`: `.icon-btn` with three dots (`aria-haspopup="menu"`), opens `.menu.right` under it.
+- Items are `button.menu-item` (44 px). Destructive items use `.danger` (`--danger` text). A disabled item says why
+  in `.menu-item-hint`.
+- Keyboard: ArrowDown on the button opens it and focuses the first item; arrows, Home and End move; Escape closes
+  and returns focus to the button; Tab or a tap outside closes it.
+- The job page's ⋯ menu holds "Delete video", which opens the existing delete confirmation.
+
+### Icon button
+- 44 px circle, `--surface` fill, `--text` icon (22 px line icon, 2 px stroke). Hover `--surface-hover`,
+  pressed `scale(.98)`, disabled 40% opacity, focus ring as all buttons. `.on` = primary fill (rating thumbs).
+- Always has `aria-label` and a `title` tooltip with the same word.
+- Share: one share glyph everywhere (box with an up arrow), top-right of the result screen header, next to the
+  status pill. Tap = make the link, then the system share sheet where there is one, else copy the link.
+
+### Toast
+- Short status after an action (e.g. "Link copied. It works until you delete the video."). Bottom center, above the
+  safe area, up to 420 px wide. Frosted like the top bar (`--frost`, blur 14 px, `--border` hairline, soft shadow).
+- `role="status"`; hides after 4 s. Error: `.toast.error` = 3 px `--danger` left edge, `.err` text, `role="alert"`.
+- If the link cannot be copied, the toast shows the link in a read-only field and a "Close" link, and stays open.
 
 ### Video controls
-- The player has no control rows of its own. Play/pause and the scrubber sit **on** the video.
-- `.vc-bar`: along the bottom edge, over `--vc-scrim`. Left: `.vc-btn` (44 px circle, play/pause icon).
-  Right: cue markers (only when there are any), the track, then the times and the fall time.
-- Track: 28 px visual, 44 px hit area (`::after`). Cue markers stack above the track (`z-index`), so a tap on a
-  marker never seeks.
-- `.vc-center`: 64 px circle in the middle of the video. Shown only when paused **at the start or end of the play
-  window**. When paused mid-clip (a cue, a fall, a scrub), it stays hidden so it never covers the overlay; the bar
-  button is the control then.
+- Every player control sits **on** the video. There is no control row under it.
+- Before the first play: only `.vc-center` (64 px circle, middle of the video). After the first play, seek or cue
+  jump: only the `.vc-btn` in the bar (44 px circle, play/pause). The bar button's slot is reserved from the start
+  (`.reserved`: hidden, `inert`, out of the tab order), so the track never moves; it fades in (no fade with reduced motion). The center button never comes back, so it never covers the
+  overlay of a paused moment.
+- `.vc-bar`: along the bottom edge, over `--vc-scrim`: the play/pause button (after the first play), the track, and
+  one time label `current / total` (12 px, `--vc-fg`). The fall is the dashed mark on the track only (no text).
+- Track: 28 px visual, 44 px hit area (`::after`).
+- Cue dots `.cue-dot`: one per cue moment, on the track. 10 px white dot with a Deep outline; the dot of the cue
+  open in the carousel is 14 px `--cog` with a glow. Each has a 44 px hit area and sits above the track, so a tap
+  on a dot opens its cue instead of seeking.
+- Sync both ways: a tap on a dot or on a cue's timestamp seeks the video and opens that cue in the carousel;
+  swiping the carousel highlights that cue's dot; playing past a cue's moment opens that cue, except within
+  2.5 s of the viewer touching the carousel.
+- `.vc-top`: top-right corner over `--vc-scrim-top` (light). `.vc-icon` buttons, 40 px circles with a 44 px hit
+  area, `--vc-btn` fill, white 20 px line icons:
+  - Overlay (`aria-pressed`): eye; off = eye with a slash and 75% white.
+  - Legend (`aria-expanded`, only while the overlay is on): list icon; open = `--cog` ring.
+- Legend sheet `.vc-sheet`: small panel under the corner icons, `--vc-sheet` fill with blur, `--r-card`,
+  white text, an X button. Closes on the X, Escape, or a tap outside the sheet. Starts closed on every visit
+  (no stored choice).
+- Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
-- Below the video, one row: `Overlay` and `Legend` toggle buttons, then "Show full video" (link) on the right.
+- `.video-stage` holds the video and its controls. Its height is capped on load to the screen height below its
+  top minus 8 px (measured, so a filming tip above it is counted), so the whole video and bar fit without
+  scrolling. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
+  all on-video controls. When capped, the space at its sides is the page background (never black, so it does not
+  read as a border). The overlay canvas fills `.video-box`, so it always matches the drawn video.
+- Below 640 px the stage is full-bleed: it spans the screen width (negative `--gutter` margins) and the video box
+  has no corner radius. From 640 px up the video box has `--r-card` corners and is at most `62vh` tall.
 
-### Toggle button
-- Pill, 44 px, `--surface` fill, 1.5 px `--border` edge, 14 px semibold text. Hover `--surface-hover`,
-  pressed `scale(.98)`, focus ring as all buttons.
-- On/off (`aria-pressed`): leading `.toggle-dot`, hollow ring when off, filled ice dot with Deep outline when on.
-- Show/hide a panel (`aria-expanded` + `aria-controls`): trailing `.chev`, points down when closed, up when open.
-- On or open: edge becomes `--text`. Never the primary fill (one primary per screen).
-- The Legend is hidden by default. The viewer's choice is kept in `localStorage` (`mb.legend`), read and written
-  inside try/catch, so the page works without storage.
+### Cue card
+- Face: title (19/25 semibold), advice text (muted), and the timestamp as a `.chip.time-chip` (▶ 0:02.3; one chip
+  per attempt on multi-attempt clips). A tap seeks the video and opens the cue. No number, category, confidence or
+  eyebrow on the face. The card of the cue on screen has a 2 px `--accent` inner ring.
+- Details: `.disclosure.mini` (no fill, 44 px row, 28 px chevron circle). Inside: category, confidence
+  (High ≥ 70% / Medium, with the %), time and frame, then the evidence numbers.
+- Feedback: "Helpful?" with two `.icon-btn` line icons (thumbs up / down, `--border` ring until pressed, primary
+  fill when pressed). Thumbs-down also opens the reasons: "The advice is wrong" (`wrong_cue`), "It picked the wrong
+  fall moment" (`wrong_fall_frame`) and an optional note (≤ 500 characters, "Send note"). Same `cue_feedback`
+  row per cue: `rating`, `flag`, `note`.
+
+### Result page order
+- Header row, (safety note), player, "Why you fell", cue carousel, then two disclosures: "Still can't do it?" and
+  "Analysis details".
+- Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
+  the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
+  `camera.tracked` not true), else last.
 
 ### Disclosure
 - `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.
