@@ -392,6 +392,11 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .scrubber-rail, .scrubber-fill { position: absolute; left: 0; top: 12px; height: 4px; border-radius: var(--r-pill); }
 .scrubber-rail { right: 0; background: var(--vc-rail); }
 .scrubber-fill { background: var(--vc-fg); }
+/* Ghost window: thin dashed ice segment just under the rail. Not tappable (taps go to the track and cue dots). */
+.scrubber-ghost { position: absolute; top: 19px; height: 0; border-top: 2px dashed var(--ov-ghost-tag); pointer-events: none; }
+/* The dot of the cue whose fix the visible ghost shows: an ice ring outside its outline. */
+.cue-dot.ghosted::before { box-shadow: 0 0 0 2px var(--ov-outline), 0 0 0 4px var(--ov-ghost-tag); }
+.cue-dot.active.ghosted::before { box-shadow: 0 0 0 2px var(--ov-outline), 0 0 0 4px var(--ov-ghost-tag), 0 0 8px rgba(142, 227, 255, 0.8); }
 /* Fall mark: dashed, so it differs by line style too. */
 .scrubber-fall { position: absolute; top: 2px; height: 24px; margin-left: -1px; border-left: 2px dashed var(--ov-fall); }
 .scrubber-thumb {

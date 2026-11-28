@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
-import { drawOverlay, frameAt, ghostFor, layersFor, type Layer } from '../lib/overlay'
+import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor, type Layer } from '../lib/overlay'
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { Carousel } from './Carousel'
 import { CueCard } from './CueCard'
@@ -122,13 +122,22 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
 
   // Latest values for the paint loop without re-subscribing it.
   const layers = useMemo(() => layersFor(result.cues[activeCue]), [result, activeCue])
-  // The ghost of the open cue only (v1.11); it follows the carousel. Hidden with the overlay or by its toggle.
-  const hasGhosts = useMemo(() => result.cues.some((_, i) => ghostFor(result, i) != null), [result])
-  const openGhost = useMemo(() => ghostFor(result, activeCue), [result, activeCue])
-  const ghost = ghostOn ? openGhost : null
-  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghost })
+  // Ghosts (v1.12): the one whose window holds the current frame, for the attempt on screen; it does not depend on
+  // the open cue. v1.11 ghosts (no `attempt`) still follow the open cue. Hidden with the overlay or by its toggle.
+  const hasGhosts = useMemo(() => hasGhost(result), [result])
+  const shownAtt = atts[attemptAt(atts, time, att)] ?? cur
+  const ghost = ghostOn && overlayOn ? ghostAt(ghostsFor(result, shownAtt.index, activeCue), frameAt(time, features)) : null
+  // Track marks for the ghost windows in the play window, so the viewer knows when to look.
+  const ghostWindows = useMemo(() => {
+    if (!ghostOn || !overlayOn) return []
+    const shown = full ? atts : [cur]
+    const gs = new Set(shown.flatMap((a) => ghostsFor(result, a.index, activeCue)))
+    const fps = features.fps || 30
+    return [...gs].map((g) => ({ start: g.start_frame / fps, end: (g.end_frame + 1) / fps }))
+  }, [ghostOn, overlayOn, full, atts, cur, result, activeCue, features.fps])
+  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue })
   useEffect(() => {
-    live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghost }
+    live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue }
   })
 
   // Playing past a cue's moment opens that cue (see onCross below). Not while the viewer is swiping the cue cards.
@@ -139,9 +148,12 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     const canvas = canvasRef.current
     const box = boxRef.current
     if (!canvas || !box) return
-    const { features: f, result: res, overlayOn: on, layers: ls, atts: as, att: sel, ghost: gh } = live.current
-    // The overlay uses the fall and target hold of the attempt on screen (in "full video", the one at time t).
-    const r = viewFor(res, as[attemptAt(as, t, sel)])
+    const { features: f, result: res, overlayOn: on, layers: ls, atts: as, att: sel, ghostOn: gOn, activeCue: oc } = live.current
+    // The overlay uses the fall, target hold and ghost of the attempt on screen (in "full video", the one at time t).
+    const a = as[attemptAt(as, t, sel)]
+    const r = viewFor(res, a)
+    const frame = frameAt(t, f)
+    const gh = gOn ? ghostAt(ghostsFor(res, a?.index ?? 0, oc), frame) : null
     const dpr = window.devicePixelRatio || 1
     const cssW = box.clientWidth
     const cssH = box.clientHeight
@@ -157,7 +169,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     ctx.clearRect(0, 0, w, h)
     if (!on || !cssW) return
     ctx.setTransform((w / f.width), 0, 0, (h / f.height), 0, 0)
-    drawOverlay(ctx, f, r, frameAt(t, f), f.width / cssW, ls, gh)
+    drawOverlay(ctx, f, r, frame, f.width / cssW, ls, gh)
   }, [])
 
   // Frame-accurate sync: repaint once per video frame (see the two clocks below).
@@ -229,7 +241,7 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
 
   useEffect(() => {
     paint(videoRef.current?.currentTime ?? 0)
-  }, [overlayOn, layers, ghost, paint])
+  }, [overlayOn, layers, ghostOn, activeCue, paint])
 
   const seek = (t: number) => {
     const v = videoRef.current
@@ -461,6 +473,8 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
               markers={markers}
               fallTime={full && multi ? null : (cur.fall?.time ?? null)}
               activeCue={activeCue}
+              ghostCue={ghost?.cue_index ?? null}
+              ghostWindows={ghostWindows}
               onSeek={(t) => {
                 videoRef.current?.pause()
                 seek(t)

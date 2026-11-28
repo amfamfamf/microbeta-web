@@ -30,9 +30,9 @@ When the artifact changes: update `tokens.css` first, then components, then this
 fall/outside `#B2B2B2`, outline `#06283A`. Line style always differs as well as color
 (plumb = dashed, reach = arrow to the target hold's center, joint angle = ice arc + label).
 Holds are never outlined on the result video (not the target hold, not the hold the user tapped).
-Ghost (v1.11 suggested movement): `--ov-ghost` Ice 300 at 45%, dashed bones, hollow joints, a hollow COG ring, no
+Ghost (suggested movement, v1.11/v1.12): `--ov-ghost` Ice 300 at 45%, dashed bones, hollow joints, a hollow COG ring, no
 face points, no outline, drawn under the real skeleton so it never reads as the climber. Its label tag
-("Drive higher") sits above its head: label fill with `--ov-ghost-tag` text and a dashed edge.
+("Drive higher", or "Reach the hold" when no cue applies) sits above its head: label fill with `--ov-ghost-tag` text and a dashed edge.
 Overlay layers: skeleton (no face points) and COG always; plumb line, reach arrow and joint angles only for the
 selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
 
@@ -87,7 +87,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
-| `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue dots |
+| `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, dashed ghost windows, cue dots (`.ghosted` ring) |
 | `.vc-top`, `.vc-icon`, `.vc-sheet` | On-video icon buttons and the Legend sheet (see Video controls) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
 | `.icon-btn` | Icon button (see below) |
@@ -144,9 +144,16 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   - Legend (`aria-expanded`): list icon; open = `--cog` ring.
   - Ghost (`aria-pressed`, tooltip "Suggested movement"; only when the result has a ghost):
     dashed figure icon; off = 75% white. On by default; the viewer's choice is kept in `localStorage`
-    (`mb.ghost`, inside try/catch). Only the open cue's ghost is drawn, only between its `start_frame` and
-    `end_frame` (the cue's best moment), and it follows the carousel. Overlay off hides the ghost drawing too.
-    The Legend lists "Ghost: suggested movement (estimate)" while a ghost is shown.
+    (`mb.ghost`, inside try/catch). v1.12: one ghost per attempt that ends in a fall, from the last moment of
+    control to controlling the target hold. The ghost of the attempt on screen is drawn whenever the current frame
+    is inside its `start_frame..end_frame`, whatever cue is open. v1.11 ghosts (no `attempt`) keep the old rule: only
+    the open cue's ghost, only inside its window. Overlay off hides the ghost drawing, its track marks and its dot
+    ring. The Legend lists "Ghost: suggested movement (estimate)" while a ghost is shown.
+  - Ghost window on the track `.scrubber-ghost`: a thin 2 px dashed `--ov-ghost-tag` segment just under the rail
+    for each ghost in the play window, so the viewer knows when to look. `pointer-events: none`: taps go to the
+    track and the cue dots.
+  - When the visible ghost has a `cue_index`, that cue's dot gets `.ghosted`: a 2 px `--ov-ghost-tag` ring outside
+    its outline, only while the ghost is visible. Tapping the dot or card still plays the cue's moment.
 - Legend sheet `.vc-sheet`: small panel under the corner icons, `--vc-sheet` fill with blur, `--r-card`,
   white text, an X button. Closes on the X, Escape, or a tap outside the sheet. Starts closed on every visit
   (no stored choice).
