@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, frameAt, layersFor, type Layer } from '../lib/overlay'
@@ -13,8 +13,6 @@ interface Props {
   videoUrl: string
   /** Absent = read-only (share page, demo). */
   feedback?: FeedbackApi
-  /** Extra actions under the video, e.g. the Share button. */
-  actions?: ReactNode
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -43,7 +41,7 @@ const PauseIcon = () => (
   </svg>
 )
 
-export function ResultView({ result, features, videoUrl, feedback, actions }: Props) {
+export function ResultView({ result, features, videoUrl, feedback }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -344,7 +342,6 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
         {!(full && multi) && cur.fall && <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />}
       </div>
 
-      {actions && <div className="result-actions">{actions}</div>}
 
       {top ? (
         <Carousel label="Fixes to try" goTo={activeCue}>

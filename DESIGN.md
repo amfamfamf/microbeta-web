@@ -87,6 +87,21 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.scrubber-*`, `.cue-marker` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue markers |
 | `.toggle-btn` (+ `.toggle-dot` or `.chev`) | Toggle button (see below) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
+| `.icon-btn` | Icon button (see below) |
+| `.toast` | Toast (see below) |
+
+### Icon button
+- 44 px circle, `--surface` fill, `--text` icon (22 px line icon, 2 px stroke). Hover `--surface-hover`,
+  pressed `scale(.98)`, disabled 40% opacity, focus ring as all buttons. `.on` = primary fill (rating thumbs).
+- Always has `aria-label` and a `title` tooltip with the same word.
+- Share: one share glyph everywhere (box with an up arrow), top-right of the result screen header, next to the
+  status pill. Tap = make the link, then the system share sheet where there is one, else copy the link.
+
+### Toast
+- Short status after an action (e.g. "Link copied. It works until you delete the video."). Bottom center, above the
+  safe area, up to 420 px wide. Frosted like the top bar (`--frost`, blur 14 px, `--border` hairline, soft shadow).
+- `role="status"`; hides after 4 s. Error: `.toast.error` = 3 px `--danger` left edge, `.err` text, `role="alert"`.
+- If the link cannot be copied, the toast shows the link in a read-only field and a "Close" link, and stays open.
 
 ### Video controls
 - The player has no control rows of its own. Play/pause and the scrubber sit **on** the video.

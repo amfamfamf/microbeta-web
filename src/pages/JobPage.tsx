@@ -26,7 +26,10 @@ export function JobPage() {
     <div className="stack">
       <div className="row between">
         <Link to="/jobs" className="link-btn">‹ My videos</Link>
-        <StatusPill status={job.status} />
+        <div className="row">
+          <StatusPill status={job.status} />
+          {job.status === 'ready' && <ShareButton job={job} />}
+        </div>
       </div>
       {job.status !== 'ready' && <StatusSteps job={job} />}
       {job.status === 'ready' && <ReadyResult job={job} />}
@@ -268,7 +271,6 @@ function ReadyResult({ job }: { job: Job }) {
       features={data.features}
       videoUrl={data.videoUrl}
       feedback={feedback}
-      actions={<ShareButton job={job} />}
     />
   )
 }
