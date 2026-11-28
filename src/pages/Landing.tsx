@@ -30,7 +30,7 @@ export function Landing() {
       <section className="card">
         <h2>How it works</h2>
         <ol className="steps">
-          <li>Film your attempt from a steady spot.</li>
+          <li>Film your attempt from a steady spot. Keep filming for 2 seconds after you land.</li>
           <li>Upload the clip (up to 60 seconds).</li>
           <li>Get your top cue, with the moment marked on the video.</li>
         </ol>

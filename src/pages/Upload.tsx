@@ -213,7 +213,7 @@ export function Upload() {
       {step === 1 && (
         <>
           <h1>Add your video</h1>
-          <p className="muted">Up to 60 seconds and 200 MB. Start just before the hard move.</p>
+          <p className="muted">Up to 60 seconds and 200 MB. Start just before the hard move. Keep filming for 2 seconds after you land.</p>
           <div className="card">
             <AddVideo
               onPick={pick}
