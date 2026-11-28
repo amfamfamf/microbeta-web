@@ -46,6 +46,7 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
 
   return (
     <div className="scrubber">
+      {shown.length > 0 && (
       <div className="scrubber-markers" aria-label="Cue markers">
         {shown.map((m) => (
           <button
@@ -60,6 +61,7 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
           </button>
         ))}
       </div>
+      )}
       <div
         ref={trackRef}
         className="scrubber-track"

@@ -22,6 +22,26 @@ type VideoWithVfc = HTMLVideoElement & {
   cancelVideoFrameCallback?: (handle: number) => void
 }
 
+/** Per-viewer choice to show the overlay legend (hidden by default). */
+const LEGEND_KEY = 'mb.legend'
+function readLegend(): boolean {
+  try {
+    return localStorage.getItem(LEGEND_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden focusable="false">
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+  </svg>
+)
+const PauseIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden focusable="false">
+    <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
+  </svg>
+)
 
 export function ResultView({ result, features, videoUrl, feedback, actions }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
@@ -33,6 +53,16 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
   const [videoError, setVideoError] = useState(false)
+  const [legendOn, setLegendOn] = useState(readLegend)
+  const toggleLegend = () => {
+    const next = !legendOn
+    setLegendOn(next)
+    try {
+      localStorage.setItem(LEGEND_KEY, next ? '1' : '0')
+    } catch {
+      // Private mode or blocked storage: the choice lasts for this page only.
+    }
+  }
   // Attempts (v1.5): each attempt is played like its own video, from just before leaving the ground to just after
   // landing. Older results are one attempt = the v1.4 auto-trim. "Show full video" plays the whole file.
   const atts = useMemo(() => attemptsOf(result, duration), [result, duration])
@@ -248,42 +278,69 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
             onClick={togglePlay}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
+          {/* Big play button only at the start or end of the play window, so it never hides the overlay of a
+              paused moment (a cue, a fall, a scrub). The small button in the bar is always there. */}
+          {!playing && !videoError && (time <= lo + 0.05 || time >= hi - 0.05) && (
+            <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
+              <PlayIcon />
+            </button>
+          )}
           {videoError && (
             <div className="video-error">
               The video did not load. The link may have expired. Reload the page to get a new one.
             </div>
           )}
+          <div className="vc-bar">
+            <button type="button" className="vc-btn" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
+              {playing ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <Scrubber
+              time={time}
+              start={lo}
+              end={hi}
+              markers={markers}
+              fallTime={full && multi ? null : (cur.fall?.time ?? null)}
+              activeCue={activeCue}
+              onSeek={(t) => {
+                videoRef.current?.pause()
+                seek(t)
+              }}
+              onCue={showCue}
+            />
+          </div>
         </div>
 
         <div className="controls">
-          <button type="button" className="btn small" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
-            {playing ? '❚❚ Pause' : '▶ Play'}
+          <button
+            type="button"
+            className="toggle-btn"
+            aria-pressed={overlayOn}
+            onClick={() => setOverlayOn((x) => !x)}
+          >
+            <span className="toggle-dot" aria-hidden />
+            Overlay
           </button>
-          <label className="toggle">
-            <input type="checkbox" checked={overlayOn} onChange={(e) => setOverlayOn(e.target.checked)} />
-            <span>Overlay</span>
-          </label>
+          {overlayOn && (
+            <button
+              type="button"
+              className="toggle-btn"
+              aria-expanded={legendOn}
+              aria-controls="overlay-legend"
+              onClick={toggleLegend}
+            >
+              Legend
+              <span className="chev" aria-hidden />
+            </button>
+          )}
+          {trimmed && (
+            <button type="button" className="link-btn small trim-toggle" onClick={() => setFull((x) => !x)}>
+              {full ? (multi ? `Back to attempt ${cur.index + 1}` : 'Show just the climb') : 'Show full video'}
+            </button>
+          )}
         </div>
-
-        <Scrubber
-          time={time}
-          start={lo}
-          end={hi}
-          markers={markers}
-          fallTime={full && multi ? null : (cur.fall?.time ?? null)}
-          activeCue={activeCue}
-          onSeek={(t) => {
-            videoRef.current?.pause()
-            seek(t)
-          }}
-          onCue={showCue}
-        />
-        {trimmed && (
-          <button type="button" className="link-btn small trim-toggle" onClick={() => setFull((x) => !x)}>
-            {full ? (multi ? `Back to attempt ${cur.index + 1}` : 'Show just the climb') : 'Show full video'}
-          </button>
+        {overlayOn && legendOn && (
+          <Legend layers={layers} tapped={result.holds?.tapped_id != null && layers.has('reach')} />
         )}
-        {overlayOn && <Legend layers={layers} tapped={result.holds?.tapped_id != null && layers.has('reach')} />}
         {!(full && multi) && cur.fall && <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />}
       </div>
 
@@ -328,8 +385,14 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
       )}
 
 
-      <details className="analysis-details stuck-tips">
-        <summary>Still can’t do it?</summary>
+      <details className="disclosure stuck-tips">
+        <summary>
+          <span className="disclosure-text">
+            <span className="disclosure-title">Still can’t do it?</span>
+            <span className="disclosure-sub">4 ways to practice the move</span>
+          </span>
+          <span className="chev" aria-hidden />
+        </summary>
         <p className="muted">If after these tips you still can’t do it, try these:</p>
         <ul>
           <li>
@@ -362,8 +425,14 @@ export function ResultView({ result, features, videoUrl, feedback, actions }: Pr
         </div>
       )}
 
-      <details className="analysis-details">
-        <summary>Analysis details</summary>
+      <details className="disclosure">
+        <summary>
+          <span className="disclosure-text">
+            <span className="disclosure-title">Analysis details</span>
+            <span className="disclosure-sub">Fall, wall, target hold and camera</span>
+          </span>
+          <span className="chev" aria-hidden />
+        </summary>
         <dl className="details">
           {multi ? (
             atts.map((a) => (
@@ -425,7 +494,7 @@ function Legend({ layers, tapped }: { layers: Set<Layer>; tapped: boolean }) {
   const angles = (['elbow', 'knee', 'hip'] as const).filter((j) => layers.has(j))
   const ANGLE_NAME = { elbow: 'Elbow', knee: 'Knee', hip: 'Hip (thigh to body)' }
   return (
-    <ul className="legend" aria-label="Overlay legend">
+    <ul className="legend" id="overlay-legend" aria-label="Overlay legend">
       <li><i className="sw cog" />Center of gravity + last 1 s</li>
       {layers.has('plumb') && <li><i className="sw plumb" />Straight down from center</li>}
       {layers.has('reach') && <li><i className="sw reach" />Reach to target hold</li>}

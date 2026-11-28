@@ -17,6 +17,7 @@ When the artifact changes: update `tokens.css` first, then components, then this
 | `--bg` | `#F0FBFF` Ice 50 | `#06131C` | Page |
 | `--surface` | `#FFFFFF` | `#0B1F2B` | Inputs, chips on cards |
 | `--surface-2` | `#DDF4FD` Ice 100 | `#12293A` | Cards, alerts (the one card style) |
+| `--surface-hover` | `#CDEDFA` | `#183449` | Hover fill of toggle buttons and disclosure rows |
 | `--border` | `#C3E4F1` | `#1E3A4E` | Hairlines only |
 | `--text` | `#06283A` Deep 900 | `#EAF8FF` | Text |
 | `--text-muted` | `#3F6577` | `#9FC7D9` | Secondary text |
@@ -30,6 +31,11 @@ fall/outside `#B2B2B2`, outline `#06283A`. Line style always differs as well as 
 (plumb = dashed, target hold = thick outline, tapped hold = ice outline, joint angle = ice arc + label).
 Overlay layers: skeleton (no face points) and COG always; plumb line, reach/target and joint angles only for the
 selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
+
+**Video controls (on the video, same in both themes):** `--vc-fg` `#FFF` (icons, scrubber fill, times),
+`--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles), `--vc-rail` white 40%, `--vc-scrim`
+(Deep 900 gradient, 80% at the bottom edge to 0%), `--vc-focus` `#8EE3FF` (focus ring on the video; the page
+`--accent` is too dark on video). Fall mark on the scrubber = `--ov-fall`, dashed.
 
 Rules:
 - Ice 300 is never text on a light background. On light screens it always has a Deep 900 outline or Deep 900 text on it.
@@ -76,7 +82,38 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.pill.ready` / `.pill.analyzing` / `.pill.failed` | Status chips that differ by shape: dot / pulsing ring / ✕ |
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
-| `.scrubber-*`, `.cue-marker` | Video scrubber: ice thumb, dashed fall mark, cue markers |
+| `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
+| `.scrubber-*`, `.cue-marker` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, cue markers |
+| `.toggle-btn` (+ `.toggle-dot` or `.chev`) | Toggle button (see below) |
+| `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
+
+### Video controls
+- The player has no control rows of its own. Play/pause and the scrubber sit **on** the video.
+- `.vc-bar`: along the bottom edge, over `--vc-scrim`. Left: `.vc-btn` (44 px circle, play/pause icon).
+  Right: cue markers (only when there are any), the track, then the times and the fall time.
+- Track: 28 px visual, 44 px hit area (`::after`). Cue markers stack above the track (`z-index`), so a tap on a
+  marker never seeks.
+- `.vc-center`: 64 px circle in the middle of the video. Shown only when paused **at the start or end of the play
+  window**. When paused mid-clip (a cue, a fall, a scrub), it stays hidden so it never covers the overlay; the bar
+  button is the control then.
+- The overlay canvas still fills the whole video box, so overlay coordinates do not change.
+- Below the video, one row: `Overlay` and `Legend` toggle buttons, then "Show full video" (link) on the right.
+
+### Toggle button
+- Pill, 44 px, `--surface` fill, 1.5 px `--border` edge, 14 px semibold text. Hover `--surface-hover`,
+  pressed `scale(.98)`, focus ring as all buttons.
+- On/off (`aria-pressed`): leading `.toggle-dot`, hollow ring when off, filled ice dot with Deep outline when on.
+- Show/hide a panel (`aria-expanded` + `aria-controls`): trailing `.chev`, points down when closed, up when open.
+- On or open: edge becomes `--text`. Never the primary fill (one primary per screen).
+- The Legend is hidden by default. The viewer's choice is kept in `localStorage` (`mb.legend`), read and written
+  inside try/catch, so the page works without storage.
+
+### Disclosure
+- `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.
+- Summary: min 52 px, title (16 px semibold) over a muted one-line hint of what is inside, and a 36 px `.chev`
+  circle (`--surface`, `--border` ring) on the right. Hover `--surface-hover`, pointer cursor, focus ring.
+  No native marker.
+- Body: 16 px side padding, 14 px under the last item.
 
 ## Voice
 
