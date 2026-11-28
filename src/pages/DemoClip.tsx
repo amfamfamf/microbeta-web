@@ -51,7 +51,7 @@ export function DemoClipPage() {
     <div className="stack">
       <div className="banner info demo-banner">
         <p className="demo-cta">Want this for your climbs? Join the waitlist.</p>
-        <WaitlistForm clip={clip} note={false} />
+        <WaitlistForm clip={clip} note={false} phoneAfterEmail />
         <p className="small">
           Have an invite? <Link to="/login">Sign in</Link>
         </p>

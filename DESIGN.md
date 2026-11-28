@@ -202,6 +202,12 @@ Goal: waitlist joins. Join is the only filled button on these pages.
   note "Invite only for now. Join and we'll email you when there's a spot." Errors in `.err` under the field. After a
   join (a repeat email counts) every form on the page becomes `.waitlist-done`: "**You're on the list.** We invite new
   climbers each week." (`--surface-2`, `--cog` left edge). Remembered per browser (`mb.waitlist`, in try/catch).
+- Optional phone under the email row (never in the row, so email + Join keep their place): visible label
+  "Phone (optional)", `type="tel"`, `autoComplete="tel"`, and the muted helper "We'll text you once when your invite
+  is ready. Msg & data rates may apply. Reply STOP to opt out." Typing a number is the SMS consent: the insert then
+  adds `phone` (E.164, `toE164` in `src/lib/phone.ts`: 10 digits = +1, 11 digits starting 1 = +1, a leading + kept)
+  and `sms_consent_at`. An invalid number shows an inline error under the field and nothing is sent. Landing shows
+  the field always; the demo banner shows it once the email is valid (`phoneAfterEmail`), so the video stays large.
 - "Try a demo" `.demo-row`: a horizontal row of `.demo-card`s that swipes and snaps, full-bleed like the cue
   carousel. Card: 136 px wide, 3:4 thumb (`--r-inner`, `--surface-2` while loading, `loading="lazy"`; a missing thumb
   leaves the plain placeholder), the length in a `.tile-dur` chip (`m:ss`), and the top cue title under it (13 px

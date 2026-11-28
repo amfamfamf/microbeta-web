@@ -115,7 +115,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 }
 .chip.on { background: var(--primary); color: var(--on-primary); }
 
-input[type='email'], select, .share-url {
+input[type='email'], input[type='tel'], select, .share-url {
   width: 100%; min-height: var(--btn-md); padding: 0 18px; border-radius: var(--r-pill);
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
   font: 400 16px/20px var(--font-ui);
@@ -623,6 +623,8 @@ dialog.modal h2 { margin: 0 0 8px; }
 /* Waitlist form (hero, footer card, demo banner): email + the page's one filled button */
 .waitlist-form { display: flex; flex-direction: column; gap: 8px; }
 .waitlist-form p { margin: 0; }
+.waitlist-phone { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.waitlist-phone .field-label { margin: 0; }
 .waitlist-done { margin: 0; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); border-left: 3px solid var(--cog); }
 .hero-block .waitlist-form { margin-top: 16px; }
 .hero-signin { margin: 4px 0 0; color: var(--text-muted); }
