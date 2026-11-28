@@ -16,6 +16,8 @@ interface Props {
   feedback?: FeedbackApi
   /** Video preload. Public demo clips use 'metadata' so a visit does not pull the whole file. */
   preload?: 'auto' | 'metadata'
+  /** Called each time the video starts playing (demo play count). */
+  onPlay?: () => void
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -72,7 +74,7 @@ const CloseIcon = () => (
   </svg>
 )
 
-export function ResultView({ result, features, videoUrl, feedback, preload = 'auto' }: Props) {
+export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -390,6 +392,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
             onPlay={() => {
               setPlaying(true)
               setStarted(true)
+              onPlay?.()
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}

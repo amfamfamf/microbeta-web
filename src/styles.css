@@ -620,6 +620,16 @@ dialog.modal h2 { margin: 0 0 8px; }
 .fall-reason p { margin: 0 0 4px; }
 .fall-reason-label .muted { white-space: nowrap; }
 
+/* Waitlist form (hero, footer card, demo banner): email + the page's one filled button */
+.waitlist-form { display: flex; flex-direction: column; gap: 8px; }
+.waitlist-form p { margin: 0; }
+.waitlist-done { margin: 0; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); border-left: 3px solid var(--cog); }
+.hero-block .waitlist-form { margin-top: 16px; }
+.hero-signin { margin: 4px 0 0; color: var(--text-muted); }
+.hero-signin a, .demo-banner a { font-weight: 600; }
+.demo-banner .waitlist-form { margin: 8px 0 4px; }
+.demo-cta { font-weight: 600; font-size: 15px; }
+
 /* Landing: "Try a demo" row (swipeable, full-bleed like the cue carousel) and the demo clip banner */
 .demo-section h2 { margin-bottom: 2px; }
 .demo-row {
