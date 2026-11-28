@@ -78,11 +78,30 @@ const EVENT_LABEL: Record<string, string> = {
   dyno: 'Dyno',
 }
 
-const GHOST_KINDS: ReadonlySet<string> = new Set<GhostKind>(['dyno_drive', 'reach_closer', 'feet_stay'])
+const GHOST_KINDS: ReadonlySet<string> = new Set<GhostKind>(['to_target', 'dyno_drive', 'reach_closer', 'feet_stay'])
 
-/** The ghost of cue `cueIndex`, if there is one of a kind the web knows (contract v1.11). */
-export function ghostFor(r: ResultJson, cueIndex: number): Ghost | null {
-  return r.ghosts?.find((g) => g.cue_index === cueIndex && GHOST_KINDS.has(g.kind) && g.keypoints?.length > 0) ?? null
+function usable(g: Ghost): boolean {
+  return GHOST_KINDS.has(g.kind) && g.keypoints?.length > 0
+}
+
+/** True when the result has at least one ghost of a kind the web knows (shows the Ghost button). */
+export function hasGhost(r: ResultJson): boolean {
+  return r.ghosts?.some(usable) ?? false
+}
+
+/**
+ * The ghosts that can show while attempt `attempt` plays. v1.12 ghosts (with `attempt`) belong to their attempt
+ * (one per fall). v1.11 ghosts (no `attempt`) follow the open cue, as before.
+ */
+export function ghostsFor(r: ResultJson, attempt: number, openCue: number): Ghost[] {
+  return (r.ghosts ?? []).filter(
+    (g) => usable(g) && (g.attempt != null ? g.attempt === attempt : g.cue_index === openCue),
+  )
+}
+
+/** The ghost to draw at frame `frame`: the one whose start_frame..end_frame holds it. */
+export function ghostAt(ghosts: Ghost[], frame: number): Ghost | null {
+  return ghosts.find((g) => frame >= g.start_frame && frame <= g.end_frame) ?? null
 }
 
 /**

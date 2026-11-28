@@ -9,7 +9,7 @@ import type { Fall, FeaturesJson, Ghost, ResultJson } from '../lib/types'
  * Result view on a local fixture. `#/demo?empty=1` shows the no-cue state.
  * `#/demo?legacy=1` drops the v1.5 attempt and v1.8 fall-reason fields to check the path used by older results.
  * `#/demo?dyno=1` makes attempt 2 a missed dyno (v1.8) to check that label.
- * The demo has hand-made v1.11 ghosts on cues 1 and 2 (`#/demo?ghost=0` turns them off). Not model output.
+ * The demo has hand-made v1.12 ghosts, one per fallen attempt (`#/demo?ghost=0` turns them off). Not model output.
  */
 export function Demo() {
   const [params] = useSearchParams()
@@ -90,29 +90,32 @@ function asDyno(r: ResultJson): ResultJson {
 }
 
 /**
- * Hand-made ghosts for the demo (contract v1.11 shape): the climber's own pose around a cue, moved along a smooth
- * ramp. Cue 1: the body rises up to 60 px ("Drive higher"). Cue 2: it shifts up and toward the wall ("Reach closer").
+ * Hand-made ghosts for the demo (contract v1.12 shape): one `to_target` ghost per attempt that ends in a fall, from
+ * 20 frames before the fall (the "last moment of control") to 10 frames after it. The ghost keeps the climber's pose
+ * from just before the fall and moves it up along a smooth ramp, as if it reached and held the target.
+ * Attempt 1 applies cue 1's fix (cue_index 0); attempt 2 has no cue (cue_index null, "Reach the hold").
  */
 function withDemoGhosts(r: ResultJson, f: FeaturesJson): ResultJson {
   const n = f.keypoints.length
-  const make = (cueIndex: number, kind: string, label: string, dx: number, dy: number): Ghost | null => {
-    const cue = r.cues[cueIndex]
-    if (!cue) return null
-    const start = Math.max(0, cue.frame - 20)
-    const end = Math.min(n - 1, cue.frame + 15)
+  const make = (attempt: number, cueIndex: number | null, label: string, dx: number, dy: number): Ghost | null => {
+    const fall = r.attempts?.find((a) => a.index === attempt)?.fall
+    if (!fall) return null
+    const start = Math.max(0, fall.frame - 20)
+    const end = Math.min(n - 1, fall.frame + 10)
+    const hold = Math.max(start, fall.frame - 4) // pose to keep once the real climber starts to fall
     const keypoints: Ghost['keypoints'] = []
     const cog: Ghost['cog'] = []
     for (let i = start; i <= end; i++) {
       const u = (i - start) / Math.max(1, end - start)
       const k = u * u * (3 - 2 * u) // smoothstep
-      const kp = f.keypoints[i]
+      const src = Math.min(i, hold)
+      const kp = f.keypoints[src]
       keypoints.push(kp ? kp.map((p) => (p ? [+(p[0] + dx * k).toFixed(1), +(p[1] + dy * k).toFixed(1)] : null)) : null)
-      const c = f.cog[i]
+      const c = f.cog[src]
       cog.push(c ? [+(c[0] + dx * k).toFixed(1), +(c[1] + dy * k).toFixed(1)] : null)
     }
-    return { cue_index: cueIndex, kind, label, start_frame: start, end_frame: end, keypoints, cog, confidence: 0.6 }
+    return { attempt, cue_index: cueIndex, kind: 'to_target', label, start_frame: start, end_frame: end, keypoints, cog, confidence: 0.6 }
   }
-  const ghosts = [make(0, 'dyno_drive', 'Drive higher', 0, -60), make(1, 'reach_closer', 'Reach closer', 24, -30)]
+  const ghosts = [make(0, 0, 'Toes pulling', 0, -40), make(1, null, 'Reach the hold', 24, -50)]
   return { ...r, ghosts: ghosts.filter((g): g is Ghost => g != null) }
 }
-

@@ -166,19 +166,24 @@ export interface ResultJson {
   cues: Cue[]
   no_cue_reason: string | null
   safety_note: string | null
-  /** v1.11: suggested-movement ghosts, at most one per top-level cue. Missing or [] = none. */
+  /** v1.11: suggested-movement ghosts. v1.12: at most one per attempt that ends in a fall. Missing or [] = none. */
   ghosts?: Ghost[]
 }
 
-/** v1.11 ghost kinds the web knows. Others are ignored. */
-export type GhostKind = 'dyno_drive' | 'reach_closer' | 'feet_stay'
+/** Ghost kinds the web knows: v1.12 writes only `to_target`; the others are v1.11. Others are ignored. */
+export type GhostKind = 'to_target' | 'dyno_drive' | 'reach_closer' | 'feet_stay'
 
 /**
- * v1.11 ghost: an estimate of a better movement for one cue, from the climber's own pose. Frames start_frame..end_frame
- * (inclusive) of video.mp4; keypoints[k] is frame start_frame + k, 26 joints in features.json keypoint_names order.
+ * Ghost: an estimate of a better movement, from the climber's own pose. v1.12: one per fallen attempt, from the last
+ * moment of control (start_frame) to controlling the target hold (end_frame). v1.11: one per cue, at its moment.
+ * Frames start_frame..end_frame (inclusive) of video.mp4; keypoints[k] is frame start_frame + k, 26 joints in
+ * features.json keypoint_names order.
  */
 export interface Ghost {
-  cue_index: number
+  /** v1.12: the attempt's `attempts[].index`. Missing on v1.11 ghosts (those follow the open cue). */
+  attempt?: number
+  /** v1.12: may be null (no cue's fix applies; label "Reach the hold"). */
+  cue_index: number | null
   kind: string
   label: string
   start_frame: number

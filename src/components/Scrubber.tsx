@@ -16,6 +16,10 @@ interface Props {
   markers: Marker[]
   fallTime: number | null
   activeCue: number
+  /** The cue whose fix the visible ghost shows (its dot gets an ice ring), or null. */
+  ghostCue?: number | null
+  /** Ghost windows in seconds: a dashed ice segment under the rail for each (not tappable). */
+  ghostWindows?: { start: number; end: number }[]
   onSeek: (t: number) => void
   onCue: (index: number, time: number) => void
 }
@@ -26,7 +30,7 @@ function pctIn(t: number, start: number, end: number) {
 }
 
 
-export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSeek, onCue }: Props) {
+export function Scrubber({ time, start, end, markers, fallTime, activeCue, ghostCue = null, ghostWindows = [], onSeek, onCue }: Props) {
   const trackRef = useRef<HTMLDivElement>(null)
   const duration = end - start
   const pct = (t: number) => pctIn(t, start, end)
@@ -69,6 +73,15 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
           }}
         >
           <div className="scrubber-rail" />
+          {ghostWindows
+            .filter((w) => w.end > start && w.start < end)
+            .map((w) => (
+              <div
+                key={`${w.start}-${w.end}`}
+                className="scrubber-ghost"
+                style={{ left: `${pct(w.start)}%`, width: `${pct(w.end) - pct(w.start)}%` }}
+              />
+            ))}
           <div className="scrubber-fill" style={{ width: `${pct(time)}%` }} />
           {fallTime != null && fallTime >= start && fallTime <= end && (
             <div className="scrubber-fall" style={{ left: `${pct(fallTime)}%` }} title="Fall" />
@@ -80,7 +93,7 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSee
           <button
             key={`${m.index}@${m.time}`}
             type="button"
-            className={'cue-dot' + (m.index === activeCue ? ' active' : '')}
+            className={'cue-dot' + (m.index === activeCue ? ' active' : '') + (m.index === ghostCue ? ' ghosted' : '')}
             style={{ left: `${pct(m.time)}%` }}
             onClick={() => onCue(m.index, m.time)}
             aria-label={`Cue ${m.index + 1}: ${m.title}, at ${fmtClock(m.time)}`}
