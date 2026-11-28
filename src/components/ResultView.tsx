@@ -6,6 +6,8 @@ import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { Carousel } from './Carousel'
 import { CueCard } from './CueCard'
 import { Scrubber, type Marker } from './Scrubber'
+import { TipOverlay } from './TipOverlay'
+import { useSearchParams } from 'react-router-dom'
 import { fmtClock } from '../lib/time'
 
 interface Props {
@@ -100,6 +102,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     return () => window.removeEventListener('resize', fit)
   }, [stageVh])
   const [time, setTime] = useState(0)
+  // Video box width: on a narrow video (< 320 px) the event chip goes under the top buttons, not beside them.
+  const [boxW, setBoxW] = useState(0)
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
   const [playing, setPlaying] = useState(false)
   const [overlayOn, setOverlayOn] = useState(true)
@@ -234,7 +238,10 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     v.addEventListener('seeked', onSeeked)
     v.addEventListener('timeupdate', onTimeUpdate)
     v.addEventListener('loadeddata', onLoaded)
-    const ro = new ResizeObserver(() => paint(v.currentTime))
+    const ro = new ResizeObserver(() => {
+      paint(v.currentTime)
+      if (boxRef.current) setBoxW(boxRef.current.clientWidth)
+    })
     if (boxRef.current) ro.observe(boxRef.current)
     return () => {
       stopped = true
@@ -343,7 +350,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null)
   const swiped = useRef(false)
   const onSwipeDown = (e: ReactPointerEvent) => {
-    if (!videoNav || (e.target as Element).closest('.vc-bar, .vc-top, .vc-nav, .vc-center')) return
+    if (!videoNav || (e.target as Element).closest('.vc-bar, .vc-top, .vc-nav, .vc-center, .tip-card')) return
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
   }
   const onSwipeUp = (e: ReactPointerEvent) => {
@@ -363,6 +370,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const eventLabel = overlayOn ? eventAt(features, frameAt(time, features)) : null
 
   const top = result.cues[0]
+  // Variant to compare: `?tips=overlay` shows the open cue on the video, placed clear of the climber.
+  const [params] = useSearchParams()
+  const tipsOnVideo = params.get('tips') === 'overlay' && top != null
   // Every result view: video, then the top cue card, then "Why you fell" and the safety note, so the cue's title and
   // text are visible without scrolling.
   const safety = result.safety_note ? (
@@ -442,6 +452,21 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
             onClick={() => !swiped.current && togglePlay()}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
+          {tipsOnVideo && result.cues[activeCue] && (
+            <TipOverlay
+              boxRef={boxRef}
+              features={features}
+              time={time}
+              cue={result.cues[activeCue]}
+              index={activeCue}
+              count={result.cues.length}
+              onPick={(i) => {
+                lastSwipe.current = Date.now()
+                setActiveCue(i)
+              }}
+              onPlay={() => playCue(activeCue)}
+            />
+          )}
           {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
               so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
           {!started && !videoError && (
@@ -456,7 +481,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           )}
           {/* Centered at the top of the video (scrolls with it): Ghost and Overlay (eye), fixed in place, with the
               event chip just to their left while an event shows. Overlay off greys Ghost out; nothing moves. */}
-          <div className="vc-top">
+          <div className={'vc-top' + (boxW > 0 && boxW < 320 ? ' narrow' : '')}>
             <div className="vc-top-group">
               {eventLabel && (
                 <span className="vc-event" aria-hidden>

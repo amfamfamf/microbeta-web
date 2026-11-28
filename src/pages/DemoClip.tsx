@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { DemoPlayer } from '../components/DemoPlayer'
 import { FloatBar } from '../components/FloatBar'
 import { GoogleButton } from '../components/GoogleButton'
@@ -12,6 +12,7 @@ import { siteRoot } from '../lib/env'
 export function DemoClipPage() {
   const { clip = '' } = useParams()
   const nav = useNavigate()
+  const { search } = useLocation()
   const { session, invite } = useAuth()
   const [list, setList] = useState<DemoClip[]>([])
 
@@ -36,7 +37,7 @@ export function DemoClipPage() {
       <DemoPlayer
         list={list}
         id={clip}
-        onGo={(next) => nav(`/demo/${encodeURIComponent(next)}`, { replace: true })}
+        onGo={(next) => nav(`/demo/${encodeURIComponent(next)}${search}`, { replace: true })}
         afterCues={
           <div className="banner info demo-banner">
             {!session ? (

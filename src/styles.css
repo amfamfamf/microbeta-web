@@ -328,6 +328,25 @@ dialog.sheet::backdrop { background: var(--scrim); }
   padding: 4px 10px; border-radius: var(--r-inner); background: var(--vc-btn); color: var(--vc-fg);
   font: 600 14px/18px var(--font-ui);
 }
+/* ?tips=overlay: the open cue on the video, clear of the climber. Hidden (still laid out, for measuring) in fallback. */
+.tip-card {
+  position: absolute; top: 0; left: 10px; right: 10px; z-index: 1;
+  padding: 7px 10px 8px; border-radius: var(--r-inner); color: var(--vc-fg);
+  background: var(--vc-card); -webkit-backdrop-filter: blur(10px) saturate(1.1); backdrop-filter: blur(10px) saturate(1.1);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+  opacity: 0; visibility: hidden; pointer-events: none; touch-action: pan-y;
+  transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) ease, visibility 0s linear var(--motion-base);
+}
+.tip-card.on { opacity: 1; visibility: visible; pointer-events: auto; transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) ease; }
+.tip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tip-title { margin: 0; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; }
+.tip-text { margin: 1px 0 0; font: 400 13px/17px var(--font-ui); }
+.tip-time { flex: none; background: none; border: 0; padding: 0 0 0 6px; min-height: 28px; white-space: nowrap; color: var(--vc-fg); font: 600 13px/18px var(--font-ui); cursor: pointer; }
+.tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
+.tip-debug { position: absolute; z-index: 1; pointer-events: none; outline: 2px dashed #ff4fd8; }
+@media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
+/* Narrow video: the chip sits centered under the buttons, so it is never cut off at the video's edge. */
+.vc-top.narrow .vc-event { right: auto; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
 /* Clip arrows (demo): on the left and right edges, vertically centered; 40 px circle, 48 px hit area. */
 .vc-nav {
   position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; padding: 0; border: 0;

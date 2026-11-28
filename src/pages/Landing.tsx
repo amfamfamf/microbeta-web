@@ -37,7 +37,15 @@ export function Landing() {
           list={clips}
           id={id}
           home
-          onGo={(next) => setParams({ clip: next }, { replace: true })}
+          onGo={(next) =>
+            setParams(
+              (p) => {
+                p.set('clip', next)
+                return p
+              },
+              { replace: true },
+            )
+          }
           navExtra={
             <ShareLink
               getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}

@@ -21,7 +21,7 @@ export const COLORS = {
   font: 'Barlow, "Helvetica Neue", Arial, sans-serif',
 }
 
-const MIN_SCORE = 0.3
+export const MIN_SCORE = 0.3
 
 /** Face points (nose, eyes, ears, top of head) are not drawn: no rule uses them and they clutter the head. */
 const HIDDEN = new Set(['nose', 'l_eye', 'r_eye', 'l_ear', 'r_ear', 'head'])
