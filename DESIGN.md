@@ -90,6 +90,20 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.icon-btn` | Icon button (see below) |
 | `.toast` | Toast (see below) |
 
+### Page header row (job page)
+- `.page-head` replaces the app bar on the job page: one sticky, frosted row (same as `.topbar`).
+- Left to right: back `.icon-btn` (← to My videos), the clip's date as the title (17 px semibold, one line,
+  ellipsis), the status pill only while not ready, then Share and the ⋯ menu. No "Ready" pill on a ready clip.
+- Icon buttons in the header have no fill until hover (`--surface-hover`).
+
+### ⋯ menu
+- `MoreMenu`: `.icon-btn` with three dots (`aria-haspopup="menu"`), opens `.menu.right` under it.
+- Items are `button.menu-item` (44 px). Destructive items use `.danger` (`--danger` text). A disabled item says why
+  in `.menu-item-hint`.
+- Keyboard: ArrowDown on the button opens it and focuses the first item; arrows, Home and End move; Escape closes
+  and returns focus to the button; Tab or a tap outside closes it.
+- The job page's ⋯ menu holds "Delete video", which opens the existing delete confirmation.
+
 ### Icon button
 - 44 px circle, `--surface` fill, `--text` icon (22 px line icon, 2 px stroke). Hover `--surface-hover`,
   pressed `scale(.98)`, disabled 40% opacity, focus ring as all buttons. `.on` = primary fill (rating thumbs).

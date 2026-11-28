@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { MoreMenu } from '../components/MoreMenu'
 import { ResultView } from '../components/ResultView'
 import { ShareButton } from '../components/ShareButton'
 import { fetchJson, startJob } from '../lib/api'
@@ -11,7 +12,7 @@ import { useJob } from '../lib/jobs'
 import { objectPath, requireSupabase } from '../lib/supabase'
 import { deleteJob } from '../lib/thumbs'
 import type { CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
-import { StatusPill } from './Jobs'
+import { StatusPill, when } from './Jobs'
 
 const STEPS: Job['status'][] = ['uploaded', 'analyzing', 'ready']
 
@@ -24,26 +25,59 @@ export function JobPage() {
 
   return (
     <div className="stack">
-      <div className="row between">
-        <Link to="/jobs" className="link-btn">‹ My videos</Link>
-        <div className="row">
-          <StatusPill status={job.status} />
-          {job.status === 'ready' && <ShareButton job={job} />}
-        </div>
-      </div>
+      <JobHeader job={job} />
       {job.status !== 'ready' && <StatusSteps job={job} />}
       {job.status === 'ready' && <ReadyResult job={job} />}
-      <DeleteVideo job={job} />
     </div>
   )
 }
 
-function DeleteVideo({ job }: { job: Job }) {
+const BackIcon = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden focusable="false" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+)
+
+/** One row for the job page (replaces the app bar here): back, the clip's date, then Share and the ⋯ menu. */
+function JobHeader({ job }: { job: Job }) {
+  const [deleting, setDeleting] = useState(false)
+  const analyzing = job.status === 'analyzing'
+  return (
+    <header className="page-head">
+      <Link to="/jobs" className="icon-btn" aria-label="Back to My videos" title="My videos">
+        <BackIcon />
+      </Link>
+      <h1 className="page-head-title">
+        <span className="sr-only">Video from </span>
+        {when(job.created_at)}
+      </h1>
+      {job.status !== 'ready' && <StatusPill status={job.status} />}
+      <div className="page-head-actions">
+        {job.status === 'ready' && <ShareButton job={job} />}
+        <MoreMenu
+          label="More actions"
+          items={[
+            {
+              label: 'Delete video',
+              danger: true,
+              disabled: analyzing,
+              hint: analyzing ? 'After the analysis finishes' : undefined,
+              onSelect: () => setDeleting(true),
+            },
+          ]}
+        />
+      </div>
+      <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} />
+    </header>
+  )
+}
+
+/** The delete confirmation, opened from the ⋯ menu. */
+function DeleteVideo({ job, open, onClose }: { job: Job; open: boolean; onClose: () => void }) {
   const nav = useNavigate()
-  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const analyzing = job.status === 'analyzing'
 
   const confirm = async () => {
     setBusy(true)
@@ -58,26 +92,20 @@ function DeleteVideo({ job }: { job: Job }) {
   }
 
   return (
-    <div className="delete-zone">
-      <button type="button" className="btn small destructive" disabled={analyzing} onClick={() => setOpen(true)}>
-        <span aria-hidden>🗑</span> Delete video
-      </button>
-      {analyzing && <p className="muted small">You can delete this video when the analysis finishes.</p>}
-      <ConfirmDialog
-        open={open}
-        title="Delete this video?"
-        confirmLabel="Delete"
-        busy={busy}
-        error={err}
-        onConfirm={confirm}
-        onCancel={() => {
-          setOpen(false)
-          setErr(null)
-        }}
-      >
-        <p>This deletes the video, its analysis and any share links. You cannot undo this.</p>
-      </ConfirmDialog>
-    </div>
+    <ConfirmDialog
+      open={open}
+      title="Delete this video?"
+      confirmLabel="Delete"
+      busy={busy}
+      error={err}
+      onConfirm={confirm}
+      onCancel={() => {
+        onClose()
+        setErr(null)
+      }}
+    >
+      <p>This deletes the video, its analysis and any share links. You cannot undo this.</p>
+    </ConfirmDialog>
   )
 }
 

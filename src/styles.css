@@ -399,6 +399,29 @@ input[type='email'], select, .share-url {
   border-radius: var(--r-pill); font: 600 15px/20px var(--font-ui); color: var(--text); cursor: pointer;
 }
 .menu-item:hover, .menu-item:focus-visible { background: var(--surface-2); }
+button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
+button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none; }
+.menu-item.danger { color: var(--danger); }
+.menu-item-text { display: flex; flex-direction: column; }
+.menu-item-hint { font: 400 13px/18px var(--font-ui); color: var(--text-muted); }
+
+/* Page header row (job page): back, title, actions. Replaces the app bar on that page. Frosted like the app bar. */
+.page-head {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
+  margin: -16px calc(var(--gutter) * -1) -8px; padding: 8px calc(var(--gutter) - 6px);
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: var(--frost); box-shadow: var(--frost-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 1px solid var(--border);
+}
+.page-head .icon-btn { background: transparent; }
+.page-head .icon-btn:hover { background: var(--surface-hover); }
+.page-head-title {
+  flex: 1; min-width: 0; margin: 0; font: 600 17px/22px var(--font-ui); text-transform: none; letter-spacing: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.page-head-actions { display: flex; align-items: center; gap: 4px; }
+.more { position: relative; }
 
 /* Quality check failure */
 .quality-fail { display: flex; flex-direction: column; gap: 12px; }
@@ -492,7 +515,6 @@ input[type='email'], select, .share-url {
 /* ---------------------------------------------------------------- delete + confirm modal */
 .btn.destructive { background: transparent; color: var(--danger); border-color: var(--danger); }
 .btn.destructive:hover { background: var(--surface-2); }
-.delete-zone { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 8px; }
 dialog.modal {
   border: none; padding: 20px; width: min(400px, calc(100vw - 32px));
   background: var(--surface); color: var(--text); border-radius: var(--r-card);
