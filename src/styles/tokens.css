@@ -10,6 +10,7 @@
   --bg: #F0FBFF;          /* Ice 50: page */
   --surface: #FFFFFF;
   --surface-2: #DDF4FD;   /* Ice 100: fills, cards */
+  --surface-hover: #CDEDFA; /* hover fill for toggle buttons and disclosure rows */
   --border: #C3E4F1;
   --text: #06283A;        /* Deep 900 */
   --text-muted: #3F6577;
@@ -32,6 +33,14 @@
   --ov-reach: #FFFFFF;
   --ov-fall: #B2B2B2;
   --ov-outline: #06283A;
+
+  /* Video controls on the video (play buttons, scrubber): same in both themes */
+  --vc-fg: #FFFFFF;
+  --vc-btn: rgb(6 19 28 / 0.62);        /* Deep, see-through: play/pause circles */
+  --vc-btn-press: rgb(6 19 28 / 0.82);
+  --vc-rail: rgb(255 255 255 / 0.4);
+  --vc-focus: #8EE3FF;                  /* focus ring on the video (Ice 300 reads on dark video) */
+  --vc-scrim: linear-gradient(to top, rgb(6 19 28 / 0.8), rgb(6 19 28 / 0.5) 65%, rgb(6 19 28 / 0));
 
   /* Type */
   --font-ui: "Barlow", "Helvetica Neue", Arial, sans-serif;
@@ -63,6 +72,7 @@
     --bg: #06131C;
     --surface: #0B1F2B;
     --surface-2: #12293A;
+    --surface-hover: #183449;
     --border: #1E3A4E;
     --text: #EAF8FF;
     --text-muted: #9FC7D9;
@@ -82,6 +92,7 @@
   --bg: #06131C;
   --surface: #0B1F2B;
   --surface-2: #12293A;
+  --surface-hover: #183449;
   --border: #1E3A4E;
   --text: #EAF8FF;
   --text-muted: #9FC7D9;

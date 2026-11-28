@@ -64,7 +64,7 @@ export async function fetchShare(token: string): Promise<SharePayload> {
   }
   if (res.ok) return (await res.json()) as SharePayload
   if (res.status === 404) throw new ApiError(404, 'This share link does not exist. Ask the climber to send it again.')
-  if (res.status === 410) throw new ApiError(410, 'This share link expired. Links last 7 days. Ask the climber for a new one.')
+  if (res.status === 410) throw new ApiError(410, 'This video is no longer available.')
   throw new ApiError(res.status, `The server had a problem (${res.status}). Reload the page in a minute.`)
 }
 
