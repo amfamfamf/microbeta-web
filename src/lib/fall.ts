@@ -14,6 +14,7 @@ export const FALL_KIND: Record<FallKind, string> = {
 }
 
 const DYNO_CAUSE: Record<DynoCause, string | null> = {
+  undercommit: "didn't commit to the jump",
   short: 'came up short',
   overshoot: 'overshot',
   off_line: 'off line',

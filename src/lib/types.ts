@@ -63,7 +63,8 @@ export interface FallEvidence {
   extra?: Record<string, number>
 }
 
-export type DynoCause = 'short' | 'overshoot' | 'off_line' | 'swing_after_catch' | 'unclear'
+/** v1.9: `undercommit` = short with a weak launch; `short` = strong (or unmeasured) launch, aim or height off. */
+export type DynoCause = 'undercommit' | 'short' | 'overshoot' | 'off_line' | 'swing_after_catch' | 'unclear'
 export type WallClass = WallHint | 'unknown'
 
 /** Hold box: `x`, `y` = CENTER, `w`, `h` = size, pixels (reference coordinates from v1.6). */
@@ -109,8 +110,12 @@ export interface Fall {
   kind_scores?: Partial<Record<FallKind, number>>
   /** v1.8: moments the reason rests on, time order. */
   evidence?: FallEvidence[]
-  /** v1.8: only when kind == 'dyno'. apex_gap = torso lengths below the target at the top of the jump (> 0 = short). */
-  dyno?: { cause: DynoCause; apex_gap?: number; aim_err_deg?: number }
+  /**
+   * v1.8: only when kind == 'dyno'. apex_gap = torso lengths below the target at the top of the jump (> 0 = short).
+   * v1.9: launch_speed = peak upward COG speed at takeoff (torso lengths/s); hip_rise = hip rise from the bottom of
+   * the crouch to liftoff (torso lengths). Both optional, debug / details only.
+   */
+  dyno?: { cause: DynoCause; apex_gap?: number; aim_err_deg?: number; launch_speed?: number; hip_rise?: number }
 }
 
 /** v1.5: one attempt (leave the ground → land), analyzed like a whole v1.4 clip. Seconds/frames in video.mp4. */
