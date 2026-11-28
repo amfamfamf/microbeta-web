@@ -265,7 +265,8 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     // The tap itself touched the carousel; it is not a swipe, so let playback move the cards again.
     lastSwipe.current = 0
     showCue(i)
-    videoRef.current?.play().catch(() => setVideoError(true))
+    const v = videoRef.current
+    if (v) startPlay(v)
   }
 
   /** Pause and jump to a time inside the current window (fall evidence). */
@@ -296,12 +297,23 @@ export function ResultView({ result, features, videoUrl, feedback }: Props) {
     }
   })
 
+  /**
+   * play() also rejects when a pause, seek or new source interrupts it (AbortError) or the browser blocks it
+   * (NotAllowedError). Those are not load failures: only a media error means the video did not load. Real load
+   * failures also arrive through the video's error event.
+   */
+  const startPlay = (v: HTMLVideoElement) => {
+    v.play().catch(() => {
+      if (v.error) setVideoError(true)
+    })
+  }
+
   const togglePlay = () => {
     const v = videoRef.current
     if (!v) return
     if (v.paused) {
       if (v.ended || v.currentTime >= hi - 0.02 || v.currentTime < lo) v.currentTime = lo
-      v.play().catch(() => setVideoError(true))
+      startPlay(v)
     } else v.pause()
   }
 
