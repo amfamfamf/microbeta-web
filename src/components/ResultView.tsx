@@ -18,11 +18,11 @@ interface Props {
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
   onPlay?: () => void
-  /** Cap the video stage to this share of the screen height (homepage demo: 0.5). Default: the space left on load. */
+  /** Cap the video stage to this share of the screen height, so the top cue card fits above the fold. Default 0.5. */
   stageVh?: number
   /** Demo clip navigation: arrows on the video edges, a horizontal swipe on the video, and a "3 of 11" line under it. */
   videoNav?: { label: string; onPrev: () => void; onNext: () => void; extra?: ReactNode }
-  /** Homepage demo: no attempt/"Full video" row above the video, and "Why you fell" goes below the cue cards. */
+  /** Homepage demo: no attempt/"Full video" row above the video. */
   compact?: boolean
   /** Shown right under the cue cards (homepage subhead). */
   afterCues?: ReactNode
@@ -77,7 +77,7 @@ const ChevronIcon = ({ dir }: { dir: 'left' | 'right' }) => (
 /** A horizontal move of at least this many px (and clearly more sideways than up/down) on the video = a swipe. */
 const SWIPE_PX = 50
 
-export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, stageVh, videoNav, compact, afterCues }: Props) {
+export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, stageVh = 0.5, videoNav, compact, afterCues }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -93,7 +93,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
       // The layout viewport height (as CSS vh), not innerHeight: some embedded and emulated views report a larger one.
       const vh = document.documentElement.clientHeight || window.innerHeight
       const left = Math.max(240, Math.floor(vh - top - 8))
-      setStageMax(stageVh ? Math.min(left, Math.floor(vh * stageVh)) : left)
+      setStageMax(Math.min(left, Math.floor(vh * stageVh)))
     }
     fit()
     window.addEventListener('resize', fit)
@@ -363,7 +363,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const eventLabel = overlayOn ? eventAt(features, frameAt(time, features)) : null
 
   const top = result.cues[0]
-  // Homepage (compact): the safety note and "Why you fell" go under the cue cards, so the cue stays above the fold.
+  // Every result view: video, then the top cue card, then "Why you fell" and the safety note, so the cue's title and
+  // text are visible without scrolling.
   const safety = result.safety_note ? (
     <div className="banner warn" role="note">
       <strong>Safety:</strong> {result.safety_note}
@@ -381,7 +382,6 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
 
   return (
     <div className="result">
-      {!compact && safety}
 
       <div className="player" style={{ '--player-max': `calc(62vh * ${features.width / features.height})` } as CSSProperties}>
         {!compact && (multi || trimmed) && (
@@ -536,7 +536,6 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
             {videoNav.extra}
           </div>
         )}
-        {!compact && fallLine}
       </div>
 
 
@@ -564,8 +563,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
         </article>
       )}
       {afterCues}
-      {compact && fallLine}
-      {compact && safety}
+      {fallLine}
+      {safety}
 
 
       <details className="disclosure stuck-tips">

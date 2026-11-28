@@ -170,7 +170,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
 - `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
-  viewport, as CSS `vh`) below its top minus 8 px (homepage: also at most 50% of the screen height) (measured, so a filming tip above it is counted), so the whole video and bar fit without
+  viewport, as CSS `vh`) below its top minus 8 px, and at most 50% of the screen height on every result view, so
+  the top cue card's title and text fit above the fold (375x812: job page card ends at 637 px, demo deep link 674,
+  homepage 698) (measured, so a filming tip above it is counted), so the whole video and bar fit without
   scrolling. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
   all on-video controls. When capped, the space at its sides is the page background (never black, so it does not
   read as a border). The overlay canvas fills `.video-box`, so it always matches the drawn video.
@@ -196,8 +198,10 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   480 px wide. Closes on Escape, a tap on the backdrop, Close or Done. Slides up 16 px (no motion with reduced motion).
 
 ### Result page order
-- Header row, (safety note), player, "Why you fell", cue carousel, then two disclosures: "Still can't do it?" and
-  "Analysis details".
+- Every result view (job page, share link, demo clip, homepage): (attempt chips / "Full video" row when needed),
+  the player (capped at 50vh), the cue carousel with the top cue card, "Why you fell", the safety note, then two
+  disclosures: "Still can't do it?" and "Analysis details". The top cue card's title and text are always above the
+  fold at 375x812.
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
@@ -211,7 +215,7 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   top cue card with its title and full text. Measured: title 73–105 px, video 115–521 px, cue card 569–698 px.
   If it ever does not fit, shorten the title before the cue text.
 - Below the fold: the other cue cards' dots, the lead ("Film your fall…"), "Why you fell", the safety note, the
-  disclosures, then "How it works". In this compact mode the attempt / "Full video" row is hidden.
+  disclosures, then "How it works". On the homepage the attempt / "Full video" row is hidden (`compact`).
 - `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be
   shared. Signed-in visitors are sent on: invited to `/jobs`, not invited to `/waitlisted`.
 - `GoogleButton` (`src/components/GoogleButton.tsx`): filled `.btn` pill, "Opening Google…" while it starts, error

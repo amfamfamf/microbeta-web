@@ -14,7 +14,7 @@ interface Props {
   id: string
   /** Go to another clip (arrows and swipes wrap around the list). */
   onGo: (id: string) => void
-  /** Homepage: compact result view, video capped to half the screen height. */
+  /** Homepage: compact result view (no attempt / "Full video" row). */
   home?: boolean
   /** Next to the "3 of 11" line (homepage share button). */
   navExtra?: ReactNode
@@ -80,7 +80,6 @@ export function DemoPlayer({ list, id, onGo, home, navExtra, afterCues }: Props)
       videoUrl={shown.videoUrl}
       preload="metadata"
       onPlay={() => trackOnce('demo_play', shown.id)}
-      stageVh={home ? 0.5 : undefined}
       compact={home}
       videoNav={videoNav}
       afterCues={afterCues}
