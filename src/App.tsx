@@ -2,6 +2,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout, RequireInvite } from './components/Layout'
 import { AuthProvider } from './lib/auth'
 import { Demo } from './pages/Demo'
+import { DemoClipPage } from './pages/DemoClip'
 import { DemoTap } from './pages/DemoTap'
 import { JobPage } from './pages/JobPage'
 import { Jobs } from './pages/Jobs'
@@ -21,6 +22,7 @@ export default function App() {
             <Route path="/waitlisted" element={<Waitlisted />} />
             <Route path="/demo" element={<Demo />} />
             <Route path="/demo/tap" element={<DemoTap />} />
+            <Route path="/demo/:clip" element={<DemoClipPage />} />
             <Route path="/s/:token" element={<SharePage />} />
             <Route path="/guide" element={<Navigate to="/upload" replace />} />
             <Route path="/upload" element={<RequireInvite><Upload /></RequireInvite>} />

@@ -92,6 +92,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
 | `.icon-btn` | Icon button (see below) |
 | `.toast` | Toast (see below) |
+| `.demo-row`, `.demo-card` | Landing "Try a demo" row (see below) |
 
 ### Page header row (job page)
 - `.page-head` replaces the app bar on the job page: one sticky, frosted row (same as `.topbar`).
@@ -191,6 +192,18 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
+
+### Demo clips (public, no sign-in)
+- Landing: under the hero, a "Try a demo" section (h2 + one muted line) with `.demo-row`: a horizontal row of
+  `.demo-card`s that swipes and snaps, full-bleed like the cue carousel. Card: 136 px wide, 3:4 thumb (`--r-inner`,
+  `--surface-2` while loading, `loading="lazy"`; a missing thumb leaves the plain placeholder), the length in a
+  `.tile-dur` chip (`m:ss`), and the top cue title under it (13 px medium, 2 lines max; the fall reason if there is
+  no cue). The hero's second button "Try a demo" (`.btn.ghost`) scrolls to the row. Row and button show only when
+  `demo/clips/index.json` loads with at least one clip.
+- `#/demo/:clip`: a `.banner.info` "Demo clip. Sign in to analyze your own." (Sign in links to `/login`), with
+  "← Previous", "n of N" and "Next →" under it, then the normal result view (read-only: no thumbs, notes or share).
+  Videos use `preload="metadata"`. A missing or unreadable clip shows the ErrorBox; a missing one has no Try again.
+- `#/demo` (synthetic stick figure) stays as a dev fixture.
 
 ### Disclosure
 - `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.

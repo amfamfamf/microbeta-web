@@ -3,10 +3,15 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
 import { supabase } from '../lib/supabase'
+import { fetchClipIndex, thumbUrl, type DemoClip } from '../lib/demoClips'
+import { FALL_KIND } from '../lib/fall'
+import { fmtLength } from '../lib/time'
+import type { FallKind } from '../lib/types'
 
 export function Landing() {
   const { session, invite } = useAuth()
   const { hash } = useLocation()
+  const clips = useDemoClips()
   useEffect(() => {
     if (hash === '#waitlist') document.getElementById('waitlist')?.scrollIntoView()
   }, [hash])
@@ -22,10 +27,20 @@ export function Landing() {
         </p>
         <div className="row">
           <Link className="btn" to="/login">Sign in with Google</Link>
-          <Link className="btn ghost" to="/demo">See a demo</Link>
+          {clips && clips.length > 0 && (
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => document.getElementById('try-demo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              Try a demo
+            </button>
+          )}
         </div>
         <p className="muted small">Private test, invite only. Free.</p>
       </section>
+
+      {clips && clips.length > 0 && <DemoRow clips={clips} />}
 
       <section className="card">
         <h2>How it works</h2>
@@ -38,6 +53,55 @@ export function Landing() {
 
       <Waitlist />
     </div>
+  )
+}
+
+/** The demo clip list, or null while loading or when it is missing (then the row is not shown). */
+function useDemoClips(): DemoClip[] | null {
+  const [clips, setClips] = useState<DemoClip[] | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetchClipIndex()
+      .then((l) => !cancelled && setClips(l))
+      .catch(() => !cancelled && setClips([]))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return clips
+}
+
+/** "Try a demo": a swipeable row of real clips. Each card opens #/demo/:clip; no sign-in needed. */
+function DemoRow({ clips }: { clips: DemoClip[] }) {
+  return (
+    <section id="try-demo" className="demo-section" aria-labelledby="try-demo-title">
+      <h2 id="try-demo-title">Try a demo</h2>
+      <p className="muted small">Real falls, analyzed. Tap one to see the cues on the video.</p>
+      <ul className="demo-row">
+        {clips.map((c) => {
+          const kind = c.fall_kind && c.fall_kind in FALL_KIND ? FALL_KIND[c.fall_kind as FallKind] : null
+          const title = c.top_cue_title ?? kind ?? 'Demo clip'
+          return (
+            <li key={c.id}>
+              <Link className="demo-card" to={`/demo/${encodeURIComponent(c.id)}`} aria-label={`${title}, ${fmtLength(c.duration_s)}`}>
+                <span className="demo-thumb">
+                  <img
+                    src={thumbUrl(c)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    // A missing thumb leaves the plain placeholder, not a broken-image icon.
+                    onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+                  />
+                  {c.duration_s > 0 && <span className="tile-dur">{fmtLength(c.duration_s)}</span>}
+                </span>
+                <span className="demo-title">{title}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
