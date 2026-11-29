@@ -106,16 +106,13 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
   Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
   a fall reason or cues it starts at tip 1. It stays up during playback until the viewer leaves it (a swipe, ›, the onward line, a cue dot or ▶): playing past a cue's moment does not switch away from it. After that, cue-time sync works as usual until the next video. Its pill shows the
-  title only; tapping it opens the popover with the full text. The thumbs row (job pages) keeps its space but is
-  hidden on it. The Details sheet / page section keeps the full "Why you fell" (times, % sure, Show this moment).
+  title only; tapping it opens the popover with the full text. The Details sheet / page section keeps the full "Why you fell" (times, % sure, Show this moment).
 - Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
   sideways = tip (≥ 40 px), up/down = the page or the feed scrolls (`touch-action: pan-y`). Not on another control
   (scrubber, buttons, chips, the tip card, which keeps its own swipe and arrows). At the first/last tip: a 260 ms,
   12 px sideways bounce of the tip (card, pill or Tip button), no wrap. A tap on empty video = play/pause.
-- Feedback (job pages only): while the tip is on the video, `.tip-feedback` is a small row right under the video,
-  right-aligned: "Was this tip helpful?" (13 px muted) and thumbs (`CueThumbs`, 44 px hit areas, thumbs-down opens
-  the "What was wrong?" sheet). It rates the open tip (on the video or behind the Tip button), one tap, and is
-  always there on a job page with tips. Demo and share pages are read-only (no row).
+- Feedback (job pages only): there is no row under the video. Tips are rated from ⋯ → "Give feedback on AI".
+  Demo and share pages are read-only.
 - `.tip-card`: the open cue on the video, full video width minus 10 px each side, `--vc-card` glass (Deep 900 at 74%,
   blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall.
   Title row: [‹] title "(1 of 3)" [›] (card, pill and popover). The count is weight 400. `.tip-step` chevrons sit at
@@ -163,7 +160,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). The Tip button, when used, sits
     just left of this group; the event chip `.vc-event` sits centered just under the row (`top: 100% + 6px`), so
     nothing in the row shifts.
-  - Right (`.vc-side.end`): Share, then ⋯ (job page only: Delete video). The share toast is portaled to `body`.
+  - Right (`.vc-side.end`): Share, then ⋯ (job page only). The share toast is portaled to `body`.
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My videos, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.
@@ -174,7 +171,17 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   in `.menu-item-hint`.
 - Keyboard: ArrowDown on the button opens it and focuses the first item; arrows, Home and End move; Escape closes
   and returns focus to the button; Tab or a tap outside closes it.
-- The job page's ⋯ menu holds "Delete video", which opens the existing delete confirmation.
+- The job page's ⋯ menu (job page only; share and demo pages have no ⋯), in this order:
+  1. "Give feedback on AI": a bottom sheet (`.list-sheet`, up to 85svh, scrolls) with every tip of the video, one
+     `.fb-row` each: the title (15 px semibold) and the first line of its text (13 px muted, ellipsized), then
+     `CueThumbs` (👍 / 👎, 44 px hit areas). The current rating shows and can be changed; 👎 opens "What was wrong?"
+     for that tip. Disabled (with a hint) before the result is loaded or when there are no tips. The "Why you fell"
+     card has no row: `cue_feedback.cue_index` only indexes the tips (0–9).
+  2. "Request a feature": a bottom sheet with a textarea (1–2000 characters, "n / 2000" counter) and Cancel / Send.
+     Send inserts `feature_requests { body, job_id }`; success shows "Thanks — we read every request." and Done;
+     an error shows "We could not send it. Check your connection, then tap Send again." and keeps the text. The
+     text never goes to `track()`.
+  3. "Delete video" (`.danger`, last): the existing delete confirmation.
 
 ### Icon button
 - 44 px circle, `--surface` fill, `--text` icon (22 px line icon, 2 px stroke). Hover `--surface-hover`,
@@ -241,22 +248,22 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   has no corner radius. From 640 px up the video box has `--r-card` corners and is at most `62vh` tall.
 
 ### Cue feedback (thumbs)
-- `CueThumbs` (`src/components/CueThumbs.tsx`): `.thumb-btn` ghost icon buttons, 32 px circle, 44 px hit area,
+- `CueThumbs` (`src/components/CueThumbs.tsx`), used only in the "Give feedback on AI" sheet: `.thumb-btn` ghost icon buttons, 32 px circle, 44 px hit area,
   muted until hover; pressed = primary fill. Thumbs-down opens a bottom sheet (`dialog.sheet`): "What was wrong?"
   with `wrong_cue` and `wrong_fall_frame` chips and an optional note (≤ 500 characters), Close and Done. Same
   `cue_feedback` row per cue (`rating`, `flag`, `note`). Tapping thumbs-down again clears the rating.
 - `.cue-card.hero` is only the "No cue this time" card (a result with no cues).
 
 ### Bottom sheet
-- `dialog.sheet` (modal): a `--surface` panel at the bottom, top corners `--r-card`, `--scrim` backdrop, up to
+- `dialog.sheet` (modal; `Sheet` in `src/components/Sheet.tsx`: title row with Close): a `--surface` panel at the bottom, top corners `--r-card`, `--scrim` backdrop, up to
   480 px wide. Closes on Escape, a tap on the backdrop, Close or Done. Slides up 16 px (no motion with reduced motion).
 
 ### Result page order
 - Demo feed items: the player only (with "n of 7"); the rest is in the Details sheet (`dialog.sheet.details-sheet`,
   up to 85svh, scrolls): the safety note first, then "Why you fell", "Still can't do it?" and "Analysis details".
-- Job page and share link: one screen, no page scroll (`.result-screen`, 100svh; 375x812: video 0–667, feedback
-  row 669–713). The player with the control row and the open tip on it, then the feedback row "Was this tip
-  helpful?" (job pages) directly under the video; share link: a one-line read-only footer instead. Everything else
+- Job page and share link: one screen, no page scroll (`.result-screen`, 100svh; 375x812: a portrait clip is full
+  width, video 0–667). The player with the control row and the open tip on it; nothing under it on a job page
+  (ratings are in ⋯); share link: a one-line read-only footer. Everything else
   is in the same Details sheet as the feed, same order: safety note, "Why you fell", "Still can't do it?",
   "Analysis details".
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at

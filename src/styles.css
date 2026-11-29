@@ -233,10 +233,21 @@ input[type='email'], input[type='tel'], select, .share-url {
 .thumb-btn.on { color: var(--on-primary); }
 .thumb-btn.on::before { background: var(--primary); }
 .cue-save-err { margin: 0 0 6px; font-size: 13px; }
-/* Job pages, tip on the video: rate the open tip in one tap, in a small row right under the video. */
-.tip-feedback { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; margin-top: 2px; }
-.tip-feedback-label { font-size: 13px; line-height: 18px; color: var(--text-muted); }
-.tip-feedback .cue-save-err { margin: 0 8px 0 0; }
+/* "Give feedback on AI" sheet: one row per tip (title, first line of its text, thumbs). */
+.list-sheet .sheet-panel { max-height: 85svh; overflow-y: auto; }
+.sheet-head { align-items: center; }
+.sheet-lead { margin: -4px 0 0; }
+.fb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fb-row { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--border); }
+.fb-row:first-child { border-top: 0; }
+.fb-text { flex: 1; min-width: 0; }
+.fb-title { margin: 0; font: 600 15px/20px var(--font-ui); }
+.fb-line { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-row .cue-save-err { font-size: 13px; }
+/* "Request a feature" sheet. */
+.sheet-meta { align-items: flex-start; gap: 12px; }
+.sheet-count { flex: none; margin-top: 1px; }
+.sheet-done { margin: 4px 0; font-size: 16px; line-height: 22px; }
 
 /* Bottom sheet (modal <dialog>), e.g. why a cue was not helpful. */
 dialog.sheet {
