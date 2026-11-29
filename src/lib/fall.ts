@@ -48,35 +48,38 @@ export function fallReason(f: Fall): Reason {
 
 const LIMB: Record<LimbName, string> = { l_hand: 'left hand', r_hand: 'right hand', l_foot: 'left foot', r_foot: 'right foot' }
 
-function phrase(e: FallEvidence): string {
-  const at = `at ${fmtClock(e.time)}`
+function phrase(e: FallEvidence, times: boolean): string {
+  const at = times ? ` at ${fmtClock(e.time)}` : ''
   const limb = e.limb ? `your ${LIMB[e.limb]}` : null
   const deg = e.extra?.degrees
   switch (e.kind) {
     case 'foot_off':
-      return `${limb ?? 'your feet'} left the wall ${at}`
+      return `${limb ?? 'your feet'} left the wall${at}`
     case 'hand_off':
-      return `${limb ?? 'your hands'} came off ${at}`
+      return `${limb ?? 'your hands'} came off${at}`
     case 'reach_short':
-      return `${limb ?? 'your reaching hand'} stopped short of the hold ${at}`
+      return `${limb ?? 'your reaching hand'} stopped short of the hold${at}`
     case 'rotate':
-      return `your body turned away from the wall${deg != null ? ` by ${Math.round(deg)}°` : ''} ${at}`
+      return `your body turned away from the wall${deg != null ? ` by ${Math.round(deg)}°` : ''}${at}`
     case 'swing_out':
-      return `your body swung out ${at}`
+      return `your body swung out${at}`
     case 'launch':
-      return `you jumped ${at}`
+      return `you jumped${at}`
     case 'apex':
-      return `you reached the top of the jump ${at}`
+      return `you reached the top of the jump${at}`
     default:
-      return `${(e as FallEvidence).kind} ${at}`
+      return `${(e as FallEvidence).kind}${at}`
   }
 }
 
-/** One sentence from the evidence, e.g. "Your left foot left the wall at 9.6 s, then your left hand came off at 10.0 s." */
-export function evidenceLine(f: Fall, max = 3): string | null {
+/**
+ * One sentence from the evidence, e.g. "Your left foot left the wall at 9.6 s, then your left hand came off at 10.0 s."
+ * `times: false` drops the "at m:ss" parts (the why card on the video).
+ */
+export function evidenceLine(f: Fall, max = 3, times = true): string | null {
   const ev = [...(f.evidence ?? [])].sort((a, b) => a.time - b.time).slice(0, max)
   if (!ev.length) return null
-  const s = ev.map(phrase).join(', then ')
+  const s = ev.map((e) => phrase(e, times)).join(', then ')
   return s[0].toUpperCase() + s.slice(1) + '.'
 }
 

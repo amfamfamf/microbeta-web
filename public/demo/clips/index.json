@@ -1,10 +1,10 @@
 [
  {
-  "id": "IMG_1771",
-  "duration_s": 6.27,
-  "fall_kind": "unclear",
-  "top_cue_title": "More legs",
-  "thumb": "IMG_1771/thumb.jpg"
+  "id": "IMG_1767",
+  "duration_s": 29.9,
+  "fall_kind": "short_reach",
+  "top_cue_title": "Quiet feet",
+  "thumb": "IMG_1767/thumb.jpg"
  },
  {
   "id": "IMG_1794",
@@ -47,33 +47,5 @@
   "fall_kind": "foot_cut_then_off",
   "top_cue_title": "More legs",
   "thumb": "IMG_1829/thumb.jpg"
- },
- {
-  "id": "IMG_1830",
-  "duration_s": 21.17,
-  "fall_kind": "unclear",
-  "top_cue_title": "Straight arms",
-  "thumb": "IMG_1830/thumb.jpg"
- },
- {
-  "id": "IMG_1833",
-  "duration_s": 11.93,
-  "fall_kind": "unclear",
-  "top_cue_title": "Straight arms",
-  "thumb": "IMG_1833/thumb.jpg"
- },
- {
-  "id": "IMG_1767",
-  "duration_s": 29.9,
-  "fall_kind": "short_reach",
-  "top_cue_title": "Quiet feet",
-  "thumb": "IMG_1767/thumb.jpg"
- },
- {
-  "id": "IMG_1770",
-  "duration_s": 5.23,
-  "fall_kind": "unclear",
-  "top_cue_title": "Control the move",
-  "thumb": "IMG_1770/thumb.jpg"
  }
 ]

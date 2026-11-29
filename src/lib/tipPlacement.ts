@@ -52,7 +52,7 @@ export function climberBox(f: FeaturesJson, t: number, boxW: number, boxH: numbe
 interface Space {
   /** The climber box; null on an untracked frame (nothing to avoid but the controls). */
   box: Box | null
-  /** Other bands the full-width tip must not cover (clip arrows, the big play button), as [top, bottom]. */
+  /** Other bands the full-width tip must not cover (the big play button), as [top, bottom]. */
   avoid: [number, number][]
   /** Free area: from the bottom of the top controls to the top of the bottom controls (no margin). */
   top: number

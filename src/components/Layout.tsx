@@ -6,17 +6,20 @@ import { GoogleButton } from './GoogleButton'
 
 /** Result pages with floating controls (job, share link, demo clip): no app bar; room at the top for the controls. */
 const FLOAT_PAGES = /^\/(jobs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
+/** The demo feed (signed-out homepage, demo clip): the page is one screen tall and the feed scrolls inside it. */
+const DEMO_CLIP = /^\/demo\/(?!tap$)[^/]+$/
 
 export function Layout({ children }: { children: ReactNode }) {
   const { session, invite, signOut } = useAuth()
   const { pathname } = useLocation()
   const float = FLOAT_PAGES.test(pathname)
+  const feed = (pathname === '/' && !session) || DEMO_CLIP.test(pathname)
   return (
-    <div className="app">
+    <div className={'app' + (feed ? ' feed-app' : '')}>
       {!float && (
       <header className="topbar">
         <Link to={session ? '/jobs' : '/'} className="brand">
-          <span className="dot" aria-hidden /> Micro-Beta
+          <span className="dot" aria-hidden /> microbeta
         </Link>
         {!session && pathname === '/' && <GoogleButton className="small" />}
         {session && (
@@ -29,7 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       </header>
       )}
-      <main className={'page' + (float ? ' has-float' : '')}>{children}</main>
+      <main className={'page' + (feed ? ' feed-page' : float ? ' has-float' : '')}>{children}</main>
     </div>
   )
 }

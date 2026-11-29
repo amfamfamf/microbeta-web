@@ -5,8 +5,9 @@ import { drawOverlay, eventAt, frameAt, ghostAt, ghostsFor, hasGhost, layersFor 
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { CueThumbs } from './CueThumbs'
 import { Scrubber, type Marker } from './Scrubber'
-import { TipOverlay } from './TipOverlay'
+import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
+import { Link } from 'react-router-dom'
 
 interface Props {
   result: ResultJson
@@ -18,12 +19,22 @@ interface Props {
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
   onPlay?: () => void
-  /** Demo clip navigation: arrows on the video edges, a horizontal swipe on the video, and a "3 of 11" line under it. */
-  videoNav?: { label: string; onPrev: () => void; onNext: () => void; extra?: ReactNode }
+  /** Demo feed: the "3 of 7" line under the video. */
+  videoNav?: { label: string }
+  /**
+   * One-screen view (demo feed item, job page, share page): the video fills its host (`.feed-item` or
+   * `.result-screen`) and everything that sat under it (why you fell, safety note, practice ideas, analysis details)
+   * moves into the Details sheet, opened from the "i" in the control row.
+   */
+  fill?: boolean
+  /** Left end of the control row on the video: back (job, share, demo deep link). */
+  back?: { to: string; label: string }
+  /** Right end of the control row on the video: Share, then ⋯ (same 40 px circles). */
+  actions?: ReactNode
+  /** False for a feed neighbor: no playing, no overlay drawing, no tip. Default true. */
+  active?: boolean
   /** Homepage demo: no attempt/"Full video" row above the video. */
   compact?: boolean
-  /** Shown right under the player (homepage subhead). */
-  afterCues?: ReactNode
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -66,9 +77,17 @@ const GhostIcon = () => (
     <path d="M12 8v7M12 10l-5 3M12 10l5-3M12 15l-4 6M12 15l4 6" />
   </svg>
 )
-const ChevronIcon = ({ dir }: { dir: 'left' | 'right' }) => (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden focusable="false" {...line} strokeWidth={2.4}>
-    <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+/** Back (control row): an arrow pointing left. */
+const BackIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+)
+/** Details: an "i" in a circle. */
+const InfoIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v6M12 7.5v.01" />
   </svg>
 )
 
@@ -82,10 +101,15 @@ function svh(): number {
   return h
 }
 
-/** A horizontal move of at least this many px (and clearly more sideways than up/down) on the video = a swipe. */
-const SWIPE_PX = 50
+/** The "Why you fell" line when the video does not show the reason (section and why card). */
+const UNCLEAR_FALL = 'This video does not show clearly why you fell'
 
-export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, videoNav, compact, afterCues }: Props) {
+/** A sideways move of at least this many px on the video = a swipe to the next/previous tip. */
+const SWIPE_PX = 40
+/** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
+const LOCK_PX = 10
+
+export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -99,6 +123,14 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     const el = stageRef.current
     if (!el) return
     const fit = () => {
+      const item = fill ? el.closest('.feed-item, .result-screen') : null
+      if (item) {
+        // Feed: the item is the screen (100svh minus the app bar). Shrink the stage by whatever overflows the item.
+        const ib = item.getBoundingClientRect().bottom - parseFloat(getComputedStyle(item).paddingBottom || '0')
+        const bottom = Math.max(...Array.from(item.children).map((c) => c.getBoundingClientRect().bottom))
+        setStageMax(Math.max(160, Math.floor(el.getBoundingClientRect().height - (bottom - ib))))
+        return
+      }
       const top = el.getBoundingClientRect().top + window.scrollY
       // The layout viewport height (as CSS vh), not innerHeight: some embedded and emulated views report a larger one.
       // Capped by the small viewport height (100svh: the height with the phone browser's bars shown), so the whole
@@ -110,16 +142,34 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [])
+  }, [fill])
   const [time, setTime] = useState(0)
-  // Video box width: on a narrow video (< 320 px) the event chip goes under the top buttons, not beside them.
-  const [boxW, setBoxW] = useState(0)
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
   const [playing, setPlaying] = useState(false)
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
+  // Each video opens on the "Why you fell" card (when there is a fall reason and cues); the tips follow it.
+  const [onWhy, setOnWhy] = useState(true)
+  // The why card stays up during playback until the viewer leaves it (swipe, ›, the onward line, a cue dot, ▶).
+  // Until then playback never opens a tip; after that, cue-time sync works as usual until the next video.
+  const [leftWhy, setLeftWhy] = useState(false)
+  // A feed clip that becomes the current one again opens on the why card again (state from props, during render).
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (active) {
+      setOnWhy(true)
+      setLeftWhy(false)
+    }
+  }
+  const openCue = (i: number) => {
+    setOnWhy(false)
+    setLeftWhy(true)
+    setActiveCue(i)
+  }
   const [videoError, setVideoError] = useState(false)
   const [ghostOn, setGhostOn] = useState(readGhostOn)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const toggleGhost = () => {
     const next = !ghostOn
     setGhostOn(next)
@@ -157,9 +207,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     const fps = features.fps || 30
     return [...gs].map((g) => ({ start: g.start_frame / fps, end: (g.end_frame + 1) / fps }))
   }, [ghostOn, overlayOn, full, atts, cur, result, activeCue, features.fps])
-  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue })
+  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active })
   useEffect(() => {
-    live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue }
+    live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active }
   })
 
   // Playing past a cue's moment opens that cue (see onCross below). Not right after the viewer changed the tip.
@@ -170,7 +220,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     const canvas = canvasRef.current
     const box = boxRef.current
     if (!canvas || !box) return
-    const { features: f, result: res, overlayOn: on, layers: ls, atts: as, att: sel, ghostOn: gOn, activeCue: oc } = live.current
+    const { features: f, result: res, overlayOn: overlay, layers: ls, atts: as, att: sel, ghostOn: gOn, activeCue: oc, active: act } = live.current
+    // A feed neighbor draws nothing (only the active item draws the overlay).
+    const on = overlay && act
     // The overlay uses the fall, target hold and ghost of the attempt on screen (in "full video", the one at time t).
     const a = as[attemptAt(as, t, sel)]
     const r = viewFor(res, a)
@@ -248,10 +300,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     v.addEventListener('seeked', onSeeked)
     v.addEventListener('timeupdate', onTimeUpdate)
     v.addEventListener('loadeddata', onLoaded)
-    const ro = new ResizeObserver(() => {
-      paint(v.currentTime)
-      if (boxRef.current) setBoxW(boxRef.current.clientWidth)
-    })
+    const ro = new ResizeObserver(() => paint(v.currentTime))
     if (boxRef.current) ro.observe(boxRef.current)
     return () => {
       stopped = true
@@ -266,7 +315,11 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
 
   useEffect(() => {
     paint(videoRef.current?.currentTime ?? 0)
-  }, [overlayOn, layers, ghostOn, activeCue, paint])
+  }, [overlayOn, layers, ghostOn, activeCue, active, paint])
+  // Feed: an item that stops being the active one pauses.
+  useEffect(() => {
+    if (!active) videoRef.current?.pause()
+  }, [active])
 
   const seek = (t: number) => {
     const v = videoRef.current
@@ -285,7 +338,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   /** Show cue `i` at `time` (default: its best occurrence). Switches to the attempt that holds that moment. */
   const showCue = (i: number, time?: number) => {
     const v = videoRef.current
-    setActiveCue(i)
+    openCue(i)
     setStarted(true)
     v?.pause()
     const t = time ?? result.cues[i].time
@@ -295,7 +348,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     // Set the time directly: lo/hi still belong to the previous attempt until the next render.
     if (v) v.currentTime = Math.max(0, Math.min(t, duration))
     setTime(t)
-    boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    // On a page, bring the video into view; in the feed the item already is the screen (scrolling would move the feed).
+    if (!fill) boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
   /** ▶ m:ss on the tip: show the video, seek to the cue's moment, open it and play. */
@@ -326,14 +380,6 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const markers: Marker[] = result.cues.flatMap((c, i) =>
     occurrencesOf(c, cur.index).map((o) => ({ index: i, time: o.time, title: c.title })),
   )
-  useEffect(() => {
-    crossRef.current = (from, to) => {
-      if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
-      let hit: Marker | null = null
-      for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
-      if (hit && hit.index !== activeCue) setActiveCue(hit.index)
-    }
-  })
 
   /**
    * play() also rejects when a pause, seek or new source interrupts it (AbortError) or the browser blocks it
@@ -355,25 +401,69 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     } else v.pause()
   }
 
-  // Swipe on the video (demo clips): a clear sideways move changes the clip. The scrubber and the buttons on the
-  // video are not part of it (their own pointer handlers), so dragging the playhead never changes the clip.
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null)
+  // Cards on the video: [Why you fell] + the tips. The why card shows the attempt's fall reason (v1.8) with the same
+  // words as the "Why you fell" section: the label and the evidence sentence, or the "not clear" line. None without a
+  // fall reason, without cues, or in "full video" with several attempts (then it starts at tip 1).
+  const whyCard: TipCardData | null = useMemo(() => {
+    if (result.cues.length === 0 || (full && multi) || !cur.fall) return null
+    const r = fallReason(cur.fall)
+    if (!r.v18) return null
+    return r.shown
+      ? { title: r.label, text: evidenceLine(cur.fall, 3, false) ?? '', time: null, why: true }
+      : { title: 'Why you fell', text: `${UNCLEAR_FALL}.`, time: null, why: true }
+  }, [result.cues.length, full, multi, cur.fall])
+  const showWhy = whyCard != null && onWhy
+  const cardPos = whyCard ? (onWhy ? 0 : activeCue + 1) : activeCue
+  const cardTotal = result.cues.length + (whyCard ? 1 : 0)
+  useEffect(() => {
+    crossRef.current = (from, to) => {
+      if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
+      if (whyCard && onWhy && !leftWhy) return // the why card holds until the viewer leaves it
+      let hit: Marker | null = null
+      for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
+      if (hit && (hit.index !== activeCue || onWhy)) openCue(hit.index)
+    }
+  })
+  const pickCard = (p: number) => {
+    lastSwipe.current = Date.now()
+    if (whyCard && p === 0) setOnWhy(true)
+    else openCue(p - (whyCard ? 1 : 0))
+  }
+
+  // Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
+  // sideways = tip; up/down = the page or the feed scrolls (`touch-action: pan-y`, the browser takes the pointer).
+  // Controls on the video (scrubber, buttons, chips, the tip card) are not part of it. At the ends: a small bounce.
+  const swipe = useRef<{ x: number; y: number; id: number; lock: 'h' | 'v' | null } | null>(null)
   const swiped = useRef(false)
+  const [bounce, setBounce] = useState<{ d: number; n: number } | undefined>(undefined)
+  const stepTip = (d: number) => {
+    const to = cardPos + d
+    if (to < 0 || to >= cardTotal) {
+      setBounce((b) => ({ d, n: (b?.n ?? 0) + 1 }))
+      return
+    }
+    pickCard(to)
+  }
   const onSwipeDown = (e: ReactPointerEvent) => {
-    if (!videoNav || (e.target as Element).closest('.vc-bar, .vc-top, .vc-nav, .vc-center, .tip-card')) return
-    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+    if ((e.target as Element).closest('.vc-bar, .vc-top, .vc-center, .tip-card, button, a')) return
+    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, lock: null }
+  }
+  const onSwipeMove = (e: ReactPointerEvent) => {
+    const s0 = swipe.current
+    if (!s0 || s0.id !== e.pointerId || s0.lock) return
+    const dx = e.clientX - s0.x
+    const dy = e.clientY - s0.y
+    if (Math.hypot(dx, dy) >= LOCK_PX) s0.lock = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'
   }
   const onSwipeUp = (e: ReactPointerEvent) => {
     const s0 = swipe.current
     swipe.current = null
-    if (!videoNav || !s0 || s0.id !== e.pointerId) return
+    if (!s0 || s0.id !== e.pointerId || s0.lock !== 'h' || result.cues.length === 0) return
     const dx = e.clientX - s0.x
-    const dy = e.clientY - s0.y
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.5 * Math.abs(dy)) return
     swiped.current = true // the click that may follow must not toggle play
     window.setTimeout(() => (swiped.current = false), 400)
-    if (dx < 0) videoNav.onNext()
-    else videoNav.onPrev()
+    if (Math.abs(dx) < SWIPE_PX) return
+    stepTip(dx < 0 ? 1 : -1)
   }
 
   // Event chip ("Release", "Foot placed"…) for ~0.4 s after each event, centered at the top of the video.
@@ -390,7 +480,14 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   ) : null
   const fallLine =
     !(full && multi) && cur.fall ? (
-      <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />
+      <FallReasonLine
+        fall={cur.fall}
+        attempt={multi ? cur.index + 1 : null}
+        onShow={(t) => {
+          setDetailsOpen(false)
+          showAt(t)
+        }}
+      />
     ) : null
   // Filming tips only ever show inside Analysis details. When the camera moved and the backend could not follow it,
   // hold checks were skipped (contract v1.6): then the tips come first there, because they changed the result.
@@ -398,188 +495,10 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const holdChecksSkipped = result.camera?.moved === true && result.camera.tracked !== true
   const aspect = `${features.width} / ${features.height}`
 
-  return (
-    <div className="result">
-
-      <div className="player" style={{ '--player-max': `calc(62vh * ${features.width / features.height})` } as CSSProperties}>
-        {!compact && (multi || trimmed) && (
-          <div className="player-top">
-            {multi && (
-              <div className="attempts" role="group" aria-label={`${atts.length} attempts in this video`}>
-                {atts.map((a, pos) => (
-                  <button
-                    key={a.index}
-                    type="button"
-                    className={'chip' + (pos === att && !full ? ' on' : '')}
-                    aria-pressed={pos === att && !full}
-                    onClick={() => pickAttempt(pos)}
-                  >
-                    Attempt {a.index + 1}
-                  </button>
-                ))}
-              </div>
-            )}
-            {trimmed && (
-              <button type="button" className="link-btn small trim-toggle" onClick={() => setFull((x) => !x)}>
-                {full ? (multi ? `Back to attempt ${cur.index + 1}` : 'Show just the climb') : 'Full video'}
-              </button>
-            )}
-          </div>
-        )}
-        {/* The stage is as wide as the player and at most as tall as the screen space left on load. The video box
-            keeps the video's own aspect ratio inside it (page-colored space at the sides when capped), so the overlay
-            canvas always matches the drawn video. The controls sit on the video box. */}
-        <div
-          className="video-stage"
-          ref={stageRef}
-          style={{ aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
-        >
-          <div
-            className={'video-box' + (videoNav ? ' swipeable' : '')}
-            ref={boxRef}
-            style={{ aspectRatio: aspect }}
-            onPointerDown={onSwipeDown}
-            onPointerUp={onSwipeUp}
-            onPointerCancel={() => (swipe.current = null)}
-          >
-          <video
-            ref={videoRef}
-            src={videoUrl}
-            playsInline
-            muted
-            preload={preload}
-            onPlay={() => {
-              setPlaying(true)
-              setStarted(true)
-              onPlay?.()
-            }}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
-            onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
-            onError={() => setVideoError(true)}
-            onClick={() => !swiped.current && togglePlay()}
-          />
-          <canvas ref={canvasRef} className="overlay" aria-hidden />
-          {tipsOnVideo && result.cues[activeCue] && (
-            <TipOverlay
-              boxRef={boxRef}
-              features={features}
-              time={time}
-              cue={result.cues[activeCue]}
-              index={activeCue}
-              count={result.cues.length}
-              onPick={(i) => {
-                lastSwipe.current = Date.now()
-                setActiveCue(i)
-              }}
-              onPlay={() => playCue(activeCue)}
-            />
-          )}
-          {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
-              so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
-          {!started && !videoError && (
-            <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
-              <PlayIcon />
-            </button>
-          )}
-          {videoError && (
-            <div className="video-error">
-              The video did not load. The link may have expired. Reload the page to get a new one.
-            </div>
-          )}
-          {/* Centered at the top of the video (scrolls with it): Ghost and Overlay (eye), fixed in place, with the
-              event chip just to their left while an event shows. Overlay off greys Ghost out; nothing moves. */}
-          <div className={'vc-top' + (boxW > 0 && boxW < 320 ? ' narrow' : '')}>
-            <div className="vc-top-group">
-              {eventLabel && (
-                <span className="vc-event" aria-hidden>
-                  {eventLabel}
-                </span>
-              )}
-              {hasGhosts && (
-                <button
-                  type="button"
-                  className="vc-icon"
-                  aria-pressed={ghostOn}
-                  aria-label="Ghost"
-                  aria-disabled={overlayOn ? undefined : true}
-                  title={overlayOn ? 'Suggested movement' : 'Turn on Overlay to use'}
-                  onClick={() => overlayOn && toggleGhost()}
-                >
-                  <GhostIcon />
-                </button>
-              )}
-              <button
-                type="button"
-                className="vc-icon"
-                aria-pressed={overlayOn}
-                aria-label="Overlay"
-                title={overlayOn ? 'Hide overlay' : 'Show overlay'}
-                onClick={() => setOverlayOn((x) => !x)}
-              >
-                <EyeIcon off={!overlayOn} />
-              </button>
-            </div>
-          </div>
-          {videoNav && (
-            <>
-              <button type="button" className="vc-nav prev" aria-label="Previous clip" onClick={videoNav.onPrev}>
-                <ChevronIcon dir="left" />
-              </button>
-              <button type="button" className="vc-nav next" aria-label="Next clip" onClick={videoNav.onNext}>
-                <ChevronIcon dir="right" />
-              </button>
-            </>
-          )}
-          <div className="vc-bar">
-            {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
-            <button
-              type="button"
-              className={'vc-btn' + (started ? '' : ' reserved')}
-              onClick={togglePlay}
-              aria-label={playing ? 'Pause' : 'Play'}
-              aria-hidden={started ? undefined : true}
-              tabIndex={started ? undefined : -1}
-              inert={!started}
-            >
-              {playing ? <PauseIcon /> : <PlayIcon />}
-            </button>
-            <Scrubber
-              time={time}
-              start={lo}
-              end={hi}
-              markers={markers}
-              fallTime={full && multi ? null : (cur.fall?.time ?? null)}
-              activeCue={activeCue}
-              ghostCue={ghost?.cue_index ?? null}
-              ghostWindows={ghostWindows}
-              onSeek={(t) => {
-                videoRef.current?.pause()
-                seek(t)
-              }}
-              onCue={showCue}
-            />
-          </div>
-          </div>
-        </div>
-
-        {feedback && tipsOnVideo && result.cues[activeCue] && (
-          // Job pages: thumbs for the open tip (on the video, or behind the Tip button), one tap away.
-          <div className="tip-feedback">
-            <span className="tip-feedback-label">Was this tip helpful?</span>
-            <CueThumbs key={activeCue} index={activeCue} feedback={feedback} />
-          </div>
-        )}
-
-        {videoNav && (
-          <div className="clip-nav-row">
-            <span className="clip-count">{videoNav.label}</span>
-            {videoNav.extra}
-          </div>
-        )}
-      </div>
-
-
+  const below = (
+    <>
+      {/* In the Details sheet the safety note comes first. */}
+      {fill && safety}
       {!top && (
         <article className="cue-card hero">
           <p className="eyebrow">No cue this time</p>
@@ -592,9 +511,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           <p className="muted small">Tip: film again with your whole body and the target hold in frame.</p>
         </article>
       )}
-      {afterCues}
       {fallLine}
-      {safety}
+      {!fill && safety}
 
 
       <details className="disclosure stuck-tips">
@@ -693,6 +611,211 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
         </dl>
         {tips.length > 0 && !holdChecksSkipped && <FilmingTips tips={tips} />}
       </details>
+    </>
+  )
+
+  return (
+    <div className="result">
+
+      <div className="player" style={{ '--player-max': `calc(62vh * ${features.width / features.height})` } as CSSProperties}>
+        {!compact && (multi || trimmed) && (
+          <div className="player-top">
+            {multi && (
+              <div className="attempts" role="group" aria-label={`${atts.length} attempts in this video`}>
+                {atts.map((a, pos) => (
+                  <button
+                    key={a.index}
+                    type="button"
+                    className={'chip' + (pos === att && !full ? ' on' : '')}
+                    aria-pressed={pos === att && !full}
+                    onClick={() => pickAttempt(pos)}
+                  >
+                    Attempt {a.index + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            {trimmed && (
+              <button type="button" className="link-btn small trim-toggle" onClick={() => setFull((x) => !x)}>
+                {full ? (multi ? `Back to attempt ${cur.index + 1}` : 'Show just the climb') : 'Full video'}
+              </button>
+            )}
+          </div>
+        )}
+        {/* The stage is as wide as the player and at most as tall as the screen space left on load. The video box
+            keeps the video's own aspect ratio inside it (page-colored space at the sides when capped), so the overlay
+            canvas always matches the drawn video. The controls sit on the video box. */}
+        <div
+          className="video-stage"
+          ref={stageRef}
+          style={{ aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
+        >
+          <div
+            className="video-box swipeable"
+            ref={boxRef}
+            style={{ aspectRatio: aspect }}
+            onPointerDown={onSwipeDown}
+            onPointerMove={onSwipeMove}
+            onPointerUp={onSwipeUp}
+            onPointerCancel={() => (swipe.current = null)}
+          >
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            playsInline
+            muted
+            preload={preload}
+            onPlay={() => {
+              setPlaying(true)
+              setStarted(true)
+              onPlay?.()
+            }}
+            onPause={() => setPlaying(false)}
+            onEnded={() => setPlaying(false)}
+            onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
+            onError={() => setVideoError(true)}
+            onClick={() => !swiped.current && togglePlay()}
+          />
+          <canvas ref={canvasRef} className="overlay" aria-hidden />
+          {active && tipsOnVideo && result.cues[activeCue] && (
+            <TipOverlay
+              boxRef={boxRef}
+              features={features}
+              time={time}
+              card={showWhy && whyCard ? whyCard : result.cues[activeCue]}
+              pos={cardPos}
+              total={cardTotal}
+              counter={showWhy || result.cues.length < 2 ? null : `${activeCue + 1} of ${result.cues.length}`}
+              onPick={pickCard}
+              onPlay={() => playCue(activeCue)}
+              bounce={bounce}
+            />
+          )}
+          {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
+              so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
+          {!started && !videoError && (
+            <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
+              <PlayIcon />
+            </button>
+          )}
+          {videoError && (
+            <div className="video-error">
+              The video did not load. The link may have expired. Reload the page to get a new one.
+            </div>
+          )}
+          {/* The one control row, inside the top of the video (it moves with the video): back on the left; Ghost,
+              Overlay (eye) and Details (i) centered; Share and ⋯ on the right. All 40 px circles on one line. The
+              event chip sits centered just under the row; overlay off greys Ghost out; nothing moves. */}
+          <div className="vc-top">
+            <div className="vc-side start">
+              {back && (
+                <Link to={back.to} className="vc-icon" aria-label={back.label} title={back.label}>
+                  <BackIcon />
+                </Link>
+              )}
+            </div>
+            <div className="vc-top-group">
+              {eventLabel && (
+                <span className="vc-event" aria-hidden>
+                  {eventLabel}
+                </span>
+              )}
+              {hasGhosts && (
+                <button
+                  type="button"
+                  className="vc-icon"
+                  aria-pressed={ghostOn}
+                  aria-label="Ghost"
+                  aria-disabled={overlayOn ? undefined : true}
+                  title={overlayOn ? 'Suggested movement' : 'Turn on Overlay to use'}
+                  onClick={() => overlayOn && toggleGhost()}
+                >
+                  <GhostIcon />
+                </button>
+              )}
+              <button
+                type="button"
+                className="vc-icon"
+                aria-pressed={overlayOn}
+                aria-label="Overlay"
+                title={overlayOn ? 'Hide overlay' : 'Show overlay'}
+                onClick={() => setOverlayOn((x) => !x)}
+              >
+                <EyeIcon off={!overlayOn} />
+              </button>
+              {fill && (
+                <button
+                  type="button"
+                  className={'vc-icon' + (result.safety_note ? ' has-note' : '')}
+                  aria-label={result.safety_note ? 'Details (includes a safety note)' : 'Details'}
+                  title="Why you fell, safety, practice ideas"
+                  aria-haspopup="dialog"
+                  onClick={() => setDetailsOpen(true)}
+                >
+                  <InfoIcon />
+                </button>
+              )}
+            </div>
+            <div className="vc-side end">{actions}</div>
+          </div>
+          <div className="vc-bar">
+            {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
+            <button
+              type="button"
+              className={'vc-btn' + (started ? '' : ' reserved')}
+              onClick={togglePlay}
+              aria-label={playing ? 'Pause' : 'Play'}
+              aria-hidden={started ? undefined : true}
+              tabIndex={started ? undefined : -1}
+              inert={!started}
+            >
+              {playing ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <Scrubber
+              time={time}
+              start={lo}
+              end={hi}
+              markers={markers}
+              fallTime={full && multi ? null : (cur.fall?.time ?? null)}
+              activeCue={activeCue}
+              ghostCue={ghost?.cue_index ?? null}
+              ghostWindows={ghostWindows}
+              onSeek={(t) => {
+                videoRef.current?.pause()
+                seek(t)
+              }}
+              onCue={showCue}
+            />
+          </div>
+          </div>
+        </div>
+
+        {feedback && tipsOnVideo && result.cues[activeCue] && (
+          // Job pages: thumbs for the open tip (on the video, or behind the Tip button), one tap away.
+          // Hidden (space kept) on the why card: the thumbs rate a tip.
+          <div className="tip-feedback" style={showWhy ? { visibility: 'hidden' } : undefined}>
+            <span className="tip-feedback-label">Was this tip helpful?</span>
+            <CueThumbs key={activeCue} index={activeCue} feedback={feedback} />
+          </div>
+        )}
+
+        {videoNav && (
+          <div className="clip-nav-row">
+            <span className="clip-count">{videoNav.label}</span>
+          </div>
+        )}
+      </div>
+
+
+      {fill ? (
+        detailsOpen && (
+          <DetailsSheet onClose={() => setDetailsOpen(false)}>
+            {below}
+          </DetailsSheet>
+        )
+      ) : (
+        below
+      )}
     </div>
   )
 }
@@ -746,8 +869,40 @@ function FallReasonLine({ fall, attempt, onShow }: { fall: Fall; attempt: number
           )}
         </>
       ) : (
-        <p className="small muted">This video does not show clearly why you fell, so the app does not guess.</p>
+        <p className="small muted">{UNCLEAR_FALL}, so the app does not guess.</p>
       )}
     </section>
+  )
+}
+
+/** Feed: everything that sits under the video on a page (safety note first), in a bottom sheet. */
+function DetailsSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="sheet details-sheet"
+      aria-labelledby="details-title"
+      onClose={onClose}
+      onCancel={onClose}
+      // A tap on the backdrop (the dialog itself, outside the panel) closes it.
+      onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
+    >
+      <div className="sheet-panel">
+        <div className="row between">
+          <h2 id="details-title" className="sheet-title">
+            Details
+          </h2>
+          <button type="button" className="btn ghost small" onClick={() => ref.current?.close()}>
+            Close
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
   )
 }

@@ -2,19 +2,33 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { createPortal } from 'react-dom'
 import { climberBox, placeTip, type Box, type Placement } from '../lib/tipPlacement'
 import { fmtClock } from '../lib/time'
-import type { Cue, FeaturesJson } from '../lib/types'
+import type { FeaturesJson } from '../lib/types'
+
+/** What the card shows: a tip (with its time) or the "Why you fell" card (no time, no count). */
+export interface TipCardData {
+  title: string
+  text: string
+  /** The cue's moment (▶ m:ss); null on the why card. */
+  time: number | null
+  why?: boolean
+}
 
 interface Props {
   boxRef: RefObject<HTMLDivElement | null>
   features: FeaturesJson
   time: number
-  cue: Cue
-  index: number
-  count: number
-  /** Show another cue (swipe on the card). */
-  onPick: (index: number) => void
+  card: TipCardData
+  /** Position of this card among all cards (the why card, when there is one, is 0) and how many there are. */
+  pos: number
+  total: number
+  /** "1 of 3" on tips; null on the why card and when there is one tip. */
+  counter: string | null
+  /** Show another card (arrows, swipe, keys). */
+  onPick: (pos: number) => void
   /** Seek to the cue's moment and play. */
   onPlay: () => void
+  /** A swipe on the video went past the first or last tip: bounce the tip toward `d` (n changes each time). */
+  bounce?: { d: number; n: number }
 }
 
 const SWIPE_PX = 40
@@ -32,7 +46,8 @@ function local(el: Element, box: DOMRect) {
  * same popover. On an untracked frame there is no climber to avoid, so the card goes to the bottom of the free band.
  * The card and the pill are always rendered (hidden when not in use) so their heights can be measured.
  */
-export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, onPlay }: Props) {
+export function TipOverlay({ boxRef, features, time, card, pos, total, counter: count, onPick, onPlay, bounce }: Props) {
+  const index = pos
   const cardRef = useRef<HTMLDivElement>(null)
   const pillRef = useRef<HTMLDivElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
@@ -70,14 +85,15 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     const box = climberBox(features, time, br.width, br.height)
     const topEl = boxEl.querySelector('.vc-top-group')
     const barTops = Array.from(boxEl.querySelectorAll('.vc-bar > *')).map((e) => local(e, br).top)
-    const avoid = Array.from(boxEl.querySelectorAll('.vc-nav, .vc-center')).map((e) => {
+    const avoid = Array.from(boxEl.querySelectorAll('.vc-center')).map((e) => {
       const r = local(e, br)
       return [r.top, r.bottom] as [number, number]
     })
     const reanchor = placedFor.current !== index
     placedFor.current = index
-    // The event chip may cover the card's top edge for ~0.4 s (it sits above the card); no row is reserved for it.
-    const top = topEl ? Math.round(local(topEl, br).bottom) : 0
+    // The event chip sits just under the row: its band is always kept clear, so the tip never moves when it shows.
+    const chipBand = parseFloat(getComputedStyle(boxEl).getPropertyValue('--vc-chip-band')) || 0
+    const top = topEl ? Math.round(local(topEl, br).bottom + chipBand) : 0
     const next = placeTip(
       place,
       {
@@ -99,21 +115,40 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     setDims((d) => (d.boxH === boxH && d.pillH === pill.offsetHeight && d.top === top ? d : { boxH, pillH: pill.offsetHeight, top }))
     setTopRow((r) => (r === topEl ? r : topEl))
     if (import.meta.env.DEV) setClimber((c) => (c && box && c.top === box.top && c.bottom === box.bottom ? c : box))
-  }, [boxRef, features, time, index, cue.title, cue.text, size, place])
+  }, [boxRef, features, time, index, card.title, card.text, size, place])
 
   const onDown = (e: PointerEvent) => {
     e.stopPropagation() // not a clip swipe on the video
     down.current = { x: e.clientX, y: e.clientY }
   }
+  // Past the first or last tip: a small sideways bounce of whatever shows the tip (no wrap).
+  const nudge = (d: number) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const el = place.mode === 'button' ? tipBtnRef.current : place.size === 'full' ? cardRef.current : pillRef.current
+    el?.animate([{ translate: '0 0' }, { translate: `${-d * 12}px 0` }, { translate: '0 0' }], {
+      duration: 260,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    })
+  }
+  const nudgeRef = useRef(nudge)
+  useEffect(() => {
+    nudgeRef.current = nudge
+  })
+  useEffect(() => {
+    if (bounce) nudgeRef.current(bounce.d)
+  }, [bounce])
   const go = (d: number) => {
     const to = index + d
-    if (to < 0 || to >= count) return
+    if (to < 0 || to >= total) {
+      nudge(d)
+      return
+    }
     if (open) setOpenFor(to) // keep the popover open on the new tip
     onPick(to)
   }
   // ←/→ while focus is in the card (or the pill) = previous/next tip. Stops here (no clip change).
   const onKey = (e: KeyboardEvent) => {
-    if (count < 2 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+    if (total < 2 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
     e.preventDefault()
     e.stopPropagation()
     go(e.key === 'ArrowLeft' ? -1 : 1)
@@ -151,23 +186,24 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     }
   }, [popOpen])
 
-  // "(1 of 3)" after the title, lighter weight; none for a single tip.
-  const counter = count > 1 && (
+  // "(1 of 3)" after a tip's title, lighter weight; none on the why card or for a single tip.
+  const counter = count && (
     <span className="tip-count">
       {' '}
-      ({index + 1} of {count})
+      ({count})
     </span>
   )
-  // Small in-card chevrons (44 px hit areas) at the two ends of the title row: not the big round clip arrows.
+  const label = card.why ? 'Why you fell' : `Tip${count ? ` ${count}` : ''}`
+  // Small in-card chevrons (44 px hit areas) at the two ends of the title row.
   // Disabled at the ends; none (and no gap) for one tip.
   const step = (d: -1 | 1, on: boolean) =>
-    count > 1 && (
+    total > 1 && (
       <button
         type="button"
         className={'tip-step ' + (d < 0 ? 'prev' : 'next')}
         aria-label={d < 0 ? 'Previous tip' : 'Next tip'}
         tabIndex={on ? undefined : -1}
-        disabled={index + d < 0 || index + d >= count}
+        disabled={index + d < 0 || index + d >= total}
         onClick={() => go(d)}
       >
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -179,32 +215,43 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     <div className="tip-head">
       {step(-1, on)}
       <h3 className="tip-title">
-        {cue.title}
+        {card.title}
         {counter}
       </h3>
       {step(1, on)}
     </div>
   )
-  // The text with "▶ m:ss" right after its last word, like a trailing link; the last word and the time never part.
-  const cut = cue.text.trimEnd().lastIndexOf(' ')
-  const text = (on: boolean) => (
-    <p className="tip-text">
-      {cue.text.slice(0, cut + 1)}
-      <span className="tip-end">
-        {cue.text.trimEnd().slice(cut + 1)}
-        {'\u00a0'}
-        <button
-          type="button"
-          className="tip-time"
-          tabIndex={on ? undefined : -1}
-          aria-label={`Play cue ${index + 1} of ${count}: ${cue.title}, at ${fmtClock(cue.time)}`}
-          onClick={onPlay}
-        >
-          ▶&nbsp;{fmtClock(cue.time)}
-        </button>
-      </span>
-    </p>
-  )
+  // A tip's text ends with "▶ m:ss" right after its last word, like a trailing link (the last word and the time never
+  // part). The why card has no time: its text, then "Swipe for microbeta →" (a button too: it goes to tip 1).
+  const cut = card.text.trimEnd().lastIndexOf(' ')
+  const text = (on: boolean) =>
+    card.time == null ? (
+      <>
+        <p className="tip-text">{card.text}</p>
+        {total > 1 && (
+          <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} onClick={() => go(1)}>
+            Swipe for microbeta →
+          </button>
+        )}
+      </>
+    ) : (
+      <p className="tip-text">
+        {card.text.slice(0, cut + 1)}
+        <span className="tip-end">
+          {card.text.trimEnd().slice(cut + 1)}
+          {'\u00a0'}
+          <button
+            type="button"
+            className="tip-time"
+            tabIndex={on ? undefined : -1}
+            aria-label={`Play ${label}: ${card.title}, at ${fmtClock(card.time)}`}
+            onClick={onPlay}
+          >
+            ▶&nbsp;{fmtClock(card.time)}
+          </button>
+        </span>
+      </p>
+    )
   return (
     <>
       <div
@@ -213,7 +260,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
         style={{ transform: `translateY(${full ? placed.y : 0}px)` }}
         aria-hidden={full ? undefined : true}
         role="group"
-        aria-label={`Tip ${index + 1} of ${count}`}
+        aria-label={label}
         tabIndex={full ? 0 : -1}
         onKeyDown={onKey}
         data-placement={place.mode}
@@ -231,7 +278,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
         style={{ transform: `translateY(${asPill ? placed.y : 0}px)` }}
         aria-hidden={asPill ? undefined : true}
         role="group"
-        aria-label={`Tip ${index + 1} of ${count}`}
+        aria-label={label}
         onKeyDown={onKey}
         onPointerDown={onDown}
         onPointerUp={onUp}
@@ -246,7 +293,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
           aria-haspopup="dialog"
           onClick={() => setOpenFor(open ? null : index)}
         >
-          {cue.title}
+          {card.title}
           {counter}
         </button>
         {step(1, asPill)}
@@ -261,7 +308,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
             className="vc-icon vc-tip"
             aria-expanded={popOpen}
             aria-haspopup="dialog"
-            aria-label={`Tip ${index + 1} of ${count}: ${cue.title}`}
+            aria-label={`${label}: ${card.title}`}
             onClick={(e) => {
               e.stopPropagation()
               setOpenFor(open ? null : index)
@@ -278,7 +325,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
           ref={popRef}
           className="tip-card tip-pop on"
           role="dialog"
-          aria-label={cue.title}
+          aria-label={card.title}
           style={
             placed?.mode === 'below'
               ? { bottom: dims.boxH - placed.y - dims.pillH }

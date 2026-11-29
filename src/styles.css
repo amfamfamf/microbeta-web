@@ -322,13 +322,23 @@ dialog.sheet::backdrop { background: var(--scrim); }
 @media (prefers-reduced-motion: reduce) { .vc-btn { transition: none; } }
 
 /* Top center of the video (inside the box, so it scrolls with the video): Ghost + Overlay, event chip to their left. */
+/* The one control row, inside the top of the video: back | ghost, eye, i | share, ⋯ (all .vc-icon circles). The middle
+   column is centered on the video whatever the sides hold. */
 .vc-top {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; justify-content: center;
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
   padding: 8px; background: var(--vc-scrim-top); pointer-events: none;
 }
 .vc-top-group { position: relative; display: flex; gap: 6px; }
+.vc-side { display: flex; gap: 6px; min-width: 0; }
+.vc-side.end { justify-content: flex-end; }
+.vc-side .more, .vc-top .menu { pointer-events: auto; }
+/* Event chip: centered just under the row, so nothing in the row moves. */
+/* The event chip sits under the row; the tip keeps this band clear (6 px gap + 26 px chip), shown or not. */
+:root { --vc-chip-band: 32px; }
 .vc-event {
-  position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap;
+  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap;
+  height: 26px; box-sizing: border-box;
   padding: 4px 10px; border-radius: var(--r-inner); background: var(--vc-btn); color: var(--vc-fg);
   font: 600 14px/18px var(--font-ui);
 }
@@ -342,11 +352,12 @@ dialog.sheet::backdrop { background: var(--scrim); }
   transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) ease, visibility 0s linear var(--motion-base);
 }
 .tip-card.on { opacity: 1; visibility: visible; pointer-events: auto; transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) ease; }
-/* Title row: [‹] title (n of N) [›]. The title wraps between the arrows; the arrows stay centered on its first line. */
+/* Title row: [‹] title (n of N) [›]. The title is centered on the card (the two arrows are the same width, also when
+   one is disabled) and each wrapped line is centered; the arrows stay centered on its first line. */
 .tip-head { display: flex; align-items: flex-start; gap: 2px; }
-.tip-title { flex: 1; min-width: 0; margin: 0; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
+.tip-title { flex: 1; min-width: 0; margin: 0; text-align: center; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
 .tip-count { font-weight: 400; white-space: nowrap; }
-/* Prev/next: bare chevrons (no circle, unlike the clip arrows), 44 px hit areas reaching the card's edges, laid out
+/* Prev/next: bare chevrons (no circle), 44 px hit areas reaching the card's edges, laid out
    on the 18 px first line (-13 px above and below). */
 .tip-step {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -13px 0; padding: 0;
@@ -357,6 +368,13 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-step:disabled { opacity: 0.35; cursor: default; }
 .tip-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -4px; }
 .tip-text { margin: 2px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
+/* Why card: the last line, "Swipe for microbeta →" (also a button: it goes to tip 1). Left-aligned like the text. */
+.tip-onward {
+  position: relative; display: block; margin: 4px 0 0; padding: 0; background: none; border: 0; cursor: pointer;
+  color: var(--vc-fg); font: 600 13px/17px var(--font-ui); text-align: left;
+}
+.tip-onward::after { content: ''; position: absolute; inset: -14px -8px; }
+.tip-onward:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
 /* "▶ m:ss" after the last word (kept together with it); a 44 px tall hit area around the inline button. */
 .tip-end { white-space: nowrap; }
 .tip-time {
@@ -370,7 +388,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-pill { display: flex; align-items: center; gap: 2px; padding: 4px 10px; border-radius: var(--r-pill); }
 .tip-pill .tip-step { margin-top: -4px; margin-bottom: -4px; }
 .tip-pill-title {
-  flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; min-height: 36px; cursor: pointer;
+  flex: 1; min-width: 0; text-align: center; background: none; border: 0; padding: 0; min-height: 36px; cursor: pointer;
   color: var(--vc-fg); font: 600 14px/18px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-decoration: underline dotted rgb(255 255 255 / 0.6); text-underline-offset: 3px;
 }
@@ -379,24 +397,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-debug { position: absolute; z-index: 1; pointer-events: none; outline: 2px dashed #ff4fd8; }
 @media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
 /* Narrow video: the chip sits centered under the buttons, so it is never cut off at the video's edge. */
-.vc-top.narrow .vc-event { right: auto; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
-/* Clip arrows (demo): on the left and right edges, low, just above the scrubber (so they do not cut the free band
-   around the climber where the tip goes); 40 px circle, 48 px hit area. */
-.vc-nav {
-  position: absolute; bottom: 64px; width: 48px; height: 48px; padding: 0; border: 0;
-  background: none; cursor: pointer; display: grid; place-items: center; color: var(--vc-fg);
-}
-.vc-nav::before {
-  content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--vc-btn);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: -1;
-}
-.vc-nav { z-index: 0; isolation: isolate; }
-.vc-nav:hover::before { background: var(--vc-btn-press); }
-.vc-nav:active { transform: scale(0.96); }
-.vc-nav:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; border-radius: 50%; }
-.vc-nav.prev { left: 4px; }
-.vc-nav.next { right: 4px; }
-/* Horizontal swipes on the video change the clip; vertical ones still scroll the page. */
+/* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; }
 .clip-nav-row { display: flex; align-items: center; justify-content: center; position: relative; min-height: 28px; margin-top: 4px; }
 .clip-count { font: 500 12px/16px var(--font-ui); color: var(--text-muted); }
@@ -410,7 +411,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
 /* 40 px circle, 44 px hit area. */
 .vc-icon::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; }
 /* "Tip" (no room for the tip next to the climber): same circle, right of eye/ghost so they never move. */
-.vc-tip { position: absolute; left: calc(100% + 6px); top: 0; font: 600 13px/1 var(--font-ui); }
+.vc-tip { position: absolute; right: calc(100% + 6px); top: 0; font: 600 13px/1 var(--font-ui); }
+a.vc-icon { text-decoration: none; }
 .vc-icon:hover { background: var(--vc-btn-press); }
 .vc-icon:active { transform: scale(0.98); }
 .vc-icon[aria-pressed='false'] { color: rgb(255 255 255 / 0.75); }
@@ -713,3 +715,52 @@ dialog.modal h2 { margin: 0 0 8px; }
 .toast .link-btn { align-self: flex-end; min-height: 36px; padding: 0; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Demo feed (homepage, #/demo/:clip), TikTok-style: the page never scrolls (100svh, no overscroll). The app bar and
+   the title/subhead stay put; the clips slide inside a fixed frame (the rest of the screen). Each clip fills the
+   frame and moves with transform: with the finger while dragging, then 280 ms to its place. */
+:root:has(.app.feed-app), :root:has(.app.feed-app) body,
+:root:has(.result-screen), :root:has(.result-screen) body { overflow: hidden; overscroll-behavior: none; }
+.app.feed-app { height: 100svh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.app.feed-app .topbar { flex: none; position: relative; }
+.page.feed-page { flex: 1; min-height: 0; width: 100%; padding: 0; overflow-y: auto; }
+.feed-shell { height: 100%; display: flex; flex-direction: column; }
+.feed-shell > .feed-head { flex: none; padding: 10px var(--gutter) 0; }
+.feed {
+  position: relative; flex: 1; min-height: 0; margin-top: 10px; overflow: hidden;
+  touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+}
+.feed-item {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 0 var(--gutter) 6px;
+  background: var(--bg); will-change: transform;
+  transition: transform 280ms var(--ease-standard);
+}
+.feed.dragging .feed-item { transition: none; }
+@media (prefers-reduced-motion: reduce) { .feed-item { transition: none; } }
+.feed-head { display: flex; flex-direction: column; gap: 10px; }
+.feed-item > .result { flex: none; gap: 0; }
+.feed-item .clip-nav-row { margin-top: 2px; }
+.feed-placeholder {
+  flex: 1; min-height: 0; display: grid; place-items: center; border-radius: var(--r-card);
+  background: var(--surface-2) center / contain no-repeat;
+}
+.feed-hint { margin: 0; text-align: center; font: 500 12px/16px var(--font-ui); color: var(--text-muted); }
+.feed-hint::before { content: '↑ '; }
+.feed-end { justify-content: flex-start; gap: var(--space-stack); padding-top: var(--space-stack); overflow-y: auto; }
+.feed-end .google-start { margin: 8px 0 4px; }
+/* Details (feed): a dot on the button when the clip has a safety note. */
+.vc-icon.has-note::before {
+  content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--vc-alert); box-shadow: 0 0 0 1.5px var(--vc-btn);
+}
+.details-sheet .sheet-panel { max-height: 85svh; overflow-y: auto; }
+.details-sheet .row.between { align-items: center; }
+/* Text-only fallbacks inside the feed page (no demo list, unknown clip). */
+.page-pad { padding: 16px var(--gutter) calc(48px + env(safe-area-inset-bottom)); }
+/* Job page (ready) and share page: one screen, no page scroll. The video fills it (fit in ResultView), its controls
+   are on it, and only the thumbs row or one line sits under it; the rest is in the Details sheet. */
+.app:has(.result-screen) { height: 100svh; min-height: 0; overflow: hidden; }
+.page:has(> .result-screen) { height: 100%; padding: env(safe-area-inset-top) var(--gutter) 0; }
+.result-screen { height: 100%; display: flex; flex-direction: column; padding-bottom: 8px; }
+.result-screen > .result { flex: none; gap: 0; }
+.screen-foot { margin: 6px 0 0; text-align: center; }

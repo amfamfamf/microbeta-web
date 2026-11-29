@@ -21,7 +21,7 @@ const DotsIcon = () => (
  * "⋯" icon button with a menu. Keyboard: Enter/Space/ArrowDown opens and focuses the first item, arrows move,
  * Home/End jump, Escape closes and returns focus to the button. A tap outside or Tab closes it.
  */
-export function MoreMenu({ items, label = 'More' }: { items: MoreItem[]; label?: string }) {
+export function MoreMenu({ items, label = 'More', buttonClass = 'icon-btn' }: { items: MoreItem[]; label?: string; buttonClass?: string }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -73,7 +73,7 @@ export function MoreMenu({ items, label = 'More' }: { items: MoreItem[]; label?:
       <button
         ref={btnRef}
         type="button"
-        className="icon-btn"
+        className={buttonClass}
         aria-label={label}
         title={label}
         aria-haspopup="menu"

@@ -1,6 +1,6 @@
-# Micro-Beta design system: Mono ice
+# microbeta design system: Mono ice
 
-**Source of truth:** [Micro-Beta Design System (artifact)](https://claude.ai/artifact/STyFzHX4CzP71sGVpnSg5D)
+**Source of truth:** [microbeta Design System (artifact)](https://claude.ai/artifact/STyFzHX4CzP71sGVpnSg5D)
 — spec sheet with live previews, phone and desktop frames. In that page, the system is
 `data-system="mono" data-brand="ice"`: black-and-white technical structure with one ice-blue brand color.
 
@@ -89,7 +89,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
 | `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, dashed ghost windows, cue dots (`.ghosted` ring) |
-| `.vc-top`, `.vc-icon`, `.vc-event`, `.vc-nav` | On-video icon buttons, event chip, clip arrows (see Video controls) |
+| `.vc-top`, `.vc-icon`, `.vc-event` | On-video icon buttons and event chip (see Video controls) |
 | `.float-bar`, `.float-btn` | Floating back / share / ⋯ on result pages (see below) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
 | `.icon-btn` | Icon button (see below) |
@@ -98,8 +98,20 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 ### Tip on the video (the default tip layout)
 - Every result view (homepage, demo deep link, job page, share page) shows the open cue on the video. There is no
   other mode and no URL switch. The video is as large as the space below its top allows (portrait clips are full
-  width, 375x667 at 375x812); the clip arrows sit low, just above the scrubber (48 px hit area). There is no cue
-  card or carousel under the video, in any case.
+  width, 375x667 at 375x812). There is no cue card or carousel under the video, in any case.
+- Card 0 is "Why you fell" (when the attempt has a v1.8 fall reason and the result has cues): title = the reason
+  label ("Came up short on the reach"; "Why you fell" when the reason is unclear), text = the same evidence sentence
+  as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
+  then `.tip-onward` "Swipe for microbeta →" (13 px semibold; also a button to tip 1). No count, no ▶ m:ss, no
+  confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
+  Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
+  a fall reason or cues it starts at tip 1. It stays up during playback until the viewer leaves it (a swipe, ›, the onward line, a cue dot or ▶): playing past a cue's moment does not switch away from it. After that, cue-time sync works as usual until the next video. Its pill shows the
+  title only; tapping it opens the popover with the full text. The thumbs row (job pages) keeps its space but is
+  hidden on it. The Details sheet / page section keeps the full "Why you fell" (times, % sure, Show this moment).
+- Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
+  sideways = tip (≥ 40 px), up/down = the page or the feed scrolls (`touch-action: pan-y`). Not on another control
+  (scrubber, buttons, chips, the tip card, which keeps its own swipe and arrows). At the first/last tip: a 260 ms,
+  12 px sideways bounce of the tip (card, pill or Tip button), no wrap. A tap on empty video = play/pause.
 - Feedback (job pages only): while the tip is on the video, `.tip-feedback` is a small row right under the video,
   right-aligned: "Was this tip helpful?" (13 px muted) and thumbs (`CueThumbs`, 44 px hit areas, thumbs-down opens
   the "What was wrong?" sheet). It rates the open tip (on the video or behind the Tip button), one tap, and is
@@ -107,8 +119,10 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - `.tip-card`: the open cue on the video, full video width minus 10 px each side, `--vc-card` glass (Deep 900 at 74%,
   blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall.
   Title row: [‹] title "(1 of 3)" [›] (card, pill and popover). The count is weight 400. `.tip-step` chevrons sit at
-  the row's two ends: bare 16 px strokes, no circle (unlike the clip arrows), 44x44 hit areas reaching the card's
-  edges, centered on the title's first 18 px line (the title wraps between them, left-aligned). aria-labels
+  the row's two ends: bare 16 px strokes, no circle, 44x44 hit areas reaching the card's
+  edges, centered on the title's first 18 px line. The title is centered on the card (both arrows are 44 px, also
+  when one is disabled, so the middle is the card's middle) and each wrapped line is centered; with one tip (no
+  arrows) it is centered too. The text paragraph stays left-aligned. aria-labels
   "Previous tip" / "Next tip", disabled (35%) at the ends, no wrap; with one tip there are no arrows and no gap.
   "▶ m:ss" (13 px semibold, tap = play the cue, 44 px tall hit area) ends the text paragraph inline, like a trailing
   link, kept on one line with the last word (`.tip-end`, nowrap). 375 px wide: card 52 px (1 text line) or 69 px
@@ -116,37 +130,41 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   the card (the card is a focusable group), for the next/previous tip; the swipe stops at the card (no clip change)
   and `touch-action: pan-y` keeps vertical page scroll. A new tip re-anchors at the far edge for its own height.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
-  like the skeleton. The card never covers it, the top buttons, the scrubber bar, the clip arrows, or the big play
+  like the skeleton. The card never covers it, the top buttons, the scrubber bar, or the big play
   button. Tiers, each tried below the climber first, then above: (1) the full card; (2) else `.tip-pill`, one line
   [‹] title (n of N) [›] (same glass, 44 px tall, title ellipsized with a dotted underline: tap = open the text with
   its ▶ m:ss in the popover); (3) else the tip hides and `.vc-tip`
-  ("Tip", 13 px semibold, the same 40 px `.vc-icon` circle) shows in the top control row, just right of eye/ghost
-  (absolutely placed, so they never move). Tapping the pill title or the Tip button opens `.tip-pop` (role dialog,
+  ("Tip", 13 px semibold, the same 40 px `.vc-icon` circle) shows in the top control row, just left of the
+  ghost/eye/i group (absolutely placed, so they never move). Tapping the pill title or the Tip button opens `.tip-pop` (role dialog,
   `--vc-sheet-pop`, Deep 900 at 90%): the card layout (‹ title (n of N) ›, text ending in ▶ m:ss) (prev/next keep it open on
   the new tip). From the pill it grows toward the climber; from the Tip button it hangs 8 px under the top controls.
   It may cover the video. Esc, a tap outside it, a cue change from playback or the scrubber, or the card coming back
   closes it. A placed full card keeps its tier while it fits; each step up (button → pill → full) needs 8 px of
   slack (no flicker).
   Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
-  (16 px) above the controls zone (low clip arrows / scrubber, or the play button); above = at the top of its band,
-  `--space-stack` under the top controls (eye, ghost, chip). A band too short for the full gap gives the card all the
+  (16 px) above the controls zone (the scrubber, or the play button); above = at the top of its band,
+  `--space-stack` under the event chip's band (the row + `--vc-chip-band`, 32 px, kept clear shown or not). A band too short for the full gap gives the card all the
   room it has. y is in whole pixels, rounded away from the climber. Re-anchored only when it re-places or the tip changes. No tracked keypoints at the current frame (no
   climber box, e.g. camera moved): nothing to avoid but the controls, so the card (else the pill) goes to the bottom
   of the lowest free band, `--space-stack` above the controls, unless its current place still fits (a short
   untracked gap does not make it jump). It keeps its place while it still fits, moves with a 200 ms
-  transform/opacity transition, and re-checks on time, cue and size changes. The event chip is drawn above the card
-  (`.vc-top` z-index 2) and may cover its top edge for ~0.4 s; no row is reserved for it.
+  transform/opacity transition, and re-checks on time, cue and size changes. The event chip never covers the card:
+  the 32 px band under the row (6 px gap + 26 px chip) is always kept clear, so the card does not move when the chip
+  comes and goes.
 - Dev only: add `&tipdebug` to draw the climber box (dashed pink).
-- Narrow video (< 320 px, any view): the event chip sits centered under the top buttons, so it is never cut off.
 
-### Floating controls (result pages)
-- Job page, share link page and `#/demo/:clip` have no app bar. `FloatBar` puts their controls in `.float-bar`:
-  fixed at the top (safe area aware), max 640 px wide like the page, so they stay visible while the page scrolls.
-  Left: back (← My videos on the job page, ← Home on a demo clip, ← "What is Micro-Beta?" on a share link).
-  Right: Share, then ⋯ (job page only: Delete video).
-- `.float-btn` (and an `.icon-btn` inside the bar): 44 px circle, frosted (`--frost`, blur 14 px, `--border`
-  hairline, `--frost-edge`), so it reads over the video and over the page in both themes. Hover `--surface-hover`.
-- The page leaves 60 px at the top (`.page.has-float`) so the controls do not cover the video on load.
+### On-video control row (every result view)
+- One row, `.vc-top`, on the video's top edge, inside the video box: it moves with its clip in the feed and the
+  page never scrolls under it. No app bar, no `FloatBar`, no dark strip on job, share and `#/demo/:clip` pages.
+  Grid `1fr auto 1fr`, 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
+  44 px hit areas) on one baseline.
+  - Left (`.vc-side.start`): ← back. Job page: "Back to My videos"; demo deep link: "Home"; share link: "What is
+    microbeta?". None in the homepage feed.
+  - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). The Tip button, when used, sits
+    just left of this group; the event chip `.vc-event` sits centered just under the row (`top: 100% + 6px`), so
+    nothing in the row shifts.
+  - Right (`.vc-side.end`): Share, then ⋯ (job page only: Delete video). The share toast is portaled to `body`.
+- Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My videos, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.
 
@@ -162,8 +180,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - 44 px circle, `--surface` fill, `--text` icon (22 px line icon, 2 px stroke). Hover `--surface-hover`,
   pressed `scale(.98)`, disabled 40% opacity, focus ring as all buttons. `.on` = primary fill (rating thumbs).
 - Always has `aria-label` and a `title` tooltip with the same word.
-- Share: one share glyph everywhere (box with an up arrow), in the floating controls (homepage: right of the
-  "3 of 11" line). Tap = make the link (job: a share link; demo: the clip's own URL), then the system share sheet
+- Share: one share glyph everywhere (box with an up arrow), at the right of the on-video control row. Tap = make the link (job: a share link; demo: the clip's own URL), then the system share sheet
   where there is one, else copy the link.
 
 ### Toast
@@ -185,11 +202,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   open on the video is 14 px `--cog` with a glow. Each has a 44 px hit area and sits above the track, so a tap
   on a dot opens its cue instead of seeking.
 - Sync both ways: a tap on a dot seeks the video and opens that cue on the video; prev/next on the tip highlights
-  that cue's dot; playing past a cue's moment opens that cue, except within 2.5 s of the viewer changing the tip.
-- `.vc-top`: centered at the top of the video, inside the video box (so it scrolls with the video and never floats),
-  over `--vc-scrim-top` (light). Ghost (when the result has one) then Overlay (eye), fixed in place. The event chip
-  `.vc-event` ("Release", "Foot placed"…, ~0.4 s after each event, only while the overlay is on) sits just to their
-  left, so the buttons never move when it comes and goes: `--vc-btn` fill, white 14 px semibold, `--r-inner`.
+  that cue's dot; playing past a cue's moment opens that cue, except within 2.5 s of the viewer changing the tip, and never while the why card is still up and the viewer has not left it yet.
+- `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Ghost (when the
+  result has one), Overlay (eye) and Details (i) in the center, fixed in place. The event chip `.vc-event`
+  ("Release", "Foot placed"…, ~0.4 s after each event, only while the overlay is on) sits centered just under the
+  row, so the buttons never move when it comes and goes: 26 px tall, `--vc-btn` fill, white 14 px semibold,
+  `--r-inner`.
   Toggling Overlay never adds or removes a button: while it is off, Ghost stays in place at 40% opacity,
   `aria-disabled`, tooltip "Turn on Overlay to use", and comes back as it was. `.vc-icon` buttons, 40 px circles
   with a 44 px hit area, `--vc-btn` fill, white 20 px line icons:
@@ -206,11 +224,11 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
     track and the cue dots.
   - When the visible ghost has a `cue_index`, that cue's dot gets `.ghosted`: a 2 px `--ov-ghost-tag` ring outside
     its outline, only while the ghost is visible. Tapping the dot or card still plays the cue's moment.
-- Demo clips only: `.vc-nav` arrows on the left and right edges of the video, vertically centered (40 px
-  `--vc-btn` circle with blur, 48 px hit area, white chevron), `aria-label` "Previous clip" / "Next clip". A clear
-  sideways swipe on the video (≥ 50 px, mostly horizontal) does the same; the scrubber, the buttons and vertical
-  moves are not swipes. The list wraps around at both ends. Under the video, `.clip-nav-row`: "3 of 11"
-  (12 px, `--text-muted`), centered.
+- Demo feed only: under the video, `.clip-nav-row`: "3 of 7" (12 px, `--text-muted`), centered. No clip arrows:
+  clips change by swiping the feed.
+- Every one-screen result view (feed, job page, share link): a Details button (`.vc-icon`, "i" in a circle,
+  `aria-label` "Details") sits in the control row after the eye; with a safety note it carries an 8 px
+  `--vc-alert` dot and its label says "includes a safety note". It opens the Details sheet.
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
 - `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
@@ -234,26 +252,39 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   480 px wide. Closes on Escape, a tap on the backdrop, Close or Done. Slides up 16 px (no motion with reduced motion).
 
 ### Result page order
-- Every result view (job page, share link, demo clip, homepage): (attempt chips / "Full video" row when needed),
-  the player with the open tip on it, the feedback row (job pages), "Why you
-  fell", the safety note, then two disclosures: "Still can't do it?" and "Analysis details". The tip's title and
-  text are above the fold at 375x812 whenever it is on the video.
+- Demo feed items: the player only (with "n of 7"); the rest is in the Details sheet (`dialog.sheet.details-sheet`,
+  up to 85svh, scrolls): the safety note first, then "Why you fell", "Still can't do it?" and "Analysis details".
+- Job page and share link: one screen, no page scroll (`.result-screen`, 100svh; 375x812: video 0–667, feedback
+  row 669–713). The player with the control row and the open tip on it, then the feedback row "Was this tip
+  helpful?" (job pages) directly under the video; share link: a one-line read-only footer instead. Everything else
+  is in the same Details sheet as the feed, same order: safety note, "Why you fell", "Still can't do it?",
+  "Analysis details".
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
 
 ### Homepage (the demo), demo clips and the waitlist
 Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invites.
-- The homepage is the demo, already open; a new visitor never has to leave it. Above the fold at 375x812, top to
-  bottom: the app bar (logo + compact "Get started with Google", the only filled button), a one-line title
-  `.home-title` ("Fell off? See why.", 26 px hero font, never wraps), the subhead `.home-sub` ("Film your fall.
-  Micro-Beta tracks your body and gives you one clear cue to try next go.", body size 16/24, `--text-muted`, 2 lines
-  at 375 px), then the first demo clip in the full result view with the open tip on the video. `.stack` spacing
-  (16 px) between them. If title and subhead ever do not both fit, keep the subhead and drop the title. Measured:
-  title 73–105 px, subhead 115–163, video 173–804 px (355x631, page-colored bands at the sides); "1 of 11" + Share
-  just under the fold.
-- Below the fold: "Why you fell", the safety note, the
-  disclosures, then "How it works". On the homepage the attempt / "Full video" row is hidden (`compact`).
+- The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave
+  it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
+  browser bars collapse): the app bar (logo + compact "Get started with Google", the only filled button), the title
+  `.home-title` ("Fell off? See why.", 26 px hero font, never wraps) and the subhead `.home-sub` ("Film your fall.
+  microbeta tracks your body and gives you one clear cue to try next go.", 16/24, `--text-muted`, 2 lines at 375 px)
+  stay put on every clip. Below them, `.feed` is a fixed frame (the rest of the screen, `touch-action: none`) with
+  the clips stacked vertically inside it. A vertical drag moves the current clip with the finger; on release it
+  slides out and the next one slides in from below (transform, 280 ms `--ease-standard`) when the drag went 20% of
+  the frame or was a flick (≥ 0.5 px/ms), else it snaps back. Down does the reverse. Past the first and last slot
+  the drag follows the finger at 30% (rubber band). Wheel/trackpad: one clip per gesture (later wheel events are
+  ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
+  scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
+- Measured at 375x812: title 67–99 px, subhead 109–157, frame 167–812 (645 px), video 167–750 (328x583), "n of 7"
+  under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
+- After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with the
+  `GoogleButton` (signed in: "Upload a video" if invited, else "You're on the list."), then "How it works".
+- Only the current clip plays and draws its overlay and tip. Its neighbors mount their video with
+  `preload="metadata"` (off-frame, `inert`); clips further away are not rendered (no `<video>`). When the active item changes,
+  the old one pauses, the URL follows (replace) and `demo_open` is counted. Videos do not autoplay; a tap plays.
+- On the homepage the attempt / "Full video" row is hidden (`compact`).
 - `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be
   shared. Signed-in visitors are sent on: invited to `/jobs`, not invited to `/waitlisted`.
 - `GoogleButton` (`src/components/GoogleButton.tsx`): filled `.btn` pill, "Opening Google…" while it starts, error
@@ -264,10 +295,9 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   "We'll text you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out.", saved with
   `set_waitlist_phone` (E.164 via `toE164`: 10 digits = +1). Saved state: "Phone added: +1…" (`.ok`) and a "Remove
   phone" link (sends null). Starting state from `my_waitlist`. A sign-out link sits at the bottom.
-- `#/demo/:clip` (deep link): floating ← Home and Share, then the same player as the homepage (arrows, swipe,
-  "n of N"; they change the route), then under the player a `.banner.info` "Want this for your climbs?" with the
-  `GoogleButton` (signed in: "Upload a video" link if invited, else "You're on the list."). Read-only (no thumbs or
-  notes), video `preload="metadata"`. A missing or unreadable clip shows the ErrorBox; a missing one has no Try again.
+- `#/demo/:clip` (deep link): the same feed (title and subhead included), opened on that clip, with floating
+  ← Home and Share instead of the app bar (60 px top room for them); the route follows the clip on screen
+  (replace). Read-only (no thumbs or notes). An unknown clip id shows an ErrorBox and a link home.
 - Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
   and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
   `demo_play` (once per clip per page load), `signin_click` (every tap; demo id in clip), `join_ok` (once per user

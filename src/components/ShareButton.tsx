@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { siteRoot } from '../lib/env'
 import { requireSupabase } from '../lib/supabase'
 import { randomToken } from '../lib/token'
@@ -32,7 +33,7 @@ const ShareIcon = () => (
 )
 
 /** Share icon button for a job: makes a share link (once), then shares or copies it. */
-export function ShareButton({ job }: { job: Job }) {
+export function ShareButton({ job, className }: { job: Job; className?: string }) {
   const [url, setUrl] = useState<string | null>(null)
   const makeLink = async (): Promise<string> => {
     if (url) return url
@@ -49,6 +50,7 @@ export function ShareButton({ job }: { job: Job }) {
   }
   return (
     <ShareLink
+      className={className}
       getLink={makeLink}
       title="My climbing fall, analyzed"
       note="The link works until you delete the video."
@@ -125,7 +127,9 @@ export function ShareLink({ getLink, title, note, failText, className = 'float-b
       >
         <ShareIcon />
       </button>
-      {toast && (
+      {toast &&
+        // In <body>: the button may sit inside a moving clip (transform) or a clipped video box.
+        createPortal(
         <div className={'toast' + (toast.error ? ' error' : '')} role={toast.error ? 'alert' : 'status'}>
           <p className={toast.error ? 'err' : undefined}>{toast.text}</p>
           {toast.link && (
@@ -142,7 +146,8 @@ export function ShareLink({ getLink, title, note, failText, className = 'float-b
               </button>
             </>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

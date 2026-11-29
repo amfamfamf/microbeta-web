@@ -24,43 +24,51 @@ export function JobPage() {
   if (error) return <ErrorBox message={error} onRetry={retry} />
   if (!job) return <Spinner />
 
+  // Ready: one screen, the controls on the video. Before that (no video yet): the floating bar and the steps.
+  if (job.status === 'ready') return <ReadyResult job={job} />
   return (
     <div className="stack">
       <JobHeader job={job} />
-      {job.status !== 'ready' && <StatusSteps job={job} />}
-      {job.status === 'ready' && <ReadyResult job={job} />}
+      <StatusSteps job={job} />
     </div>
   )
 }
 
-/** Job page controls: floating back, Share and ⋯ (fixed), plus the clip's date as the page title (screen readers). */
-function JobHeader({ job }: { job: Job }) {
+/** ⋯ for a job: Delete video (with its confirmation). */
+function JobMore({ job, buttonClass }: { job: Job; buttonClass?: string }) {
   const [deleting, setDeleting] = useState(false)
   const analyzing = job.status === 'analyzing'
   return (
     <>
+      <MoreMenu
+        label="More actions"
+        buttonClass={buttonClass}
+        items={[
+          {
+            label: 'Delete video',
+            danger: true,
+            disabled: analyzing,
+            hint: analyzing ? 'After the analysis finishes' : undefined,
+            onSelect: () => setDeleting(true),
+          },
+        ]}
+      />
+      <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} />
+    </>
+  )
+}
+
+/** Job page before the result (no video yet): floating back and ⋯, the date and status, and the page title. */
+function JobHeader({ job }: { job: Job }) {
+  return (
+    <>
       <h1 className="sr-only">Video from {when(job.created_at)}</h1>
       <FloatBar back={{ to: '/jobs', label: 'Back to My videos' }}>
-        {job.status === 'ready' && <ShareButton job={job} />}
-        <MoreMenu
-          label="More actions"
-          items={[
-            {
-              label: 'Delete video',
-              danger: true,
-              disabled: analyzing,
-              hint: analyzing ? 'After the analysis finishes' : undefined,
-              onSelect: () => setDeleting(true),
-            },
-          ]}
-        />
+        <JobMore job={job} />
       </FloatBar>
-      {job.status !== 'ready' && (
-        <p className="row small muted">
-          {when(job.created_at)} <StatusPill status={job.status} />
-        </p>
-      )}
-      <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} />
+      <p className="row small muted">
+        {when(job.created_at)} <StatusPill status={job.status} />
+      </p>
     </>
   )
 }
@@ -277,21 +285,37 @@ function ReadyResult({ job }: { job: Job }) {
     }
   }, [job.id, job.user_id, nonce])
 
-  if (error) {
+  if (error || !data) {
     const retry = () => {
       setError(null)
       setNonce((n) => n + 1)
     }
-    return <ErrorBox message={error} onRetry={retry} />
+    return (
+      <div className="stack">
+        <JobHeader job={job} />
+        {error ? <ErrorBox message={error} onRetry={retry} /> : <Spinner label="Loading your result…" />}
+      </div>
+    )
   }
-  if (!data) return <Spinner label="Loading your result…" />
   return (
-    <ResultView
-      result={data.result}
-      features={data.features}
-      videoUrl={data.videoUrl}
-      feedback={feedback}
-    />
+    // One screen at 375x812: the video with its control row (back; ghost, eye, i; share, ⋯) and the thumbs row.
+    <div className="result-screen">
+      <h1 className="sr-only">Video from {when(job.created_at)}</h1>
+      <ResultView
+        result={data.result}
+        features={data.features}
+        videoUrl={data.videoUrl}
+        feedback={feedback}
+        fill
+        back={{ to: '/jobs', label: 'Back to My videos' }}
+        actions={
+          <>
+            <ShareButton job={job} className="vc-icon" />
+            <JobMore job={job} buttonClass="vc-icon" />
+          </>
+        }
+      />
+    </div>
   )
 }
 
