@@ -17,12 +17,12 @@ interface Props {
   onActive: (id: string) => void
   /** Above the frame, on every clip (homepage title and subhead). It never moves. */
   header?: ReactNode
-  /** Right of the "n of 11" line of each clip (homepage Share). */
-  navExtra?: (id: string) => ReactNode
+  /** Right end of each clip's control row (Share). */
+  actions?: (id: string) => ReactNode
+  /** Left end of each clip's control row (← Home on the demo deep link). */
+  back?: { to: string; label: string }
   /** The last slot after the last clip (Get started with Google, How it works). */
   end?: ReactNode
-  /** Room at the top for the floating back/share bar (demo deep link). */
-  float?: boolean
 }
 
 /** One wheel or trackpad gesture moves one clip: after a move, wheel events are ignored until they pause this long. */
@@ -45,7 +45,7 @@ const EDGE_DRAG = 0.3
  * slot. Sideways drags belong to the clip (next/previous tip). Only the current clip plays and draws its overlay;
  * its neighbors mount their video with preload="metadata"; other clips are not rendered.
  */
-export function DemoFeed({ list, startId, onActive, header, navExtra, end, float }: Props) {
+export function DemoFeed({ list, startId, onActive, header, actions, back, end }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
   const slots = n + (end ? 1 : 0)
@@ -211,7 +211,7 @@ export function DemoFeed({ list, startId, onActive, header, navExtra, end, float
   )
 
   return (
-    <div className={'feed-shell' + (float ? ' float' : '')}>
+    <div className="feed-shell">
       {header}
       <div
         className={'feed' + (drag !== null ? ' dragging' : '')}
@@ -239,9 +239,11 @@ export function DemoFeed({ list, startId, onActive, header, navExtra, end, float
                   preload="metadata"
                   onPlay={() => trackOnce('demo_play', c.id)}
                   compact
-                  feed
+                  fill
                   active={i === active}
-                  videoNav={{ label: `${i + 1} of ${n}`, extra: navExtra?.(c.id) }}
+                  videoNav={{ label: `${i + 1} of ${n}` }}
+                  back={back}
+                  actions={actions?.(c.id)}
                 />
               )}
               {i === 0 && !moved && n > 1 && (

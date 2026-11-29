@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, NotConfigured, Spinner } from '../components/Layout'
-import { FloatBar } from '../components/FloatBar'
 import { ResultView } from '../components/ResultView'
 import { ShareLink } from '../components/ShareButton'
 import { ApiError, fetchJson, fetchShare } from '../lib/api'
@@ -49,13 +48,19 @@ export function SharePage() {
   }
   if (!data) return <Spinner label="Loading shared result…" />
   return (
-    <div className="stack">
-      <FloatBar back={{ to: '/', label: 'What is microbeta?' }}>
-        <ShareLink getLink={async () => window.location.href} title="A climbing fall, analyzed" />
-      </FloatBar>
-      <p className="muted small">Shared result · read-only</p>
-      <ResultView result={data.result} features={data.features} videoUrl={data.videoUrl} />
-      <Link className="btn ghost" to="/">Analyze your own fall</Link>
+    // One screen: the video with its control row (back, share), then one line under it.
+    <div className="result-screen">
+      <ResultView
+        result={data.result}
+        features={data.features}
+        videoUrl={data.videoUrl}
+        fill
+        back={{ to: '/', label: 'What is microbeta?' }}
+        actions={<ShareLink className="vc-icon" getLink={async () => window.location.href} title="A climbing fall, analyzed" />}
+      />
+      <p className="screen-foot muted small">
+        Shared result · read-only · <Link to="/">Analyze your own fall</Link>
+      </p>
     </div>
   )
 }

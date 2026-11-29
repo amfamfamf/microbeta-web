@@ -59,8 +59,9 @@ export function Landing() {
           { replace: true },
         )
       }}
-      navExtra={(id) => (
+      actions={(id) => (
         <ShareLink
+          className="vc-icon"
           getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}
           title="microbeta: see why a climber fell"
         />

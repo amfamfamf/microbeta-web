@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { DemoFeed } from '../components/DemoFeed'
 import { FeedEnd } from '../components/FeedEnd'
-import { FloatBar } from '../components/FloatBar'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { ShareLink } from '../components/ShareButton'
 import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
@@ -30,41 +29,42 @@ export function DemoClipPage() {
     }
   }, [])
 
-  const bar = (
-    <FloatBar back={{ to: '/', label: 'Home' }}>
-      <ShareLink
-        getLink={async () => `${siteRoot()}#/demo/${encodeURIComponent(clip)}`}
-        title="microbeta: see why a climber fell"
-      />
-    </FloatBar>
+  const home = (
+    <Link to="/" className="btn ghost small">
+      ← Home
+    </Link>
   )
   if (error)
     return (
-      <div className="stack page-pad float-pad">
-        {bar}
+      <div className="stack page-pad">
+        {home}
         <ErrorBox message={error} />
       </div>
     )
   if (!list) return <Spinner label="Loading demo…" />
   if (!list.some((c) => c.id === clip))
     return (
-      <div className="stack page-pad float-pad">
-        {bar}
+      <div className="stack page-pad">
+        {home}
         <ErrorBox message="This demo clip does not exist." />
         <Link to="/">See the demo clips</Link>
       </div>
     )
   return (
-    <>
-      {bar}
-      <DemoFeed
+    <DemoFeed
         list={list}
         startId={clip}
-        float
         header={<HomeHead />}
+        back={{ to: '/', label: 'Home' }}
+        actions={(id) => (
+          <ShareLink
+            className="vc-icon"
+            getLink={async () => `${siteRoot()}#/demo/${encodeURIComponent(id)}`}
+            title="microbeta: see why a climber fell"
+          />
+        )}
         onActive={(id) => id !== clip && nav(`/demo/${encodeURIComponent(id)}${search}`, { replace: true })}
         end={<FeedEnd clip={clip} />}
       />
-    </>
   )
 }

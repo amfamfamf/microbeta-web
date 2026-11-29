@@ -7,6 +7,7 @@ import { CueThumbs } from './CueThumbs'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
+import { Link } from 'react-router-dom'
 
 interface Props {
   result: ResultJson
@@ -18,19 +19,22 @@ interface Props {
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
   onPlay?: () => void
-  /** Demo feed: the "3 of 11" line under the video, with an extra control (Share) at its right. */
-  videoNav?: { label: string; extra?: ReactNode }
+  /** Demo feed: the "3 of 11" line under the video. */
+  videoNav?: { label: string }
   /**
-   * Demo feed item: the video fills the item (`.feed-item`) and everything that sat under it (why you fell, safety
-   * note, practice ideas, analysis details) moves into the Details sheet, opened from the top control row.
+   * One-screen view (demo feed item, job page, share page): the video fills its host (`.feed-item` or
+   * `.result-screen`) and everything that sat under it (why you fell, safety note, practice ideas, analysis details)
+   * moves into the Details sheet, opened from the "i" in the control row.
    */
-  feed?: boolean
+  fill?: boolean
+  /** Left end of the control row on the video: back (job, share, demo deep link). */
+  back?: { to: string; label: string }
+  /** Right end of the control row on the video: Share, then ⋯ (same 40 px circles). */
+  actions?: ReactNode
   /** False for a feed neighbor: no playing, no overlay drawing, no tip. Default true. */
   active?: boolean
   /** Homepage demo: no attempt/"Full video" row above the video. */
   compact?: boolean
-  /** Shown right under the player (homepage subhead). */
-  afterCues?: ReactNode
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -73,7 +77,13 @@ const GhostIcon = () => (
     <path d="M12 8v7M12 10l-5 3M12 10l5-3M12 15l-4 6M12 15l4 6" />
   </svg>
 )
-/** Details (feed): an "i" in a circle. */
+/** Back (control row): an arrow pointing left. */
+const BackIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+)
+/** Details: an "i" in a circle. */
 const InfoIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
     <circle cx="12" cy="12" r="9" />
@@ -99,7 +109,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, videoNav, compact, afterCues, feed, active = true }: Props) {
+export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -113,7 +123,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     const el = stageRef.current
     if (!el) return
     const fit = () => {
-      const item = feed ? el.closest('.feed-item') : null
+      const item = fill ? el.closest('.feed-item, .result-screen') : null
       if (item) {
         // Feed: the item is the screen (100svh minus the app bar). Shrink the stage by whatever overflows the item.
         const ib = item.getBoundingClientRect().bottom - parseFloat(getComputedStyle(item).paddingBottom || '0')
@@ -132,10 +142,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [feed])
+  }, [fill])
   const [time, setTime] = useState(0)
-  // Video box width: on a narrow video (< 320 px) the event chip goes under the top buttons, not beside them.
-  const [boxW, setBoxW] = useState(0)
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
   const [playing, setPlaying] = useState(false)
   const [overlayOn, setOverlayOn] = useState(true)
@@ -285,10 +293,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     v.addEventListener('seeked', onSeeked)
     v.addEventListener('timeupdate', onTimeUpdate)
     v.addEventListener('loadeddata', onLoaded)
-    const ro = new ResizeObserver(() => {
-      paint(v.currentTime)
-      if (boxRef.current) setBoxW(boxRef.current.clientWidth)
-    })
+    const ro = new ResizeObserver(() => paint(v.currentTime))
     if (boxRef.current) ro.observe(boxRef.current)
     return () => {
       stopped = true
@@ -337,7 +342,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     if (v) v.currentTime = Math.max(0, Math.min(t, duration))
     setTime(t)
     // On a page, bring the video into view; in the feed the item already is the screen (scrolling would move the feed).
-    if (!feed) boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    if (!fill) boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
   /** ▶ m:ss on the tip: show the video, seek to the cue's moment, open it and play. */
@@ -485,7 +490,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const below = (
     <>
       {/* In the Details sheet the safety note comes first. */}
-      {feed && safety}
+      {fill && safety}
       {!top && (
         <article className="cue-card hero">
           <p className="eyebrow">No cue this time</p>
@@ -498,9 +503,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           <p className="muted small">Tip: film again with your whole body and the target hold in frame.</p>
         </article>
       )}
-      {afterCues}
       {fallLine}
-      {!feed && safety}
+      {!fill && safety}
 
 
       <details className="disclosure stuck-tips">
@@ -691,9 +695,17 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
               The video did not load. The link may have expired. Reload the page to get a new one.
             </div>
           )}
-          {/* Centered at the top of the video (scrolls with it): Ghost and Overlay (eye), fixed in place, with the
-              event chip just to their left while an event shows. Overlay off greys Ghost out; nothing moves. */}
-          <div className={'vc-top' + (boxW > 0 && boxW < 320 ? ' narrow' : '')}>
+          {/* The one control row, inside the top of the video (it moves with the video): back on the left; Ghost,
+              Overlay (eye) and Details (i) centered; Share and ⋯ on the right. All 40 px circles on one line. The
+              event chip sits centered just under the row; overlay off greys Ghost out; nothing moves. */}
+          <div className="vc-top">
+            <div className="vc-side start">
+              {back && (
+                <Link to={back.to} className="vc-icon" aria-label={back.label} title={back.label}>
+                  <BackIcon />
+                </Link>
+              )}
+            </div>
             <div className="vc-top-group">
               {eventLabel && (
                 <span className="vc-event" aria-hidden>
@@ -723,7 +735,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
               >
                 <EyeIcon off={!overlayOn} />
               </button>
-              {feed && (
+              {fill && (
                 <button
                   type="button"
                   className={'vc-icon' + (result.safety_note ? ' has-note' : '')}
@@ -736,6 +748,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
                 </button>
               )}
             </div>
+            <div className="vc-side end">{actions}</div>
           </div>
           <div className="vc-bar">
             {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
@@ -781,13 +794,12 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
         {videoNav && (
           <div className="clip-nav-row">
             <span className="clip-count">{videoNav.label}</span>
-            {videoNav.extra}
           </div>
         )}
       </div>
 
 
-      {feed ? (
+      {fill ? (
         detailsOpen && (
           <DetailsSheet onClose={() => setDetailsOpen(false)}>
             {below}

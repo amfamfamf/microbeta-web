@@ -91,8 +91,9 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
     })
     const reanchor = placedFor.current !== index
     placedFor.current = index
-    // The event chip may cover the card's top edge for ~0.4 s (it sits above the card); no row is reserved for it.
-    const top = topEl ? Math.round(local(topEl, br).bottom) : 0
+    // The event chip sits just under the row: its band is always kept clear, so the tip never moves when it shows.
+    const chipBand = parseFloat(getComputedStyle(boxEl).getPropertyValue('--vc-chip-band')) || 0
+    const top = topEl ? Math.round(local(topEl, br).bottom + chipBand) : 0
     const next = placeTip(
       place,
       {
