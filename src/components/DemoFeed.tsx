@@ -21,7 +21,7 @@ interface Props {
   actions?: (id: string) => ReactNode
   /** Left end of each clip's control row (← Home on the demo deep link). */
   back?: { to: string; label: string }
-  /** The last slot after the last clip (Want this for your climbs? Get started with Google). */
+  /** The last slot after the last clip (Want this for your climbs? Join waitlist; Already invited? Log in). */
   end?: ReactNode
 }
 

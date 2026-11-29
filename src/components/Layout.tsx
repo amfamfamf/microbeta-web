@@ -21,7 +21,12 @@ export function Layout({ children }: { children: ReactNode }) {
         <Link to={session ? '/jobs' : '/'} className="brand">
           <span className="dot" aria-hidden /> microbeta
         </Link>
-        {!session && pathname === '/' && <GoogleButton className="small" />}
+        {!session && pathname === '/' && (
+          <div className="topbar-auth">
+            <GoogleButton intent="login" className="small" />
+            <GoogleButton intent="waitlist" className="small" />
+          </div>
+        )}
         {session && (
           <nav className="nav">
             {invite === 'invited' && <Link to="/jobs">My videos</Link>}

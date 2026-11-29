@@ -701,6 +701,9 @@ dialog.modal h2 { margin: 0 0 8px; }
 /* Between the title and the video: body size, at most 2 lines at 375 px. */
 .home-sub { margin: 0; font-size: var(--body-size); line-height: var(--body-lh); color: var(--text-muted); }
 .topbar .google-start { align-items: flex-end; }
+/* Signed out: "Log in" (quiet) then "Join waitlist" (the filled primary), right of the logo. */
+.topbar-auth { display: flex; align-items: center; gap: 8px; flex: none; }
+.login-link { margin: 0; }
 .topbar .google-start .err { position: absolute; top: 100%; right: var(--gutter); max-width: 280px; background: var(--surface); padding: 6px 10px; border-radius: var(--r-inner); }
 
 /* Sign-in call to action (hero, demo banner) and the waitlist page */

@@ -279,10 +279,11 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   `camera.tracked` not true), else last.
 
 ### Homepage (the demo), demo clips and the waitlist
-Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invites.
+Entry is Google sign-in only, by two doors: "Log in" (invited climbers) and "Join waitlist" (everyone else).
 - The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave
   it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
-  browser bars collapse): the app bar (logo + compact "Get started with Google", the only filled button), the title
+  browser bars collapse): the app bar (logo, then `.topbar-auth`: compact "Log in" (`.btn.ghost.small`) and "Join waitlist"
+  (`.btn.small`, the only filled button)), the title
   `.home-title` ("Break your grade plateau. Send your project.", 20/24 hero font, one sentence per line at 375 px)
   and the subhead `.home-sub` ("Upload one attempt and get AI coaching on your body position, footwork, timing and
   route beta. Built by real coaches.", 16/24, `--text-muted`, 3 lines at 375 px)
@@ -295,19 +296,29 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
 - Measured at 375x812: title 67–115 px, subhead 125–197, frame 207–812 (605 px), video 207–750 (305x543), "n of 7"
   under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
-- After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with the
-  `GoogleButton` (signed in: "Upload a video" if invited, else "You're on the list."), centered in the frame.
+- After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with "Join waitlist"
+  and, under it, "Already invited? Log in" (`.login-link`, small muted text with an inline link button). Signed in:
+  "Upload a video" if invited, else "Your waitlist status." Centered in the frame.
 - Only the current clip plays and draws its overlay and tip. Its neighbors mount their video with
   `preload="metadata"` (off-frame, `inert`); clips further away are not rendered (no `<video>`). When the active item changes,
   the old one pauses, the URL follows (replace) and `demo_open` is counted. Videos do not autoplay; a tap plays.
 - On the homepage the attempt / "Full video" row is hidden (`compact`).
 - `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be
   shared. Signed-in visitors are sent on: invited to `/jobs`, not invited to `/waitlisted`.
-- `GoogleButton` (`src/components/GoogleButton.tsx`): filled `.btn` pill, "Opening Google…" while it starts, error
-  under it in `.err`. Counts `signin_click` on every tap (with the demo id on a demo page).
-- `/waitlisted` (signed in, not invited): one `join_waitlist` RPC per visit (spinner "Adding you to the list…"; on
-  failure a calm `.banner.info` with Try again), then h1 "You're on the list." and "We invite new climbers each week.
-  We'll email **{Google email}**." Then a `.card` "Get a text instead (optional)": tel field + filled "Add", the helper
+- `GoogleButton intent="login" | "waitlist"` (`src/components/GoogleButton.tsx`): "Log in" (`.btn.ghost`) or "Join
+  waitlist" (filled `.btn`); `LoginLink` is the inline "Already invited? Log in". The label never changes while
+  Google opens (disabled, `aria-busy`); errors show under it in `.err`. Before the redirect it stores the intent in
+  sessionStorage (`mb.intent`, 15 min, `src/lib/intent.ts`). "Log in" counts `signin_click` (with the demo id on a
+  demo page); "Join waitlist" is not counted yet (`funnel_events` allows no event for it; needs a BE change).
+- After Google: invited → `/jobs` (either door). Not invited → `/waitlisted`, which reads and clears the intent.
+  The `/login` page ("Log in", "Continue with Google") is the "Log in" door too.
+- `/waitlisted` (signed in, not invited):
+  - Intent "Join waitlist": one `join_waitlist` RPC (spinner "Adding you to the list…").
+  - Otherwise ("Log in", or a later visit): only `my_waitlist` (spinner "Checking the list…"). On the list → the
+    joined state below. Not on it → h1 "You're not on the list yet.", one line, and a filled "Join waitlist" that
+    joins in place (no second Google round trip). Never joins automatically.
+  - Failure: a calm `.banner.info` with Try again.
+  - Joined: h1 "You're on the list." and "We invite new climbers each week. We'll email **{Google email}**." Then a `.card` "Get a text instead (optional)": tel field + filled "Add", the helper
   "We'll text you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out.", saved with
   `set_waitlist_phone` (E.164 via `toE164`: 10 digits = +1). Saved state: "Phone added: +1…" (`.ok`) and a "Remove
   phone" link (sends null). Starting state from `my_waitlist`. A sign-out link sits at the bottom.
@@ -316,7 +327,7 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   (replace). Read-only (no thumbs or notes). An unknown clip id shows an ErrorBox and a link home.
 - Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
   and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
-  `demo_play` (once per clip per page load), `signin_click` (every tap; demo id in clip), `join_ok` (once per user
+  `demo_play` (once per clip per page load), `signin_click` ("Log in" taps only; demo id in clip), `join_ok` (once per user
   per browser), `phone_added`. Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 

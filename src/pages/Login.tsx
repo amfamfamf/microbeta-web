@@ -3,10 +3,15 @@ import { Navigate } from 'react-router-dom'
 import { ErrorBox, NotConfigured, Spinner } from '../components/Layout'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
+import { clearIntent, readIntent, setIntent } from '../lib/intent'
 import { toE164 } from '../lib/phone'
 import { track } from '../lib/track'
-import { joinWaitlist, myWaitlistPhone, setWaitlistPhone } from '../lib/waitlist'
+import { joinWaitlist, myWaitlist, myWaitlistPhone, setWaitlistPhone } from '../lib/waitlist'
 
+/**
+ * "Log in" (also where protected pages send a signed-out visitor): Google sign-in only. Invited: the app. Not
+ * invited: /waitlisted shows "You're not on the list yet." (no automatic join).
+ */
 export function Login() {
   const { ready, session, invite, inviteError, recheckInvite, signIn } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +28,7 @@ export function Login() {
 
   return (
     <div className="stack narrow">
-      <h1>Sign in</h1>
+      <h1>Log in</h1>
       <p className="muted">Use your Google account. If you have an invite, use the account it was sent to.</p>
       <button
         type="button"
@@ -31,6 +36,7 @@ export function Login() {
         disabled={busy}
         onClick={async () => {
           track('signin_click')
+          setIntent('login')
           setBusy(true)
           setError(null)
           try {
@@ -59,29 +65,40 @@ function joinCounted(userId: string): boolean {
   return false
 }
 
+type ListState = 'checking' | 'joining' | 'joined' | 'not_on_list' | 'error'
+
 /**
- * Signed in, not invited. Joining happens here: one join_waitlist call per visit (the server ignores a repeat), then
- * "You're on the list." with an optional phone for one text when the invite is ready.
+ * Signed in, not invited. With the "Join waitlist" intent (set before the Google redirect, or the button here) it
+ * joins: one join_waitlist call (the server ignores a repeat), then "You're on the list." with an optional phone.
+ * Without it ("Log in", or a later visit) it only reads my_waitlist: on the list = "You're on the list.", else
+ * "You're not on the list yet." with a Join waitlist button that joins in place (no second Google round trip).
  */
 export function Waitlisted() {
   const { session, invite, signOut } = useAuth()
   const userId = session?.user.id
-  const [joinState, setJoinState] = useState<'joining' | 'joined' | 'error'>('joining')
+  const [wantJoin, setWantJoin] = useState(() => readIntent() === 'waitlist')
+  const [state, setState] = useState<ListState>(wantJoin ? 'joining' : 'checking')
   const [nonce, setNonce] = useState(0)
   const started = useRef<string | null>(null)
 
   useEffect(() => {
     if (!userId || invite !== 'not_invited') return
-    const k = `${userId}:${nonce}`
+    const k = `${userId}:${nonce}:${wantJoin}`
     if (started.current === k) return // StrictMode runs effects twice in dev; call the RPC once.
     started.current = k
-    joinWaitlist()
-      .then(() => {
-        setJoinState('joined')
-        if (!joinCounted(userId)) track('join_ok')
-      })
-      .catch(() => setJoinState('error'))
-  }, [userId, invite, nonce])
+    clearIntent()
+    if (wantJoin)
+      joinWaitlist()
+        .then(() => {
+          setState('joined')
+          if (!joinCounted(userId)) track('join_ok')
+        })
+        .catch(() => setState('error'))
+    else
+      myWaitlist()
+        .then((w) => setState(w.onList ? 'joined' : 'not_on_list'))
+        .catch(() => setState('error'))
+  }, [userId, invite, nonce, wantJoin])
 
   if (!isConfigured) return <NotConfigured />
   if (!session) return <Navigate to="/" replace />
@@ -91,15 +108,20 @@ export function Waitlisted() {
   const email = session.user.email
   return (
     <div className="stack narrow">
-      {joinState === 'joining' && <Spinner label="Adding you to the list…" />}
-      {joinState === 'error' && (
+      {state === 'checking' && <Spinner label="Checking the list…" />}
+      {state === 'joining' && <Spinner label="Adding you to the list…" />}
+      {state === 'error' && (
         <div className="banner info" role="status">
-          <p>We could not add you to the list just now. Check your connection, then try again.</p>
+          <p>
+            {wantJoin
+              ? 'We could not add you to the list just now. Check your connection, then try again.'
+              : 'We could not check the list just now. Check your connection, then try again.'}
+          </p>
           <button
             type="button"
             className="btn small"
             onClick={() => {
-              setJoinState('joining')
+              setState(wantJoin ? 'joining' : 'checking')
               setNonce((n) => n + 1)
             }}
           >
@@ -107,7 +129,25 @@ export function Waitlisted() {
           </button>
         </div>
       )}
-      {joinState === 'joined' && (
+      {state === 'not_on_list' && (
+        <>
+          <h1>You’re not on the list yet.</h1>
+          <p>microbeta is invite-only for now. Join the waitlist and we’ll email {email ? <strong>{email}</strong> : 'you'} when it’s your turn.</p>
+          <div>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setState('joining')
+                setWantJoin(true)
+              }}
+            >
+              Join waitlist
+            </button>
+          </div>
+        </>
+      )}
+      {state === 'joined' && (
         <>
           <h1>You’re on the list.</h1>
           <p>
