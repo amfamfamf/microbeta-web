@@ -111,7 +111,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall.
   Title row: [‹] title "(1 of 3)" [›] (card, pill and popover). The count is weight 400. `.tip-step` chevrons sit at
   the row's two ends: bare 16 px strokes, no circle, 44x44 hit areas reaching the card's
-  edges, centered on the title's first 18 px line (the title wraps between them, left-aligned). aria-labels
+  edges, centered on the title's first 18 px line. The title is centered on the card (both arrows are 44 px, also
+  when one is disabled, so the middle is the card's middle) and each wrapped line is centered; with one tip (no
+  arrows) it is centered too. The text paragraph stays left-aligned. aria-labels
   "Previous tip" / "Next tip", disabled (35%) at the ends, no wrap; with one tip there are no arrows and no gap.
   "▶ m:ss" (13 px semibold, tap = play the cue, 44 px tall hit area) ends the text paragraph inline, like a trailing
   link, kept on one line with the last word (`.tip-end`, nowrap). 375 px wide: card 52 px (1 text line) or 69 px

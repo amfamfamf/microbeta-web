@@ -342,9 +342,10 @@ dialog.sheet::backdrop { background: var(--scrim); }
   transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) ease, visibility 0s linear var(--motion-base);
 }
 .tip-card.on { opacity: 1; visibility: visible; pointer-events: auto; transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) ease; }
-/* Title row: [‹] title (n of N) [›]. The title wraps between the arrows; the arrows stay centered on its first line. */
+/* Title row: [‹] title (n of N) [›]. The title is centered on the card (the two arrows are the same width, also when
+   one is disabled) and each wrapped line is centered; the arrows stay centered on its first line. */
 .tip-head { display: flex; align-items: flex-start; gap: 2px; }
-.tip-title { flex: 1; min-width: 0; margin: 0; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
+.tip-title { flex: 1; min-width: 0; margin: 0; text-align: center; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
 .tip-count { font-weight: 400; white-space: nowrap; }
 /* Prev/next: bare chevrons (no circle), 44 px hit areas reaching the card's edges, laid out
    on the 18 px first line (-13 px above and below). */
@@ -370,7 +371,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-pill { display: flex; align-items: center; gap: 2px; padding: 4px 10px; border-radius: var(--r-pill); }
 .tip-pill .tip-step { margin-top: -4px; margin-bottom: -4px; }
 .tip-pill-title {
-  flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; min-height: 36px; cursor: pointer;
+  flex: 1; min-width: 0; text-align: center; background: none; border: 0; padding: 0; min-height: 36px; cursor: pointer;
   color: var(--vc-fg); font: 600 14px/18px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-decoration: underline dotted rgb(255 255 255 / 0.6); text-underline-offset: 3px;
 }
