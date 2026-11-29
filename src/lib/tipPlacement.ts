@@ -103,14 +103,16 @@ function anchor(h: number, s: Space, slack: number): { mode: 'below' | 'above'; 
 /**
  * Pick the tip's place, in tiers: (1) the full card, (2) the one-line pill, (3) the normal card under the video.
  * Hysteresis: the current place is kept while it still fits, unless a higher tier now fits with room to spare.
- * The tip re-anchors only when it re-places.
+ * The tip re-anchors only when it re-places, or when the tip changes (`reanchor`).
  */
-export function placeTip(prev: Placement | null, s: Space): Placement {
+export function placeTip(prev: Placement | null, s: Space, reanchor = false): Placement {
   const prevSize = prev && prev.mode !== 'fallback' ? prev.size : null
-  if (prev && prev.mode !== 'fallback' && prevSize === 'full' && fits(prev.y, s.cardH, s)) return prev
+  // `reanchor` (a new tip, so a new card height): keep the tier preference but not the old y.
+  const keep = !reanchor && prev && prev.mode !== 'fallback' ? prev : null
+  if (keep && prevSize === 'full' && fits(keep.y, s.cardH, s)) return keep
   const full = anchor(s.cardH, s, prevSize === 'full' ? 0 : TIER_SLACK)
   if (full) return { ...full, size: 'full' }
-  if (prev && prev.mode !== 'fallback' && prevSize === 'pill' && fits(prev.y, s.pillH, s)) return prev
+  if (keep && prevSize === 'pill' && fits(keep.y, s.pillH, s)) return keep
   const pill = anchor(s.pillH, s, prevSize ? 0 : TIER_SLACK)
   if (pill) return { ...pill, size: 'pill' }
   return { mode: 'fallback' }

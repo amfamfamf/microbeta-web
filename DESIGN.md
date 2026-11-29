@@ -103,7 +103,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   carousel under the video is hidden while the tip is on the video and shows only on fallback.
 - `.tip-card`: the open cue on the video, full video width minus 10 px each side, `--vc-card` glass (Deep 900 at 74%,
   blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall. "▶ m:ss"
-  on the title line (tap = play the cue). Swipe the card sideways for the next/previous cue.
+  on the title line (tap = play the cue). Tip nav (only when there are 2+ tips): the title ends in "(1 of 3)" at
+  weight 400 (card, pill and popover); `.tip-step` prev/next chevrons at the card's right end, after "▶ m:ss": bare
+  16 px strokes, no circle (unlike the clip arrows), 44x44 hit areas laid out in the 28 px title line, aria-labels
+  "Previous tip" / "Next tip", disabled (35%) at the ends, no wrap. Swipe the card sideways, or ←/→ while focus is in
+  the card (the card is a focusable group), for the next/previous tip; the swipe stops at the card (no clip change)
+  and `touch-action: pan-y` keeps vertical page scroll. A new tip re-anchors at the far edge for its own height.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
   like the skeleton. The card never covers it, the top buttons, the scrubber bar, the clip arrows, or the big play
   button. Tiers, each tried below the climber first, then above: (1) the full card; (2) else `.tip-pill`, one line

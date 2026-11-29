@@ -342,6 +342,16 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-title { margin: 0; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
 .tip-text { margin: 1px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
 .tip-time { flex: none; background: none; border: 0; padding: 0 0 0 6px; min-height: 28px; white-space: nowrap; color: var(--vc-fg); font: 600 13px/18px var(--font-ui); cursor: pointer; }
+.tip-count { font-weight: 400; white-space: nowrap; }
+/* In-card prev/next: bare chevrons (no circle, unlike the clip arrows), 44 px hit area, laid out at 28 px. */
+.tip-steps { flex: none; display: flex; margin-right: -10px; }
+.tip-step {
+  display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 0; padding: 0;
+  background: none; border: 0; border-radius: var(--r-inner); color: var(--vc-fg); cursor: pointer;
+}
+.tip-step:disabled { opacity: 0.35; cursor: default; }
+.tip-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -4px; }
+.tip-card[role="group"]:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 .tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
 /* Tier 2: one-line pill (title + time). Tapping the title opens the text in a popover over the video. */
 .tip-pill { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: var(--r-pill); }
