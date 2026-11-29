@@ -95,12 +95,15 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.icon-btn` | Icon button (see below) |
 | `.toast` | Toast (see below) |
 
-### Tip on the video (variant, `?tips=overlay`)
-- Off by default; the normal UI is unchanged without the parameter. Works on every result view (homepage
-  `#/?tips=overlay`, `#/demo/IMG_1767?tips=overlay`, job and share pages). Clip arrows keep the parameter.
-- In this mode: no 50vh cap (the video is as large as the space below its top allows: portrait clips are full width,
-  375x667 at 375x812); the clip arrows sit low, just above the scrubber (`.vc-nav.low`, 48 px hit area); the cue
-  carousel under the video is hidden while the tip is on the video and shows only on fallback.
+### Tip on the video (the default tip layout)
+- Every result view (homepage, demo deep link, job page, share page) shows the open cue on the video. There is no
+  other mode and no URL switch. The video is as large as the space below its top allows (portrait clips are full
+  width, 375x667 at 375x812); the clip arrows sit low, just above the scrubber (48 px hit area); the cue carousel
+  under the video is hidden while the tip is on the video and shows only on fallback (tier 3).
+- Feedback (job pages only): while the tip is on the video, `.tip-feedback` is a small row right under the video,
+  right-aligned: "Was this tip helpful?" (13 px muted) and the same thumbs as the cue card (`CueThumbs`, 44 px hit
+  areas, thumbs-down opens the "What was wrong?" sheet). It rates the open tip, one tap. On fallback the row goes
+  away and the card under the video has its own thumbs. Demo and share pages are read-only (no row).
 - `.tip-card`: the open cue on the video, full video width minus 10 px each side, `--vc-card` glass (Deep 900 at 74%,
   blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall. "▶ m:ss"
   on the title line (tap = play the cue). Tip nav (only when there are 2+ tips): the title ends in "(1 of 3)" at
@@ -120,7 +123,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
   (16 px) above the controls zone (low clip arrows / scrubber, or the play button); above = at the top of its band,
   `--space-stack` under the top controls (eye, ghost, chip). A band too short for the full gap gives the card all the
-  room it has. Re-anchored only when it re-places. No tracked
+  room it has. Re-anchored only when it re-places or the tip changes. No tracked
   keypoints at the current frame = fallback. It keeps its place while it still fits, moves with a 200 ms
   transform/opacity transition, and re-checks on time, cue and size changes. The event chip is drawn above the card
   (`.vc-top` z-index 2) and may cover its top edge for ~0.4 s; no row is reserved for it.
@@ -204,10 +207,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
 - `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
-  viewport, as CSS `vh`) below its top minus 8 px, and at most 50% of the screen height on every result view, so
-  the top cue card's title and text fit above the fold (375x812: job page card ends at 637 px, demo deep link 674,
-  homepage 698) (measured, so a filming tip above it is counted), so the whole video and bar fit without
-  scrolling. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
+  viewport, as CSS `vh`) below its top minus 8 px (measured, so a filming tip above it is counted), so the whole
+  video and bar fit without scrolling. The open tip is on the video, so there is no further cap. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
   all on-video controls. When capped, the space at its sides is the page background (never black, so it does not
   read as a border). The overlay canvas fills `.video-box`, so it always matches the drawn video.
 - Below 640 px the stage is full-bleed: it spans the screen width (negative `--gutter` margins) and the video box
@@ -233,9 +234,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ### Result page order
 - Every result view (job page, share link, demo clip, homepage): (attempt chips / "Full video" row when needed),
-  the player (capped at 50vh), the cue carousel with the top cue card, "Why you fell", the safety note, then two
-  disclosures: "Still can't do it?" and "Analysis details". The top cue card's title and text are always above the
-  fold at 375x812.
+  the player with the open tip on it, the feedback row (job pages), the cue carousel (only on fallback), "Why you
+  fell", the safety note, then two disclosures: "Still can't do it?" and "Analysis details". The tip's title and
+  text are above the fold at 375x812 whenever it is on the video.
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
@@ -245,9 +246,8 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
 - The homepage is the demo, already open; a new visitor never has to leave it. Above the fold at 375x812, top to
   bottom: the app bar (logo + compact "Get started with Google", the only filled button), a one-line title
   `.home-title` ("Fell off? See why.", 26 px hero font, never wraps), the first demo clip in the full result view
-  with the video capped to 50% of the screen height (page-colored bands at the sides), "1 of 11" + Share, and the
-  top cue card with its title and full text. Measured: title 73–105 px, video 115–521 px, cue card 569–698 px.
-  If it ever does not fit, shorten the title before the cue text.
+  with the open tip on the video. Measured: title 73–105 px, video 115–782 px (375x667), "1 of 11" + Share under
+  it at the fold.
 - Below the fold: the other cue cards' dots, the lead ("Film your fall…"), "Why you fell", the safety note, the
   disclosures, then "How it works". On the homepage the attempt / "Full video" row is hidden (`compact`).
 - `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be

@@ -27,7 +27,7 @@ function local(el: Element, box: DOMRect) {
 }
 
 /**
- * `?tips=overlay` variant: the open cue on the video, placed below or above the climber, never over them (see
+ * The open cue on the video (every result view), placed below or above the climber, never over them (see
  * `placeTip`). Tiers: the full glass card; else a one-line pill (title + ▶ m:ss) whose title opens the text in a
  * popover; else the normal card under the video (also when the frame is untracked). The card and the pill are always
  * rendered (hidden when not in use) so their heights can be measured.

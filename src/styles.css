@@ -233,6 +233,10 @@ input[type='email'], input[type='tel'], select, .share-url {
 .thumb-btn.on { color: var(--on-primary); }
 .thumb-btn.on::before { background: var(--primary); }
 .cue-save-err { margin: 0 0 6px; font-size: 13px; }
+/* Job pages, tip on the video: rate the open tip in one tap, in a small row right under the video. */
+.tip-feedback { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; margin-top: 2px; }
+.tip-feedback-label { font-size: 13px; line-height: 18px; color: var(--text-muted); }
+.tip-feedback .cue-save-err { margin: 0 8px 0 0; }
 
 /* Bottom sheet (modal <dialog>), e.g. why a cue was not helpful. */
 dialog.sheet {
@@ -328,7 +332,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
   padding: 4px 10px; border-radius: var(--r-inner); background: var(--vc-btn); color: var(--vc-fg);
   font: 600 14px/18px var(--font-ui);
 }
-/* ?tips=overlay: the open cue on the video, clear of the climber. Hidden (still laid out, for measuring) in fallback. */
+/* The open cue on the video, clear of the climber. Hidden (still laid out, for measuring) in fallback. */
 .tip-card {
   position: absolute; top: 0; left: 10px; right: 10px; z-index: 1;
   padding: 7px 10px 8px; border-radius: var(--r-inner); color: var(--vc-fg);
@@ -366,9 +370,10 @@ dialog.sheet::backdrop { background: var(--scrim); }
 @media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
 /* Narrow video: the chip sits centered under the buttons, so it is never cut off at the video's edge. */
 .vc-top.narrow .vc-event { right: auto; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
-/* Clip arrows (demo): on the left and right edges, vertically centered; 40 px circle, 48 px hit area. */
+/* Clip arrows (demo): on the left and right edges, low, just above the scrubber (so they do not cut the free band
+   around the climber where the tip goes); 40 px circle, 48 px hit area. */
 .vc-nav {
-  position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; padding: 0; border: 0;
+  position: absolute; bottom: 64px; width: 48px; height: 48px; padding: 0; border: 0;
   background: none; cursor: pointer; display: grid; place-items: center; color: var(--vc-fg);
 }
 .vc-nav::before {
@@ -377,12 +382,9 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .vc-nav { z-index: 0; isolation: isolate; }
 .vc-nav:hover::before { background: var(--vc-btn-press); }
-.vc-nav:active { transform: translateY(-50%) scale(0.96); }
+.vc-nav:active { transform: scale(0.96); }
 .vc-nav:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; border-radius: 50%; }
 .vc-nav.prev { left: 4px; }
-/* ?tips=overlay: arrows low, just above the scrubber, so they do not cut the free band around the climber. */
-.vc-nav.low { top: auto; bottom: 64px; transform: none; }
-.vc-nav.low:active { transform: scale(0.96); }
 .vc-nav.next { right: 4px; }
 /* Horizontal swipes on the video change the clip; vertical ones still scroll the page. */
 .video-box.swipeable { touch-action: pan-y; }

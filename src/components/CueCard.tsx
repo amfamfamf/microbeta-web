@@ -31,22 +31,8 @@ const ThumbDown = () => (
 const stop = (e: SyntheticEvent) => e.stopPropagation()
 
 export function CueCard({ cue, index, active, feedback, onPlay }: Props) {
-  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [why, setWhy] = useState(false)
-  const current = feedback?.get(index)
   const down = useRef<{ x: number; y: number } | null>(null)
   const moved = useRef(false)
-
-  const save = async (patch: { rating?: CueRating | null; flag?: CueFlag | null; note?: string | null }) => {
-    if (!feedback) return
-    setStatus('saving')
-    try {
-      await feedback.save(index, patch)
-      setStatus('saved')
-    } catch {
-      setStatus('error')
-    }
-  }
 
   const onPointerDown = (e: PointerEvent) => {
     down.current = { x: e.clientX, y: e.clientY }
@@ -72,72 +58,94 @@ export function CueCard({ cue, index, active, feedback, onPlay }: Props) {
     }
   }
 
-  const rating = current?.rating ?? null
   const at = fmtClock(cue.time)
 
   return (
-    <>
-      <article
-        className={'cue-card' + (active ? ' active' : '')}
-        role="button"
-        tabIndex={0}
-        aria-label={`Play cue: ${cue.title}, at ${at}`}
-        aria-current={active || undefined}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerCancel={() => (moved.current = true)}
-        onClick={onClick}
-        onKeyDown={onKeyDown}
-      >
-        <h2 className="cue-title">{cue.title}</h2>
-        <p className="cue-text">{cue.text}</p>
-        <div className="cue-foot">
-          <span className="cue-time" aria-hidden>
-            ▶ {at}
-          </span>
-          {feedback && (
-            <span className="cue-thumbs" onClick={stop} onKeyDown={stop} onPointerDown={stop}>
-              <button
-                type="button"
-                className={'thumb-btn' + (rating === 'up' ? ' on' : '')}
-                aria-pressed={rating === 'up'}
-                aria-label="Helpful"
-                title="Helpful"
-                onClick={() => save({ rating: rating === 'up' ? null : 'up' })}
-              >
-                <ThumbUp />
-              </button>
-              <button
-                type="button"
-                className={'thumb-btn' + (rating === 'down' ? ' on' : '')}
-                aria-pressed={rating === 'down'}
-                aria-haspopup="dialog"
-                aria-label="Not helpful"
-                title="Not helpful"
-                onClick={() => {
-                  if (rating === 'down') {
-                    void save({ rating: null })
-                  } else {
-                    void save({ rating: 'down' })
-                    setWhy(true)
-                  }
-                }}
-              >
-                <ThumbDown />
-              </button>
-            </span>
-          )}
-        </div>
-        {status === 'error' && (
-          <p className="cue-save-err err" role="alert">
-            Could not save. Check your connection, then tap again.
-          </p>
-        )}
-        <span className="sr-only" aria-live="polite">
-          {status === 'saved' ? 'Feedback saved.' : ''}
+    <article
+      className={'cue-card' + (active ? ' active' : '')}
+      role="button"
+      tabIndex={0}
+      aria-label={`Play cue: ${cue.title}, at ${at}`}
+      aria-current={active || undefined}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerCancel={() => (moved.current = true)}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+    >
+      <h2 className="cue-title">{cue.title}</h2>
+      <p className="cue-text">{cue.text}</p>
+      <div className="cue-foot">
+        <span className="cue-time" aria-hidden>
+          ▶ {at}
         </span>
-      </article>
-      {feedback && why && (
+        {feedback && <CueThumbs index={index} feedback={feedback} />}
+      </div>
+    </article>
+  )
+}
+
+/**
+ * Helpful / Not helpful for one cue (one `cue_feedback` row). Thumbs-down opens the "What was wrong?" sheet. Used in
+ * the cue card under the video and in the row under the video while the tip is on the video.
+ */
+export function CueThumbs({ index, feedback }: { index: number; feedback: FeedbackApi }) {
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [why, setWhy] = useState(false)
+  const current = feedback.get(index)
+  const rating = current?.rating ?? null
+
+  const save = async (patch: { rating?: CueRating | null; flag?: CueFlag | null; note?: string | null }) => {
+    setStatus('saving')
+    try {
+      await feedback.save(index, patch)
+      setStatus('saved')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <>
+      {status === 'error' && (
+        <span className="cue-save-err err" role="alert">
+          Could not save. Tap again.
+        </span>
+      )}
+      <span className="cue-thumbs" onClick={stop} onKeyDown={stop} onPointerDown={stop}>
+        <button
+          type="button"
+          className={'thumb-btn' + (rating === 'up' ? ' on' : '')}
+          aria-pressed={rating === 'up'}
+          aria-label="Helpful"
+          title="Helpful"
+          onClick={() => save({ rating: rating === 'up' ? null : 'up' })}
+        >
+          <ThumbUp />
+        </button>
+        <button
+          type="button"
+          className={'thumb-btn' + (rating === 'down' ? ' on' : '')}
+          aria-pressed={rating === 'down'}
+          aria-haspopup="dialog"
+          aria-label="Not helpful"
+          title="Not helpful"
+          onClick={() => {
+            if (rating === 'down') {
+              void save({ rating: null })
+            } else {
+              void save({ rating: 'down' })
+              setWhy(true)
+            }
+          }}
+        >
+          <ThumbDown />
+        </button>
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {status === 'saved' ? 'Feedback saved.' : ''}
+      </span>
+      {why && (
         <WhySheet
           flag={current?.flag ?? null}
           note={current?.note ?? null}

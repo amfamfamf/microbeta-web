@@ -38,8 +38,8 @@
 
   /* Video controls on the video (play buttons, scrubber): same in both themes */
   --vc-fg: #FFFFFF;
-  --vc-card: rgb(6 19 28 / 0.74);      /* ?tips=overlay: tip card on the video (white text stays AA over a white wall) */
-  --vc-sheet-pop: rgb(6 19 28 / 0.9);  /* ?tips=overlay: the pill's text popover (covers the video) */
+  --vc-card: rgb(6 19 28 / 0.74);      /* tip card on the video (white text stays AA over a white wall) */
+  --vc-sheet-pop: rgb(6 19 28 / 0.9);  /* the pill's text popover (covers the video) */
   --vc-btn: rgb(6 19 28 / 0.62);        /* Deep, see-through: play/pause circles */
   --vc-btn-press: rgb(6 19 28 / 0.82);
   --vc-rail: rgb(255 255 255 / 0.4);

@@ -4,10 +4,9 @@ import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, eventAt, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { Carousel } from './Carousel'
-import { CueCard } from './CueCard'
+import { CueCard, CueThumbs } from './CueCard'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay } from './TipOverlay'
-import { useSearchParams } from 'react-router-dom'
 import { fmtClock } from '../lib/time'
 
 interface Props {
@@ -20,8 +19,6 @@ interface Props {
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
   onPlay?: () => void
-  /** Cap the video stage to this share of the screen height, so the top cue card fits above the fold. Default 0.5. */
-  stageVh?: number
   /** Demo clip navigation: arrows on the video edges, a horizontal swipe on the video, and a "3 of 11" line under it. */
   videoNav?: { label: string; onPrev: () => void; onNext: () => void; extra?: ReactNode }
   /** Homepage demo: no attempt/"Full video" row above the video. */
@@ -79,7 +76,7 @@ const ChevronIcon = ({ dir }: { dir: 'left' | 'right' }) => (
 /** A horizontal move of at least this many px (and clearly more sideways than up/down) on the video = a swipe. */
 const SWIPE_PX = 50
 
-export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, stageVh = 0.5, videoNav, compact, afterCues }: Props) {
+export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, videoNav, compact, afterCues }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -87,12 +84,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   // Height cap for the stage: the screen height below the stage's top on load (minus 8 px), so the whole video and
   // its bar fit without scrolling. Measured, because a filming tip above the video changes the space left.
   const [stageMax, setStageMax] = useState<number | null>(null)
-  // Variant to compare: `?tips=overlay` shows the open cue on the video, placed clear of the climber. In that mode the
-  // video is as large as the screen allows (no 50vh cap), the clip arrows sit low, and the card under the video only
-  // shows while the tip cannot be placed on it.
-  const [params] = useSearchParams()
-  const tipsMode = params.get('tips') === 'overlay'
-  const cap = tipsMode ? 1 : stageVh
+  // The open cue is on the video (TipOverlay), placed clear of the climber, so the video is as large as the screen
+  // allows. The card under the video only shows while the tip cannot be placed on it.
   const [tipPlaced, setTipPlaced] = useState(false)
   useLayoutEffect(() => {
     const el = stageRef.current
@@ -102,12 +95,12 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
       // The layout viewport height (as CSS vh), not innerHeight: some embedded and emulated views report a larger one.
       const vh = document.documentElement.clientHeight || window.innerHeight
       const left = Math.max(240, Math.floor(vh - top - 8))
-      setStageMax(Math.min(left, Math.floor(vh * cap)))
+      setStageMax(left)
     }
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [cap])
+  }, [])
   const [time, setTime] = useState(0)
   // Video box width: on a narrow video (< 320 px) the event chip goes under the top buttons, not beside them.
   const [boxW, setBoxW] = useState(0)
@@ -377,8 +370,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const eventLabel = overlayOn ? eventAt(features, frameAt(time, features)) : null
 
   const top = result.cues[0]
-  const tipsOnVideo = tipsMode && top != null
-  // Every result view: video, then the top cue card, then "Why you fell" and the safety note, so the cue's title and
+  const tipsOnVideo = top != null
+  // Every result view: video (open cue on it), then the feedback row (job pages), then "Why you fell" and the safety note, so the cue's title and
   // text are visible without scrolling.
   const safety = result.safety_note ? (
     <div className="banner warn" role="note">
@@ -521,10 +514,10 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           </div>
           {videoNav && (
             <>
-              <button type="button" className={'vc-nav prev' + (tipsOnVideo ? ' low' : '')} aria-label="Previous clip" onClick={videoNav.onPrev}>
+              <button type="button" className="vc-nav prev" aria-label="Previous clip" onClick={videoNav.onPrev}>
                 <ChevronIcon dir="left" />
               </button>
-              <button type="button" className={'vc-nav next' + (tipsOnVideo ? ' low' : '')} aria-label="Next clip" onClick={videoNav.onNext}>
+              <button type="button" className="vc-nav next" aria-label="Next clip" onClick={videoNav.onNext}>
                 <ChevronIcon dir="right" />
               </button>
             </>
@@ -561,6 +554,14 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           </div>
         </div>
 
+        {feedback && tipsOnVideo && tipPlaced && result.cues[activeCue] && (
+          // Job pages: thumbs for the tip on the video, one tap away (the card under the video has its own).
+          <div className="tip-feedback">
+            <span className="tip-feedback-label">Was this tip helpful?</span>
+            <CueThumbs key={activeCue} index={activeCue} feedback={feedback} />
+          </div>
+        )}
+
         {videoNav && (
           <div className="clip-nav-row">
             <span className="clip-count">{videoNav.label}</span>
@@ -571,8 +572,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
 
 
       {top ? (
-        // In the overlay variant the card under the video is the fallback: hidden while the tip is on the video
-        // (kept mounted, so the open cue and the feedback state stay).
+        // The card under the video is the fallback (tier 3): hidden while the tip is on the video (kept mounted, so
+        // the open cue and the feedback state stay).
         <div className="cue-cards" hidden={tipsOnVideo && tipPlaced}>
         <Carousel
           label="Fixes to try"
