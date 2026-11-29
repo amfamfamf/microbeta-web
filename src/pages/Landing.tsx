@@ -24,15 +24,16 @@ export function HomeHead() {
 
 /**
  * The homepage is the demo, already open, as a vertical feed: one clip per screen, the title and subhead above the
- * first one. `?clip=` follows the clip on screen (replace) so it can be shared. The only call to action is
- * "Get started with Google" in the top bar (Layout) and on the feed's last item.
+ * first one. `?clip=` follows the clip on screen (replace) so it can be shared. Calls to action: "Log in" and
+ * "Join waitlist" in the top bar (Layout); "Join waitlist" with "Already invited? Log in" on the feed's last item.
  */
 export function Landing() {
   const { session, invite } = useAuth()
   const clips = useDemoClips()
   const [params, setParams] = useSearchParams()
   useEffect(() => trackOnce('landing_view'), [])
-  // Google sign-in returns here. Invited: the app. Not invited: /waitlisted joins the list.
+  // Google sign-in returns here. Invited: the app. Not invited: /waitlisted, which reads the sign-in intent
+  // ("Join waitlist" joins; "Log in" shows "You're not on the list yet.").
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 

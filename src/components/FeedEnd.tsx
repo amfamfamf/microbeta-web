@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { GoogleButton } from './GoogleButton'
+import { GoogleButton, LoginLink } from './GoogleButton'
 
-/** The small last item of the demo feed: one call to action (by sign-in state). */
+/**
+ * The small last item of the demo feed: one call to action (by sign-in state). Signed out: "Join waitlist" with
+ * "Already invited? Log in" under it.
+ */
 export function FeedEnd({ clip }: { clip?: string | null }) {
   const { session, invite } = useAuth()
   return (
@@ -10,7 +13,8 @@ export function FeedEnd({ clip }: { clip?: string | null }) {
       {!session ? (
         <>
           <p className="demo-cta">Want this for your climbs?</p>
-          <GoogleButton clip={clip ?? undefined} />
+          <GoogleButton intent="waitlist" clip={clip ?? undefined} />
+          <LoginLink clip={clip ?? undefined} />
         </>
       ) : invite === 'invited' ? (
         <p className="demo-cta">
@@ -18,7 +22,7 @@ export function FeedEnd({ clip }: { clip?: string | null }) {
         </p>
       ) : (
         <p>
-          <Link to="/waitlisted">You’re on the list.</Link> We invite new climbers each week.
+          <Link to="/waitlisted">Your waitlist status</Link>. We invite new climbers each week.
         </p>
       )}
     </div>

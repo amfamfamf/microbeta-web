@@ -18,16 +18,25 @@ export function joinWaitlist(): Promise<unknown> {
   return call('join_waitlist')
 }
 
-/** The signed-in user's saved phone (E.164), or null. Accepts a row, a one-row array, or a bare value. */
-export async function myWaitlistPhone(): Promise<string | null> {
+/**
+ * The signed-in user's waitlist row: on the list or not (my_waitlist returns one row or none), and the saved phone
+ * (E.164) or null. Accepts a row, a one-row array, an empty array, or a bare value.
+ */
+export async function myWaitlist(): Promise<{ onList: boolean; phone: string | null }> {
   const data = await call<unknown>('my_waitlist')
   const row = Array.isArray(data) ? data[0] : data
-  if (typeof row === 'string') return row
-  if (row && typeof row === 'object' && 'phone' in row) {
+  if (row == null) return { onList: false, phone: null }
+  if (typeof row === 'string') return { onList: true, phone: row || null }
+  if (typeof row === 'object' && 'phone' in row) {
     const p = (row as { phone: unknown }).phone
-    return typeof p === 'string' && p ? p : null
+    return { onList: true, phone: typeof p === 'string' && p ? p : null }
   }
-  return null
+  return { onList: true, phone: null }
+}
+
+/** The signed-in user's saved phone (E.164), or null. */
+export async function myWaitlistPhone(): Promise<string | null> {
+  return (await myWaitlist()).phone
 }
 
 /** Save (E.164) or remove (null) the phone. Saving is the SMS consent; the server stamps the time. */
