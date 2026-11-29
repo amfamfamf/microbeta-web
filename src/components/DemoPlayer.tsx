@@ -18,7 +18,7 @@ interface Props {
   home?: boolean
   /** Next to the "3 of 11" line (homepage share button). */
   navExtra?: ReactNode
-  /** Under the cue cards. */
+  /** Under the player. */
   afterCues?: ReactNode
 }
 

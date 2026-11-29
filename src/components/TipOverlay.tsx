@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { climberBox, placeTip, type Box, type Placement } from '../lib/tipPlacement'
 import { fmtClock } from '../lib/time'
 import type { Cue, FeaturesJson } from '../lib/types'
@@ -14,8 +15,6 @@ interface Props {
   onPick: (index: number) => void
   /** Seek to the cue's moment and play. */
   onPlay: () => void
-  /** True while the card is on the video (the page then hides the card under the video). */
-  onPlaced?: (placed: boolean) => void
 }
 
 const SWIPE_PX = 40
@@ -29,19 +28,24 @@ function local(el: Element, box: DOMRect) {
 /**
  * The open cue on the video (every result view), placed below or above the climber, never over them (see
  * `placeTip`). Tiers: the full glass card; else a one-line pill (title + ▶ m:ss) whose title opens the text in a
- * popover; else the normal card under the video (also when the frame is untracked). The card and the pill are always
- * rendered (hidden when not in use) so their heights can be measured.
+ * popover; else (climber present, no room) the tip hides behind a "Tip" button in the top control row that opens the
+ * same popover. On an untracked frame there is no climber to avoid, so the card goes to the bottom of the free band.
+ * The card and the pill are always rendered (hidden when not in use) so their heights can be measured.
  */
-export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, onPlay, onPlaced }: Props) {
+export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, onPlay }: Props) {
   const cardRef = useRef<HTMLDivElement>(null)
   const pillRef = useRef<HTMLDivElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
-  // The popover is open for one cue: changing the cue closes it.
+  const tipBtnRef = useRef<HTMLButtonElement>(null)
+  // The popover is open for one cue: a cue change from outside (playback, scrubber) closes it; prev/next inside it
+  // moves it along.
   const [openFor, setOpenFor] = useState<number | null>(null)
   const open = openFor === index
-  // Box and pill heights from the last layout pass (for the popover's anchor; refs are not read while rendering).
-  const [dims, setDims] = useState({ boxH: 0, pillH: 0 })
-  const [place, setPlace] = useState<Placement>({ mode: 'fallback' })
+  // Box and pill heights and the top controls' bottom from the last layout pass (for the popover's anchor; refs are
+  // not read while rendering), and the top control row (the "Tip" button is portaled into it).
+  const [dims, setDims] = useState({ boxH: 0, pillH: 0, top: 0 })
+  const [topRow, setTopRow] = useState<Element | null>(null)
+  const [place, setPlace] = useState<Placement>({ mode: 'button' })
   const [climber, setClimber] = useState<Box | null>(null)
   const down = useRef<{ x: number; y: number } | null>(null)
   // The cue the last placement was for: a new cue re-anchors (new card height, same far-edge rule).
@@ -72,28 +76,30 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     })
     const reanchor = placedFor.current !== index
     placedFor.current = index
-    const next: Placement = box
-      ? placeTip(place, {
-          box,
-          avoid,
-          // The event chip may cover the card's top edge for ~0.4 s (it sits above the card); no row is reserved for it.
-          top: topEl ? local(topEl, br).bottom : 0,
-          bottom: barTops.length ? Math.min(...barTops) : br.height,
-          cardH: card.offsetHeight,
-          pillH: pill.offsetHeight,
-          gap: parseFloat(getComputedStyle(boxEl).getPropertyValue('--space-stack')) || 0,
-        }, reanchor)
-      : { mode: 'fallback' }
+    // The event chip may cover the card's top edge for ~0.4 s (it sits above the card); no row is reserved for it.
+    const top = topEl ? Math.round(local(topEl, br).bottom) : 0
+    const next = placeTip(
+      place,
+      {
+        box,
+        avoid,
+        top,
+        bottom: barTops.length ? Math.min(...barTops) : br.height,
+        cardH: card.offsetHeight,
+        pillH: pill.offsetHeight,
+        gap: parseFloat(getComputedStyle(boxEl).getPropertyValue('--space-stack')) || 0,
+      },
+      reanchor,
+    )
     const same =
       next.mode === place.mode &&
-      (next.mode === 'fallback' || (place.mode !== 'fallback' && next.y === place.y && next.size === place.size))
-    if (!same) {
-      setPlace(next)
-      if ((next.mode === 'fallback') !== (place.mode === 'fallback')) onPlaced?.(next.mode !== 'fallback')
-    }
-    setDims((d) => (d.boxH === Math.round(br.height) && d.pillH === pill.offsetHeight ? d : { boxH: Math.round(br.height), pillH: pill.offsetHeight }))
+      (next.mode === 'button' || (place.mode !== 'button' && next.y === place.y && next.size === place.size))
+    if (!same) setPlace(next)
+    const boxH = Math.round(br.height)
+    setDims((d) => (d.boxH === boxH && d.pillH === pill.offsetHeight && d.top === top ? d : { boxH, pillH: pill.offsetHeight, top }))
+    setTopRow((r) => (r === topEl ? r : topEl))
     if (import.meta.env.DEV) setClimber((c) => (c && box && c.top === box.top && c.bottom === box.bottom ? c : box))
-  }, [boxRef, features, time, index, cue.title, cue.text, size, place, onPlaced])
+  }, [boxRef, features, time, index, cue.title, cue.text, size, place])
 
   const onDown = (e: PointerEvent) => {
     e.stopPropagation() // not a clip swipe on the video
@@ -101,7 +107,9 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
   }
   const go = (d: number) => {
     const to = index + d
-    if (to >= 0 && to < count) onPick(to)
+    if (to < 0 || to >= count) return
+    if (open) setOpenFor(to) // keep the popover open on the new tip
+    onPick(to)
   }
   // ←/→ while focus is in the card (or the pill) = previous/next tip. Stops here (no clip change).
   const onKey = (e: KeyboardEvent) => {
@@ -120,18 +128,20 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     go(dx < 0 ? 1 : -1)
   }
 
-  const placed = place.mode !== 'fallback' ? place : null
+  const placed = place.mode !== 'button' ? place : null
   const full = placed?.size === 'full'
   const asPill = placed?.size === 'pill'
-  const popOpen = open && asPill
+  const asButton = place.mode === 'button'
+  const popOpen = open && (asPill || asButton)
 
-  // The popover closes on Escape, a tap outside it (and outside the pill), a new cue, or when the pill goes away.
+  // The popover closes on Escape, a tap outside it (and outside the pill or the Tip button), a cue change from
+  // outside, or when the pill / button goes away (the card or pill is back).
   useEffect(() => {
     if (!popOpen) return
     const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setOpenFor(null)
     const onDown = (e: globalThis.PointerEvent) => {
       const t = e.target as Node
-      if (!popRef.current?.contains(t) && !pillRef.current?.contains(t)) setOpenFor(null)
+      if (!popRef.current?.contains(t) && !pillRef.current?.contains(t) && !tipBtnRef.current?.contains(t)) setOpenFor(null)
     }
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onDown)
@@ -233,14 +243,40 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
         {timeBtn(asPill)}
         {chevrons(asPill)}
       </div>
-      {popOpen && placed && (
-        // Grows from the pill toward the climber; it may cover the video (the viewer asked for the text).
+      {asButton &&
+        topRow &&
+        createPortal(
+          // No room next to the climber: the tip waits behind this button, right of eye/ghost (they do not move).
+          <button
+            ref={tipBtnRef}
+            type="button"
+            className="vc-icon vc-tip"
+            aria-expanded={popOpen}
+            aria-haspopup="dialog"
+            aria-label={`Tip ${index + 1} of ${count}: ${cue.title}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              setOpenFor(open ? null : index)
+            }}
+          >
+            Tip
+          </button>,
+          topRow,
+        )}
+      {popOpen && (
+        // From the pill (growing toward the climber) or from under the top controls (Tip button). It may cover the
+        // video: the viewer asked for the text.
         <div
           ref={popRef}
           className="tip-card tip-pop on"
           role="dialog"
           aria-label={cue.title}
-          style={placed.mode === 'below' ? { bottom: dims.boxH - placed.y - dims.pillH } : { top: placed.y }}
+          style={
+            placed?.mode === 'below'
+              ? { bottom: dims.boxH - placed.y - dims.pillH }
+              : { top: placed ? placed.y : dims.top + 8 }
+          }
+          onKeyDown={onKey}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
@@ -250,6 +286,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
               {counter}
             </h3>
             {timeBtn(true)}
+            {chevrons(true)}
           </div>
           <p className="tip-text">{cue.text}</p>
         </div>

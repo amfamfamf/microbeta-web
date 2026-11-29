@@ -1,19 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type SyntheticEvent } from 'react'
-import type { Cue, CueFlag, CueRating, FeedbackApi } from '../lib/types'
-import { fmtClock } from '../lib/time'
-
-interface Props {
-  cue: Cue
-  index: number
-  active?: boolean
-  feedback?: FeedbackApi
-  /** Seek to this cue's moment, open it and play. */
-  onPlay: () => void
-}
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import type { CueFlag, CueRating, FeedbackApi } from '../lib/types'
 
 const NOTE_MAX = 500
-/** A pointer that moves more than this between down and up is a swipe, not a tap. */
-const TAP_SLOP_PX = 10
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 const ThumbUp = () => (
@@ -27,67 +15,12 @@ const ThumbDown = () => (
   </svg>
 )
 
-/** Keep a click or key on an inner control from reaching the card (which would seek and play). */
+/** Keep a click or key on the thumbs or the sheet from reaching the video under them. */
 const stop = (e: SyntheticEvent) => e.stopPropagation()
-
-export function CueCard({ cue, index, active, feedback, onPlay }: Props) {
-  const down = useRef<{ x: number; y: number } | null>(null)
-  const moved = useRef(false)
-
-  const onPointerDown = (e: PointerEvent) => {
-    down.current = { x: e.clientX, y: e.clientY }
-    moved.current = false
-  }
-  const onPointerMove = (e: PointerEvent) => {
-    const d = down.current
-    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP_PX) moved.current = true
-  }
-  const onClick = () => {
-    // A swipe of the carousel ends in a click on the card too; only a real tap plays.
-    if (moved.current) {
-      moved.current = false
-      return
-    }
-    onPlay()
-  }
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.target !== e.currentTarget) return
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      onPlay()
-    }
-  }
-
-  const at = fmtClock(cue.time)
-
-  return (
-    <article
-      className={'cue-card' + (active ? ' active' : '')}
-      role="button"
-      tabIndex={0}
-      aria-label={`Play cue: ${cue.title}, at ${at}`}
-      aria-current={active || undefined}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerCancel={() => (moved.current = true)}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-    >
-      <h2 className="cue-title">{cue.title}</h2>
-      <p className="cue-text">{cue.text}</p>
-      <div className="cue-foot">
-        <span className="cue-time" aria-hidden>
-          ▶ {at}
-        </span>
-        {feedback && <CueThumbs index={index} feedback={feedback} />}
-      </div>
-    </article>
-  )
-}
 
 /**
  * Helpful / Not helpful for one cue (one `cue_feedback` row). Thumbs-down opens the "What was wrong?" sheet. Used in
- * the cue card under the video and in the row under the video while the tip is on the video.
+ * the row under the video (job pages).
  */
 export function CueThumbs({ index, feedback }: { index: number; feedback: FeedbackApi }) {
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')

@@ -10,15 +10,15 @@ export interface Box {
 }
 
 /**
- * Where the on-video tip sits: the full card or the one-line pill, below or above the climber (y = its top), or the
- * normal card under the video.
+ * Where the on-video tip sits: the full card or the one-line pill, below or above the climber (y = its top), or
+ * hidden behind a "Tip" button in the top control row when neither fits.
  */
-export type Placement = { mode: 'below' | 'above'; size: 'full' | 'pill'; y: number } | { mode: 'fallback' }
+export type Placement = { mode: 'below' | 'above'; size: 'full' | 'pill'; y: number } | { mode: 'button' }
 
 /**
  * The climber's box at time `t`: the union of every keypoint above the overlay threshold over t ± 1 s, plus a margin,
  * in the video box's CSS pixels (same mapping as the skeleton: the video fills the box). Null when the current frame
- * has no tracked keypoint (untracked frame, camera moved), so the caller falls back to the normal card.
+ * has no tracked keypoint (untracked frame, camera moved): then there are no limbs to avoid.
  */
 export function climberBox(f: FeaturesJson, t: number, boxW: number, boxH: number, margin = 12): Box | null {
   const now = f.keypoints[frameAt(t, f)]
@@ -50,8 +50,8 @@ export function climberBox(f: FeaturesJson, t: number, boxW: number, boxH: numbe
 }
 
 interface Space {
-  /** The climber box. */
-  box: Box
+  /** The climber box; null on an untracked frame (nothing to avoid but the controls). */
+  box: Box | null
   /** Other bands the full-width tip must not cover (clip arrows, the big play button), as [top, bottom]. */
   avoid: [number, number][]
   /** Free area: from the bottom of the top controls to the top of the bottom controls (no margin). */
@@ -66,14 +66,14 @@ interface Space {
 
 const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && b0 < a1
 
-/** Extra room needed to step up a tier (fallback → pill → full), so a borderline fit does not flicker. */
+/** Extra room needed to step up a tier (button → pill → full), so a borderline fit does not flicker. */
 const TIER_SLACK = 8
 
 /** True when a tip `h` tall at `y` stays inside the free area and clear of the climber and the other bands. */
 function fits(y: number, h: number, s: Space, slack = 0): boolean {
   const y1 = y + h
   if (y < s.top + slack || y1 > s.bottom - slack) return false
-  if (overlaps(y, y1, s.box.top, s.box.bottom)) return false
+  if (s.box && overlaps(y, y1, s.box.top, s.box.bottom)) return false
   return !s.avoid.some(([a, b]) => overlaps(y, y1, a, b))
 }
 
@@ -84,6 +84,7 @@ function fits(y: number, h: number, s: Space, slack = 0): boolean {
  */
 function anchor(h: number, s: Space, slack: number): { mode: 'below' | 'above'; y: number } | null {
   const bands = [...s.avoid].sort((p, q) => p[0] - q[0])
+  if (!s.box) return anchorLow(h, s, slack, bands)
   let start = s.box.bottom
   for (const [a, b] of bands) if (overlaps(start, start + h, a, b)) start = b
   let end = s.bottom
@@ -101,19 +102,33 @@ function anchor(h: number, s: Space, slack: number): { mode: 'below' | 'above'; 
 }
 
 /**
- * Pick the tip's place, in tiers: (1) the full card, (2) the one-line pill, (3) the normal card under the video.
+ * No climber box: the lowest free band that holds the tip, with the tip at its bottom, `gap` above the controls
+ * (or band) under it.
+ */
+function anchorLow(h: number, s: Space, slack: number, bands: [number, number][]): { mode: 'below'; y: number } | null {
+  const edges = [s.top, ...bands.flat(), s.bottom]
+  for (let i = edges.length - 2; i >= 0; i -= 2) {
+    const [a, b] = [edges[i], edges[i + 1]]
+    const y = Math.max(a, b - s.gap - h)
+    if (fits(y, h, s, slack)) return { mode: 'below', y: Math.round(y) }
+  }
+  return null
+}
+
+/**
+ * Pick the tip's place, in tiers: (1) the full card, (2) the one-line pill, (3) hidden behind the "Tip" button.
  * Hysteresis: the current place is kept while it still fits, unless a higher tier now fits with room to spare.
  * The tip re-anchors only when it re-places, or when the tip changes (`reanchor`).
  */
 export function placeTip(prev: Placement | null, s: Space, reanchor = false): Placement {
-  const prevSize = prev && prev.mode !== 'fallback' ? prev.size : null
+  const prevSize = prev && prev.mode !== 'button' ? prev.size : null
   // `reanchor` (a new tip, so a new card height): keep the tier preference but not the old y.
-  const keep = !reanchor && prev && prev.mode !== 'fallback' ? prev : null
+  const keep = !reanchor && prev && prev.mode !== 'button' ? prev : null
   if (keep && prevSize === 'full' && fits(keep.y, s.cardH, s)) return keep
   const full = anchor(s.cardH, s, prevSize === 'full' ? 0 : TIER_SLACK)
   if (full) return { ...full, size: 'full' }
   if (keep && prevSize === 'pill' && fits(keep.y, s.pillH, s)) return keep
   const pill = anchor(s.pillH, s, prevSize ? 0 : TIER_SLACK)
   if (pill) return { ...pill, size: 'pill' }
-  return { mode: 'fallback' }
+  return { mode: 'button' }
 }

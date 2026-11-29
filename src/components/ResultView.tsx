@@ -3,8 +3,7 @@ import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../li
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, eventAt, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
-import { Carousel } from './Carousel'
-import { CueCard, CueThumbs } from './CueCard'
+import { CueThumbs } from './CueThumbs'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay } from './TipOverlay'
 import { fmtClock } from '../lib/time'
@@ -23,7 +22,7 @@ interface Props {
   videoNav?: { label: string; onPrev: () => void; onNext: () => void; extra?: ReactNode }
   /** Homepage demo: no attempt/"Full video" row above the video. */
   compact?: boolean
-  /** Shown right under the cue cards (homepage subhead). */
+  /** Shown right under the player (homepage subhead). */
   afterCues?: ReactNode
 }
 
@@ -85,8 +84,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   // its bar fit without scrolling. Measured, because a filming tip above the video changes the space left.
   const [stageMax, setStageMax] = useState<number | null>(null)
   // The open cue is on the video (TipOverlay), placed clear of the climber, so the video is as large as the screen
-  // allows. The card under the video only shows while the tip cannot be placed on it.
-  const [tipPlaced, setTipPlaced] = useState(false)
+  // allows. There is no card under the video.
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el) return
@@ -152,7 +150,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue }
   })
 
-  // Playing past a cue's moment opens that cue (see onCross below). Not while the viewer is swiping the cue cards.
+  // Playing past a cue's moment opens that cue (see onCross below). Not right after the viewer changed the tip.
   const crossRef = useRef<(from: number, to: number) => void>(() => {})
   const lastSwipe = useRef(0)
 
@@ -288,9 +286,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  /** A tap on a cue card: show the video, seek to the cue's moment, open it and play. */
+  /** ▶ m:ss on the tip: show the video, seek to the cue's moment, open it and play. */
   const playCue = (i: number) => {
-    // The tap itself touched the carousel; it is not a swipe, so let playback move the cards again.
+    // A deliberate jump: let playback open cues again right away.
     lastSwipe.current = 0
     showCue(i)
     const v = videoRef.current
@@ -463,7 +461,6 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
                 setActiveCue(i)
               }}
               onPlay={() => playCue(activeCue)}
-              onPlaced={setTipPlaced}
             />
           )}
           {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
@@ -554,8 +551,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           </div>
         </div>
 
-        {feedback && tipsOnVideo && tipPlaced && result.cues[activeCue] && (
-          // Job pages: thumbs for the tip on the video, one tap away (the card under the video has its own).
+        {feedback && tipsOnVideo && result.cues[activeCue] && (
+          // Job pages: thumbs for the open tip (on the video, or behind the Tip button), one tap away.
           <div className="tip-feedback">
             <span className="tip-feedback-label">Was this tip helpful?</span>
             <CueThumbs key={activeCue} index={activeCue} feedback={feedback} />
@@ -571,22 +568,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
       </div>
 
 
-      {top ? (
-        // The card under the video is the fallback (tier 3): hidden while the tip is on the video (kept mounted, so
-        // the open cue and the feedback state stay).
-        <div className="cue-cards" hidden={tipsOnVideo && tipPlaced}>
-        <Carousel
-          label="Fixes to try"
-          goTo={activeCue}
-          onSelect={setActiveCue}
-          onUserScroll={() => (lastSwipe.current = Date.now())}
-        >
-          {result.cues.map((c, i) => (
-            <CueCard key={i} cue={c} index={i} active={activeCue === i} feedback={feedback} onPlay={() => playCue(i)} />
-          ))}
-        </Carousel>
-        </div>
-      ) : (
+      {!top && (
         <article className="cue-card hero">
           <p className="eyebrow">No cue this time</p>
           <p className="cue-text">
