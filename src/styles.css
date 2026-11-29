@@ -381,7 +381,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-step:disabled { opacity: 0.35; cursor: default; }
 .tip-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -4px; }
 .tip-text { margin: 2px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
-/* Why card: "Swipe to see N tips →" ends the text inline, like ▶ m:ss (a button: it goes to tip 1). One line; its
+/* Why card: "Swipe to see N tips →" ends the text inline, like the tip time m:ss (a button: it goes to tip 1). One line; its
    44 px tall hit area (::after) adds no height to the line. */
 .tip-onward {
   position: relative; display: inline; margin: 0; padding: 0; background: none; border: 0; cursor: pointer;
@@ -389,17 +389,19 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .tip-onward::after { content: ''; position: absolute; inset: -14px -8px; }
 .tip-onward:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
-/* "▶ m:ss" after the last word (kept together with it); a 44 px tall hit area around the inline button. */
+/* "m:ss" after the last word (kept together with it), underlined like a link (tap = jump there and pause); a 44 px
+   tall hit area around the inline button. */
 .tip-end { white-space: nowrap; }
-/* margin-left: one extra space between the last word and "▶ m:ss". */
+/* margin-left: one extra space between the last word and "m:ss". */
 .tip-time {
   position: relative; display: inline; margin-left: 0.3em; background: none; border: 0; padding: 0; color: var(--vc-fg);
   font: 600 13px/17px var(--font-ui); white-space: nowrap; cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; font-variant-numeric: tabular-nums;
 }
 .tip-time::after { content: ''; position: absolute; inset: -14px -8px; }
 .tip-card[role="group"]:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 .tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
-/* Tier 2: one-line pill [‹] title (n of N) [›]. Tapping the title opens the text (with ▶ m:ss) in a popover. */
+/* Tier 2: one-line pill [‹] title (n of N) [›]. Tapping the title opens the text (with m:ss) in a popover. */
 .tip-pill { display: flex; align-items: center; gap: 2px; padding: 4px 10px; border-radius: var(--r-pill); }
 .tip-pill .tip-step { margin-top: -4px; margin-bottom: -4px; }
 .tip-pill-title {
