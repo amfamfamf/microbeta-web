@@ -106,7 +106,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   on the title line (tap = play the cue). Swipe the card sideways for the next/previous cue.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
   like the skeleton. The card never covers it, the top buttons, the scrubber bar, the clip arrows, or the big play
-  button. Below the climber first, then above, else the fallback (the normal card under the video).
+  button. Tiers, each tried below the climber first, then above: (1) the full card; (2) else `.tip-pill`, one line
+  (title + "›" and "▶ m:ss", same glass, 36 px tap targets, title ellipsized); (3) else the fallback (the normal card
+  under the video). Tapping the pill title opens `.tip-pop` (role dialog, `--vc-sheet-pop`, Deep 900 at 90%): the full
+  card grown from the pill toward the climber; it may cover the video. Esc, a tap outside it, a new cue, or the pill
+  going away closes it. A placed full card keeps its tier while it fits; the step back up from pill to full needs
+  8 px of slack (no flicker).
   Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
   (16 px) above the controls zone (low clip arrows / scrubber, or the play button); above = at the top of its band,
   `--space-stack` under the top controls (eye, ghost, chip). A band too short for the full gap gives the card all the

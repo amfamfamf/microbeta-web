@@ -343,6 +343,15 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-text { margin: 1px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
 .tip-time { flex: none; background: none; border: 0; padding: 0 0 0 6px; min-height: 28px; white-space: nowrap; color: var(--vc-fg); font: 600 13px/18px var(--font-ui); cursor: pointer; }
 .tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
+/* Tier 2: one-line pill (title + time). Tapping the title opens the text in a popover over the video. */
+.tip-pill { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: var(--r-pill); }
+.tip-pill-title {
+  flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; min-height: 36px; cursor: pointer;
+  color: var(--vc-fg); font: 600 14px/18px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tip-pill-title::after { content: ' ›'; opacity: 0.8; }
+.tip-pill-title:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
+.tip-pop { z-index: 3; top: auto; transform: none; background: var(--vc-sheet-pop); }
 .tip-debug { position: absolute; z-index: 1; pointer-events: none; outline: 2px dashed #ff4fd8; }
 @media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
 /* Narrow video: the chip sits centered under the buttons, so it is never cut off at the video's edge. */

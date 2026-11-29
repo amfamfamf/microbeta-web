@@ -9,8 +9,11 @@ export interface Box {
   bottom: number
 }
 
-/** Where the on-video tip card sits: just below or above the climber (y = card top), or the normal card below. */
-export type Placement = { mode: 'below' | 'above'; y: number } | { mode: 'fallback' }
+/**
+ * Where the on-video tip sits: the full card or the one-line pill, below or above the climber (y = its top), or the
+ * normal card under the video.
+ */
+export type Placement = { mode: 'below' | 'above'; size: 'full' | 'pill'; y: number } | { mode: 'fallback' }
 
 /**
  * The climber's box at time `t`: the union of every keypoint above the overlay threshold over t ± 1 s, plus a margin,
@@ -49,56 +52,66 @@ export function climberBox(f: FeaturesJson, t: number, boxW: number, boxH: numbe
 interface Space {
   /** The climber box. */
   box: Box
-  /** Other bands the full-width card must not cover (clip arrows, the big play button), as [top, bottom]. */
+  /** Other bands the full-width tip must not cover (clip arrows, the big play button), as [top, bottom]. */
   avoid: [number, number][]
   /** Free area: from the bottom of the top controls to the top of the bottom controls (no margin). */
   top: number
   bottom: number
+  /** Heights of the full card and of the one-line pill. */
   cardH: number
-  /** Design gap (`--space-stack`) between the card and the controls it is anchored to. */
+  pillH: number
+  /** Design gap (`--space-stack`) between the tip and the controls it is anchored to. */
   gap: number
 }
 
 const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && b0 < a1
 
-/** Extra room needed to come back from the fallback, so a borderline fit does not flicker. */
-const FALLBACK_SLACK = 8
+/** Extra room needed to step up a tier (fallback → pill → full), so a borderline fit does not flicker. */
+const TIER_SLACK = 8
 
-/** True when a card at `y` stays inside the free area and clear of the climber and the other bands. */
-function fits(y: number, s: Space, slack = 0): boolean {
-  const y1 = y + s.cardH
+/** True when a tip `h` tall at `y` stays inside the free area and clear of the climber and the other bands. */
+function fits(y: number, h: number, s: Space, slack = 0): boolean {
+  const y1 = y + h
   if (y < s.top + slack || y1 > s.bottom - slack) return false
   if (overlaps(y, y1, s.box.top, s.box.bottom)) return false
   return !s.avoid.some(([a, b]) => overlaps(y, y1, a, b))
 }
 
 /**
- * Pick the card's place. Keeps `prev` while it still fits (hysteresis: no slide while the climber or the band
- * changes). Else below the climber, else above, else the normal card. The card is anchored away from the climber:
- * below = at the bottom of its free band, `gap` above the controls (or band) under it; above = at the top of its
- * band, `gap` under the controls over it. A band too short for the full gap gives the card all the room it has.
+ * Anchor a tip `h` tall away from the climber: below = at the bottom of its free band, `gap` above the controls
+ * (or band) under it; above = at the top of its band, `gap` under the controls over it. A band too short for the full
+ * gap gives the tip all the room it has. Null when it fits on neither side.
  */
-export function placeTip(prev: Placement | null, s: Space): Placement {
-  if (prev && prev.mode !== 'fallback' && fits(prev.y, s)) return prev
-  const slack = prev?.mode === 'fallback' ? FALLBACK_SLACK : 0
+function anchor(h: number, s: Space, slack: number): { mode: 'below' | 'above'; y: number } | null {
   const bands = [...s.avoid].sort((p, q) => p[0] - q[0])
-
-  // Below: the free band starts under the climber (past any band in the way) and ends at the next band or the
-  // bottom controls.
   let start = s.box.bottom
-  for (const [a, b] of bands) if (overlaps(start, start + s.cardH, a, b)) start = b
+  for (const [a, b] of bands) if (overlaps(start, start + h, a, b)) start = b
   let end = s.bottom
   for (const [a] of bands) if (a >= start) end = Math.min(end, a)
-  const below = Math.max(start, end - s.gap - s.cardH)
-  if (fits(below, s, slack)) return { mode: 'below', y: Math.round(below) }
+  const below = Math.max(start, end - s.gap - h)
+  if (fits(below, h, s, slack)) return { mode: 'below', y: Math.round(below) }
 
-  // Above: the free band ends over the climber (past any band in the way) and starts at the band or the top
-  // controls before it.
   let stop = s.box.top
-  for (const [a, b] of [...bands].reverse()) if (overlaps(stop - s.cardH, stop, a, b)) stop = a
+  for (const [a, b] of [...bands].reverse()) if (overlaps(stop - h, stop, a, b)) stop = a
   let from = s.top
   for (const [, b] of bands) if (b <= stop) from = Math.max(from, b)
-  const above = Math.min(from + s.gap, stop - s.cardH)
-  if (fits(above, s, slack)) return { mode: 'above', y: Math.round(above) }
+  const above = Math.min(from + s.gap, stop - h)
+  if (fits(above, h, s, slack)) return { mode: 'above', y: Math.round(above) }
+  return null
+}
+
+/**
+ * Pick the tip's place, in tiers: (1) the full card, (2) the one-line pill, (3) the normal card under the video.
+ * Hysteresis: the current place is kept while it still fits, unless a higher tier now fits with room to spare.
+ * The tip re-anchors only when it re-places.
+ */
+export function placeTip(prev: Placement | null, s: Space): Placement {
+  const prevSize = prev && prev.mode !== 'fallback' ? prev.size : null
+  if (prev && prev.mode !== 'fallback' && prevSize === 'full' && fits(prev.y, s.cardH, s)) return prev
+  const full = anchor(s.cardH, s, prevSize === 'full' ? 0 : TIER_SLACK)
+  if (full) return { ...full, size: 'full' }
+  if (prev && prev.mode !== 'fallback' && prevSize === 'pill' && fits(prev.y, s.pillH, s)) return prev
+  const pill = anchor(s.pillH, s, prevSize ? 0 : TIER_SLACK)
+  if (pill) return { ...pill, size: 'pill' }
   return { mode: 'fallback' }
 }
