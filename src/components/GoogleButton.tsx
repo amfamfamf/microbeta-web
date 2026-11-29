@@ -7,15 +7,15 @@ import { track } from '../lib/track'
 /**
  * Starts Google sign-in with an intent that survives the redirect (`lib/intent`). After it, an invited account goes
  * to the app either way. Not invited: "Log in" shows "You're not on the list yet." (with a Join waitlist button);
- * "Join waitlist" joins right away. Both land on /waitlisted, which reads the intent. Only "Log in" is counted
- * (signin_click): funnel_events has no event for "Join waitlist" yet.
+ * "Join waitlist" joins right away. Both land on /waitlisted, which reads the intent. Counted on tap: "Log in" =
+ * signin_click, "Join waitlist" = waitlist_click (with the demo clip id when there is one).
  */
 function useStartSignIn(intent: SignInIntent, clip?: string) {
   const { signIn } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const start = async () => {
-    if (intent === 'login') track('signin_click', clip)
+    track(intent === 'login' ? 'signin_click' : 'waitlist_click', clip)
     setIntent(intent)
     setBusy(true)
     setError(null)
@@ -32,7 +32,7 @@ function useStartSignIn(intent: SignInIntent, clip?: string) {
 interface Props {
   /** "login" = "Log in" (quiet `.btn.ghost`); "waitlist" = "Join waitlist" (the filled primary). */
   intent: SignInIntent
-  /** On a demo clip page: the clip id, stored with the signin_click count. */
+  /** On a demo clip page: the clip id, stored with the signin_click / waitlist_click count. */
   clip?: string
   /** Extra classes, e.g. 'small'. */
   className?: string

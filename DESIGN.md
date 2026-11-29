@@ -308,8 +308,9 @@ Entry is Google sign-in only, by two doors: "Log in" (invited climbers) and "Joi
 - `GoogleButton intent="login" | "waitlist"` (`src/components/GoogleButton.tsx`): "Log in" (`.btn.ghost`) or "Join
   waitlist" (filled `.btn`); `LoginLink` is the inline "Already invited? Log in". The label never changes while
   Google opens (disabled, `aria-busy`); errors show under it in `.err`. Before the redirect it stores the intent in
-  sessionStorage (`mb.intent`, 15 min, `src/lib/intent.ts`). "Log in" counts `signin_click` (with the demo id on a
-  demo page); "Join waitlist" is not counted yet (`funnel_events` allows no event for it; needs a BE change).
+  sessionStorage (`mb.intent`, 15 min, `src/lib/intent.ts`). "Log in" counts `signin_click`, "Join waitlist" counts
+  `waitlist_click` (both with the demo id on a demo page; also the Join waitlist button on "You're not on the list
+  yet.").
 - After Google: invited → `/jobs` (either door). Not invited → `/waitlisted`, which reads and clears the intent.
   The `/login` page ("Log in", "Continue with Google") is the "Log in" door too.
 - `/waitlisted` (signed in, not invited):
@@ -327,7 +328,7 @@ Entry is Google sign-in only, by two doors: "Log in" (invited climbers) and "Joi
   (replace). Read-only (no thumbs or notes). An unknown clip id shows an ErrorBox and a link home.
 - Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
   and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
-  `demo_play` (once per clip per page load), `signin_click` ("Log in" taps only; demo id in clip), `join_ok` (once per user
+  `demo_play` (once per clip per page load), `signin_click` ("Log in" taps; demo id in clip), `waitlist_click` ("Join waitlist" taps; demo id in clip), `join_ok` (once per user
   per browser), `phone_added`. Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
