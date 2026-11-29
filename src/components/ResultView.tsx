@@ -150,14 +150,21 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const [activeCue, setActiveCue] = useState(0)
   // Each video opens on the "Why you fell" card (when there is a fall reason and cues); the tips follow it.
   const [onWhy, setOnWhy] = useState(true)
+  // The why card stays up during playback until the viewer leaves it (swipe, ›, the onward line, a cue dot, ▶).
+  // Until then playback never opens a tip; after that, cue-time sync works as usual until the next video.
+  const [leftWhy, setLeftWhy] = useState(false)
   // A feed clip that becomes the current one again opens on the why card again (state from props, during render).
   const [wasActive, setWasActive] = useState(active)
   if (active !== wasActive) {
     setWasActive(active)
-    if (active) setOnWhy(true)
+    if (active) {
+      setOnWhy(true)
+      setLeftWhy(false)
+    }
   }
   const openCue = (i: number) => {
     setOnWhy(false)
+    setLeftWhy(true)
     setActiveCue(i)
   }
   const [videoError, setVideoError] = useState(false)
@@ -373,14 +380,6 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const markers: Marker[] = result.cues.flatMap((c, i) =>
     occurrencesOf(c, cur.index).map((o) => ({ index: i, time: o.time, title: c.title })),
   )
-  useEffect(() => {
-    crossRef.current = (from, to) => {
-      if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
-      let hit: Marker | null = null
-      for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
-      if (hit && (hit.index !== activeCue || onWhy)) openCue(hit.index)
-    }
-  })
 
   /**
    * play() also rejects when a pause, seek or new source interrupts it (AbortError) or the browser blocks it
@@ -416,6 +415,15 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const showWhy = whyCard != null && onWhy
   const cardPos = whyCard ? (onWhy ? 0 : activeCue + 1) : activeCue
   const cardTotal = result.cues.length + (whyCard ? 1 : 0)
+  useEffect(() => {
+    crossRef.current = (from, to) => {
+      if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
+      if (whyCard && onWhy && !leftWhy) return // the why card holds until the viewer leaves it
+      let hit: Marker | null = null
+      for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
+      if (hit && (hit.index !== activeCue || onWhy)) openCue(hit.index)
+    }
+  })
   const pickCard = (p: number) => {
     lastSwipe.current = Date.now()
     if (whyCard && p === 0) setOnWhy(true)

@@ -105,7 +105,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   then `.tip-onward` "Swipe for microbeta →" (13 px semibold; also a button to tip 1). No count, no ▶ m:ss, no
   confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
   Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
-  a fall reason or cues it starts at tip 1. Playing past a cue's moment still opens that tip. Its pill shows the
+  a fall reason or cues it starts at tip 1. It stays up during playback until the viewer leaves it (a swipe, ›, the onward line, a cue dot or ▶): playing past a cue's moment does not switch away from it. After that, cue-time sync works as usual until the next video. Its pill shows the
   title only; tapping it opens the popover with the full text. The thumbs row (job pages) keeps its space but is
   hidden on it. The Details sheet / page section keeps the full "Why you fell" (times, % sure, Show this moment).
 - Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
@@ -202,7 +202,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   open on the video is 14 px `--cog` with a glow. Each has a 44 px hit area and sits above the track, so a tap
   on a dot opens its cue instead of seeking.
 - Sync both ways: a tap on a dot seeks the video and opens that cue on the video; prev/next on the tip highlights
-  that cue's dot; playing past a cue's moment opens that cue, except within 2.5 s of the viewer changing the tip.
+  that cue's dot; playing past a cue's moment opens that cue, except within 2.5 s of the viewer changing the tip, and never while the why card is still up and the viewer has not left it yet.
 - `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Ghost (when the
   result has one), Overlay (eye) and Details (i) in the center, fixed in place. The event chip `.vc-event`
   ("Release", "Foot placed"…, ~0.4 s after each event, only while the overlay is on) sits centered just under the
