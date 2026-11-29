@@ -32,6 +32,8 @@ interface Props {
   active?: boolean
   /** Homepage demo: no attempt/"Full video" row above the video. */
   compact?: boolean
+  /** Drawn on top of everything inside the video box (homepage swipe hint). Not part of the tip swipe or play tap. */
+  overlay?: ReactNode
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -106,7 +108,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true }: Props) {
+export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -417,7 +419,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     pickCard(to)
   }
   const onSwipeDown = (e: ReactPointerEvent) => {
-    if ((e.target as Element).closest('.vc-bar, .vc-top, .vc-center, .tip-card, button, a')) return
+    if ((e.target as Element).closest('.vc-bar, .vc-top, .vc-center, .tip-card, .vc-overlay, button, a')) return
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, lock: null }
   }
   const onSwipeMove = (e: ReactPointerEvent) => {
@@ -762,6 +764,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
             />
           </div>
           )}
+          {overlay && <div className="vc-overlay">{overlay}</div>}
           </div>
         </div>
 
