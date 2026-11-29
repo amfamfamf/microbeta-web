@@ -1,6 +1,6 @@
-# Micro-Beta design system: Mono ice
+# microbeta design system: Mono ice
 
-**Source of truth:** [Micro-Beta Design System (artifact)](https://claude.ai/artifact/STyFzHX4CzP71sGVpnSg5D)
+**Source of truth:** [microbeta Design System (artifact)](https://claude.ai/artifact/STyFzHX4CzP71sGVpnSg5D)
 — spec sheet with live previews, phone and desktop frames. In that page, the system is
 `data-system="mono" data-brand="ice"`: black-and-white technical structure with one ice-blue brand color.
 
@@ -156,7 +156,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 ### Floating controls (result pages)
 - Job page, share link page and `#/demo/:clip` have no app bar. `FloatBar` puts their controls in `.float-bar`:
   fixed at the top (safe area aware), max 640 px wide like the page, so they stay visible while the page scrolls.
-  Left: back (← My videos on the job page, ← Home on a demo clip, ← "What is Micro-Beta?" on a share link).
+  Left: back (← My videos on the job page, ← Home on a demo clip, ← "What is microbeta?" on a share link).
   Right: Share, then ⋯ (job page only: Delete video).
 - `.float-btn` (and an `.icon-btn` inside the bar): 44 px circle, frosted (`--frost`, blur 14 px, `--border`
   hairline, `--frost-edge`), so it reads over the video and over the page in both themes. Hover `--surface-hover`.
@@ -263,7 +263,7 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
   browser bars collapse): the app bar (logo + compact "Get started with Google", the only filled button), the title
   `.home-title` ("Fell off? See why.", 26 px hero font, never wraps) and the subhead `.home-sub` ("Film your fall.
-  Micro-Beta tracks your body and gives you one clear cue to try next go.", 16/24, `--text-muted`, 2 lines at 375 px)
+  microbeta tracks your body and gives you one clear cue to try next go.", 16/24, `--text-muted`, 2 lines at 375 px)
   stay put on every clip. Below them, `.feed` is a fixed frame (the rest of the screen, `touch-action: none`) with
   the clips stacked vertically inside it. A vertical drag moves the current clip with the finger; on release it
   slides out and the next one slides in from below (transform, 280 ms `--ease-standard`) when the drag went 20% of

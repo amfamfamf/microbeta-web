@@ -1,6 +1,6 @@
-# Micro-Beta — web
+# microbeta — web
 
-Mobile-first front end for the Climbing Micro-Beta Analyzer. A climber uploads a video of a fall and gets 1–3
+Mobile-first front end for the Climbing microbeta Analyzer. A climber uploads a video of a fall and gets 1–3
 body-position cues with an overlay (skeleton, center of gravity, base of support, reach to the target hold).
 
 Vite + React + TypeScript, Supabase (auth, database, storage, realtime), `tus-js-client` for resumable upload,

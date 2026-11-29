@@ -34,7 +34,7 @@ export function DemoClipPage() {
     <FloatBar back={{ to: '/', label: 'Home' }}>
       <ShareLink
         getLink={async () => `${siteRoot()}#/demo/${encodeURIComponent(clip)}`}
-        title="Micro-Beta: see why a climber fell"
+        title="microbeta: see why a climber fell"
       />
     </FloatBar>
   )

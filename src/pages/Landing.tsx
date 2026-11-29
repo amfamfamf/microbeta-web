@@ -15,7 +15,7 @@ export function HomeHead() {
   return (
     <div className="feed-head">
       <h1 className="home-title">Fell off? See why.</h1>
-      <p className="home-sub">Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.</p>
+      <p className="home-sub">Film your fall. microbeta tracks your body and gives you one clear cue to try next go.</p>
     </div>
   )
 }
@@ -62,7 +62,7 @@ export function Landing() {
       navExtra={(id) => (
         <ShareLink
           getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}
-          title="Micro-Beta: see why a climber fell"
+          title="microbeta: see why a climber fell"
         />
       )}
       end={<FeedEnd />}

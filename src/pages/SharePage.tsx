@@ -43,14 +43,14 @@ export function SharePage() {
                   setNonce((n) => n + 1)
                 }
           } />
-        <Link className="btn ghost" to="/">What is Micro-Beta?</Link>
+        <Link className="btn ghost" to="/">What is microbeta?</Link>
       </div>
     )
   }
   if (!data) return <Spinner label="Loading shared result…" />
   return (
     <div className="stack">
-      <FloatBar back={{ to: '/', label: 'What is Micro-Beta?' }}>
+      <FloatBar back={{ to: '/', label: 'What is microbeta?' }}>
         <ShareLink getLink={async () => window.location.href} title="A climbing fall, analyzed" />
       </FloatBar>
       <p className="muted small">Shared result · read-only</p>
