@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { DemoFeed } from '../components/DemoFeed'
 import { FeedEnd } from '../components/FeedEnd'
-import { GoogleButton } from '../components/GoogleButton'
 import { Spinner } from '../components/Layout'
 import { ShareLink } from '../components/ShareButton'
 import { useAuth } from '../lib/auth'
@@ -39,7 +38,6 @@ export function Landing() {
     return (
       <div className="stack home page-pad">
         <HomeHead />
-        <GoogleButton />
         <FeedEnd />
       </div>
     )

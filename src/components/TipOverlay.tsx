@@ -222,18 +222,22 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
     </div>
   )
   // A tip's text ends with "▶ m:ss" right after its last word, like a trailing link (the last word and the time never
-  // part). The why card has no time: its text, then "Swipe for microbeta →" (a button too: it goes to tip 1).
+  // part). The why card has no time: its text ends the same way with "Swipe for microbeta →" (a button: it goes to
+  // tip 1), kept on one line.
   const cut = card.text.trimEnd().lastIndexOf(' ')
   const text = (on: boolean) =>
     card.time == null ? (
-      <>
-        <p className="tip-text">{card.text}</p>
+      <p className="tip-text">
+        {card.text.trimEnd()}
         {total > 1 && (
-          <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} onClick={() => go(1)}>
-            Swipe for microbeta →
-          </button>
+          <>
+            {' '}
+            <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} onClick={() => go(1)}>
+              Swipe for microbeta →
+            </button>
+          </>
         )}
-      </>
+      </p>
     ) : (
       <p className="tip-text">
         {card.text.slice(0, cut + 1)}
