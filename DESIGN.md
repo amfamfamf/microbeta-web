@@ -99,6 +99,15 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Every result view (homepage, demo deep link, job page, share page) shows the open cue on the video. There is no
   other mode and no URL switch. The video is as large as the space below its top allows (portrait clips are full
   width, 375x667 at 375x812). There is no cue card or carousel under the video, in any case.
+- Card 0 is "Why you fell" (when the attempt has a v1.8 fall reason and the result has cues): title = the reason
+  label ("Came up short on the reach"; "Why you fell" when the reason is unclear), text = the same evidence sentence
+  as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
+  then `.tip-onward` "Swipe for microbeta →" (13 px semibold; also a button to tip 1). No count, no ▶ m:ss, no
+  confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
+  Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
+  a fall reason or cues it starts at tip 1. Playing past a cue's moment still opens that tip. Its pill shows the
+  title only; tapping it opens the popover with the full text. The thumbs row (job pages) keeps its space but is
+  hidden on it. The Details sheet / page section keeps the full "Why you fell" (times, % sure, Show this moment).
 - Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
   sideways = tip (≥ 40 px), up/down = the page or the feed scrolls (`touch-action: pan-y`). Not on another control
   (scrubber, buttons, chips, the tip card, which keeps its own swipe and arrows). At the first/last tip: a 260 ms,

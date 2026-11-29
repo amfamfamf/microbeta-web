@@ -5,7 +5,7 @@ import { drawOverlay, eventAt, frameAt, ghostAt, ghostsFor, hasGhost, layersFor 
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
 import { CueThumbs } from './CueThumbs'
 import { Scrubber, type Marker } from './Scrubber'
-import { TipOverlay } from './TipOverlay'
+import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
 
 interface Props {
@@ -91,6 +91,9 @@ function svh(): number {
   return h
 }
 
+/** The "Why you fell" line when the video does not show the reason (section and why card). */
+const UNCLEAR_FALL = 'This video does not show clearly why you fell'
+
 /** A sideways move of at least this many px on the video = a swipe to the next/previous tip. */
 const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
@@ -137,6 +140,18 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const [playing, setPlaying] = useState(false)
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
+  // Each video opens on the "Why you fell" card (when there is a fall reason and cues); the tips follow it.
+  const [onWhy, setOnWhy] = useState(true)
+  // A feed clip that becomes the current one again opens on the why card again (state from props, during render).
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (active) setOnWhy(true)
+  }
+  const openCue = (i: number) => {
+    setOnWhy(false)
+    setActiveCue(i)
+  }
   const [videoError, setVideoError] = useState(false)
   const [ghostOn, setGhostOn] = useState(readGhostOn)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -311,7 +326,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   /** Show cue `i` at `time` (default: its best occurrence). Switches to the attempt that holds that moment. */
   const showCue = (i: number, time?: number) => {
     const v = videoRef.current
-    setActiveCue(i)
+    openCue(i)
     setStarted(true)
     v?.pause()
     const t = time ?? result.cues[i].time
@@ -358,7 +373,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
       if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
       let hit: Marker | null = null
       for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
-      if (hit && hit.index !== activeCue) setActiveCue(hit.index)
+      if (hit && (hit.index !== activeCue || onWhy)) openCue(hit.index)
     }
   })
 
@@ -382,6 +397,26 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     } else v.pause()
   }
 
+  // Cards on the video: [Why you fell] + the tips. The why card shows the attempt's fall reason (v1.8) with the same
+  // words as the "Why you fell" section: the label and the evidence sentence, or the "not clear" line. None without a
+  // fall reason, without cues, or in "full video" with several attempts (then it starts at tip 1).
+  const whyCard: TipCardData | null = useMemo(() => {
+    if (result.cues.length === 0 || (full && multi) || !cur.fall) return null
+    const r = fallReason(cur.fall)
+    if (!r.v18) return null
+    return r.shown
+      ? { title: r.label, text: evidenceLine(cur.fall, 3, false) ?? '', time: null, why: true }
+      : { title: 'Why you fell', text: `${UNCLEAR_FALL}.`, time: null, why: true }
+  }, [result.cues.length, full, multi, cur.fall])
+  const showWhy = whyCard != null && onWhy
+  const cardPos = whyCard ? (onWhy ? 0 : activeCue + 1) : activeCue
+  const cardTotal = result.cues.length + (whyCard ? 1 : 0)
+  const pickCard = (p: number) => {
+    lastSwipe.current = Date.now()
+    if (whyCard && p === 0) setOnWhy(true)
+    else openCue(p - (whyCard ? 1 : 0))
+  }
+
   // Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
   // sideways = tip; up/down = the page or the feed scrolls (`touch-action: pan-y`, the browser takes the pointer).
   // Controls on the video (scrubber, buttons, chips, the tip card) are not part of it. At the ends: a small bounce.
@@ -389,13 +424,12 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const swiped = useRef(false)
   const [bounce, setBounce] = useState<{ d: number; n: number } | undefined>(undefined)
   const stepTip = (d: number) => {
-    const to = activeCue + d
-    if (to < 0 || to >= result.cues.length) {
+    const to = cardPos + d
+    if (to < 0 || to >= cardTotal) {
       setBounce((b) => ({ d, n: (b?.n ?? 0) + 1 }))
       return
     }
-    lastSwipe.current = Date.now()
-    setActiveCue(to)
+    pickCard(to)
   }
   const onSwipeDown = (e: ReactPointerEvent) => {
     if ((e.target as Element).closest('.vc-bar, .vc-top, .vc-center, .tip-card, button, a')) return
@@ -636,13 +670,11 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
               boxRef={boxRef}
               features={features}
               time={time}
-              cue={result.cues[activeCue]}
-              index={activeCue}
-              count={result.cues.length}
-              onPick={(i) => {
-                lastSwipe.current = Date.now()
-                setActiveCue(i)
-              }}
+              card={showWhy && whyCard ? whyCard : result.cues[activeCue]}
+              pos={cardPos}
+              total={cardTotal}
+              counter={showWhy || result.cues.length < 2 ? null : `${activeCue + 1} of ${result.cues.length}`}
+              onPick={pickCard}
               onPlay={() => playCue(activeCue)}
               bounce={bounce}
             />
@@ -739,7 +771,8 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
 
         {feedback && tipsOnVideo && result.cues[activeCue] && (
           // Job pages: thumbs for the open tip (on the video, or behind the Tip button), one tap away.
-          <div className="tip-feedback">
+          // Hidden (space kept) on the why card: the thumbs rate a tip.
+          <div className="tip-feedback" style={showWhy ? { visibility: 'hidden' } : undefined}>
             <span className="tip-feedback-label">Was this tip helpful?</span>
             <CueThumbs key={activeCue} index={activeCue} feedback={feedback} />
           </div>
@@ -816,7 +849,7 @@ function FallReasonLine({ fall, attempt, onShow }: { fall: Fall; attempt: number
           )}
         </>
       ) : (
-        <p className="small muted">This video does not show clearly why you fell, so the app does not guess.</p>
+        <p className="small muted">{UNCLEAR_FALL}, so the app does not guess.</p>
       )}
     </section>
   )
