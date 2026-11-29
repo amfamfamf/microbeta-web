@@ -287,7 +287,7 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
 - Measured at 375x812: title 67–99 px, subhead 109–157, frame 167–812 (645 px), video 167–750 (328x583), "n of 7"
   under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
 - After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with the
-  `GoogleButton` (signed in: "Upload a video" if invited, else "You're on the list."), then "How it works".
+  `GoogleButton` (signed in: "Upload a video" if invited, else "You're on the list."), centered in the frame.
 - Only the current clip plays and draws its overlay and tip. Its neighbors mount their video with
   `preload="metadata"` (off-frame, `inert`); clips further away are not rendered (no `<video>`). When the active item changes,
   the old one pauses, the URL follows (replace) and `demo_open` is counted. Videos do not autoplay; a tap plays.
