@@ -224,7 +224,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
     track and the cue dots.
   - When the visible ghost has a `cue_index`, that cue's dot gets `.ghosted`: a 2 px `--ov-ghost-tag` ring outside
     its outline, only while the ghost is visible. Tapping the dot or card still plays the cue's moment.
-- Demo feed only: under the video, `.clip-nav-row`: "3 of 11" (12 px, `--text-muted`), centered. No clip arrows:
+- Demo feed only: under the video, `.clip-nav-row`: "3 of 7" (12 px, `--text-muted`), centered. No clip arrows:
   clips change by swiping the feed.
 - Every one-screen result view (feed, job page, share link): a Details button (`.vc-icon`, "i" in a circle,
   `aria-label` "Details") sits in the control row after the eye; with a safety note it carries an 8 px
@@ -252,7 +252,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   480 px wide. Closes on Escape, a tap on the backdrop, Close or Done. Slides up 16 px (no motion with reduced motion).
 
 ### Result page order
-- Demo feed items: the player only (with "n of 11"); the rest is in the Details sheet (`dialog.sheet.details-sheet`,
+- Demo feed items: the player only (with "n of 7"); the rest is in the Details sheet (`dialog.sheet.details-sheet`,
   up to 85svh, scrolls): the safety note first, then "Why you fell", "Still can't do it?" and "Analysis details".
 - Job page and share link: one screen, no page scroll (`.result-screen`, 100svh; 375x812: video 0–667, feedback
   row 669–713). The player with the control row and the open tip on it, then the feedback row "Was this tip
@@ -277,7 +277,7 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   the drag follows the finger at 30% (rubber band). Wheel/trackpad: one clip per gesture (later wheel events are
   ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
-- Measured at 375x812: title 67–99 px, subhead 109–157, frame 167–812 (645 px), video 167–750 (328x583), "n of 11"
+- Measured at 375x812: title 67–99 px, subhead 109–157, frame 167–812 (645 px), video 167–750 (328x583), "n of 7"
   under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
 - After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with the
   `GoogleButton` (signed in: "Upload a video" if invited, else "You're on the list."), then "How it works".

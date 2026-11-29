@@ -19,7 +19,7 @@ interface Props {
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
   onPlay?: () => void
-  /** Demo feed: the "3 of 11" line under the video. */
+  /** Demo feed: the "3 of 7" line under the video. */
   videoNav?: { label: string }
   /**
    * One-screen view (demo feed item, job page, share page): the video fills its host (`.feed-item` or
