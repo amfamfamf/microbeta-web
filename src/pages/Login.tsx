@@ -138,6 +138,7 @@ export function Waitlisted() {
               type="button"
               className="btn"
               onClick={() => {
+                track('waitlist_click')
                 setState('joining')
                 setWantJoin(true)
               }}
