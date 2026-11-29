@@ -89,15 +89,16 @@ function anchor(h: number, s: Space, slack: number): { mode: 'below' | 'above'; 
   for (const [a, b] of bands) if (overlaps(start, start + h, a, b)) start = b
   let end = s.bottom
   for (const [a] of bands) if (a >= start) end = Math.min(end, a)
-  const below = Math.max(start, end - s.gap - h)
-  if (fits(below, h, s, slack)) return { mode: 'below', y: Math.round(below) }
+  // Whole pixels, rounded away from the climber (a rounded y must still clear the box).
+  const below = Math.ceil(Math.max(start, end - s.gap - h))
+  if (fits(below, h, s, slack)) return { mode: 'below', y: below }
 
   let stop = s.box.top
   for (const [a, b] of [...bands].reverse()) if (overlaps(stop - h, stop, a, b)) stop = a
   let from = s.top
   for (const [, b] of bands) if (b <= stop) from = Math.max(from, b)
-  const above = Math.min(from + s.gap, stop - h)
-  if (fits(above, h, s, slack)) return { mode: 'above', y: Math.round(above) }
+  const above = Math.floor(Math.min(from + s.gap, stop - h))
+  if (fits(above, h, s, slack)) return { mode: 'above', y: above }
   return null
 }
 
@@ -109,8 +110,8 @@ function anchorLow(h: number, s: Space, slack: number, bands: [number, number][]
   const edges = [s.top, ...bands.flat(), s.bottom]
   for (let i = edges.length - 2; i >= 0; i -= 2) {
     const [a, b] = [edges[i], edges[i + 1]]
-    const y = Math.max(a, b - s.gap - h)
-    if (fits(y, h, s, slack)) return { mode: 'below', y: Math.round(y) }
+    const y = Math.max(Math.ceil(a), Math.floor(b - s.gap - h))
+    if (fits(y, h, s, slack)) return { mode: 'below', y }
   }
   return null
 }

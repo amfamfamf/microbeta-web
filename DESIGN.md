@@ -105,30 +105,32 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   the "What was wrong?" sheet). It rates the open tip (on the video or behind the Tip button), one tap, and is
   always there on a job page with tips. Demo and share pages are read-only (no row).
 - `.tip-card`: the open cue on the video, full video width minus 10 px each side, `--vc-card` glass (Deep 900 at 74%,
-  blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall. "▶ m:ss"
-  on the title line (tap = play the cue). Tip nav (only when there are 2+ tips): the title ends in "(1 of 3)" at
-  weight 400 (card, pill and popover); `.tip-step` prev/next chevrons at the card's right end, after "▶ m:ss": bare
-  16 px strokes, no circle (unlike the clip arrows), 44x44 hit areas laid out in the 28 px title line, aria-labels
-  "Previous tip" / "Next tip", disabled (35%) at the ends, no wrap. Swipe the card sideways, or ←/→ while focus is in
+  blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall.
+  Title row: [‹] title "(1 of 3)" [›] (card, pill and popover). The count is weight 400. `.tip-step` chevrons sit at
+  the row's two ends: bare 16 px strokes, no circle (unlike the clip arrows), 44x44 hit areas reaching the card's
+  edges, centered on the title's first 18 px line (the title wraps between them, left-aligned). aria-labels
+  "Previous tip" / "Next tip", disabled (35%) at the ends, no wrap; with one tip there are no arrows and no gap.
+  "▶ m:ss" (13 px semibold, tap = play the cue, 44 px tall hit area) ends the text paragraph inline, like a trailing
+  link, kept on one line with the last word (`.tip-end`, nowrap). 375 px wide: card 52 px (1 text line) or 69 px
+  (2 lines). Swipe the card sideways, or ←/→ while focus is in
   the card (the card is a focusable group), for the next/previous tip; the swipe stops at the card (no clip change)
   and `touch-action: pan-y` keeps vertical page scroll. A new tip re-anchors at the far edge for its own height.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
   like the skeleton. The card never covers it, the top buttons, the scrubber bar, the clip arrows, or the big play
   button. Tiers, each tried below the climber first, then above: (1) the full card; (2) else `.tip-pill`, one line
-  (title + "›" and "▶ m:ss", same glass, 36 px tap targets, title ellipsized); (3) else the tip hides and `.vc-tip`
+  [‹] title (n of N) [›] (same glass, 44 px tall, title ellipsized with a dotted underline: tap = open the text with
+  its ▶ m:ss in the popover); (3) else the tip hides and `.vc-tip`
   ("Tip", 13 px semibold, the same 40 px `.vc-icon` circle) shows in the top control row, just right of eye/ghost
   (absolutely placed, so they never move). Tapping the pill title or the Tip button opens `.tip-pop` (role dialog,
-  `--vc-sheet-pop`, Deep 900 at 90%): title with "(n of N)", text, ▶ m:ss and prev/next (prev/next keep it open on
+  `--vc-sheet-pop`, Deep 900 at 90%): the card layout (‹ title (n of N) ›, text ending in ▶ m:ss) (prev/next keep it open on
   the new tip). From the pill it grows toward the climber; from the Tip button it hangs 8 px under the top controls.
   It may cover the video. Esc, a tap outside it, a cue change from playback or the scrubber, or the card coming back
   closes it. A placed full card keeps its tier while it fits; each step up (button → pill → full) needs 8 px of
   slack (no flicker).
-- Narrow video: the title row wraps (title keeps the first row, ▶ m:ss and the chevrons go to a right-aligned
-  second row), so the chevrons never get cut off.
   Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
   (16 px) above the controls zone (low clip arrows / scrubber, or the play button); above = at the top of its band,
   `--space-stack` under the top controls (eye, ghost, chip). A band too short for the full gap gives the card all the
-  room it has. Re-anchored only when it re-places or the tip changes. No tracked keypoints at the current frame (no
+  room it has. y is in whole pixels, rounded away from the climber. Re-anchored only when it re-places or the tip changes. No tracked keypoints at the current frame (no
   climber box, e.g. camera moved): nothing to avoid but the controls, so the card (else the pill) goes to the bottom
   of the lowest free band, `--space-stack` above the controls, unless its current place still fits (a short
   untracked gap does not make it jump). It keeps its place while it still fits, moves with a 200 ms

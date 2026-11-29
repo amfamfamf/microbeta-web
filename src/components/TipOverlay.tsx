@@ -27,7 +27,7 @@ function local(el: Element, box: DOMRect) {
 
 /**
  * The open cue on the video (every result view), placed below or above the climber, never over them (see
- * `placeTip`). Tiers: the full glass card; else a one-line pill (title + ▶ m:ss) whose title opens the text in a
+ * `placeTip`). Tiers: the full glass card; else a one-line pill (‹ title ›) whose title opens the text in a
  * popover; else (climber present, no room) the tip hides behind a "Tip" button in the top control row that opens the
  * same popover. On an untracked frame there is no climber to avoid, so the card goes to the bottom of the free band.
  * The card and the pill are always rendered (hidden when not in use) so their heights can be measured.
@@ -158,37 +158,52 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
       ({index + 1} of {count})
     </span>
   )
-  // Small in-card chevrons (44 px hit areas): not the big round clip arrows. Disabled at the ends; none for one tip.
-  const chevrons = (on: boolean) =>
+  // Small in-card chevrons (44 px hit areas) at the two ends of the title row: not the big round clip arrows.
+  // Disabled at the ends; none (and no gap) for one tip.
+  const step = (d: -1 | 1, on: boolean) =>
     count > 1 && (
-      <span className="tip-steps">
-        {[-1, 1].map((d) => (
-          <button
-            key={d}
-            type="button"
-            className="tip-step"
-            aria-label={d < 0 ? 'Previous tip' : 'Next tip'}
-            tabIndex={on ? undefined : -1}
-            disabled={index + d < 0 || index + d >= count}
-            onClick={() => go(d)}
-          >
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path d={d < 0 ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        ))}
-      </span>
+      <button
+        type="button"
+        className={'tip-step ' + (d < 0 ? 'prev' : 'next')}
+        aria-label={d < 0 ? 'Previous tip' : 'Next tip'}
+        tabIndex={on ? undefined : -1}
+        disabled={index + d < 0 || index + d >= count}
+        onClick={() => go(d)}
+      >
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d={d < 0 ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
     )
-  const timeBtn = (on: boolean) => (
-    <button
-      type="button"
-      className="tip-time"
-      tabIndex={on ? undefined : -1}
-      aria-label={`Play cue ${index + 1} of ${count}: ${cue.title}, at ${fmtClock(cue.time)}`}
-      onClick={onPlay}
-    >
-      ▶ {fmtClock(cue.time)}
-    </button>
+  const head = (on: boolean) => (
+    <div className="tip-head">
+      {step(-1, on)}
+      <h3 className="tip-title">
+        {cue.title}
+        {counter}
+      </h3>
+      {step(1, on)}
+    </div>
+  )
+  // The text with "▶ m:ss" right after its last word, like a trailing link; the last word and the time never part.
+  const cut = cue.text.trimEnd().lastIndexOf(' ')
+  const text = (on: boolean) => (
+    <p className="tip-text">
+      {cue.text.slice(0, cut + 1)}
+      <span className="tip-end">
+        {cue.text.trimEnd().slice(cut + 1)}
+        {'\u00a0'}
+        <button
+          type="button"
+          className="tip-time"
+          tabIndex={on ? undefined : -1}
+          aria-label={`Play cue ${index + 1} of ${count}: ${cue.title}, at ${fmtClock(cue.time)}`}
+          onClick={onPlay}
+        >
+          ▶&nbsp;{fmtClock(cue.time)}
+        </button>
+      </span>
+    </p>
   )
   return (
     <>
@@ -207,15 +222,8 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
         onPointerUp={onUp}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="tip-head">
-          <h3 className="tip-title">
-            {cue.title}
-            {counter}
-          </h3>
-          {timeBtn(full)}
-          {chevrons(full)}
-        </div>
-        <p className="tip-text">{cue.text}</p>
+        {head(full)}
+        {text(full)}
       </div>
       <div
         ref={pillRef}
@@ -229,6 +237,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
         onPointerUp={onUp}
         onClick={(e) => e.stopPropagation()}
       >
+        {step(-1, asPill)}
         <button
           type="button"
           className="tip-pill-title"
@@ -240,8 +249,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
           {cue.title}
           {counter}
         </button>
-        {timeBtn(asPill)}
-        {chevrons(asPill)}
+        {step(1, asPill)}
       </div>
       {asButton &&
         topRow &&
@@ -280,15 +288,8 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="tip-head">
-            <h3 className="tip-title">
-              {cue.title}
-              {counter}
-            </h3>
-            {timeBtn(true)}
-            {chevrons(true)}
-          </div>
-          <p className="tip-text">{cue.text}</p>
+          {head(true)}
+          {text(true)}
         </div>
       )}
       {import.meta.env.DEV && climber && new URLSearchParams(location.hash.split('?')[1]).has('tipdebug') && (
