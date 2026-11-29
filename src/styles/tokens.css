@@ -38,13 +38,14 @@
 
   /* Video controls on the video (play buttons, scrubber): same in both themes */
   --vc-fg: #FFFFFF;
+  --vc-card: rgb(6 19 28 / 0.74);      /* tip card on the video (white text stays AA over a white wall) */
+  --vc-sheet-pop: rgb(6 19 28 / 0.9);  /* the pill's text popover (covers the video) */
   --vc-btn: rgb(6 19 28 / 0.62);        /* Deep, see-through: play/pause circles */
   --vc-btn-press: rgb(6 19 28 / 0.82);
   --vc-rail: rgb(255 255 255 / 0.4);
   --vc-focus: #8EE3FF;                  /* focus ring on the video (Ice 300 reads on dark video) */
   --vc-scrim: linear-gradient(to top, rgb(6 19 28 / 0.8), rgb(6 19 28 / 0.5) 65%, rgb(6 19 28 / 0));
   --vc-scrim-top: linear-gradient(to bottom, rgb(6 19 28 / 0.35), rgb(6 19 28 / 0));  /* light, under the corner icons */
-  --vc-sheet: rgb(6 19 28 / 0.86);      /* Legend sheet over the video */
 
   /* Type */
   --font-ui: "Barlow", "Helvetica Neue", Arial, sans-serif;
@@ -60,6 +61,7 @@
   --r-card: 16px;         /* anything that holds content: cards, alerts, video */
   --r-inner: 8px;         /* media inside a container: thumbnails, labels on video */
   --gutter: 16px;         /* 24 px tablet, 32 px desktop */
+  --space-stack: 16px;    /* gap between stacked elements (.stack); also the tip card's gap to the video controls */
   --btn-lg: 52px;
   --btn-md: 44px;
   --btn-sm: 36px;

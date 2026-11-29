@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { FloatBar } from '../components/FloatBar'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { MoreMenu } from '../components/MoreMenu'
 import { ResultView } from '../components/ResultView'
@@ -32,28 +33,14 @@ export function JobPage() {
   )
 }
 
-const BackIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden focusable="false" fill="none" stroke="currentColor"
-    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M19 12H5M11 6l-6 6 6 6" />
-  </svg>
-)
-
-/** One row for the job page (replaces the app bar here): back, the clip's date, then Share and the ⋯ menu. */
+/** Job page controls: floating back, Share and ⋯ (fixed), plus the clip's date as the page title (screen readers). */
 function JobHeader({ job }: { job: Job }) {
   const [deleting, setDeleting] = useState(false)
   const analyzing = job.status === 'analyzing'
   return (
-    <header className="page-head">
-      <Link to="/jobs" className="icon-btn" aria-label="Back to My videos" title="My videos">
-        <BackIcon />
-      </Link>
-      <h1 className="page-head-title">
-        <span className="sr-only">Video from </span>
-        {when(job.created_at)}
-      </h1>
-      {job.status !== 'ready' && <StatusPill status={job.status} />}
-      <div className="page-head-actions">
+    <>
+      <h1 className="sr-only">Video from {when(job.created_at)}</h1>
+      <FloatBar back={{ to: '/jobs', label: 'Back to My videos' }}>
         {job.status === 'ready' && <ShareButton job={job} />}
         <MoreMenu
           label="More actions"
@@ -67,9 +54,14 @@ function JobHeader({ job }: { job: Job }) {
             },
           ]}
         />
-      </div>
+      </FloatBar>
+      {job.status !== 'ready' && (
+        <p className="row small muted">
+          {when(job.created_at)} <StatusPill status={job.status} />
+        </p>
+      )}
       <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} />
-    </header>
+    </>
   )
 }
 

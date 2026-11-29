@@ -1,32 +1,58 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { useAuth } from '../lib/auth'
+import { Navigate, useSearchParams } from 'react-router-dom'
+import { DemoPlayer } from '../components/DemoPlayer'
 import { GoogleButton } from '../components/GoogleButton'
+import { ShareLink } from '../components/ShareButton'
+import { useAuth } from '../lib/auth'
+import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
+import { siteRoot } from '../lib/env'
 import { trackOnce } from '../lib/track'
-import { fetchClipIndex, thumbUrl, type DemoClip } from '../lib/demoClips'
-import { FALL_KIND } from '../lib/fall'
-import { fmtLength } from '../lib/time'
-import type { FallKind } from '../lib/types'
 
+/**
+ * The homepage is the demo, already open: a one-line headline and a two-line subhead, then the first demo clip in
+ * the full result view (video with the tip on it, ghost). Arrows and swipes change the clip; `?clip=` keeps the shown clip in the URL so it can be shared.
+ * The only call to action is "Get started with Google" in the top bar (Layout).
+ */
 export function Landing() {
   const { session, invite } = useAuth()
   const clips = useDemoClips()
+  const [params, setParams] = useSearchParams()
   useEffect(() => trackOnce('landing_view'), [])
   // Google sign-in returns here. Invited: the app. Not invited: /waitlisted joins the list.
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 
-  return (
-    <div className="stack">
-      <section className="hero-block">
-        <h1>Fell off? Find out why.</h1>
-        <p className="lead">
-          Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.
-        </p>
-        <GoogleButton className="hero-cta" />
-      </section>
+  const id = params.get('clip') ?? clips?.[0]?.id ?? null
+  const about = <p className="home-sub">Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.</p>
 
-      {clips && clips.length > 0 && <DemoRow clips={clips} />}
+  return (
+    <div className="stack home">
+      <h1 className="home-title">Fell off? See why.</h1>
+      {about}
+      {clips === null ? null : id ? (
+        <DemoPlayer
+          list={clips}
+          id={id}
+          home
+          onGo={(next) =>
+            setParams(
+              (p) => {
+                p.set('clip', next)
+                return p
+              },
+              { replace: true },
+            )
+          }
+          navExtra={
+            <ShareLink
+              getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}
+              title="Micro-Beta: see why a climber fell"
+            />
+          }
+        />
+      ) : (
+        <GoogleButton />
+      )}
 
       <section className="card">
         <h2>How it works</h2>
@@ -40,7 +66,7 @@ export function Landing() {
   )
 }
 
-/** The demo clip list, or null while loading or when it is missing (then the row is not shown). */
+/** The demo clip list: null while loading, [] when it is missing (then the homepage shows text only). */
 function useDemoClips(): DemoClip[] | null {
   const [clips, setClips] = useState<DemoClip[] | null>(null)
   useEffect(() => {
@@ -53,38 +79,4 @@ function useDemoClips(): DemoClip[] | null {
     }
   }, [])
   return clips
-}
-
-/** "Try a demo": a swipeable row of real clips. Each card opens #/demo/:clip; no sign-in needed. */
-function DemoRow({ clips }: { clips: DemoClip[] }) {
-  return (
-    <section id="try-demo" className="demo-section" aria-labelledby="try-demo-title">
-      <h2 id="try-demo-title">Try a demo</h2>
-      <p className="muted small">Real falls, analyzed. Tap one to see the cues on the video.</p>
-      <ul className="demo-row">
-        {clips.map((c) => {
-          const kind = c.fall_kind && c.fall_kind in FALL_KIND ? FALL_KIND[c.fall_kind as FallKind] : null
-          const title = c.top_cue_title ?? kind ?? 'Demo clip'
-          return (
-            <li key={c.id}>
-              <Link className="demo-card" to={`/demo/${encodeURIComponent(c.id)}`} aria-label={`${title}, ${fmtLength(c.duration_s)}`}>
-                <span className="demo-thumb">
-                  <img
-                    src={thumbUrl(c)}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    // A missing thumb leaves the plain placeholder, not a broken-image icon.
-                    onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-                  />
-                  {c.duration_s > 0 && <span className="tile-dur">{fmtLength(c.duration_s)}</span>}
-                </span>
-                <span className="demo-title">{title}</span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
 }

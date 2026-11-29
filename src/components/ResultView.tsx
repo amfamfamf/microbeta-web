@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
-import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor, type Layer } from '../lib/overlay'
+import { drawOverlay, eventAt, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
 import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
-import { Carousel } from './Carousel'
-import { CueCard } from './CueCard'
+import { CueThumbs } from './CueThumbs'
 import { Scrubber, type Marker } from './Scrubber'
+import { TipOverlay } from './TipOverlay'
 import { fmtClock } from '../lib/time'
 
 interface Props {
@@ -18,6 +18,12 @@ interface Props {
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
   onPlay?: () => void
+  /** Demo clip navigation: arrows on the video edges, a horizontal swipe on the video, and a "3 of 11" line under it. */
+  videoNav?: { label: string; onPrev: () => void; onNext: () => void; extra?: ReactNode }
+  /** Homepage demo: no attempt/"Full video" row above the video. */
+  compact?: boolean
+  /** Shown right under the player (homepage subhead). */
+  afterCues?: ReactNode
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -60,21 +66,26 @@ const GhostIcon = () => (
     <path d="M12 8v7M12 10l-5 3M12 10l5-3M12 15l-4 6M12 15l4 6" />
   </svg>
 )
-const LegendIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
-    <circle cx="5" cy="7" r="1.5" />
-    <circle cx="5" cy="12" r="1.5" />
-    <circle cx="5" cy="17" r="1.5" />
-    <path d="M10 7h10M10 12h10M10 17h10" />
-  </svg>
-)
-const CloseIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
-    <path d="M6 6l12 12M18 6 6 18" />
+const ChevronIcon = ({ dir }: { dir: 'left' | 'right' }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden focusable="false" {...line} strokeWidth={2.4}>
+    <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
   </svg>
 )
 
-export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay }: Props) {
+/** The small viewport height (CSS `100svh`) in px; 0 where svh is not supported. */
+function svh(): number {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;height:100svh;visibility:hidden;pointer-events:none'
+  document.body.appendChild(probe)
+  const h = probe.offsetHeight
+  probe.remove()
+  return h
+}
+
+/** A horizontal move of at least this many px (and clearly more sideways than up/down) on the video = a swipe. */
+const SWIPE_PX = 50
+
+export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, videoNav, compact, afterCues }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -82,25 +93,32 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   // Height cap for the stage: the screen height below the stage's top on load (minus 8 px), so the whole video and
   // its bar fit without scrolling. Measured, because a filming tip above the video changes the space left.
   const [stageMax, setStageMax] = useState<number | null>(null)
+  // The open cue is on the video (TipOverlay), placed clear of the climber, so the video is as large as the screen
+  // allows. There is no card under the video.
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el) return
     const fit = () => {
       const top = el.getBoundingClientRect().top + window.scrollY
-      setStageMax(Math.max(240, Math.floor(window.innerHeight - top - 8)))
+      // The layout viewport height (as CSS vh), not innerHeight: some embedded and emulated views report a larger one.
+      // Capped by the small viewport height (100svh: the height with the phone browser's bars shown), so the whole
+      // video fits on a phone and a tip jump (scrollIntoView) does not push the title off the top.
+      const vh = Math.min(document.documentElement.clientHeight || window.innerHeight, svh() || Infinity)
+      const left = Math.max(240, Math.floor(vh - top - 8))
+      setStageMax(left)
     }
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [])
   const [time, setTime] = useState(0)
+  // Video box width: on a narrow video (< 320 px) the event chip goes under the top buttons, not beside them.
+  const [boxW, setBoxW] = useState(0)
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
   const [playing, setPlaying] = useState(false)
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
   const [videoError, setVideoError] = useState(false)
-  // The Legend is a sheet over the video; it starts closed on every visit.
-  const [legendOpen, setLegendOpen] = useState(false)
   const [ghostOn, setGhostOn] = useState(readGhostOn)
   const toggleGhost = () => {
     const next = !ghostOn
@@ -144,7 +162,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue }
   })
 
-  // Playing past a cue's moment opens that cue (see onCross below). Not while the viewer is swiping the cue cards.
+  // Playing past a cue's moment opens that cue (see onCross below). Not right after the viewer changed the tip.
   const crossRef = useRef<(from: number, to: number) => void>(() => {})
   const lastSwipe = useRef(0)
 
@@ -230,7 +248,10 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     v.addEventListener('seeked', onSeeked)
     v.addEventListener('timeupdate', onTimeUpdate)
     v.addEventListener('loadeddata', onLoaded)
-    const ro = new ResizeObserver(() => paint(v.currentTime))
+    const ro = new ResizeObserver(() => {
+      paint(v.currentTime)
+      if (boxRef.current) setBoxW(boxRef.current.clientWidth)
+    })
     if (boxRef.current) ro.observe(boxRef.current)
     return () => {
       stopped = true
@@ -277,9 +298,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  /** A tap on a cue card: show the video, seek to the cue's moment, open it and play. */
+  /** ▶ m:ss on the tip: show the video, seek to the cue's moment, open it and play. */
   const playCue = (i: number) => {
-    // The tap itself touched the carousel; it is not a swipe, so let playback move the cards again.
+    // A deliberate jump: let playback open cues again right away.
     lastSwipe.current = 0
     showCue(i)
     const v = videoRef.current
@@ -334,7 +355,43 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     } else v.pause()
   }
 
+  // Swipe on the video (demo clips): a clear sideways move changes the clip. The scrubber and the buttons on the
+  // video are not part of it (their own pointer handlers), so dragging the playhead never changes the clip.
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null)
+  const swiped = useRef(false)
+  const onSwipeDown = (e: ReactPointerEvent) => {
+    if (!videoNav || (e.target as Element).closest('.vc-bar, .vc-top, .vc-nav, .vc-center, .tip-card')) return
+    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  }
+  const onSwipeUp = (e: ReactPointerEvent) => {
+    const s0 = swipe.current
+    swipe.current = null
+    if (!videoNav || !s0 || s0.id !== e.pointerId) return
+    const dx = e.clientX - s0.x
+    const dy = e.clientY - s0.y
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.5 * Math.abs(dy)) return
+    swiped.current = true // the click that may follow must not toggle play
+    window.setTimeout(() => (swiped.current = false), 400)
+    if (dx < 0) videoNav.onNext()
+    else videoNav.onPrev()
+  }
+
+  // Event chip ("Release", "Foot placed"…) for ~0.4 s after each event, centered at the top of the video.
+  const eventLabel = overlayOn ? eventAt(features, frameAt(time, features)) : null
+
   const top = result.cues[0]
+  const tipsOnVideo = top != null
+  // Every result view: video (open cue on it), then the feedback row (job pages), then "Why you fell" and the safety note, so the cue's title and
+  // text are visible without scrolling.
+  const safety = result.safety_note ? (
+    <div className="banner warn" role="note">
+      <strong>Safety:</strong> {result.safety_note}
+    </div>
+  ) : null
+  const fallLine =
+    !(full && multi) && cur.fall ? (
+      <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />
+    ) : null
   // Filming tips only ever show inside Analysis details. When the camera moved and the backend could not follow it,
   // hold checks were skipped (contract v1.6): then the tips come first there, because they changed the result.
   const tips = result.warnings ?? []
@@ -343,14 +400,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
 
   return (
     <div className="result">
-      {result.safety_note && (
-        <div className="banner warn" role="note">
-          <strong>Safety:</strong> {result.safety_note}
-        </div>
-      )}
 
       <div className="player" style={{ '--player-max': `calc(62vh * ${features.width / features.height})` } as CSSProperties}>
-        {(multi || trimmed) && (
+        {!compact && (multi || trimmed) && (
           <div className="player-top">
             {multi && (
               <div className="attempts" role="group" aria-label={`${atts.length} attempts in this video`}>
@@ -382,7 +434,14 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           ref={stageRef}
           style={{ aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
         >
-          <div className="video-box" ref={boxRef} style={{ aspectRatio: aspect }}>
+          <div
+            className={'video-box' + (videoNav ? ' swipeable' : '')}
+            ref={boxRef}
+            style={{ aspectRatio: aspect }}
+            onPointerDown={onSwipeDown}
+            onPointerUp={onSwipeUp}
+            onPointerCancel={() => (swipe.current = null)}
+          >
           <video
             ref={videoRef}
             src={videoUrl}
@@ -398,9 +457,24 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
             onEnded={() => setPlaying(false)}
             onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
             onError={() => setVideoError(true)}
-            onClick={togglePlay}
+            onClick={() => !swiped.current && togglePlay()}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
+          {tipsOnVideo && result.cues[activeCue] && (
+            <TipOverlay
+              boxRef={boxRef}
+              features={features}
+              time={time}
+              cue={result.cues[activeCue]}
+              index={activeCue}
+              count={result.cues.length}
+              onPick={(i) => {
+                lastSwipe.current = Date.now()
+                setActiveCue(i)
+              }}
+              onPlay={() => playCue(activeCue)}
+            />
+          )}
           {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
               so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
           {!started && !videoError && (
@@ -413,50 +487,49 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
               The video did not load. The link may have expired. Reload the page to get a new one.
             </div>
           )}
-          {/* Fixed order, left to right: Ghost, Legend, Overlay (the eye at the right edge). Turning the overlay off
-              never adds or removes a button: Ghost and Legend stay in place, greyed out, so nothing moves. */}
-          <div className="vc-top">
-            {hasGhosts && (
+          {/* Centered at the top of the video (scrolls with it): Ghost and Overlay (eye), fixed in place, with the
+              event chip just to their left while an event shows. Overlay off greys Ghost out; nothing moves. */}
+          <div className={'vc-top' + (boxW > 0 && boxW < 320 ? ' narrow' : '')}>
+            <div className="vc-top-group">
+              {eventLabel && (
+                <span className="vc-event" aria-hidden>
+                  {eventLabel}
+                </span>
+              )}
+              {hasGhosts && (
+                <button
+                  type="button"
+                  className="vc-icon"
+                  aria-pressed={ghostOn}
+                  aria-label="Ghost"
+                  aria-disabled={overlayOn ? undefined : true}
+                  title={overlayOn ? 'Suggested movement' : 'Turn on Overlay to use'}
+                  onClick={() => overlayOn && toggleGhost()}
+                >
+                  <GhostIcon />
+                </button>
+              )}
               <button
                 type="button"
                 className="vc-icon"
-                aria-pressed={ghostOn}
-                aria-label="Ghost"
-                aria-disabled={overlayOn ? undefined : true}
-                title={overlayOn ? 'Suggested movement' : 'Turn on Overlay to use'}
-                onClick={() => overlayOn && toggleGhost()}
+                aria-pressed={overlayOn}
+                aria-label="Overlay"
+                title={overlayOn ? 'Hide overlay' : 'Show overlay'}
+                onClick={() => setOverlayOn((x) => !x)}
               >
-                <GhostIcon />
+                <EyeIcon off={!overlayOn} />
               </button>
-            )}
-            <button
-              type="button"
-              className="vc-icon legend-btn"
-              aria-expanded={overlayOn && legendOpen}
-              aria-controls="overlay-legend"
-              aria-label="Legend"
-              aria-disabled={overlayOn ? undefined : true}
-              title={overlayOn ? 'Legend' : 'Turn on Overlay to use'}
-              onClick={() => overlayOn && setLegendOpen((x) => !x)}
-            >
-              <LegendIcon />
-            </button>
-            <button
-              type="button"
-              className="vc-icon"
-              aria-pressed={overlayOn}
-              aria-label="Overlay"
-              title={overlayOn ? 'Hide overlay' : 'Show overlay'}
-              onClick={() => {
-                if (overlayOn) setLegendOpen(false)
-                setOverlayOn((x) => !x)
-              }}
-            >
-              <EyeIcon off={!overlayOn} />
-            </button>
+            </div>
           </div>
-          {overlayOn && legendOpen && (
-            <LegendSheet layers={layers} ghost={ghost != null} onClose={() => setLegendOpen(false)} />
+          {videoNav && (
+            <>
+              <button type="button" className="vc-nav prev" aria-label="Previous clip" onClick={videoNav.onPrev}>
+                <ChevronIcon dir="left" />
+              </button>
+              <button type="button" className="vc-nav next" aria-label="Next clip" onClick={videoNav.onNext}>
+                <ChevronIcon dir="right" />
+              </button>
+            </>
           )}
           <div className="vc-bar">
             {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
@@ -490,22 +563,24 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           </div>
         </div>
 
-        {!(full && multi) && cur.fall && <FallReasonLine fall={cur.fall} attempt={multi ? cur.index + 1 : null} onShow={showAt} />}
+        {feedback && tipsOnVideo && result.cues[activeCue] && (
+          // Job pages: thumbs for the open tip (on the video, or behind the Tip button), one tap away.
+          <div className="tip-feedback">
+            <span className="tip-feedback-label">Was this tip helpful?</span>
+            <CueThumbs key={activeCue} index={activeCue} feedback={feedback} />
+          </div>
+        )}
+
+        {videoNav && (
+          <div className="clip-nav-row">
+            <span className="clip-count">{videoNav.label}</span>
+            {videoNav.extra}
+          </div>
+        )}
       </div>
 
 
-      {top ? (
-        <Carousel
-          label="Fixes to try"
-          goTo={activeCue}
-          onSelect={setActiveCue}
-          onUserScroll={() => (lastSwipe.current = Date.now())}
-        >
-          {result.cues.map((c, i) => (
-            <CueCard key={i} cue={c} index={i} active={activeCue === i} feedback={feedback} onPlay={() => playCue(i)} />
-          ))}
-        </Carousel>
-      ) : (
+      {!top && (
         <article className="cue-card hero">
           <p className="eyebrow">No cue this time</p>
           <p className="cue-text">
@@ -517,6 +592,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           <p className="muted small">Tip: film again with your whole body and the target hold in frame.</p>
         </article>
       )}
+      {afterCues}
+      {fallLine}
+      {safety}
 
 
       <details className="disclosure stuck-tips">
@@ -629,51 +707,6 @@ function FilmingTips({ tips, first }: { tips: string[]; first?: boolean }) {
         ))}
       </ul>
     </div>
-  )
-}
-
-/** Legend as a small sheet over the video. Closes on the X, Escape or a tap outside it (and outside its button). */
-function LegendSheet({ layers, ghost, onClose }: { layers: Set<Layer>; ghost: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as Element
-      if (!ref.current?.contains(t) && !t.closest?.('.legend-btn')) onClose()
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [onClose])
-  return (
-    <div className="vc-sheet" id="overlay-legend" role="dialog" aria-label="Overlay legend" ref={ref}>
-      <div className="vc-sheet-head">
-        <span className="vc-sheet-title">Legend</span>
-        <button type="button" className="vc-icon" aria-label="Close legend" onClick={onClose}>
-          <CloseIcon />
-        </button>
-      </div>
-      <Legend layers={layers} ghost={ghost} />
-    </div>
-  )
-}
-
-function Legend({ layers, ghost }: { layers: Set<Layer>; ghost?: boolean }) {
-  const angles = (['elbow', 'knee', 'hip'] as const).filter((j) => layers.has(j))
-  const ANGLE_NAME = { elbow: 'Elbow', knee: 'Knee', hip: 'Hip (thigh to body)' }
-  return (
-    <ul className="legend">
-      <li><i className="sw cog" />Center of gravity + last 1 s</li>
-      {layers.has('plumb') && <li><i className="sw plumb" />Straight down from center</li>}
-      {layers.has('reach') && <li><i className="sw reach" />Reach to target hold</li>}
-      {angles.length > 0 && (
-        <li><i className="sw angle" />{angles.map((j) => ANGLE_NAME[j]).join(', ')} angle (180° = straight)</li>
-      )}
-      {ghost && <li><i className="sw ghost" />Ghost: suggested movement (estimate)</li>}
-    </ul>
   )
 }
 
