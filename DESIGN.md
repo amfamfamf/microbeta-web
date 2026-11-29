@@ -214,7 +214,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
 - `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
-  viewport, as CSS `vh`) below its top minus 8 px (measured, so a filming tip above it is counted), so the whole
+  viewport, as CSS `vh`, but never more than `100svh`, the height with a phone browser's bars shown) below its top
+  minus 8 px (measured, so a filming tip above it is counted), so the whole
   video and bar fit without scrolling. The open tip is on the video, so there is no further cap. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
   all on-video controls. When capped, the space at its sides is the page background (never black, so it does not
   read as a border). The overlay canvas fills `.video-box`, so it always matches the drawn video.
@@ -245,10 +246,13 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invites.
 - The homepage is the demo, already open; a new visitor never has to leave it. Above the fold at 375x812, top to
   bottom: the app bar (logo + compact "Get started with Google", the only filled button), a one-line title
-  `.home-title` ("Fell off? See why.", 26 px hero font, never wraps), the first demo clip in the full result view
-  with the open tip on the video. Measured: title 73–105 px, video 115–782 px (375x667), "1 of 11" + Share under
-  it at the fold.
-- Below the fold: the lead ("Film your fall…"), "Why you fell", the safety note, the
+  `.home-title` ("Fell off? See why.", 26 px hero font, never wraps), the subhead `.home-sub` ("Film your fall.
+  Micro-Beta tracks your body and gives you one clear cue to try next go.", body size 16/24, `--text-muted`, 2 lines
+  at 375 px), then the first demo clip in the full result view with the open tip on the video. `.stack` spacing
+  (16 px) between them. If title and subhead ever do not both fit, keep the subhead and drop the title. Measured:
+  title 73–105 px, subhead 115–163, video 173–804 px (355x631, page-colored bands at the sides); "1 of 11" + Share
+  just under the fold.
+- Below the fold: "Why you fell", the safety note, the
   disclosures, then "How it works". On the homepage the attempt / "Full video" row is hidden (`compact`).
 - `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be
   shared. Signed-in visitors are sent on: invited to `/jobs`, not invited to `/waitlisted`.

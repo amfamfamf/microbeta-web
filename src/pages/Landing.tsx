@@ -9,8 +9,8 @@ import { siteRoot } from '../lib/env'
 import { trackOnce } from '../lib/track'
 
 /**
- * The homepage is the demo, already open: a one-line headline, then the first demo clip in the full result view
- * (video, cues, ghost). Arrows and swipes change the clip; `?clip=` keeps the shown clip in the URL so it can be shared.
+ * The homepage is the demo, already open: a one-line headline and a two-line subhead, then the first demo clip in
+ * the full result view (video with the tip on it, ghost). Arrows and swipes change the clip; `?clip=` keeps the shown clip in the URL so it can be shared.
  * The only call to action is "Get started with Google" in the top bar (Layout).
  */
 export function Landing() {
@@ -23,15 +23,12 @@ export function Landing() {
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 
   const id = params.get('clip') ?? clips?.[0]?.id ?? null
-  const about = (
-    <section className="home-about">
-      <p className="lead">Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.</p>
-    </section>
-  )
+  const about = <p className="home-sub">Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.</p>
 
   return (
     <div className="stack home">
       <h1 className="home-title">Fell off? See why.</h1>
+      {about}
       {clips === null ? null : id ? (
         <DemoPlayer
           list={clips}
@@ -52,13 +49,9 @@ export function Landing() {
               title="Micro-Beta: see why a climber fell"
             />
           }
-          afterCues={about}
         />
       ) : (
-        <>
-          {about}
-          <GoogleButton />
-        </>
+        <GoogleButton />
       )}
 
       <section className="card">

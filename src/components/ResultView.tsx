@@ -72,6 +72,16 @@ const ChevronIcon = ({ dir }: { dir: 'left' | 'right' }) => (
   </svg>
 )
 
+/** The small viewport height (CSS `100svh`) in px; 0 where svh is not supported. */
+function svh(): number {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;height:100svh;visibility:hidden;pointer-events:none'
+  document.body.appendChild(probe)
+  const h = probe.offsetHeight
+  probe.remove()
+  return h
+}
+
 /** A horizontal move of at least this many px (and clearly more sideways than up/down) on the video = a swipe. */
 const SWIPE_PX = 50
 
@@ -91,7 +101,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
     const fit = () => {
       const top = el.getBoundingClientRect().top + window.scrollY
       // The layout viewport height (as CSS vh), not innerHeight: some embedded and emulated views report a larger one.
-      const vh = document.documentElement.clientHeight || window.innerHeight
+      // Capped by the small viewport height (100svh: the height with the phone browser's bars shown), so the whole
+      // video fits on a phone and a tip jump (scrollIntoView) does not push the title off the top.
+      const vh = Math.min(document.documentElement.clientHeight || window.innerHeight, svh() || Infinity)
       const left = Math.max(240, Math.floor(vh - top - 8))
       setStageMax(left)
     }

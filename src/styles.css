@@ -680,7 +680,8 @@ dialog.modal h2 { margin: 0 0 8px; }
 /* Homepage = the demo: one-line title, then the player. Title shrinks before the cue card would. */
 .home { gap: 10px; }
 .home-title { margin: 0; font: 400 26px/32px var(--font-hero); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.home-about .lead { margin: 0; }
+/* Between the title and the video: body size, at most 2 lines at 375 px. */
+.home-sub { margin: 0; font-size: var(--body-size); line-height: var(--body-lh); color: var(--text-muted); }
 .topbar .google-start { align-items: flex-end; }
 .topbar .google-start .err { position: absolute; top: 100%; right: var(--gutter); max-width: 280px; background: var(--surface); padding: 6px 10px; border-radius: var(--r-inner); }
 
