@@ -698,20 +698,27 @@ dialog.modal h2 { margin: 0 0 8px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 
-/* Demo feed (homepage, #/demo/:clip): one full-height item per clip, 100svh minus the app bar (svh: no layout shift
-   when a phone's browser bars collapse). The page itself does not scroll; the feed does, with mandatory snap. */
+/* Demo feed (homepage, #/demo/:clip), TikTok-style: the page never scrolls (100svh, no overscroll). The app bar and
+   the title/subhead stay put; the clips slide inside a fixed frame (the rest of the screen). Each clip fills the
+   frame and moves with transform: with the finger while dragging, then 280 ms to its place. */
+:root:has(.app.feed-app), :root:has(.app.feed-app) body { overflow: hidden; overscroll-behavior: none; }
 .app.feed-app { height: 100svh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .app.feed-app .topbar { flex: none; position: relative; }
 .page.feed-page { flex: 1; min-height: 0; width: 100%; padding: 0; overflow-y: auto; }
+.feed-shell { height: 100%; display: flex; flex-direction: column; }
+.feed-shell.float { padding-top: calc(60px + env(safe-area-inset-top)); }
+.feed-shell > .feed-head { flex: none; padding: 10px var(--gutter) 0; }
 .feed {
-  height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior-y: contain; scrollbar-width: none;
+  position: relative; flex: 1; min-height: 0; margin-top: 10px; overflow: hidden;
+  touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
 }
-.feed::-webkit-scrollbar { display: none; }
 .feed-item {
-  position: relative; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always;
-  display: flex; flex-direction: column; gap: 10px; padding: 10px var(--gutter) 6px;
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 0 var(--gutter) 6px;
+  background: var(--bg); will-change: transform;
+  transition: transform 280ms var(--ease-standard);
 }
-.feed.float .feed-item { padding-top: calc(60px + env(safe-area-inset-top)); }
+.feed.dragging .feed-item { transition: none; }
+@media (prefers-reduced-motion: reduce) { .feed-item { transition: none; } }
 .feed-head { display: flex; flex-direction: column; gap: 10px; }
 .feed-item > .result { flex: none; gap: 0; }
 .feed-item .clip-nav-row { margin-top: 2px; }
@@ -721,10 +728,7 @@ dialog.modal h2 { margin: 0 0 8px; }
 }
 .feed-hint { margin: 0; text-align: center; font: 500 12px/16px var(--font-ui); color: var(--text-muted); }
 .feed-hint::before { content: '↑ '; }
-.feed-end {
-  scroll-snap-align: end; scroll-snap-stop: always; display: flex; flex-direction: column; gap: var(--space-stack);
-  padding: var(--space-stack) var(--gutter) calc(24px + env(safe-area-inset-bottom));
-}
+.feed-end { justify-content: flex-start; gap: var(--space-stack); padding-top: var(--space-stack); overflow-y: auto; }
 .feed-end .google-start { margin: 8px 0 4px; }
 /* Details (feed): a dot on the button when the clip has a safety note. */
 .vc-icon.has-note::before {

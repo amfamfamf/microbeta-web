@@ -248,21 +248,24 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ### Homepage (the demo), demo clips and the waitlist
 Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invites.
-- The homepage is the demo, already open, as a vertical feed (`DemoFeed`, TikTok-style); a new visitor never has
-  to leave it. The page is one screen tall (`.app.feed-app`, 100svh, so nothing shifts when a phone's browser bars
-  collapse): the app bar (logo + compact "Get started with Google", the only filled button) stays at the top and the
-  feed scrolls under it. Each clip is one item, 100svh minus the app bar (755 px at 375x812), CSS scroll snap
-  (y mandatory, `scroll-snap-stop: always`): a swipe moves one clip; a wheel or trackpad gesture moves one clip (later
-  wheel events are ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown move one clip. No wrap.
-- First item: the title `.home-title` ("Fell off? See why.", 26 px hero font, never wraps) and the subhead
-  `.home-sub` ("Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.", 16/24,
-  `--text-muted`, 2 lines at 375 px), then the clip, then "↑ Swipe up for more" (12 px, muted) until the first
-  scroll. Measured at 375x812: title 67–99 px, subhead 109–157, video 167–750 (328x583), "1 of 11" 752–780, hint
-  790–806. Later items are the video only: 375x667, "n of 11" under it.
-- After the last clip, a short end item (`.feed-end`, 308 px, snap end): "Want this for your climbs?" with the
+- The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave
+  it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
+  browser bars collapse): the app bar (logo + compact "Get started with Google", the only filled button), the title
+  `.home-title` ("Fell off? See why.", 26 px hero font, never wraps) and the subhead `.home-sub` ("Film your fall.
+  Micro-Beta tracks your body and gives you one clear cue to try next go.", 16/24, `--text-muted`, 2 lines at 375 px)
+  stay put on every clip. Below them, `.feed` is a fixed frame (the rest of the screen, `touch-action: none`) with
+  the clips stacked vertically inside it. A vertical drag moves the current clip with the finger; on release it
+  slides out and the next one slides in from below (transform, 280 ms `--ease-standard`) when the drag went 20% of
+  the frame or was a flick (≥ 0.5 px/ms), else it snaps back. Down does the reverse. Past the first and last slot
+  the drag follows the finger at 30% (rubber band). Wheel/trackpad: one clip per gesture (later wheel events are
+  ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
+  scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
+- Measured at 375x812: title 67–99 px, subhead 109–157, frame 167–812 (645 px), video 167–750 (328x583), "n of 11"
+  under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
+- After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with the
   `GoogleButton` (signed in: "Upload a video" if invited, else "You're on the list."), then "How it works".
-- Only the active item (≥ 60% visible) plays and draws its overlay and tip. Its neighbors mount their video with
-  `preload="metadata"`; items further away show only the thumbnail (no `<video>`). When the active item changes,
+- Only the current clip plays and draws its overlay and tip. Its neighbors mount their video with
+  `preload="metadata"` (off-frame, `inert`); clips further away are not rendered (no `<video>`). When the active item changes,
   the old one pauses, the URL follows (replace) and `demo_open` is counted. Videos do not autoplay; a tap plays.
 - On the homepage the attempt / "Full video" row is hidden (`compact`).
 - `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be
@@ -275,8 +278,8 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   "We'll text you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out.", saved with
   `set_waitlist_phone` (E.164 via `toE164`: 10 digits = +1). Saved state: "Phone added: +1…" (`.ok`) and a "Remove
   phone" link (sends null). Starting state from `my_waitlist`. A sign-out link sits at the bottom.
-- `#/demo/:clip` (deep link): the same feed, opened on that clip, with floating ← Home and Share instead of the
-  app bar (items are 100svh, 60 px top room for the floating buttons); the route follows the clip on screen
+- `#/demo/:clip` (deep link): the same feed (title and subhead included), opened on that clip, with floating
+  ← Home and Share instead of the app bar (60 px top room for them); the route follows the clip on screen
   (replace). Read-only (no thumbs or notes). An unknown clip id shows an ErrorBox and a link home.
 - Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
   and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
