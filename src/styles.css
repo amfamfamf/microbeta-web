@@ -341,6 +341,9 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .vc-top-group { position: relative; display: flex; gap: 6px; }
 .vc-side { display: flex; gap: 6px; min-width: 0; }
 .vc-side.end { justify-content: flex-end; }
+/* Overlay off: only the eye shows. Ghost and i keep their slots (so the eye does not move) but are hidden. */
+.vc-top.bare { background: none; }
+.vc-gone { visibility: hidden; }
 .vc-side .more, .vc-top .menu { pointer-events: auto; }
 /* Event chip: centered just under the row, so nothing in the row moves. */
 /* The event chip sits under the row; the tip keeps this band clear (6 px gap + 26 px chip), shown or not. */
@@ -365,7 +368,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
    one is disabled) and each wrapped line is centered; the arrows stay centered on its first line. */
 .tip-head { display: flex; align-items: flex-start; gap: 2px; }
 .tip-title { flex: 1; min-width: 0; margin: 0; text-align: center; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
-.tip-count { font-weight: 400; white-space: nowrap; }
+/* One extra space before "(2 of 5)" (HTML collapses a typed double space). */
+.tip-count { margin-left: 0.3em; font-weight: 400; white-space: nowrap; }
 /* Prev/next: bare chevrons (no circle), 44 px hit areas reaching the card's edges, laid out
    on the 18 px first line (-13 px above and below). */
 .tip-step {
@@ -377,7 +381,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-step:disabled { opacity: 0.35; cursor: default; }
 .tip-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -4px; }
 .tip-text { margin: 2px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
-/* Why card: "Swipe for microbeta →" ends the text inline, like ▶ m:ss (a button: it goes to tip 1). One line; its
+/* Why card: "Swipe to see N tips →" ends the text inline, like ▶ m:ss (a button: it goes to tip 1). One line; its
    44 px tall hit area (::after) adds no height to the line. */
 .tip-onward {
   position: relative; display: inline; margin: 0; padding: 0; background: none; border: 0; cursor: pointer;
@@ -387,8 +391,9 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-onward:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
 /* "▶ m:ss" after the last word (kept together with it); a 44 px tall hit area around the inline button. */
 .tip-end { white-space: nowrap; }
+/* margin-left: one extra space between the last word and "▶ m:ss". */
 .tip-time {
-  position: relative; display: inline; background: none; border: 0; padding: 0; color: var(--vc-fg);
+  position: relative; display: inline; margin-left: 0.3em; background: none; border: 0; padding: 0; color: var(--vc-fg);
   font: 600 13px/17px var(--font-ui); white-space: nowrap; cursor: pointer;
 }
 .tip-time::after { content: ''; position: absolute; inset: -14px -8px; }

@@ -102,12 +102,17 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Card 0 is "Why you fell" (when the attempt has a v1.8 fall reason and the result has cues): title = the reason
   label ("Came up short on the reach"; "Why you fell" when the reason is unclear), text = the same evidence sentence
   as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
-  ending inline (like ▶ m:ss) with `.tip-onward` "Swipe for microbeta →" (13 px semibold, nowrap, a button to
+  ending inline (like ▶ m:ss) with `.tip-onward` "Swipe to see N tips →" (N = the tips after it; "Swipe to see 1 tip →") (13 px semibold, nowrap, a button to
   tip 1; its 44 px hit area adds no line height). Same in the pill popover. No count, no ▶ m:ss, no
   confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
   Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
-  a fall reason or cues it starts at tip 1. It stays up during playback until the viewer leaves it (a swipe, ›, the onward line, a cue dot or ▶): playing past a cue's moment does not switch away from it. After that, cue-time sync works as usual until the next video. Its pill shows the
-  title only; tapping it opens the popover with the full text. The Details sheet / page section keeps the full "Why you fell" (times, % sure, Show this moment).
+  a fall reason or cues it starts at tip 1. It stays up until the viewer leaves it (a swipe, ‹ ›, the onward line, a cue dot). Its pill shows the
+  title only; tapping it opens the popover with the full text. The Details sheet has no "Why you fell" section.
+- No auto-advance: playback never changes the card (why card or tip). Only the viewer does: a swipe, ‹ ›, the
+  onward line or a cue dot on the scrubber. "▶ m:ss" seeks to the tip's moment and plays, and the tip stays open
+  while playback passes other tips' moments.
+- Spacing: one extra space (0.3em margin) between a tip's title and "(n of N)", and between the last word and "▶ m:ss"
+  (HTML collapses a typed double space). The title row stays centered.
 - Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
   sideways = tip (≥ 40 px), up/down = the page or the feed scrolls (`touch-action: pan-y`). Not on another control
   (scrubber, buttons, chips, the tip card, which keeps its own swipe and arrows). At the first/last tip: a 260 ms,
@@ -136,7 +141,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   ghost/eye/i group (absolutely placed, so they never move). Tapping the pill title or the Tip button opens `.tip-pop` (role dialog,
   `--vc-sheet-pop`, Deep 900 at 90%): the card layout (‹ title (n of N) ›, text ending in ▶ m:ss) (prev/next keep it open on
   the new tip). From the pill it grows toward the climber; from the Tip button it hangs 8 px under the top controls.
-  It may cover the video. Esc, a tap outside it, a cue change from playback or the scrubber, or the card coming back
+  It may cover the video. Esc, a tap outside it, a cue change from the scrubber, or the card coming back
   closes it. A placed full card keeps its tier while it fits; each step up (button → pill → full) needs 8 px of
   slack (no flicker).
   Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
@@ -210,14 +215,17 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   open on the video is 14 px `--cog` with a glow. Each has a 44 px hit area and sits above the track, so a tap
   on a dot opens its cue instead of seeking.
 - Sync both ways: a tap on a dot seeks the video and opens that cue on the video; prev/next on the tip highlights
-  that cue's dot; playing past a cue's moment opens that cue, except within 2.5 s of the viewer changing the tip, and never while the why card is still up and the viewer has not left it yet.
+  that cue's dot. Playing past a cue's moment does not open it (no auto-advance).
 - `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Ghost (when the
   result has one), Overlay (eye) and Details (i) in the center, fixed in place. The event chip `.vc-event`
   ("Release", "Foot placed"…, ~0.4 s after each event, only while the overlay is on) sits centered just under the
   row, so the buttons never move when it comes and goes: 26 px tall, `--vc-btn` fill, white 14 px semibold,
   `--r-inner`.
-  Toggling Overlay never adds or removes a button: while it is off, Ghost stays in place at 40% opacity,
-  `aria-disabled`, tooltip "Turn on Overlay to use", and comes back as it was. `.vc-icon` buttons, 40 px circles
+  Overlay off hides everything on the video except the eye: skeleton, scrubber and time, the tip/why card and its
+  arrows, the Tip button, the event chip, the big play button, back, ghost, i, share and ⋯ (unmounted; ghost and i
+  keep their slots with `visibility: hidden` (`.vc-gone`) so the eye stays in the same spot), and the row's scrim
+  (`.vc-top.bare`). A tap on the video still plays/pauses. Off-video chrome (header, "n of 7", "Swipe up for
+  more") stays. Overlay on brings everything back as it was. `.vc-icon` buttons, 40 px circles
   with a 44 px hit area, `--vc-btn` fill, white 20 px line icons:
   - Overlay (`aria-pressed`): eye; off = eye with a slash and 75% white.
   - Ghost (`aria-pressed`, tooltip "Suggested movement"; only when the result has a ghost):
@@ -261,12 +269,11 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ### Result page order
 - Demo feed items: the player only (with "n of 7"); the rest is in the Details sheet (`dialog.sheet.details-sheet`,
-  up to 85svh, scrolls): the safety note first, then "Why you fell", "Still can't do it?" and "Analysis details".
+  up to 85svh, scrolls): the safety note first, then "Still can't do it?" and "Analysis details".
 - Job page and share link: one screen, no page scroll (`.result-screen`, 100svh; 375x812: a portrait clip is full
   width, video 0–667). The player with the control row and the open tip on it; nothing under it on a job page
   (ratings are in ⋯); share link: a one-line read-only footer. Everything else
-  is in the same Details sheet as the feed, same order: safety note, "Why you fell", "Still can't do it?",
-  "Analysis details".
+  is in the same Details sheet as the feed, same order: safety note, "Still can't do it?", "Analysis details".
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.

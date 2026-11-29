@@ -146,22 +146,16 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
   // Each video opens on the "Why you fell" card (when there is a fall reason and cues); the tips follow it.
+  // Playback never changes the card: only the viewer does (swipe, ‹ ›, the onward line, a cue dot on the scrubber).
   const [onWhy, setOnWhy] = useState(true)
-  // The why card stays up during playback until the viewer leaves it (swipe, ›, the onward line, a cue dot, ▶).
-  // Until then playback never opens a tip; after that, cue-time sync works as usual until the next video.
-  const [leftWhy, setLeftWhy] = useState(false)
   // A feed clip that becomes the current one again opens on the why card again (state from props, during render).
   const [wasActive, setWasActive] = useState(active)
   if (active !== wasActive) {
     setWasActive(active)
-    if (active) {
-      setOnWhy(true)
-      setLeftWhy(false)
-    }
+    if (active) setOnWhy(true)
   }
   const openCue = (i: number) => {
     setOnWhy(false)
-    setLeftWhy(true)
     setActiveCue(i)
   }
   const [videoError, setVideoError] = useState(false)
@@ -208,10 +202,6 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   useEffect(() => {
     live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active }
   })
-
-  // Playing past a cue's moment opens that cue (see onCross below). Not right after the viewer changed the tip.
-  const crossRef = useRef<(from: number, to: number) => void>(() => {})
-  const lastSwipe = useRef(0)
 
   const paint = useCallback((t: number) => {
     const canvas = canvasRef.current
@@ -261,11 +251,8 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
       return t > hi + 0.02
     }
     const onTimeUpdate = () => atEnd(v.currentTime)
-    let lastT = -1
     const tick = (t: number, force = false) => {
       if (atEnd(t)) return
-      if (!v.paused && lastT >= 0) crossRef.current(lastT, t)
-      lastT = t
       const frame = Math.floor(t * fpsOf() + 0.01)
       if (!force && frame === lastFrame) return
       lastFrame = frame
@@ -349,10 +336,8 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     if (!fill) boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  /** ▶ m:ss on the tip: show the video, seek to the cue's moment, open it and play. */
+  /** ▶ m:ss on the tip: seek to the cue's moment and play. The tip stays open while playback passes other tips. */
   const playCue = (i: number) => {
-    // A deliberate jump: let playback open cues again right away.
-    lastSwipe.current = 0
     showCue(i)
     const v = videoRef.current
     if (v) startPlay(v)
@@ -412,17 +397,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   const showWhy = whyCard != null && onWhy
   const cardPos = whyCard ? (onWhy ? 0 : activeCue + 1) : activeCue
   const cardTotal = result.cues.length + (whyCard ? 1 : 0)
-  useEffect(() => {
-    crossRef.current = (from, to) => {
-      if (to <= from || to - from > 0.5 || Date.now() - lastSwipe.current < 2500) return
-      if (whyCard && onWhy && !leftWhy) return // the why card holds until the viewer leaves it
-      let hit: Marker | null = null
-      for (const m of markers) if (m.time > from && m.time <= to && (!hit || m.time >= hit.time)) hit = m
-      if (hit && (hit.index !== activeCue || onWhy)) openCue(hit.index)
-    }
-  })
   const pickCard = (p: number) => {
-    lastSwipe.current = Date.now()
     if (whyCard && p === 0) setOnWhy(true)
     else openCue(p - (whyCard ? 1 : 0))
   }
@@ -475,8 +450,9 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
       <strong>Safety:</strong> {result.safety_note}
     </div>
   ) : null
+  // The Details sheet (fill) has no "Why you fell": the why card on the video says it.
   const fallLine =
-    !(full && multi) && cur.fall ? (
+    !fill && !(full && multi) && cur.fall ? (
       <FallReasonLine
         fall={cur.fall}
         attempt={multi ? cur.index + 1 : null}
@@ -674,7 +650,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
             onClick={() => !swiped.current && togglePlay()}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
-          {active && tipsOnVideo && result.cues[activeCue] && (
+          {active && overlayOn && tipsOnVideo && result.cues[activeCue] && (
             <TipOverlay
               boxRef={boxRef}
               features={features}
@@ -690,7 +666,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
           )}
           {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
               so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
-          {!started && !videoError && (
+          {!started && !videoError && overlayOn && (
             <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
               <PlayIcon />
             </button>
@@ -702,10 +678,11 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
           )}
           {/* The one control row, inside the top of the video (it moves with the video): back on the left; Ghost,
               Overlay (eye) and Details (i) centered; Share and ⋯ on the right. All 40 px circles on one line. The
-              event chip sits centered just under the row; overlay off greys Ghost out; nothing moves. */}
-          <div className="vc-top">
+              event chip sits centered just under the row. Overlay off hides everything on the video but the eye,
+              which stays in its spot (ghost and i keep their slots, hidden); a tap on the video still plays/pauses. */}
+          <div className={'vc-top' + (overlayOn ? '' : ' bare')}>
             <div className="vc-side start">
-              {back && (
+              {overlayOn && back && (
                 <Link to={back.to} className="vc-icon" aria-label={back.label} title={back.label}>
                   <BackIcon />
                 </Link>
@@ -720,12 +697,11 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               {hasGhosts && (
                 <button
                   type="button"
-                  className="vc-icon"
+                  className={'vc-icon' + (overlayOn ? '' : ' vc-gone')}
                   aria-pressed={ghostOn}
                   aria-label="Ghost"
-                  aria-disabled={overlayOn ? undefined : true}
-                  title={overlayOn ? 'Suggested movement' : 'Turn on Overlay to use'}
-                  onClick={() => overlayOn && toggleGhost()}
+                  title="Suggested movement"
+                  onClick={toggleGhost}
                 >
                   <GhostIcon />
                 </button>
@@ -743,9 +719,9 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               {fill && (
                 <button
                   type="button"
-                  className={'vc-icon' + (result.safety_note ? ' has-note' : '')}
+                  className={'vc-icon' + (result.safety_note ? ' has-note' : '') + (overlayOn ? '' : ' vc-gone')}
                   aria-label={result.safety_note ? 'Details (includes a safety note)' : 'Details'}
-                  title="Why you fell, safety, practice ideas"
+                  title="Safety, practice ideas, analysis details"
                   aria-haspopup="dialog"
                   onClick={() => setDetailsOpen(true)}
                 >
@@ -753,8 +729,9 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
                 </button>
               )}
             </div>
-            <div className="vc-side end">{actions}</div>
+            <div className="vc-side end">{overlayOn && actions}</div>
           </div>
+          {overlayOn && (
           <div className="vc-bar">
             {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
             <button
@@ -784,6 +761,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               onCue={showCue}
             />
           </div>
+          )}
           </div>
         </div>
 
