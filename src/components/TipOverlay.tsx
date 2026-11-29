@@ -8,7 +8,7 @@ import type { FeaturesJson } from '../lib/types'
 export interface TipCardData {
   title: string
   text: string
-  /** The cue's moment (▶ m:ss); null on the why card. */
+  /** The cue's moment (the m:ss link); null on the why card. */
   time: number | null
   why?: boolean
 }
@@ -25,8 +25,8 @@ interface Props {
   counter: string | null
   /** Show another card (arrows, swipe, keys). */
   onPick: (pos: number) => void
-  /** Seek to the cue's moment and play. */
-  onPlay: () => void
+  /** Jump to the cue's moment and pause there (never starts playback; the tip stays open). */
+  onSeek: () => void
   /** A swipe on the video went past the first or last tip: bounce the tip toward `d` (n changes each time). */
   bounce?: { d: number; n: number }
 }
@@ -46,7 +46,7 @@ function local(el: Element, box: DOMRect) {
  * same popover. On an untracked frame there is no climber to avoid, so the card goes to the bottom of the free band.
  * The card and the pill are always rendered (hidden when not in use) so their heights can be measured.
  */
-export function TipOverlay({ boxRef, features, time, card, pos, total, counter: count, onPick, onPlay, bounce }: Props) {
+export function TipOverlay({ boxRef, features, time, card, pos, total, counter: count, onPick, onSeek, bounce }: Props) {
   const index = pos
   const cardRef = useRef<HTMLDivElement>(null)
   const pillRef = useRef<HTMLDivElement>(null)
@@ -221,8 +221,8 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
       {step(1, on)}
     </div>
   )
-  // A tip's text ends with "▶ m:ss" right after its last word, like a trailing link (the last word and the time never
-  // part). The why card has no time: its text ends the same way with "Swipe to see N tips →" (a button: it goes to
+  // A tip's text ends with its time "m:ss" right after its last word, as an underlined link (the last word and the
+  // time never part). A tap jumps there and pauses. The why card has no time: its text ends the same way with "Swipe to see N tips →" (a button: it goes to
   // tip 1), kept on one line. N = the tips after the why card.
   const cut = card.text.trimEnd().lastIndexOf(' ')
   const after = total - 1
@@ -249,10 +249,10 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
             type="button"
             className="tip-time"
             tabIndex={on ? undefined : -1}
-            aria-label={`Play ${label}: ${card.title}, at ${fmtClock(card.time)}`}
-            onClick={onPlay}
+            aria-label={`Jump to ${fmtClock(card.time)} (${label}: ${card.title})`}
+            onClick={onSeek}
           >
-            ▶&nbsp;{fmtClock(card.time)}
+            {fmtClock(card.time)}
           </button>
         </span>
       </p>

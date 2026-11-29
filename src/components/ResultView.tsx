@@ -336,12 +336,6 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     if (!fill) boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  /** ▶ m:ss on the tip: seek to the cue's moment and play. The tip stays open while playback passes other tips. */
-  const playCue = (i: number) => {
-    showCue(i)
-    const v = videoRef.current
-    if (v) startPlay(v)
-  }
 
   /** Pause and jump to a time inside the current window (fall evidence). */
   const showAt = (t: number) => {
@@ -660,7 +654,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               total={cardTotal}
               counter={showWhy || result.cues.length < 2 ? null : `${activeCue + 1} of ${result.cues.length}`}
               onPick={pickCard}
-              onPlay={() => playCue(activeCue)}
+              onSeek={() => showCue(activeCue)}
               bounce={bounce}
             />
           )}

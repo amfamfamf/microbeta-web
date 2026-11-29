@@ -102,16 +102,16 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Card 0 is "Why you fell" (when the attempt has a v1.8 fall reason and the result has cues): title = the reason
   label ("Came up short on the reach"; "Why you fell" when the reason is unclear), text = the same evidence sentence
   as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
-  ending inline (like ▶ m:ss) with `.tip-onward` "Swipe to see N tips →" (N = the tips after it; "Swipe to see 1 tip →") (13 px semibold, nowrap, a button to
-  tip 1; its 44 px hit area adds no line height). Same in the pill popover. No count, no ▶ m:ss, no
+  ending inline (like the tip time m:ss) with `.tip-onward` "Swipe to see N tips →" (N = the tips after it; "Swipe to see 1 tip →") (13 px semibold, nowrap, a button to
+  tip 1; its 44 px hit area adds no line height). Same in the pill popover. No count, no m:ss, no
   confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
   Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
   a fall reason or cues it starts at tip 1. It stays up until the viewer leaves it (a swipe, ‹ ›, the onward line, a cue dot). Its pill shows the
   title only; tapping it opens the popover with the full text. The Details sheet has no "Why you fell" section.
 - No auto-advance: playback never changes the card (why card or tip). Only the viewer does: a swipe, ‹ ›, the
-  onward line or a cue dot on the scrubber. "▶ m:ss" seeks to the tip's moment and plays, and the tip stays open
-  while playback passes other tips' moments.
-- Spacing: one extra space (0.3em margin) between a tip's title and "(n of N)", and between the last word and "▶ m:ss"
+  onward line or a cue dot on the scrubber. The tip's time "m:ss" jumps to its moment and pauses there (never
+  starts playback; pauses a playing video); the tip stays open.
+- Spacing: one extra space (0.3em margin) between a tip's title and "(n of N)", and between the last word and the time "m:ss"
   (HTML collapses a typed double space). The title row stays centered.
 - Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
   sideways = tip (≥ 40 px), up/down = the page or the feed scrolls (`touch-action: pan-y`). Not on another control
@@ -127,8 +127,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   when one is disabled, so the middle is the card's middle) and each wrapped line is centered; with one tip (no
   arrows) it is centered too. The text paragraph stays left-aligned. aria-labels
   "Previous tip" / "Next tip", disabled (35%) at the ends, no wrap; with one tip there are no arrows and no gap.
-  "▶ m:ss" (13 px semibold, tap = play the cue, 44 px tall hit area) ends the text paragraph inline, like a trailing
-  link, kept on one line with the last word (`.tip-end`, nowrap). 375 px wide: card 52 px (1 text line) or 69 px
+  The time "m:ss" (`.tip-time`, 13 px semibold, tabular numbers, underlined like a link, no ▶ glyph: a tap jumps
+  there and pauses, it does not play; aria-label "Jump to m:ss (Tip n of N: title)"; 44 px tall hit area) ends the
+  text paragraph inline, kept on one line with the last word (`.tip-end`, nowrap). 375 px wide: card 52 px (1 text line) or 69 px
   (2 lines). Swipe the card sideways, or ←/→ while focus is in
   the card (the card is a focusable group), for the next/previous tip; the swipe stops at the card (no clip change)
   and `touch-action: pan-y` keeps vertical page scroll. A new tip re-anchors at the far edge for its own height.
@@ -136,10 +137,10 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   like the skeleton. The card never covers it, the top buttons, the scrubber bar, or the big play
   button. Tiers, each tried below the climber first, then above: (1) the full card; (2) else `.tip-pill`, one line
   [‹] title (n of N) [›] (same glass, 44 px tall, title ellipsized with a dotted underline: tap = open the text with
-  its ▶ m:ss in the popover); (3) else the tip hides and `.vc-tip`
+  its m:ss in the popover); (3) else the tip hides and `.vc-tip`
   ("Tip", 13 px semibold, the same 40 px `.vc-icon` circle) shows in the top control row, just left of the
   ghost/eye/i group (absolutely placed, so they never move). Tapping the pill title or the Tip button opens `.tip-pop` (role dialog,
-  `--vc-sheet-pop`, Deep 900 at 90%): the card layout (‹ title (n of N) ›, text ending in ▶ m:ss) (prev/next keep it open on
+  `--vc-sheet-pop`, Deep 900 at 90%): the card layout (‹ title (n of N) ›, text ending in m:ss) (prev/next keep it open on
   the new tip). From the pill it grows toward the climber; from the Tip button it hangs 8 px under the top controls.
   It may cover the video. Esc, a tap outside it, a cue change from the scrubber, or the card coming back
   closes it. A placed full card keeps its tier while it fits; each step up (button → pill → full) needs 8 px of
