@@ -13,8 +13,11 @@ import { trackOnce } from '../lib/track'
 export function HomeHead() {
   return (
     <div className="feed-head">
-      <h1 className="home-title">Fell off? See why.</h1>
-      <p className="home-sub">Film your fall. microbeta tracks your body and gives you one clear cue to try next go.</p>
+      <h1 className="home-title">Break your grade plateau. Send your project.</h1>
+      <p className="home-sub">
+        Upload one attempt and get AI coaching on your body position, footwork, timing and route beta. Built by real
+        coaches.
+      </p>
     </div>
   )
 }

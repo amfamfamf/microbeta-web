@@ -276,8 +276,9 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
 - The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave
   it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
   browser bars collapse): the app bar (logo + compact "Get started with Google", the only filled button), the title
-  `.home-title` ("Fell off? See why.", 26 px hero font, never wraps) and the subhead `.home-sub` ("Film your fall.
-  microbeta tracks your body and gives you one clear cue to try next go.", 16/24, `--text-muted`, 2 lines at 375 px)
+  `.home-title` ("Break your grade plateau. Send your project.", 20/24 hero font, one sentence per line at 375 px)
+  and the subhead `.home-sub` ("Upload one attempt and get AI coaching on your body position, footwork, timing and
+  route beta. Built by real coaches.", 16/24, `--text-muted`, 3 lines at 375 px)
   stay put on every clip. Below them, `.feed` is a fixed frame (the rest of the screen, `touch-action: none`) with
   the clips stacked vertically inside it. A vertical drag moves the current clip with the finger; on release it
   slides out and the next one slides in from below (transform, 280 ms `--ease-standard`) when the drag went 20% of
@@ -285,7 +286,7 @@ Entry is Google sign-in only. Nothing before sign-in mentions a waitlist or invi
   the drag follows the finger at 30% (rubber band). Wheel/trackpad: one clip per gesture (later wheel events are
   ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
-- Measured at 375x812: title 67–99 px, subhead 109–157, frame 167–812 (645 px), video 167–750 (328x583), "n of 7"
+- Measured at 375x812: title 67–115 px, subhead 125–197, frame 207–812 (605 px), video 207–750 (305x543), "n of 7"
   under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
 - After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with the
   `GoogleButton` (signed in: "Upload a video" if invited, else "You're on the list."), centered in the frame.
