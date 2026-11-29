@@ -2,8 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
 import { drawOverlay, eventAt, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
-import type { Fall, FeaturesJson, FeedbackApi, ResultJson } from '../lib/types'
-import { CueThumbs } from './CueThumbs'
+import type { Fall, FeaturesJson, ResultJson } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
@@ -13,8 +12,6 @@ interface Props {
   result: ResultJson
   features: FeaturesJson
   videoUrl: string
-  /** Absent = read-only (share page, demo). */
-  feedback?: FeedbackApi
   /** Video preload. Public demo clips use 'metadata' so a visit does not pull the whole file. */
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
@@ -109,7 +106,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, feedback, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true }: Props) {
+export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -471,7 +468,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
 
   const top = result.cues[0]
   const tipsOnVideo = top != null
-  // Every result view: video (open cue on it), then the feedback row (job pages), then "Why you fell" and the safety note, so the cue's title and
+  // Every result view: video (open cue on it), then "Why you fell" and the safety note, so the cue's title and
   // text are visible without scrolling.
   const safety = result.safety_note ? (
     <div className="banner warn" role="note">
@@ -789,15 +786,6 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           </div>
           </div>
         </div>
-
-        {feedback && tipsOnVideo && result.cues[activeCue] && (
-          // Job pages: thumbs for the open tip (on the video, or behind the Tip button), one tap away.
-          // Hidden (space kept) on the why card: the thumbs rate a tip.
-          <div className="tip-feedback" style={showWhy ? { visibility: 'hidden' } : undefined}>
-            <span className="tip-feedback-label">Was this tip helpful?</span>
-            <CueThumbs key={activeCue} index={activeCue} feedback={feedback} />
-          </div>
-        )}
 
         {videoNav && (
           <div className="clip-nav-row">

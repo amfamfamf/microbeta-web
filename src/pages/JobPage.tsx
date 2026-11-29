@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
+import { AiFeedbackSheet } from '../components/AiFeedbackSheet'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { FloatBar } from '../components/FloatBar'
+import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { MoreMenu } from '../components/MoreMenu'
 import { ResultView } from '../components/ResultView'
@@ -12,7 +14,7 @@ import { useAuth } from '../lib/auth'
 import { useJob } from '../lib/jobs'
 import { objectPath, requireSupabase } from '../lib/supabase'
 import { deleteJob } from '../lib/thumbs'
-import type { CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
+import type { Cue, CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
 import { StatusPill, when } from './Jobs'
 
 const STEPS: Job['status'][] = ['uploaded', 'analyzing', 'ready']
@@ -34,16 +36,37 @@ export function JobPage() {
   )
 }
 
-/** ⋯ for a job: Delete video (with its confirmation). */
-function JobMore({ job, buttonClass }: { job: Job; buttonClass?: string }) {
+/**
+ * ⋯ for a job: Give feedback on AI (every tip, once the result is loaded), Request a feature, then Delete video
+ * (destructive, last, with its confirmation).
+ */
+function JobMore({
+  job,
+  buttonClass,
+  tips,
+}: {
+  job: Job
+  buttonClass?: string
+  /** The result's tips and their ratings; absent before the result is loaded. */
+  tips?: { cues: Cue[]; feedback: FeedbackApi }
+}) {
   const [deleting, setDeleting] = useState(false)
+  const [sheet, setSheet] = useState<'ai' | 'feature' | null>(null)
   const analyzing = job.status === 'analyzing'
+  const noTips = !tips || tips.cues.length === 0
   return (
     <>
       <MoreMenu
         label="More actions"
         buttonClass={buttonClass}
         items={[
+          {
+            label: 'Give feedback on AI',
+            disabled: noTips,
+            hint: noTips ? (tips ? 'This video has no tips' : 'After the analysis finishes') : undefined,
+            onSelect: () => setSheet('ai'),
+          },
+          { label: 'Request a feature', onSelect: () => setSheet('feature') },
           {
             label: 'Delete video',
             danger: true,
@@ -54,6 +77,8 @@ function JobMore({ job, buttonClass }: { job: Job; buttonClass?: string }) {
         ]}
       />
       <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} />
+      {sheet === 'ai' && tips && <AiFeedbackSheet cues={tips.cues} feedback={tips.feedback} onClose={() => setSheet(null)} />}
+      {sheet === 'feature' && <FeatureRequestSheet jobId={job.id} onClose={() => setSheet(null)} />}
     </>
   )
 }
@@ -298,20 +323,19 @@ function ReadyResult({ job }: { job: Job }) {
     )
   }
   return (
-    // One screen at 375x812: the video with its control row (back; ghost, eye, i; share, ⋯) and the thumbs row.
+    // One screen at 375x812: the video with its control row (back; ghost, eye, i; share, ⋯). Ratings are in ⋯.
     <div className="result-screen">
       <h1 className="sr-only">Video from {when(job.created_at)}</h1>
       <ResultView
         result={data.result}
         features={data.features}
         videoUrl={data.videoUrl}
-        feedback={feedback}
         fill
         back={{ to: '/jobs', label: 'Back to My videos' }}
         actions={
           <>
             <ShareButton job={job} className="vc-icon" />
-            <JobMore job={job} buttonClass="vc-icon" />
+            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: data.result.cues, feedback }} />
           </>
         }
       />
