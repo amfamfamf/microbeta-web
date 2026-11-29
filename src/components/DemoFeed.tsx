@@ -4,6 +4,8 @@ import { trackOnce } from '../lib/track'
 import type { FeaturesJson, ResultJson } from '../lib/types'
 import { ErrorBox, Spinner } from './Layout'
 import { ResultView } from './ResultView'
+import { useSwipeHint } from '../lib/swipeHint'
+import { SwipeHint } from './SwipeHint'
 
 type Loaded = { result: ResultJson; features: FeaturesJson; videoUrl: string }
 type Entry = { state: 'ok'; data: Loaded } | { state: 'error'; message: string; gone: boolean }
@@ -23,6 +25,8 @@ interface Props {
   back?: { to: string; label: string }
   /** The last slot after the last clip (Want this for your climbs? Join waitlist; Already invited? Log in). */
   end?: ReactNode
+  /** Homepage only: on the first visit, the swipe-up hint over the current clip until the first interaction. */
+  swipeHint?: boolean
 }
 
 /** One wheel or trackpad gesture moves one clip: after a move, wheel events are ignored until they pause this long. */
@@ -45,7 +49,7 @@ const EDGE_DRAG = 0.3
  * slot. Sideways drags belong to the clip (next/previous tip). Only the current clip plays and draws its overlay;
  * its neighbors mount their video with preload="metadata"; other clips are not rendered.
  */
-export function DemoFeed({ list, startId, onActive, header, actions, back, end }: Props) {
+export function DemoFeed({ list, startId, onActive, header, actions, back, end, swipeHint }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
   const slots = n + (end ? 1 : 0)
@@ -53,6 +57,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end }
   const [drag, setDrag] = useState<number | null>(null)
   const [moved, setMoved] = useState(false)
   const [entries, setEntries] = useState<Record<string, Entry>>({})
+  const hint = useSwipeHint(!!swipeHint && n > 1)
   const activeRef = useRef(active)
   useEffect(() => {
     activeRef.current = active
@@ -244,6 +249,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end }
                   videoNav={{ label: `${i + 1} of ${n}` }}
                   back={back}
                   actions={actions?.(c.id)}
+                  overlay={i === active && hint !== 'off' ? <SwipeHint fading={hint === 'fading'} /> : undefined}
                 />
               )}
               {i === 0 && !moved && n > 1 && (

@@ -297,6 +297,17 @@ Entry is Google sign-in only, by two doors: "Log in" (invited climbers) and "Joi
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
 - Measured at 375x812: title 67–115 px, subhead 125–197, frame 207–812 (605 px), video 207–750 (305x543), "n of 7"
   under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
+- First-visit swipe hint (homepage feed only; `DemoFeed swipeHint`, `SwipeHint`, `lib/swipeHint.ts`): over the
+  current clip's video (ResultView `overlay` slot, `.vc-overlay`, inside the video box above the controls), a
+  `--vc-hint-scrim` (Deep 900 at 55%, same in both themes) with, centered: a bouncing up chevron, a pointing hand
+  (48 px, white) that travels up 72 px with a fading trail under the fingertip, fades and repeats (1.6 s loop), and
+  "Swipe up for more clips" (16 px semibold, white). While it shows, the big play button, the tip/why card and the
+  Tip button are hidden (`visibility`, layout kept). It stays until the first interaction anywhere: pointer down
+  (on the hint, the video, a control or the top bar), wheel, or a key. Then it fades out (200 ms) and never shows
+  again in this browser (`localStorage` `mb.swipe_hint_seen`, try/catch; blocked storage = once per page load). A
+  tap on the hint only dismisses it (no play, no tip change); a swipe up that starts on it dismisses it and goes to
+  the next clip. The top bar stays usable. Reduced motion: no loop; the hand sits at the top of its path, chevron
+  still.
 - After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with "Join waitlist"
   and, under it, "Already invited? Log in" (`.login-link`, small muted text with an inline link button). Signed in:
   "Upload a video" if invited, else "Your waitlist status." Centered in the frame.
