@@ -102,7 +102,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Card 0 is "Why you fell" (when the attempt has a v1.8 fall reason and the result has cues): title = the reason
   label ("Came up short on the reach"; "Why you fell" when the reason is unclear), text = the same evidence sentence
   as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
-  then `.tip-onward` "Swipe for microbeta →" (13 px semibold; also a button to tip 1). No count, no ▶ m:ss, no
+  ending inline (like ▶ m:ss) with `.tip-onward` "Swipe for microbeta →" (13 px semibold, nowrap, a button to
+  tip 1; its 44 px hit area adds no line height). Same in the pill popover. No count, no ▶ m:ss, no
   confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
   Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
   a fall reason or cues it starts at tip 1. It stays up during playback until the viewer leaves it (a swipe, ›, the onward line, a cue dot or ▶): playing past a cue's moment does not switch away from it. After that, cue-time sync works as usual until the next video. Its pill shows the

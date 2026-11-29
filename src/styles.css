@@ -377,10 +377,11 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-step:disabled { opacity: 0.35; cursor: default; }
 .tip-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -4px; }
 .tip-text { margin: 2px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
-/* Why card: the last line, "Swipe for microbeta →" (also a button: it goes to tip 1). Left-aligned like the text. */
+/* Why card: "Swipe for microbeta →" ends the text inline, like ▶ m:ss (a button: it goes to tip 1). One line; its
+   44 px tall hit area (::after) adds no height to the line. */
 .tip-onward {
-  position: relative; display: block; margin: 4px 0 0; padding: 0; background: none; border: 0; cursor: pointer;
-  color: var(--vc-fg); font: 600 13px/17px var(--font-ui); text-align: left;
+  position: relative; display: inline; margin: 0; padding: 0; background: none; border: 0; cursor: pointer;
+  color: var(--vc-fg); font: 600 13px/17px var(--font-ui); white-space: nowrap;
 }
 .tip-onward::after { content: ''; position: absolute; inset: -14px -8px; }
 .tip-onward:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
