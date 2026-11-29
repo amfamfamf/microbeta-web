@@ -52,7 +52,7 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
   const pillRef = useRef<HTMLDivElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
   const tipBtnRef = useRef<HTMLButtonElement>(null)
-  // The popover is open for one cue: a cue change from outside (playback, scrubber) closes it; prev/next inside it
+  // The popover is open for one cue: a cue change from outside (the scrubber) closes it; prev/next inside it
   // moves it along.
   const [openFor, setOpenFor] = useState<number | null>(null)
   const open = openFor === index
@@ -222,9 +222,10 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
     </div>
   )
   // A tip's text ends with "▶ m:ss" right after its last word, like a trailing link (the last word and the time never
-  // part). The why card has no time: its text ends the same way with "Swipe for microbeta →" (a button: it goes to
-  // tip 1), kept on one line.
+  // part). The why card has no time: its text ends the same way with "Swipe to see N tips →" (a button: it goes to
+  // tip 1), kept on one line. N = the tips after the why card.
   const cut = card.text.trimEnd().lastIndexOf(' ')
+  const after = total - 1
   const text = (on: boolean) =>
     card.time == null ? (
       <p className="tip-text">
@@ -233,7 +234,7 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
           <>
             {' '}
             <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} onClick={() => go(1)}>
-              Swipe for microbeta →
+              Swipe to see {after} {after === 1 ? 'tip' : 'tips'} →
             </button>
           </>
         )}
