@@ -15,6 +15,8 @@ interface Props {
   onPick: (index: number) => void
   /** Seek to the cue's moment and play. */
   onPlay: () => void
+  /** A swipe on the video went past the first or last tip: bounce the tip toward `d` (n changes each time). */
+  bounce?: { d: number; n: number }
 }
 
 const SWIPE_PX = 40
@@ -32,7 +34,7 @@ function local(el: Element, box: DOMRect) {
  * same popover. On an untracked frame there is no climber to avoid, so the card goes to the bottom of the free band.
  * The card and the pill are always rendered (hidden when not in use) so their heights can be measured.
  */
-export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, onPlay }: Props) {
+export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, onPlay, bounce }: Props) {
   const cardRef = useRef<HTMLDivElement>(null)
   const pillRef = useRef<HTMLDivElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
@@ -70,7 +72,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     const box = climberBox(features, time, br.width, br.height)
     const topEl = boxEl.querySelector('.vc-top-group')
     const barTops = Array.from(boxEl.querySelectorAll('.vc-bar > *')).map((e) => local(e, br).top)
-    const avoid = Array.from(boxEl.querySelectorAll('.vc-nav, .vc-center')).map((e) => {
+    const avoid = Array.from(boxEl.querySelectorAll('.vc-center')).map((e) => {
       const r = local(e, br)
       return [r.top, r.bottom] as [number, number]
     })
@@ -105,9 +107,28 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
     e.stopPropagation() // not a clip swipe on the video
     down.current = { x: e.clientX, y: e.clientY }
   }
+  // Past the first or last tip: a small sideways bounce of whatever shows the tip (no wrap).
+  const nudge = (d: number) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const el = place.mode === 'button' ? tipBtnRef.current : place.size === 'full' ? cardRef.current : pillRef.current
+    el?.animate([{ translate: '0 0' }, { translate: `${-d * 12}px 0` }, { translate: '0 0' }], {
+      duration: 260,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    })
+  }
+  const nudgeRef = useRef(nudge)
+  useEffect(() => {
+    nudgeRef.current = nudge
+  })
+  useEffect(() => {
+    if (bounce) nudgeRef.current(bounce.d)
+  }, [bounce])
   const go = (d: number) => {
     const to = index + d
-    if (to < 0 || to >= count) return
+    if (to < 0 || to >= count) {
+      nudge(d)
+      return
+    }
     if (open) setOpenFor(to) // keep the popover open on the new tip
     onPick(to)
   }
@@ -158,7 +179,7 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
       ({index + 1} of {count})
     </span>
   )
-  // Small in-card chevrons (44 px hit areas) at the two ends of the title row: not the big round clip arrows.
+  // Small in-card chevrons (44 px hit areas) at the two ends of the title row.
   // Disabled at the ends; none (and no gap) for one tip.
   const step = (d: -1 | 1, on: boolean) =>
     count > 1 && (

@@ -1,17 +1,29 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { DemoPlayer } from '../components/DemoPlayer'
+import { DemoFeed } from '../components/DemoFeed'
+import { FeedEnd } from '../components/FeedEnd'
 import { GoogleButton } from '../components/GoogleButton'
+import { Spinner } from '../components/Layout'
 import { ShareLink } from '../components/ShareButton'
 import { useAuth } from '../lib/auth'
 import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
 import { siteRoot } from '../lib/env'
 import { trackOnce } from '../lib/track'
 
+/** Title and subhead: above the first clip of the feed (and alone when there is no demo list). */
+export function HomeHead() {
+  return (
+    <div className="feed-head">
+      <h1 className="home-title">Fell off? See why.</h1>
+      <p className="home-sub">Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.</p>
+    </div>
+  )
+}
+
 /**
- * The homepage is the demo, already open: a one-line headline and a two-line subhead, then the first demo clip in
- * the full result view (video with the tip on it, ghost). Arrows and swipes change the clip; `?clip=` keeps the shown clip in the URL so it can be shared.
- * The only call to action is "Get started with Google" in the top bar (Layout).
+ * The homepage is the demo, already open, as a vertical feed: one clip per screen, the title and subhead above the
+ * first one. `?clip=` follows the clip on screen (replace) so it can be shared. The only call to action is
+ * "Get started with Google" in the top bar (Layout) and on the feed's last item.
  */
 export function Landing() {
   const { session, invite } = useAuth()
@@ -22,47 +34,39 @@ export function Landing() {
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 
-  const id = params.get('clip') ?? clips?.[0]?.id ?? null
-  const about = <p className="home-sub">Film your fall. Micro-Beta tracks your body and gives you one clear cue to try next go.</p>
-
-  return (
-    <div className="stack home">
-      <h1 className="home-title">Fell off? See why.</h1>
-      {about}
-      {clips === null ? null : id ? (
-        <DemoPlayer
-          list={clips}
-          id={id}
-          home
-          onGo={(next) =>
-            setParams(
-              (p) => {
-                p.set('clip', next)
-                return p
-              },
-              { replace: true },
-            )
-          }
-          navExtra={
-            <ShareLink
-              getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}
-              title="Micro-Beta: see why a climber fell"
-            />
-          }
-        />
-      ) : (
+  if (clips === null) return <Spinner label="Loading demo…" />
+  if (clips.length === 0)
+    return (
+      <div className="stack home page-pad">
+        <HomeHead />
         <GoogleButton />
+        <FeedEnd />
+      </div>
+    )
+  return (
+    <DemoFeed
+      list={clips}
+      startId={params.get('clip')}
+      header={<HomeHead />}
+      onActive={(id) => {
+        // The first clip on a fresh visit keeps the plain URL; any other clip goes into ?clip= (replace).
+        if (!params.get('clip') && id === clips[0].id) return
+        setParams(
+          (p) => {
+            p.set('clip', id)
+            return p
+          },
+          { replace: true },
+        )
+      }}
+      navExtra={(id) => (
+        <ShareLink
+          getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}
+          title="Micro-Beta: see why a climber fell"
+        />
       )}
-
-      <section className="card">
-        <h2>How it works</h2>
-        <ol className="steps">
-          <li>Film your attempt from a steady spot.</li>
-          <li>Upload the clip.</li>
-          <li>Get one cue, marked on the video.</li>
-        </ol>
-      </section>
-    </div>
+      end={<FeedEnd />}
+    />
   )
 }
 

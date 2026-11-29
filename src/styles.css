@@ -346,7 +346,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-head { display: flex; align-items: flex-start; gap: 2px; }
 .tip-title { flex: 1; min-width: 0; margin: 0; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
 .tip-count { font-weight: 400; white-space: nowrap; }
-/* Prev/next: bare chevrons (no circle, unlike the clip arrows), 44 px hit areas reaching the card's edges, laid out
+/* Prev/next: bare chevrons (no circle), 44 px hit areas reaching the card's edges, laid out
    on the 18 px first line (-13 px above and below). */
 .tip-step {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -13px 0; padding: 0;
@@ -380,23 +380,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 @media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
 /* Narrow video: the chip sits centered under the buttons, so it is never cut off at the video's edge. */
 .vc-top.narrow .vc-event { right: auto; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
-/* Clip arrows (demo): on the left and right edges, low, just above the scrubber (so they do not cut the free band
-   around the climber where the tip goes); 40 px circle, 48 px hit area. */
-.vc-nav {
-  position: absolute; bottom: 64px; width: 48px; height: 48px; padding: 0; border: 0;
-  background: none; cursor: pointer; display: grid; place-items: center; color: var(--vc-fg);
-}
-.vc-nav::before {
-  content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--vc-btn);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: -1;
-}
-.vc-nav { z-index: 0; isolation: isolate; }
-.vc-nav:hover::before { background: var(--vc-btn-press); }
-.vc-nav:active { transform: scale(0.96); }
-.vc-nav:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; border-radius: 50%; }
-.vc-nav.prev { left: 4px; }
-.vc-nav.next { right: 4px; }
-/* Horizontal swipes on the video change the clip; vertical ones still scroll the page. */
+/* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; }
 .clip-nav-row { display: flex; align-items: center; justify-content: center; position: relative; min-height: 28px; margin-top: 4px; }
 .clip-count { font: 500 12px/16px var(--font-ui); color: var(--text-muted); }
@@ -713,3 +697,42 @@ dialog.modal h2 { margin: 0 0 8px; }
 .toast .link-btn { align-self: flex-end; min-height: 36px; padding: 0; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Demo feed (homepage, #/demo/:clip): one full-height item per clip, 100svh minus the app bar (svh: no layout shift
+   when a phone's browser bars collapse). The page itself does not scroll; the feed does, with mandatory snap. */
+.app.feed-app { height: 100svh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.app.feed-app .topbar { flex: none; position: relative; }
+.page.feed-page { flex: 1; min-height: 0; width: 100%; padding: 0; overflow-y: auto; }
+.feed {
+  height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior-y: contain; scrollbar-width: none;
+}
+.feed::-webkit-scrollbar { display: none; }
+.feed-item {
+  position: relative; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always;
+  display: flex; flex-direction: column; gap: 10px; padding: 10px var(--gutter) 6px;
+}
+.feed.float .feed-item { padding-top: calc(60px + env(safe-area-inset-top)); }
+.feed-head { display: flex; flex-direction: column; gap: 10px; }
+.feed-item > .result { flex: none; gap: 0; }
+.feed-item .clip-nav-row { margin-top: 2px; }
+.feed-placeholder {
+  flex: 1; min-height: 0; display: grid; place-items: center; border-radius: var(--r-card);
+  background: var(--surface-2) center / contain no-repeat;
+}
+.feed-hint { margin: 0; text-align: center; font: 500 12px/16px var(--font-ui); color: var(--text-muted); }
+.feed-hint::before { content: '↑ '; }
+.feed-end {
+  scroll-snap-align: end; scroll-snap-stop: always; display: flex; flex-direction: column; gap: var(--space-stack);
+  padding: var(--space-stack) var(--gutter) calc(24px + env(safe-area-inset-bottom));
+}
+.feed-end .google-start { margin: 8px 0 4px; }
+/* Details (feed): a dot on the button when the clip has a safety note. */
+.vc-icon.has-note::before {
+  content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--vc-alert); box-shadow: 0 0 0 1.5px var(--vc-btn);
+}
+.details-sheet .sheet-panel { max-height: 85svh; overflow-y: auto; }
+.details-sheet .row.between { align-items: center; }
+/* Text-only fallbacks inside the feed page (no demo list, unknown clip). */
+.page-pad { padding: 16px var(--gutter) calc(48px + env(safe-area-inset-bottom)); }
+.float-pad { padding-top: calc(60px + env(safe-area-inset-top)); }
