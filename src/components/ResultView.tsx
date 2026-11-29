@@ -87,6 +87,13 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   // Height cap for the stage: the screen height below the stage's top on load (minus 8 px), so the whole video and
   // its bar fit without scrolling. Measured, because a filming tip above the video changes the space left.
   const [stageMax, setStageMax] = useState<number | null>(null)
+  // Variant to compare: `?tips=overlay` shows the open cue on the video, placed clear of the climber. In that mode the
+  // video is as large as the screen allows (no 50vh cap), the clip arrows sit low, and the card under the video only
+  // shows while the tip cannot be placed on it.
+  const [params] = useSearchParams()
+  const tipsMode = params.get('tips') === 'overlay'
+  const cap = tipsMode ? 1 : stageVh
+  const [tipPlaced, setTipPlaced] = useState(false)
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el) return
@@ -95,12 +102,12 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
       // The layout viewport height (as CSS vh), not innerHeight: some embedded and emulated views report a larger one.
       const vh = document.documentElement.clientHeight || window.innerHeight
       const left = Math.max(240, Math.floor(vh - top - 8))
-      setStageMax(Math.min(left, Math.floor(vh * stageVh)))
+      setStageMax(Math.min(left, Math.floor(vh * cap)))
     }
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [stageVh])
+  }, [cap])
   const [time, setTime] = useState(0)
   // Video box width: on a narrow video (< 320 px) the event chip goes under the top buttons, not beside them.
   const [boxW, setBoxW] = useState(0)
@@ -370,9 +377,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
   const eventLabel = overlayOn ? eventAt(features, frameAt(time, features)) : null
 
   const top = result.cues[0]
-  // Variant to compare: `?tips=overlay` shows the open cue on the video, placed clear of the climber.
-  const [params] = useSearchParams()
-  const tipsOnVideo = params.get('tips') === 'overlay' && top != null
+  const tipsOnVideo = tipsMode && top != null
   // Every result view: video, then the top cue card, then "Why you fell" and the safety note, so the cue's title and
   // text are visible without scrolling.
   const safety = result.safety_note ? (
@@ -465,6 +470,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
                 setActiveCue(i)
               }}
               onPlay={() => playCue(activeCue)}
+              onPlaced={setTipPlaced}
             />
           )}
           {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
@@ -515,10 +521,10 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
           </div>
           {videoNav && (
             <>
-              <button type="button" className="vc-nav prev" aria-label="Previous clip" onClick={videoNav.onPrev}>
+              <button type="button" className={'vc-nav prev' + (tipsOnVideo ? ' low' : '')} aria-label="Previous clip" onClick={videoNav.onPrev}>
                 <ChevronIcon dir="left" />
               </button>
-              <button type="button" className="vc-nav next" aria-label="Next clip" onClick={videoNav.onNext}>
+              <button type="button" className={'vc-nav next' + (tipsOnVideo ? ' low' : '')} aria-label="Next clip" onClick={videoNav.onNext}>
                 <ChevronIcon dir="right" />
               </button>
             </>
@@ -565,6 +571,9 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
 
 
       {top ? (
+        // In the overlay variant the card under the video is the fallback: hidden while the tip is on the video
+        // (kept mounted, so the open cue and the feedback state stay).
+        <div className="cue-cards" hidden={tipsOnVideo && tipPlaced}>
         <Carousel
           label="Fixes to try"
           goTo={activeCue}
@@ -575,6 +584,7 @@ export function ResultView({ result, features, videoUrl, feedback, preload = 'au
             <CueCard key={i} cue={c} index={i} active={activeCue === i} feedback={feedback} onPlay={() => playCue(i)} />
           ))}
         </Carousel>
+        </div>
       ) : (
         <article className="cue-card hero">
           <p className="eyebrow">No cue this time</p>

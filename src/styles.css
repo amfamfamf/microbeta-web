@@ -319,7 +319,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 
 /* Top center of the video (inside the box, so it scrolls with the video): Ghost + Overlay, event chip to their left. */
 .vc-top {
-  position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center;
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; justify-content: center;
   padding: 8px; background: var(--vc-scrim-top); pointer-events: none;
 }
 .vc-top-group { position: relative; display: flex; gap: 6px; }
@@ -339,8 +339,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .tip-card.on { opacity: 1; visibility: visible; pointer-events: auto; transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) ease; }
 .tip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tip-title { margin: 0; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; }
-.tip-text { margin: 1px 0 0; font: 400 13px/17px var(--font-ui); }
+.tip-title { margin: 0; font: 600 14px/18px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--vc-fg); }
+.tip-text { margin: 1px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
 .tip-time { flex: none; background: none; border: 0; padding: 0 0 0 6px; min-height: 28px; white-space: nowrap; color: var(--vc-fg); font: 600 13px/18px var(--font-ui); cursor: pointer; }
 .tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
 .tip-debug { position: absolute; z-index: 1; pointer-events: none; outline: 2px dashed #ff4fd8; }
@@ -361,6 +361,9 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .vc-nav:active { transform: translateY(-50%) scale(0.96); }
 .vc-nav:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; border-radius: 50%; }
 .vc-nav.prev { left: 4px; }
+/* ?tips=overlay: arrows low, just above the scrubber, so they do not cut the free band around the climber. */
+.vc-nav.low { top: auto; bottom: 64px; transform: none; }
+.vc-nav.low:active { transform: scale(0.96); }
 .vc-nav.next { right: 4px; }
 /* Horizontal swipes on the video change the clip; vertical ones still scroll the page. */
 .video-box.swipeable { touch-action: pan-y; }

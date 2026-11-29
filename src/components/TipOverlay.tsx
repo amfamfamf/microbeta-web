@@ -14,6 +14,8 @@ interface Props {
   onPick: (index: number) => void
   /** Seek to the cue's moment and play. */
   onPlay: () => void
+  /** True while the card is on the video (the page then hides the card under the video). */
+  onPlaced?: (placed: boolean) => void
 }
 
 const SWIPE_PX = 40
@@ -29,7 +31,7 @@ function local(el: Element, box: DOMRect) {
  * over them (see `placeTip`). Falls back to the normal card under the video when it does not fit or the frame is
  * untracked. The card is always rendered (hidden in fallback) so its height can be measured.
  */
-export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, onPlay }: Props) {
+export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, onPlay, onPlaced }: Props) {
   const cardRef = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState<Placement>({ mode: 'fallback' })
   const [climber, setClimber] = useState<Box | null>(null)
@@ -61,16 +63,18 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
       ? placeTip(place, {
           box,
           avoid,
-          // On a narrow video the event chip shows under the buttons: keep its 26 px row free even when hidden, so
-          // the card does not jump each time an event appears.
-          top: (topEl ? local(topEl, br).bottom : 0) + (boxEl.querySelector('.vc-top.narrow') ? 32 : 0) + 6,
+          // The event chip may cover the card's top edge for ~0.4 s (it sits above the card); no row is reserved for it.
+          top: (topEl ? local(topEl, br).bottom : 0) + 6,
           bottom: (barTops.length ? Math.min(...barTops) : br.height) - 6,
           cardH: card.offsetHeight,
         })
       : { mode: 'fallback' }
-    if (next.mode !== place.mode || (next.mode !== 'fallback' && place.mode !== 'fallback' && next.y !== place.y)) setPlace(next)
+    if (next.mode !== place.mode || (next.mode !== 'fallback' && place.mode !== 'fallback' && next.y !== place.y)) {
+      setPlace(next)
+      if ((next.mode === 'fallback') !== (place.mode === 'fallback')) onPlaced?.(next.mode !== 'fallback')
+    }
     if (import.meta.env.DEV) setClimber((c) => (c && box && c.top === box.top && c.bottom === box.bottom ? c : box))
-  }, [boxRef, features, time, index, cue.text, size, place])
+  }, [boxRef, features, time, index, cue.text, size, place, onPlaced])
 
   const onDown = (e: PointerEvent) => {
     e.stopPropagation() // not a clip swipe on the video

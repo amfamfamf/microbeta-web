@@ -97,18 +97,21 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 ### Tip on the video (variant, `?tips=overlay`)
 - Off by default; the normal UI is unchanged without the parameter. Works on every result view (homepage
   `#/?tips=overlay`, `#/demo/IMG_1767?tips=overlay`, job and share pages). Clip arrows keep the parameter.
+- In this mode: no 50vh cap (the video is as large as the space below its top allows: portrait clips are full width,
+  375x667 at 375x812); the clip arrows sit low, just above the scrubber (`.vc-nav.low`, 48 px hit area); the cue
+  carousel under the video is hidden while the tip is on the video and shows only on fallback.
 - `.tip-card`: the open cue on the video, full video width minus 10 px each side, `--vc-card` glass (Deep 900 at 74%,
-  blur 10 px, white text: AA over a white wall), `--r-inner`. Title (14 px semibold) with "▶ m:ss" on the same line
-  (tap = play the cue), then the text (13 px). Swipe it sideways for the next/previous cue. The cue carousel under the
-  video stays (thumbs and notes live there).
+  blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall. "▶ m:ss"
+  on the title line (tap = play the cue). Swipe the card sideways for the next/previous cue.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
-  like the skeleton. The card never covers it, the top buttons (and on a narrow video the chip row under them), the
-  scrubber bar, the clip arrows, or the big play button. Below the climber first, then above, else hidden (the
-  normal card is the fallback). No tracked keypoints at the current frame = hidden. It keeps its place while it still
-  fits, moves with a 200 ms transform/opacity transition, and re-checks on time, cue and size changes.
+  like the skeleton. The card never covers it, the top buttons, the scrubber bar, the clip arrows, or the big play
+  button. Below the climber first, then above, else the fallback (the normal card under the video). No tracked
+  keypoints at the current frame = fallback. It keeps its place while it still fits, moves with a 200 ms
+  transform/opacity transition, and re-checks on time, cue and size changes. The event chip is drawn above the card
+  (`.vc-top` z-index 2) and may cover its top edge for ~0.4 s; no row is reserved for it.
+- Known limit: on fallback the card under the full-height video is below the fold at 375x812.
 - Dev only: add `&tipdebug` to draw the climber box (dashed pink).
-- Narrow video (< 320 px): the event chip sits centered under the top buttons instead of beside them (any view), so it
-  is never cut off.
+- Narrow video (< 320 px, any view): the event chip sits centered under the top buttons, so it is never cut off.
 
 ### Floating controls (result pages)
 - Job page, share link page and `#/demo/:clip` have no app bar. `FloatBar` puts their controls in `.float-bar`:
