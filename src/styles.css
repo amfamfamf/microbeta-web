@@ -60,7 +60,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
   max-width: 640px; margin: 0 auto;
   padding: 16px var(--gutter) calc(48px + env(safe-area-inset-bottom));
 }
-.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack { display: flex; flex-direction: column; gap: var(--space-stack); }
 .narrow { max-width: 460px; margin: 0 auto; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .row.between { justify-content: space-between; }

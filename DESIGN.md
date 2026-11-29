@@ -72,6 +72,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Buttons: large 52 (primary, full width, bottom of screen), medium 44 (default), small 36 (chips, inline).
   Pressed = darker + `scale(.98)`. Disabled = 40% opacity. Focus = 2 px `--accent` ring.
 - Side padding (`--gutter`): 16 px mobile, 24 px ≥ 640, 32 px ≥ 1024.
+- Stack gap (`--space-stack`): 16 px between stacked elements (`.stack`); also the on-video tip's gap to the controls.
 - Cards: filled `--surface-2`, no outline, no shadow. Alerts: same fill plus a 3 px colored left edge.
 - Top bar: frosted (`--frost`, blur 14 px).
 - Motion: fast 120 ms, base 200 ms. Respect `prefers-reduced-motion`.
@@ -105,7 +106,11 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   on the title line (tap = play the cue). Swipe the card sideways for the next/previous cue.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
   like the skeleton. The card never covers it, the top buttons, the scrubber bar, the clip arrows, or the big play
-  button. Below the climber first, then above, else the fallback (the normal card under the video). No tracked
+  button. Below the climber first, then above, else the fallback (the normal card under the video).
+  Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
+  (16 px) above the controls zone (low clip arrows / scrubber, or the play button); above = at the top of its band,
+  `--space-stack` under the top controls (eye, ghost, chip). A band too short for the full gap gives the card all the
+  room it has. Re-anchored only when it re-places. No tracked
   keypoints at the current frame = fallback. It keeps its place while it still fits, moves with a 200 ms
   transform/opacity transition, and re-checks on time, cue and size changes. The event chip is drawn above the card
   (`.vc-top` z-index 2) and may cover its top edge for ~0.4 s; no row is reserved for it.

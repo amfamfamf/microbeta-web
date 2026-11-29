@@ -60,6 +60,7 @@
   --r-card: 16px;         /* anything that holds content: cards, alerts, video */
   --r-inner: 8px;         /* media inside a container: thumbnails, labels on video */
   --gutter: 16px;         /* 24 px tablet, 32 px desktop */
+  --space-stack: 16px;    /* gap between stacked elements (.stack); also the tip card's gap to the video controls */
   --btn-lg: 52px;
   --btn-md: 44px;
   --btn-sm: 36px;

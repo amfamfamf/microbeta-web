@@ -51,13 +51,18 @@ interface Space {
   box: Box
   /** Other bands the full-width card must not cover (clip arrows, the big play button), as [top, bottom]. */
   avoid: [number, number][]
-  /** Free area: under the top chips, above the scrubber bar. */
+  /** Free area: from the bottom of the top controls to the top of the bottom controls (no margin). */
   top: number
   bottom: number
   cardH: number
+  /** Design gap (`--space-stack`) between the card and the controls it is anchored to. */
+  gap: number
 }
 
 const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && b0 < a1
+
+/** Extra room needed to come back from the fallback, so a borderline fit does not flicker. */
+const FALLBACK_SLACK = 8
 
 /** True when a card at `y` stays inside the free area and clear of the climber and the other bands. */
 function fits(y: number, s: Space, slack = 0): boolean {
@@ -68,21 +73,32 @@ function fits(y: number, s: Space, slack = 0): boolean {
 }
 
 /**
- * Pick the card's place. Keeps `prev` while it still fits (hysteresis: no jumps while the climber moves a little).
- * Else below the climber, else above, else the normal card. Coming back from the fallback needs 8 px to spare, so a
- * borderline fit does not flicker.
+ * Pick the card's place. Keeps `prev` while it still fits (hysteresis: no slide while the climber or the band
+ * changes). Else below the climber, else above, else the normal card. The card is anchored away from the climber:
+ * below = at the bottom of its free band, `gap` above the controls (or band) under it; above = at the top of its
+ * band, `gap` under the controls over it. A band too short for the full gap gives the card all the room it has.
  */
 export function placeTip(prev: Placement | null, s: Space): Placement {
   if (prev && prev.mode !== 'fallback' && fits(prev.y, s)) return prev
-  const slack = prev?.mode === 'fallback' ? 8 : 0
-  // Below: right under the climber, pushed past any band in the way.
-  let y = s.box.bottom
-  for (const [a, b] of [...s.avoid].sort((p, q) => p[0] - q[0])) if (overlaps(y, y + s.cardH, a, b)) y = b
-  if (fits(y, s, slack)) return { mode: 'below', y: Math.round(y) }
-  // Above: right over the climber, pulled up past any band in the way.
-  let end = s.box.top
-  for (const [a, b] of [...s.avoid].sort((p, q) => q[1] - p[1])) if (overlaps(end - s.cardH, end, a, b)) end = a
-  const up = end - s.cardH
-  if (fits(up, s, slack)) return { mode: 'above', y: Math.round(up) }
+  const slack = prev?.mode === 'fallback' ? FALLBACK_SLACK : 0
+  const bands = [...s.avoid].sort((p, q) => p[0] - q[0])
+
+  // Below: the free band starts under the climber (past any band in the way) and ends at the next band or the
+  // bottom controls.
+  let start = s.box.bottom
+  for (const [a, b] of bands) if (overlaps(start, start + s.cardH, a, b)) start = b
+  let end = s.bottom
+  for (const [a] of bands) if (a >= start) end = Math.min(end, a)
+  const below = Math.max(start, end - s.gap - s.cardH)
+  if (fits(below, s, slack)) return { mode: 'below', y: Math.round(below) }
+
+  // Above: the free band ends over the climber (past any band in the way) and starts at the band or the top
+  // controls before it.
+  let stop = s.box.top
+  for (const [a, b] of [...bands].reverse()) if (overlaps(stop - s.cardH, stop, a, b)) stop = a
+  let from = s.top
+  for (const [, b] of bands) if (b <= stop) from = Math.max(from, b)
+  const above = Math.min(from + s.gap, stop - s.cardH)
+  if (fits(above, s, slack)) return { mode: 'above', y: Math.round(above) }
   return { mode: 'fallback' }
 }

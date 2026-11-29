@@ -64,9 +64,10 @@ export function TipOverlay({ boxRef, features, time, cue, index, count, onPick, 
           box,
           avoid,
           // The event chip may cover the card's top edge for ~0.4 s (it sits above the card); no row is reserved for it.
-          top: (topEl ? local(topEl, br).bottom : 0) + 6,
-          bottom: (barTops.length ? Math.min(...barTops) : br.height) - 6,
+          top: topEl ? local(topEl, br).bottom : 0,
+          bottom: barTops.length ? Math.min(...barTops) : br.height,
           cardH: card.offsetHeight,
+          gap: parseFloat(getComputedStyle(boxEl).getPropertyValue('--space-stack')) || 0,
         })
       : { mode: 'fallback' }
     if (next.mode !== place.mode || (next.mode !== 'fallback' && place.mode !== 'fallback' && next.y !== place.y)) {
