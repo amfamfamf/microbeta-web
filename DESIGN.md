@@ -431,6 +431,15 @@ no sign-in).
   (36 px, `--text-muted`, aria-label and title "Remove from upload"), "Change route" under it
   (`.btn.ghost.small.route-move`, 32 px tall = the switch, text only, no icon; aria-label "Change route (now in
   Route N)"). One row at 375 px. Switch labels never wrap.
+- Upload while you organize (contract v1.23, draft until BE deploys): every picked video starts uploading as soon
+  as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
+  Each organize row shows `.clip-status` under the time: "Waiting to upload" / "Uploading N%" (muted, tabular) /
+  "✓ Uploaded" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" (inline `.link-btn`, 40 px tap area
+  that does not grow the row); while uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
+  the thumbnail's bottom edge. Rows stay ~103 px at 375 px. The reason for a failure (e.g. today's limit) shows once
+  in a `.banner.warn` above the footer, since rows only have room for "Failed". ✕ cancels the upload and sends
+  DELETE /uploads/{id}. The footer count adds "· N uploading". Leaving the page cancels uploads not yet attached
+  (and deletes them); while any upload runs the browser asks before reload or close.
 - Route menu: "Change route" (`RoutePicker`) opens an anchored `.menu.route-menu` directly below the button (right-aligned, left when
   there is no room), `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside
   tap close it; arrow keys, Home and End move; focus returns to the button. Not a native select: its menu cannot
@@ -451,10 +460,13 @@ no sign-in).
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
   several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
   "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
-- Upload (contract v1.21), per route: POST /groups, tus upload of each video, then POST /groups/{id}/finalize.
-  Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that fails (daily
-  limit: "You can analyze N more videos today…") shows an error banner on its card and "Not started" rows; the
-  other routes still go. "Try again" redoes only what is missing. "Open results" per route.
+- Upload (contract v1.23 draft), per route: wait for its videos' uploads (failed ones get one more try), POST
+  /groups with their `upload_id`s and outcomes, then POST /groups/{id}/finalize. A route whose videos are all
+  uploaded is attached at once; while others finish, an overall bar (share of bytes uploaded) and "Finishing N
+  uploads…" show under the status line. missing_uploads / unknown_upload: those videos upload again, then the call
+  repeats once. Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that
+  fails shows an error banner on its card; the other routes still go. "Try again" redoes only what is missing.
+  "Open results" per route.
 - Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", then each video as a `.card.group-video`
   (sends: `--success` left edge and ✓), status pill and its top 3 tip titles. An attempt with an aligned fall-vs-send
   pair gets a `.compared-badge` "Compared with send" (pill, 1 px `--ov-sender-tag` ring; found with a jsonb

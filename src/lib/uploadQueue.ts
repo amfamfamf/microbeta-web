@@ -1,0 +1,219 @@
+/**
+ * Upload while you organize (v1.23 draft): each picked video starts uploading as soon as the picker closes.
+ * One item per video: POST /uploads (gets an upload id and a storage path), then a resumable (tus) upload of the file.
+ * Removing a video cancels its upload and deletes the server upload (best effort). Group creation later attaches the
+ * uploaded videos to their routes by upload id.
+ *
+ * Pure logic: the API calls are injected, so this runs in node tests and the page subscribes to snapshots.
+ */
+
+export type UploadState =
+  | { s: 'queued' }
+  | { s: 'uploading'; p: number }
+  | { s: 'uploaded' }
+  | { s: 'failed'; msg: string }
+
+export interface UploadMeta {
+  ext: string
+  size_bytes: number
+  duration_s: number
+  captured_at: string
+}
+
+export interface UploadDeps<F> {
+  /** POST /uploads: register one video. */
+  create: (meta: UploadMeta) => Promise<{ upload_id: string; upload_path: string }>
+  /** Send the file to the storage path. `onProgress` gets 0..1. The returned abort stops it (the promise then rejects). */
+  send: (file: F, path: string, onProgress: (p: number) => void) => { promise: Promise<void>; abort: () => void }
+  /** DELETE /uploads/{id}. Best effort: errors are ignored. */
+  remove: (uploadId: string) => Promise<void>
+  /** Videos uploading at the same time. */
+  concurrency?: number
+}
+
+interface Item<F> {
+  key: string
+  file: F
+  meta: UploadMeta
+  state: UploadState
+  uploadId?: string
+  path?: string
+  abort?: () => void
+  /** Bumped on remove/retry, so a late callback from an old run is ignored. */
+  run: number
+}
+
+export type Snapshot = Readonly<Record<string, UploadState>>
+
+const FAIL_CREATE = 'Could not start the upload. Check your connection, then tap Retry.'
+const FAIL_SEND = 'The upload stopped. Tap Retry: it continues where it left off.'
+
+export class UploadQueue<F> {
+  private items = new Map<string, Item<F>>()
+  private snap: Snapshot = {}
+  private listeners = new Set<() => void>()
+  private waiters = new Set<() => void>()
+  private readonly deps: UploadDeps<F>
+  private readonly limit: number
+
+  constructor(deps: UploadDeps<F>) {
+    this.deps = deps
+    this.limit = Math.max(1, deps.concurrency ?? 2)
+  }
+
+  /** For useSyncExternalStore: the same object until something changes. */
+  getSnapshot = (): Snapshot => this.snap
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn)
+    return () => this.listeners.delete(fn)
+  }
+
+  add(key: string, file: F, meta: UploadMeta): void {
+    if (this.items.has(key)) return
+    this.items.set(key, { key, file, meta, state: { s: 'queued' }, run: 0 })
+    this.changed()
+    this.pump()
+  }
+
+  /** Cancel the upload and delete the server upload (if it was made). */
+  remove(key: string): void {
+    const it = this.items.get(key)
+    if (!it) return
+    it.run++
+    it.abort?.()
+    this.items.delete(key)
+    if (it.uploadId) void this.deps.remove(it.uploadId).catch(() => {})
+    this.changed()
+    this.pump()
+  }
+
+  /** Start a failed upload again. A server upload that exists is reused (tus resumes). */
+  retry(key: string): void {
+    const it = this.items.get(key)
+    if (!it || it.state.s !== 'failed') return
+    it.run++
+    it.state = { s: 'queued' }
+    this.changed()
+    this.pump()
+  }
+
+  /** Mark an uploaded video as missing on the server (e.g. missing_uploads), so it uploads again. */
+  resend(key: string): void {
+    const it = this.items.get(key)
+    if (!it) return
+    it.run++
+    it.abort?.()
+    it.state = { s: 'queued' }
+    this.changed()
+    this.pump()
+  }
+
+  uploadId(key: string): string | undefined {
+    const it = this.items.get(key)
+    return it?.state.s === 'uploaded' ? it.uploadId : undefined
+  }
+
+  /** Resolves when every listed video is uploaded or failed (removed ones are skipped). */
+  settled(keys: string[]): Promise<void> {
+    const done = () =>
+      keys.every((k) => {
+        const s = this.items.get(k)?.state.s
+        return s === undefined || s === 'uploaded' || s === 'failed'
+      })
+    if (done()) return Promise.resolve()
+    return new Promise((resolve) => {
+      const check = () => {
+        if (done()) {
+          this.waiters.delete(check)
+          resolve()
+        }
+      }
+      this.waiters.add(check)
+    })
+  }
+
+  /** Leaving the page: stop every upload and delete the server uploads not yet attached (`keep` = attached keys). */
+  cancelAll(keep: ReadonlySet<string> = new Set()): void {
+    for (const key of [...this.items.keys()]) if (!keep.has(key)) this.remove(key)
+  }
+
+  /** Videos still waiting or uploading. */
+  get busy(): number {
+    let n = 0
+    for (const it of this.items.values()) if (it.state.s === 'queued' || it.state.s === 'uploading') n++
+    return n
+  }
+
+  private set(it: Item<F>, run: number, state: UploadState) {
+    if (it.run !== run || this.items.get(it.key) !== it) return
+    it.state = state
+    this.changed()
+  }
+
+  private changed() {
+    const next: Record<string, UploadState> = {}
+    for (const it of this.items.values()) next[it.key] = it.state
+    this.snap = next
+    for (const fn of this.listeners) fn()
+    for (const fn of [...this.waiters]) fn()
+  }
+
+  private pump() {
+    let active = 0
+    for (const it of this.items.values()) if (it.state.s === 'uploading') active++
+    for (const it of this.items.values()) {
+      if (active >= this.limit) break
+      if (it.state.s !== 'queued') continue
+      active++
+      void this.start(it)
+    }
+  }
+
+  private async start(it: Item<F>) {
+    const run = it.run
+    this.set(it, run, { s: 'uploading', p: 0 })
+    try {
+      if (!it.uploadId) {
+        const made = await this.deps.create(it.meta)
+        if (it.run !== run || this.items.get(it.key) !== it) {
+          // Removed while POST /uploads was in flight: delete the upload it made.
+          void this.deps.remove(made.upload_id).catch(() => {})
+          return
+        }
+        it.uploadId = made.upload_id
+        it.path = made.upload_path
+      }
+    } catch (e) {
+      this.set(it, run, { s: 'failed', msg: (e as Error)?.message || FAIL_CREATE })
+      this.pump()
+      return
+    }
+    if (it.run !== run) return
+    const up = this.deps.send(it.file, it.path!, (p) => this.set(it, run, { s: 'uploading', p }))
+    it.abort = up.abort
+    try {
+      await up.promise
+      this.set(it, run, { s: 'uploaded' })
+    } catch {
+      this.set(it, run, { s: 'failed', msg: FAIL_SEND })
+    } finally {
+      if (it.run === run) it.abort = undefined
+      this.pump()
+    }
+  }
+}
+
+/** Share of the listed videos' bytes that is uploaded, 0..1 (for the "attaching" progress). */
+export function uploadedShare(snap: Snapshot, keys: string[], size: (key: string) => number): number {
+  let total = 0
+  let sent = 0
+  for (const k of keys) {
+    const st = snap[k]
+    if (!st) continue
+    const b = size(k)
+    total += b
+    if (st.s === 'uploaded') sent += b
+    else if (st.s === 'uploading') sent += b * st.p
+  }
+  return total ? sent / total : 1
+}

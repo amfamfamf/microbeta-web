@@ -79,44 +79,65 @@ export async function fetchJson<T>(url: string, what: string): Promise<T> {
   return (await res.json()) as T
 }
 
-/** Climb groups (v1.21: `is_me` and `source` are optional with defaults; the web leaves them out). */
-export interface GroupVideoIn {
+/**
+ * Upload while you organize (contract v1.23, DRAFT: shapes follow BE's draft and may change before it deploys).
+ * POST /uploads registers one video and returns where to send it (tus to `videos/{upload_path}`); DELETE /uploads/{id}
+ * drops one the user removed; POST /groups then attaches uploaded videos to a route by upload id.
+ */
+export interface UploadIn {
   ext: string
   size_bytes: number
   duration_s: number
-  outcome: 'send' | 'attempt'
   captured_at: string
+}
+export interface UploadCreated {
+  upload_id: string
+  upload_path: string
+}
+export interface GroupVideoIn {
+  upload_id: string
+  outcome: 'send' | 'attempt'
 }
 export interface GroupCreated {
   group_id: string
-  videos: { job_id: string; upload_path: string; upload_token: string; upload_url: string }[]
+  /** One job per video, in the order sent. */
+  videos: { job_id: string; upload_id: string }[]
 }
-export type GroupErrorCode = 'daily_limit' | 'missing_uploads' | 'already_finalized' | string
+export type GroupErrorCode = 'daily_limit' | 'missing_uploads' | 'already_finalized' | 'unknown_upload' | string
 
 /** A group call failed. `code` from the backend; `remaining` (daily_limit) and `jobIds` (missing_uploads) when given. */
 export class GroupApiError extends ApiError {
   code: GroupErrorCode
   remaining?: number
   jobIds?: string[]
-  constructor(status: number, message: string, code: GroupErrorCode, extra: { remaining?: number; jobIds?: string[] } = {}) {
+  /** v1.23: upload ids the server does not have the file for (missing_uploads, unknown_upload). */
+  uploadIds?: string[]
+  constructor(
+    status: number,
+    message: string,
+    code: GroupErrorCode,
+    extra: { remaining?: number; jobIds?: string[]; uploadIds?: string[] } = {},
+  ) {
     super(status, message)
     this.code = code
     this.remaining = extra.remaining
     this.jobIds = extra.jobIds
+    this.uploadIds = extra.uploadIds
   }
 }
 
-async function groupCall<T>(path: string, body: unknown, accessToken: string): Promise<T> {
+async function groupCall<T>(path: string, body: unknown, accessToken: string, method = 'POST'): Promise<T> {
   let res: Response
   try {
     res = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      method,
+      headers: { Authorization: `Bearer ${accessToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw new GroupApiError(0, 'Could not reach the server. Check your connection, then tap “Try again”.', 'network')
   }
+  if (res.status === 204) return undefined as T
   if (res.ok) return (await res.json()) as T
   let detail: unknown
   try {
@@ -124,7 +145,7 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string): P
   } catch {
     detail = undefined
   }
-  const d = (typeof detail === 'object' && detail ? detail : { code: detail }) as { code?: string; remaining?: number; job_ids?: string[] }
+  const d = (typeof detail === 'object' && detail ? detail : { code: detail }) as { code?: string; remaining?: number; job_ids?: string[]; upload_ids?: string[] }
   const code = d.code ?? String(res.status)
   const msg =
     res.status === 401
@@ -137,15 +158,27 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string): P
             : 'You reached today’s limit of 100 videos. Try again tomorrow.'
           : code === 'already_finalized'
             ? 'This route is already being analyzed.'
+            : code === 'missing_uploads' || code === 'unknown_upload'
+              ? 'Some videos did not reach the server. They are uploading again.'
             : code === 'storage_unavailable'
               ? 'The server could not get the upload ready. Tap “Try again”.'
               : res.status === 400
                 ? `The server refused this route (${code}). Check the videos, then try again.`
                 : `The server had a problem (${res.status}). Wait a minute, then tap “Try again”.`
-  throw new GroupApiError(res.status, msg, code, { remaining: d.remaining, jobIds: d.job_ids })
+  throw new GroupApiError(res.status, msg, code, { remaining: d.remaining, jobIds: d.job_ids, uploadIds: d.upload_ids })
 }
 
-/** Step 1: create the group and one job per video (in this order). Upload each file to `videos/{upload_path}`. */
+/** v1.23: register one picked video; send the file with tus to `videos/{upload_path}`. */
+export function createUpload(video: UploadIn, accessToken: string): Promise<UploadCreated> {
+  return groupCall('/uploads', video, accessToken)
+}
+
+/** v1.23: the user removed a video before it was attached. Best effort for the caller. */
+export function deleteUpload(uploadId: string, accessToken: string): Promise<void> {
+  return groupCall(`/uploads/${encodeURIComponent(uploadId)}`, undefined, accessToken, 'DELETE')
+}
+
+/** Step 1 (v1.23): create the route and one job per uploaded video (in this order). */
 export function createGroup(name: string | null, videos: GroupVideoIn[], accessToken: string): Promise<GroupCreated> {
   return groupCall('/groups', { name, videos }, accessToken)
 }

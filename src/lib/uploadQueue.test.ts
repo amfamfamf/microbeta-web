@@ -1,0 +1,118 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { UploadQueue, uploadedShare, type UploadMeta } from './uploadQueue.ts'
+
+const meta: UploadMeta = { ext: 'mp4', size_bytes: 10, duration_s: 5, captured_at: '2026-11-30T10:00:00Z' }
+const tick = () => new Promise((r) => setTimeout(r, 0))
+
+/** Fake API: each send stays open until the test resolves or fails it. */
+function fake(concurrency = 2) {
+  const log: string[] = []
+  const sends = new Map<string, { ok: () => void; fail: () => void; progress: (p: number) => void; aborted: boolean }>()
+  let n = 0
+  const q = new UploadQueue<string>({
+    concurrency,
+    create: async () => {
+      const id = `u${++n}`
+      log.push(`create ${id}`)
+      return { upload_id: id, upload_path: `p/${id}` }
+    },
+    send: (file, path, onProgress) => {
+      log.push(`send ${file} ${path}`)
+      let ok = () => {}
+      let fail = () => {}
+      const promise = new Promise<void>((res, rej) => {
+        ok = res
+        fail = () => rej(new Error('x'))
+      })
+      const h = { ok, fail, progress: onProgress, aborted: false }
+      sends.set(file, h)
+      return {
+        promise,
+        abort: () => {
+          h.aborted = true
+          fail()
+        },
+      }
+    },
+    remove: async (id) => {
+      log.push(`delete ${id}`)
+    },
+  })
+  return { q, log, sends }
+}
+
+test('starts at most `concurrency` uploads, then the next when one finishes', async () => {
+  const { q, sends } = fake(2)
+  q.add('a', 'A', meta)
+  q.add('b', 'B', meta)
+  q.add('c', 'C', meta)
+  await tick()
+  assert.deepEqual([...sends.keys()], ['A', 'B'])
+  assert.equal(q.getSnapshot().c.s, 'queued')
+  sends.get('A')!.progress(0.4)
+  assert.deepEqual(q.getSnapshot().a, { s: 'uploading', p: 0.4 })
+  sends.get('A')!.ok()
+  await tick()
+  await tick()
+  assert.equal(q.getSnapshot().a.s, 'uploaded')
+  assert.equal(q.uploadId('a'), 'u1')
+  assert.ok(sends.has('C'))
+})
+
+test('remove cancels the upload and deletes the server upload', async () => {
+  const { q, log, sends } = fake()
+  q.add('a', 'A', meta)
+  await tick()
+  q.remove('a')
+  await tick()
+  assert.equal(sends.get('A')!.aborted, true)
+  assert.ok(log.includes('delete u1'))
+  assert.equal(q.getSnapshot().a, undefined)
+})
+
+test('a failed upload retries on the same server upload', async () => {
+  const { q, log, sends } = fake()
+  q.add('a', 'A', meta)
+  await tick()
+  sends.get('A')!.fail()
+  await tick()
+  assert.equal(q.getSnapshot().a.s, 'failed')
+  q.retry('a')
+  await tick()
+  assert.equal(log.filter((l) => l.startsWith('create')).length, 1)
+  assert.equal(log.filter((l) => l === 'send A p/u1').length, 2)
+})
+
+test('settled waits for uploading videos and skips removed ones', async () => {
+  const { q, sends } = fake()
+  q.add('a', 'A', meta)
+  q.add('b', 'B', meta)
+  await tick()
+  let done = false
+  void q.settled(['a', 'b']).then(() => (done = true))
+  sends.get('A')!.ok()
+  await tick()
+  await tick()
+  assert.equal(done, false)
+  q.remove('b')
+  await tick()
+  assert.equal(done, true)
+})
+
+test('cancelAll keeps attached videos', async () => {
+  const { q, log } = fake()
+  q.add('a', 'A', meta)
+  q.add('b', 'B', meta)
+  await tick()
+  q.cancelAll(new Set(['a']))
+  await tick()
+  assert.ok(log.includes('delete u2'))
+  assert.ok(!log.includes('delete u1'))
+})
+
+test('uploadedShare weighs by size', () => {
+  const share = uploadedShare({ a: { s: 'uploaded' }, b: { s: 'uploading', p: 0.5 } }, ['a', 'b'], (k) => (k === 'a' ? 30 : 10))
+  assert.equal(share, 35 / 40)
+})
