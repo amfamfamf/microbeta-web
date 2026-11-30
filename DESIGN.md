@@ -399,8 +399,8 @@ no sign-in).
   and a "move to route" select (with "New route"). Desktop can also drag a row onto another route card
   (`.drop-ok` = accent ring). Not me → a second checkbox "Saved from someone's post" (`source: public`) and
   "Videos of other climbers stay private to you." At most 10 videos per upload, all routes together (the daily
-  limit; BE c65f30f: /finalize refuses a group of 11 or more whole). Videos past 10 are not added: they show in the
-  "left out" list with "only 10 videos at a time; add it in the next upload".
+  limit is 100). Videos past 10 are not added: they show in the "left out" list with "only 10 videos at a time; add
+  it in the next upload".
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
   several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
   "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
