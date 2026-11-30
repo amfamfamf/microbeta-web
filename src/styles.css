@@ -333,7 +333,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .vc-btn.reserved { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .vc-btn { transition: none; } }
 
-/* Top center of the video (inside the box, so it scrolls with the video): Ghost + Overlay, event chip to their left. */
 /* The one control row, inside the top of the video: back | ghost, eye, i | share, ⋯ (all .vc-icon circles). The middle
    column is centered on the video whatever the sides hold. */
 .vc-top {
@@ -348,15 +347,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .vc-top.bare { background: none; }
 .vc-gone { visibility: hidden; }
 .vc-side .more, .vc-top .menu { pointer-events: auto; }
-/* Event chip: centered just under the row, so nothing in the row moves. */
-/* The event chip sits under the row; the tip keeps this band clear (6 px gap + 26 px chip), shown or not. */
-:root { --vc-chip-band: 32px; }
-.vc-event {
-  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap;
-  height: 26px; box-sizing: border-box;
-  padding: 4px 10px; border-radius: var(--r-inner); background: var(--vc-btn); color: var(--vc-fg);
-  font: 600 14px/18px var(--font-ui);
-}
 /* The open cue on the video, clear of the climber. Hidden (still laid out, for measuring) when not in use. */
 .tip-card {
   position: absolute; top: 0; left: 10px; right: 10px; z-index: 1;
@@ -425,7 +415,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .feed.fs .tip-title, .feed.fs .tip-pill-title { font-size: 17px; line-height: 21px; }
 .feed.fs .tip-text, .feed.fs .tip-onward, .feed.fs .tip-time { font-size: 16px; line-height: 21px; }
 .feed.fs .tip-head .tip-step { margin-top: -11.5px; margin-bottom: -11.5px; }
-/* Narrow video: the chip sits centered under the buttons, so it is never cut off at the video's edge. */
 /* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; }
 .clip-nav-row { display: flex; align-items: center; justify-content: center; position: relative; min-height: 28px; margin-top: 4px; }

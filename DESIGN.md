@@ -89,7 +89,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 | `.stepper` | Job status (Uploaded → Analyzing → Ready) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
 | `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, dashed ghost windows, cue dots (`.ghosted` ring) |
-| `.vc-top`, `.vc-icon`, `.vc-event` | On-video icon buttons and event chip (see Video controls) |
+| `.vc-top`, `.vc-icon` | On-video icon buttons (see Video controls) |
 | `.float-bar`, `.float-btn` | Floating back / share / ⋯ on result pages (see below) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
 | `.icon-btn` | Icon button (see below) |
@@ -147,14 +147,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   slack (no flicker).
   Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
   (16 px) above the controls zone (the scrubber, or the play button); above = at the top of its band,
-  `--space-stack` under the event chip's band (the row + `--vc-chip-band`, 32 px, kept clear shown or not). A band too short for the full gap gives the card all the
+  `--space-stack` under the control row. A band too short for the full gap gives the card all the
   room it has. y is in whole pixels, rounded away from the climber. Re-anchored only when it re-places or the tip changes. No tracked keypoints at the current frame (no
   climber box, e.g. camera moved): nothing to avoid but the controls, so the card (else the pill) goes to the bottom
   of the lowest free band, `--space-stack` above the controls, unless its current place still fits (a short
   untracked gap does not make it jump). It keeps its place while it still fits, moves with a 200 ms
-  transform/opacity transition, and re-checks on time, cue and size changes. The event chip never covers the card:
-  the 32 px band under the row (6 px gap + 26 px chip) is always kept clear, so the card does not move when the chip
-  comes and goes.
+  transform/opacity transition, and re-checks on time, cue and size changes.
 - Dev only: add `&tipdebug` to draw the climber box (dashed pink).
 
 ### On-video control row (every result view)
@@ -165,8 +163,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   - Left (`.vc-side.start`): ← back. Job page: "Back to My videos"; demo deep link: "Home"; share link: "What is
     microbeta?". None in the homepage feed.
   - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). The Tip button, when used, sits
-    just left of this group; the event chip `.vc-event` sits centered just under the row (`top: 100% + 6px`), so
-    nothing in the row shifts.
+    just left of this group. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
+    in `features.events` but nothing draws them.
   - Right (`.vc-side.end`): Share, then ⋯ (job page only). The share toast is portaled to `body`.
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My videos, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
@@ -218,12 +216,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Sync both ways: a tap on a dot seeks the video and opens that cue on the video; prev/next on the tip highlights
   that cue's dot. Playing past a cue's moment does not open it (no auto-advance).
 - `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Ghost (when the
-  result has one), Overlay (eye) and Details (i) in the center, fixed in place. The event chip `.vc-event`
-  ("Release", "Foot placed"…, ~0.4 s after each event, only while the overlay is on) sits centered just under the
-  row, so the buttons never move when it comes and goes: 26 px tall, `--vc-btn` fill, white 14 px semibold,
-  `--r-inner`.
+  result has one), Overlay (eye) and Details (i) in the center, fixed in place.
   Overlay off hides everything on the video except the eye: skeleton, scrubber and time, the tip/why card and its
-  arrows, the Tip button, the event chip, the big play button, back, ghost, i, share and ⋯ (unmounted; ghost and i
+  arrows, the Tip button, the big play button, back, ghost, i, share and ⋯ (unmounted; ghost and i
   keep their slots with `visibility: hidden` (`.vc-gone`) so the eye stays in the same spot), and the row's scrim
   (`.vc-top.bare`). A tap on the video still plays/pauses. Off-video chrome (header, "n of 7", "Swipe up for
   more") stays. Overlay on brings everything back as it was. `.vc-icon` buttons, 40 px circles
