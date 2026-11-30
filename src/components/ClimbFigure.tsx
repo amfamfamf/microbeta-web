@@ -3,6 +3,8 @@ const HOLDS = [-18, 0, 18, 36].flatMap((y) => [
   [16, y + 4],
   [32, y + 13],
 ])
+/** The still figure shows only the holds that sit fully inside the 48 px box (r 2): no half-cut hold at an edge. */
+const STILL_HOLDS = HOLDS.filter(([, y]) => y - 2 >= 0 && y + 2 <= 48)
 
 /**
  * The climbing stick figure (loader and header logo): hand, foot, hand, foot in a 1.8 s loop, inline SVG + CSS
@@ -10,10 +12,21 @@ const HOLDS = [-18, 0, 18, 36].flatMap((y) => [
  * without a reset jump; without it (small sizes, where holds turn to noise) only the limbs move, on a tighter crop.
  * Figure in `--accent`, holds in `--text-muted`. Reduced motion: a still figure. Always decorative (aria-hidden).
  */
-export function ClimbFigure({ size, holds = true, className = '' }: { size: number; holds?: boolean; className?: string }) {
+export function ClimbFigure({
+  size,
+  holds = true,
+  still = false,
+  className = '',
+}: {
+  size: number
+  holds?: boolean
+  /** No animation (e.g. the My climbs empty card), and only whole holds. */
+  still?: boolean
+  className?: string
+}) {
   return (
     <svg
-      className={'climb-fig ' + className}
+      className={'climb-fig' + (still ? ' still' : '') + (className ? ' ' + className : '')}
       viewBox={holds ? '0 0 48 48' : '6 5 36 38'}
       width={holds ? size : Math.round((size * 36) / 38)}
       height={size}
@@ -22,7 +35,7 @@ export function ClimbFigure({ size, holds = true, className = '' }: { size: numb
     >
       {holds && (
         <g className="cl-wall">
-          {HOLDS.map(([x, y], i) => (
+          {(still ? STILL_HOLDS : HOLDS).map(([x, y], i) => (
             <circle key={i} cx={x} cy={y} r="2" />
           ))}
         </g>

@@ -83,7 +83,7 @@ export function Jobs() {
       {!jobs && !error && <Spinner />}
       {empty && (
         <div className="card center-text empty-card">
-          <ClimbFigure size={48} className="still" />
+          <ClimbFigure size={48} still />
           <h2>No climbs yet</h2>
           <p className="muted">Add videos for Sendsei to watch you climb and give tips</p>
           {/* Primary "Add videos"; "Record" shows on touch devices only (AddVideo's CSS). */}
