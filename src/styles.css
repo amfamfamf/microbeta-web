@@ -1014,10 +1014,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .org-row.dragging { opacity: 0.45; }
 /* v1.25 optional tap: a full-width line under the row, aligned with the text column (64 px thumb + 12 px gap). */
 .org-row { flex-wrap: wrap; }
-.row-tap { flex-basis: 100%; display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding-left: 76px; margin-top: -2px; }
-.row-tap .link-btn { margin: -12px 0; padding: 12px 0; gap: 4px; font: 600 13px/16px var(--font-ui); }
-.row-tap .link-btn .muted { font-weight: 500; }
-.tap-sheet .cta-pair { margin-top: 12px; }
 /* v1.26 duplicate: the status says "↺ Already uploaded"; the line under the row says when and where, then the two
    choices. Neutral, not an error: the user may want the same video in another route. */
 .clip-status.dup { color: var(--text); }
@@ -1065,7 +1061,17 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .field-inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .field-inline .field-label { margin: 0; }
 .field-inline select { width: auto; min-width: 140px; }
-.wall-toggle.btn.small { min-height: var(--btn-sm); padding: 0 14px; background: var(--surface); }
+/* Route details: Color, Grade and Wall angle controls share one box (the select's look), so the card reads as one form. */
+.details-card .field-inline select, .field-control { width: 168px; flex: none; }
+.field-control {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: var(--btn-md); padding: 0 14px 0 18px; border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: 400 16px/20px var(--font-ui); text-align: left; cursor: pointer;
+}
+.field-control:hover { background: var(--surface-hover); }
+.field-control-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field-chev { flex: none; font-size: 12px; color: var(--text-muted); }
 .wall-panel { padding-top: 4px; }
 .org-need { margin: 0; text-align: center; }
 .clip-status .pulse { margin-right: 2px; }

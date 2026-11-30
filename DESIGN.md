@@ -456,8 +456,10 @@ no sign-in).
   "Color" (native select, placeholder "Pick a color", options Red, Orange, Yellow, Green, Blue, Purple, Pink, Black,
   White, Grey, Kilter board; "Required" until picked; the chosen color's 18 px `--hold-*` dot beside the select, a
   dotted grid for Kilter, never color alone), "Grade optional" (native select: No grade, VB, V0 … V17), "Wall angle"
-  (a `.wall-toggle` button showing "25° · Overhang", "AI will guess" or "Not set"; it opens WallAngle with its own
-  id plus "Let AI guess"). Footer (`.org-footer`): "N uploading" while uploads run, "Pick a hold color for every
+  (a `.field-control.wall-toggle` button showing "25° · Overhang", "AI will guess" or "Not set", ▾/▴ on the right;
+  it opens WallAngle with its own id plus "Let AI guess"). The three controls share one box so the card reads as one
+  form: 168 px wide, 44 px tall (`--btn-md`), pill, 1 px `--border`, `--surface` fill, 400 16px text, right-aligned in
+  their rows (the select's own arrow vs the button's ▾ is the only difference). Footer (`.org-footer`): "N uploading" while uploads run, "Pick a hold color for every
   route to continue." (or "Pick the hold color to continue." for one route) until every route has a color, then
   Continue (finalize, starts the Upload step). Grade and wall angle can stay blank (blank wall = AI guess).
 - US spelling "Color" in all UI text; API field names (`hold_color`) and code identifiers (`colour`) are unchanged.
@@ -591,12 +593,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   and Continue stays disabled with "Decide on the videos you already uploaded." The same-pick dedupe (name + size +
   lastModified) is unchanged.
 
-### Optional tap (v1.25, Organize)
-- Each Attempt row gets a full-width `.row-tap` line under it (aligned with the text column): "Tap the hold you fell
-  from (optional)". It opens `TapSheet`, the existing TargetPicker in a bottom sheet; Done saves,
-  Cancel keeps the old tap. No header Close (`Sheet noClose`): Cancel under Done is the one way out; Escape and the backdrop still close it. Once set: "✓ Hold marked" with Change and Clear. Sends get none (switching to Send clears
-  it). The sheet shows the first frame only (no slider): the analysis reads x/y as frame-0 coordinates. Sent per
-  video in POST /groups as `target_hint {x, y}` on attempt items only (v1.25).
+### Hold tap: removed (2026-11-30)
+- No "Tap the hold you fell from" anywhere in the upload flow (no row link, no "✓ Hold marked" line, no sheet).
+  POST /groups sends no `target_hint`; the analysis finds the hold. `TargetPicker` stays only for `/demo/tap`.
 - No single upload any more: every pick (one video included) goes to `/groups/new`, so every video gets a route card.
   `/upload` and `/guide` redirect there; FeedEnd's "Upload a video" links there. A video whose length the browser
   cannot read is left out ("add it from your phone, or try Safari or Chrome").

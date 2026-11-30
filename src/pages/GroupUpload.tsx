@@ -24,9 +24,6 @@ import {
 } from '../lib/groups'
 import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
-import type { TargetHint } from '../lib/types'
-import { TargetPicker } from '../components/TargetPicker'
-import { Sheet } from '../components/Sheet'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 import { fingerprint } from '../lib/fingerprint'
@@ -39,8 +36,6 @@ interface Clip {
   capturedAt: number
   outcome: Outcome
   group: string
-  /** v1.25 optional tap: the hold the user fell from, on this attempt (x, y 0..1 on the first frame). */
-  target?: TargetHint | null
 }
 
 interface Group {
@@ -220,8 +215,6 @@ export function GroupUpload() {
   const [canDrag] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches)
   // Full-screen player (not iPhone Safari, which uses its native player): the clip's object URL, its label, and
   // the thumbnail to give focus back to.
-  // The attempt whose "Tap the hold you fell from" sheet is open.
-  const [tapKey, setTapKey] = useState<string | null>(null)
   const [viewer, setViewer] = useState<{ src: string; label: string; from: HTMLButtonElement } | null>(null)
   const play = (c: Clip, el: HTMLButtonElement) => {
     const label = `the video from ${clipMeta(c)}`
@@ -431,12 +424,8 @@ export function GroupUpload() {
           if (deg != null) saveLastWallDeg(deg)
           const res = await createGroup(
             null, // v1.24: the server names the route from colour + grade at finalize
-            // v1.25: an attempt's optional tap goes with its video (sends never carry one).
-            list.map((c) => ({
-              upload_id: queue.uploadId(c.key)!,
-              outcome: c.outcome,
-              ...(c.outcome === 'attempt' && c.target ? { target_hint: c.target } : {}),
-            })),
+            // No target_hint: the hold tap was removed (2026-11-30); the analysis finds the hold.
+            list.map((c) => ({ upload_id: queue.uploadId(c.key)!, outcome: c.outcome })),
             await accessToken(),
           )
           gid = res.group_id
@@ -511,7 +500,6 @@ export function GroupUpload() {
   const noColour = live.filter((g) => !g.colour).length
   // v1.26: videos the server already has, waiting for "Upload anyway" or Remove. Not counted until confirmed.
   const undecided = clips.filter((c) => up[c.key]?.s === 'duplicate').length
-  const tapClip = tapKey ? clips.find((c) => c.key === tapKey) : undefined
   const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
   const full = clips.length >= MAX_AT_ONCE
@@ -612,8 +600,7 @@ export function GroupUpload() {
                     canDrag={canDrag}
                     dragging={dragKey === c.key}
                     groups={live.map((x) => ({ key: x.key, name: nameOf(x) }))}
-                    onChange={(p) => setClip(c.key, p.outcome === 'send' ? { ...p, target: null } : p)}
-                    onTap={() => setTapKey(c.key)}
+                    onChange={(p) => setClip(c.key, p)}
                     onAllowDup={() => queue.allowDuplicate(c.key)}
                     onMove={(to) => moveClip(c.key, to)}
                     onRemove={() => removeClip(c.key)}
@@ -788,16 +775,6 @@ export function GroupUpload() {
           )}
         </>
       )}
-      {tapClip && (
-        <TapSheet
-          clip={tapClip}
-          onSave={(target) => {
-            setClip(tapClip.key, { target })
-            setTapKey(null)
-          }}
-          onClose={() => setTapKey(null)}
-        />
-      )}
       {viewer &&
         // In <body>: above the sticky header and footer.
         createPortal(<VideoOverlay src={viewer.src} label={`Playing ${viewer.label}`} onClose={closeViewer} />, document.body)}
@@ -894,7 +871,6 @@ function ClipRow({
   dragging,
   groups,
   onChange,
-  onTap,
   onAllowDup,
   onMove,
   onRemove,
@@ -910,7 +886,6 @@ function ClipRow({
   dragging: boolean
   groups: { key: string; name: string }[]
   onChange: (p: Partial<Clip>) => void
-  onTap: () => void
   onAllowDup: () => void
   onMove: (to: string) => void
   onRemove: () => void
@@ -961,28 +936,6 @@ function ClipRow({
       </div>
       {/* v1.26: already uploaded. Full width under the row; Continue waits until the user decides. */}
       {state.s === 'duplicate' && <DupLine of={state.of} onAllow={onAllowDup} onRemove={onRemove} />}
-      {/* v1.25 optional tap, attempts only: full width under the row, aligned with the text column. */}
-      {clip.outcome === 'attempt' && state.s !== 'duplicate' && (
-        <div className="row-tap">
-          {clip.target ? (
-            <>
-              <span className="ok small">
-                <span aria-hidden>✓ </span>Hold marked
-              </span>
-              <button type="button" className="link-btn small" onClick={onTap} aria-label={`Change the hold on the video from ${clipMeta(clip)}`}>
-                Change
-              </button>
-              <button type="button" className="link-btn small" onClick={() => onChange({ target: null })} aria-label={`Clear the hold on the video from ${clipMeta(clip)}`}>
-                Clear
-              </button>
-            </>
-          ) : (
-            <button type="button" className="link-btn small" onClick={onTap}>
-              Tap the hold you fell from <span className="muted">(optional)</span>
-            </button>
-          )}
-        </div>
-      )}
     </li>
   )
 }
@@ -1059,12 +1012,15 @@ function RouteFields({ group, remembered, onChange }: { group: Group; remembered
         </span>
         <button
           type="button"
-          className="btn ghost small wall-toggle"
+          className="field-control wall-toggle"
           aria-expanded={wallOpen}
           aria-describedby={`wall-l-${group.key}`}
           onClick={() => setWallOpen((o) => !o)}
         >
-          {wallText} <span aria-hidden>{wallOpen ? '▴' : '▾'}</span>
+          <span className="field-control-text">{wallText}</span>
+          <span className="field-chev" aria-hidden>
+            {wallOpen ? '▴' : '▾'}
+          </span>
         </button>
       </div>
       {wallOpen && (
@@ -1079,37 +1035,6 @@ function RouteFields({ group, remembered, onChange }: { group: Group; remembered
         </div>
       )}
     </div>
-  )
-}
-
-/**
- * v1.25 optional tap on one attempt: the existing TargetPicker on the first frame only (no slider: the analysis reads
- * x/y as frame-0 coordinates, so a later frame would land on the wrong hold if the camera moved). Done saves the tap;
- * Cancel, Escape or the backdrop keep the old one.
- */
-function TapSheet({
-  clip,
-  onSave,
-  onClose,
-}: {
-  clip: Clip
-  onSave: (target: TargetHint | null) => void
-  onClose: () => void
-}) {
-  const [draft, setDraft] = useState<TargetHint | null>(clip.target ?? null)
-  return (
-    <Sheet title="Tap the hold you fell from" onClose={onClose} className="tap-sheet" noClose>
-      <p className="muted small">Tap it on the first frame. Optional: if it isn't visible here, skip it and AI finds the hold.</p>
-      <TargetPicker file={clip.file} value={draft ? { x: draft.x, y: draft.y } : null} onChange={(v) => setDraft(v)} />
-      <div className="cta-pair">
-        <button type="button" className="btn wide" disabled={!draft} onClick={() => onSave(draft)}>
-          Done
-        </button>
-        <button type="button" className="btn ghost wide" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-    </Sheet>
   )
 }
 
