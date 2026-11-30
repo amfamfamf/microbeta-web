@@ -479,7 +479,8 @@ no sign-in).
   messages. Rows: progress bar and the same four words. v1.24 status table, polled every 4 s until Analyzed or
   Failed: before POST /groups the `uploads` row (analyzing or ready = Analyzing, failed = Failed with its `error`),
   after it the `jobs` row with the same id (uploaded or analyzing = Analyzing, ready = Analyzed, failed = Failed).
-  A server Failed has no Retry (the reason shows in the banner); a failed upload or a failed `ready` (today's
+  A server Failed has no Retry (the reason shows in the banner, on Organize and on the upload step, whose headline
+  then says "Some videos need another try", not "All uploaded", and whose count includes it); a failed upload or a failed `ready` (today's
   limit) has Retry, which calls `ready` again without sending the file again. A route that
   fails shows an error banner on its card; the other routes still go. "Try again" redoes only what is missing.
   "Open results" per route.

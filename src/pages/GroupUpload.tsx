@@ -481,6 +481,9 @@ export function GroupUpload() {
   const done = clips.filter((c) => started[c.key]).length
   const failed = clips.filter((c) => !started[c.key] && (up[c.key]?.s === 'failed' || groupErr[c.group])).length
   const finished = step === 'upload' && !running && done + failed === total && total > 0
+  // Started, then failed on the server (e.g. frame rate): not "All uploaded", and no Try again (uploading again
+  // would not help); the reason shows under the status line.
+  const serverFailed = clips.filter((c) => stateOf(c).s === 'analysis_failed').length
   const noColour = live.filter((g) => !g.colour).length
   const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
@@ -650,11 +653,20 @@ export function GroupUpload() {
 
       {step === 'upload' && (
         <>
-          <h1>{finished ? (failed ? 'Some videos need another try' : 'All uploaded') : 'Uploading'}</h1>
+          <h1>{finished ? (failed || serverFailed ? 'Some videos need another try' : 'All uploaded') : 'Uploading'}</h1>
           <p className="muted" role="status" aria-live="polite">
-            {done} of {total} started{failed ? ` · ${failed} failed` : ''}
+            {done} of {total} started{failed + serverFailed ? ` · ${failed + serverFailed} failed` : ''}
             {running ? '. Keep this page open.' : '.'}
           </p>
+          {serverFailed > 0 && (
+            <div className="banner warn upload-fails" role="alert">
+              {failMsgs.map((m) => (
+                <p key={m} className="small">
+                  {m}
+                </p>
+              ))}
+            </div>
+          )}
           {attaching && uploading > 0 && (
             // The last uploads (they began while you organized); routes are attached as soon as theirs finish.
             <div className="progress-wrap">
