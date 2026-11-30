@@ -17,7 +17,8 @@ interface Props {
   /** Called each time the video starts playing (demo play count). */
   onPlay?: () => void
   /** Demo feed: the "3 of 7" line under the video. */
-  videoNav?: { label: string }
+  /** Feed: "n of N" under the video, plus "Swipe up for more" on the same line when there is a next clip. */
+  videoNav?: { label: string; hint?: string }
   /**
    * One-screen view (demo feed item, job page, share page): the video fills its host (`.feed-item` or
    * `.result-screen`) and everything that sat under it (why you fell, safety note, practice ideas, analysis details)
@@ -784,7 +785,10 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
 
         {videoNav && (
           <div className="clip-nav-row">
-            <span className="clip-count">{videoNav.label}</span>
+            <span className="clip-count">
+              {videoNav.label}
+              {videoNav.hint && <span className="clip-hint">{videoNav.hint}</span>}
+            </span>
           </div>
         )}
       </div>

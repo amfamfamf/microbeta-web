@@ -56,7 +56,6 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
   const slots = n + (end ? 1 : 0)
   const [active, setActive] = useState(() => Math.max(0, list.findIndex((c) => c.id === startId)))
   const [drag, setDrag] = useState<number | null>(null)
-  const [moved, setMoved] = useState(false)
   const [entries, setEntries] = useState<Record<string, Entry>>({})
   const hint = useSwipeHint(!!swipeHint && n > 1)
   const activeRef = useRef(active)
@@ -112,7 +111,6 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
   const goTo = useCallback(
     (i: number) => {
       const to = Math.max(0, Math.min(slots - 1, i))
-      if (to !== activeRef.current) setMoved(true)
       setActive(to)
     },
     [slots],
@@ -253,17 +251,12 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
                   compact
                   fill
                   active={i === active}
-                  videoNav={{ label: `${i + 1} of ${n}` }}
+                  videoNav={{ label: `${i + 1} of ${n}`, hint: i < n - 1 ? 'Swipe up for more' : undefined }}
                   back={back}
                   actions={actions?.(c.id)}
                   overlay={i === active && hint !== 'off' ? <SwipeHint fading={hint === 'fading'} /> : undefined}
                   fullscreen={fs}
                 />
-              )}
-              {i === 0 && !moved && n > 1 && (
-                <p className="feed-hint" aria-hidden>
-                  Swipe up for more
-                </p>
               )}
             </>,
             c.id,

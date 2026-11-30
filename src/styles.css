@@ -429,7 +429,10 @@ dialog.sheet::backdrop { background: var(--scrim); }
 /* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; }
 .clip-nav-row { display: flex; align-items: center; justify-content: center; position: relative; min-height: 28px; margin-top: 4px; }
-.clip-count { font: 500 12px/16px var(--font-ui); color: var(--text-muted); }
+.clip-count { font: 500 13px/18px var(--font-ui); color: var(--text-muted); }
+/* Same line as "n of N": " · ↑ Swipe up for more" while there is a next clip (all phone heights). */
+.clip-hint { color: var(--text); }
+.clip-hint::before { content: ' · ↑ '; color: var(--text-muted); }
 .clip-nav-row .float-btn { position: absolute; right: 0; }
 .vc-icon {
   width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
@@ -778,8 +781,6 @@ dialog.modal h2 { margin: 0 0 8px; }
   flex: 1; min-height: 0; display: grid; place-items: center; border-radius: var(--r-card);
   background: var(--surface-2) center / contain no-repeat;
 }
-.feed-hint { margin: 0; text-align: center; font: 500 12px/16px var(--font-ui); color: var(--text-muted); }
-.feed-hint::before { content: '↑ '; }
 .feed-end { justify-content: center; gap: var(--space-stack); padding-top: var(--space-stack); overflow-y: auto; }
 .feed-end .google-start { margin: 8px 0 4px; }
 /* Details (feed): a dot on the button when the clip has a safety note. */
@@ -860,8 +861,6 @@ dialog.modal h2 { margin: 0 0 8px; }
   .vc-top-group, .vc-side { gap: 4px; }
   .vc-bar { padding-left: 8px; padding-right: 8px; column-gap: 6px; }
 }
-/* Short phones: the "Swipe up for more" line under the first clip gives its height to the video. */
-@media (max-height: 700px) { .feed-hint { display: none; } }
 
 /* Demo feed in full screen: the frame (Fullscreen API, or on iPhone a fixed full-viewport layer) shows only the clips,
    on black, edge to edge; swipes, keys and wheel work as before. */
@@ -872,4 +871,4 @@ dialog.modal h2 { margin: 0 0 8px; }
 .feed.fs .player { max-width: none; }
 .feed.fs .player .video-stage { width: 100%; margin: 0; }
 .feed.fs .video-box { border-radius: 0; }
-.feed.fs .clip-nav-row, .feed.fs .feed-hint { display: none; }
+.feed.fs .clip-nav-row { display: none; }

@@ -14,20 +14,6 @@
   "thumb": "IMG_1794/thumb.jpg"
  },
  {
-  "id": "IMG_1795",
-  "duration_s": 7.93,
-  "fall_kind": "short_reach",
-  "top_cue_title": "Straight arms",
-  "thumb": "IMG_1795/thumb.jpg"
- },
- {
-  "id": "IMG_1804",
-  "duration_s": 8.43,
-  "fall_kind": "foot_cut_then_off",
-  "top_cue_title": "Quiet feet",
-  "thumb": "IMG_1804/thumb.jpg"
- },
- {
   "id": "IMG_1815",
   "duration_s": 22.03,
   "fall_kind": "short_reach",
@@ -40,12 +26,5 @@
   "fall_kind": "foot_cut_then_off",
   "top_cue_title": "Straight arms",
   "thumb": "IMG_1828/thumb.jpg"
- },
- {
-  "id": "IMG_1829",
-  "duration_s": 23.63,
-  "fall_kind": "foot_cut_then_off",
-  "top_cue_title": "More legs",
-  "thumb": "IMG_1829/thumb.jpg"
  }
 ]
