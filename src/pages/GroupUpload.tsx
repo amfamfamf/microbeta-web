@@ -1,13 +1,16 @@
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
 import { RoutePicker } from '../components/RoutePicker'
+import { VideoOverlay } from '../components/VideoViewer'
 import { TargetPicker } from '../components/TargetPicker'
 import { GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
 import { createGroup, finalizeGroup, GroupApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
 import { defaultGroupName, fileKey, fitToLimit, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
+import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { fmtLength } from '../lib/time'
@@ -107,7 +110,7 @@ function useThumbs(clips: Clip[]): Record<string, string> {
 }
 
 /**
- * Upload many videos at once, sorted into climb groups (one group = one route). Steps: 1 pick, 2 sort (send or
+ * Upload many videos at once, organized into climb groups (one group = one route). Steps: 1 pick, 2 organize (send or
  * attempt, route), 3 per group: wall angle and the hold where you fell, 4 upload.
  */
 export function GroupUpload() {
@@ -119,15 +122,28 @@ export function GroupUpload() {
   const [groups, setGroups] = useState<Group[]>([])
   const [rejected, setRejected] = useState<Rejected[]>([])
   const [reading, setReading] = useState(false)
-  const [step, setStep] = useState<'pick' | 'sort' | 'details' | 'upload'>('pick')
+  const [step, setStep] = useState<'pick' | 'organize' | 'details' | 'upload'>('pick')
   const [detailIdx, setDetailIdx] = useState(0)
   const [states, setStates] = useState<Record<string, ClipState>>({})
   const [groupIds, setGroupIds] = useState<Record<string, string>>({})
   const [groupErr, setGroupErr] = useState<Record<string, string>>({})
   const [running, setRunning] = useState(false)
   const [dragKey, setDragKey] = useState<string | null>(null)
-  // The one video playing its inline preview on the sort step (tap the thumbnail).
-  const [previewKey, setPreviewKey] = useState<string | null>(null)
+  // Full-screen player (not iPhone Safari, which uses its native player): the clip's object URL, its label, and
+  // the thumbnail to give focus back to.
+  const [viewer, setViewer] = useState<{ src: string; label: string; from: HTMLButtonElement } | null>(null)
+  const play = (c: Clip, el: HTMLButtonElement) => {
+    const label = `the video from ${clipMeta(c)}`
+    // iPhone: native player, started inside this tap (iOS needs the gesture).
+    if (isIPhoneSafari()) return playNativeIOS(c.file, () => el.focus())
+    setViewer({ src: URL.createObjectURL(c.file), label, from: el })
+  }
+  const closeViewer = () => {
+    if (!viewer) return
+    URL.revokeObjectURL(viewer.src)
+    viewer.from.focus()
+    setViewer(null)
+  }
   const thumbs = useThumbs(clips)
   const [lastWall] = useState(() => readLastWallDeg())
   // Server rows created so far (a retry reuses them).
@@ -166,7 +182,7 @@ export function GroupUpload() {
     const byKey = new Map(fresh.map((c) => [c.key, c]))
     setGroups((gs) => [...gs, ...made_])
     setClips((cs) => [...cs, ...sets.flatMap((keys, i) => keys.map((k) => ({ ...byKey.get(k)!, group: made_[i].key })))])
-    go('sort')
+    go('organize')
   }
 
   // Files handed over from another screen (Add video → Photo library with 2 or more). Added once, then
@@ -346,7 +362,7 @@ export function GroupUpload() {
     </>
   )
 
-  const stepNo = step === 'pick' ? 1 : step === 'sort' ? 2 : step === 'details' ? 3 : 4
+  const stepNo = step === 'pick' ? 1 : step === 'organize' ? 2 : step === 'details' ? 3 : 4
 
   return (
     <div className="stack narrow upload-flow group-flow">
@@ -376,9 +392,9 @@ export function GroupUpload() {
         </>
       )}
 
-      {step === 'sort' && (
+      {step === 'organize' && (
         <>
-          <h1>Sort your videos</h1>
+          <h1>Organize your videos</h1>
           <p className="muted">One group = one route. Move any video that's in the wrong one.</p>
           {rejected.length > 0 && <RejectedList list={rejected} />}
           {live.map((g) => (
@@ -401,8 +417,7 @@ export function GroupUpload() {
                     key={c.key}
                     clip={c}
                     thumb={thumbs[c.key]}
-                    playing={previewKey === c.key}
-                    onPreview={(on) => setPreviewKey(on ? c.key : null)}
+                    onPlay={(el) => play(c, el)}
                     groups={live.map((x) => ({ key: x.key, name: nameOf(x) }))}
                     onChange={(p) => setClip(c.key, p)}
                     onMove={(to) => moveClip(c.key, to)}
@@ -424,9 +439,9 @@ export function GroupUpload() {
             </p>
           )}
           {/* Pinned to the bottom of the screen; in the flow, so the last row is never hidden under it. */}
-          <div className="sort-footer">
-            <div className="sort-footer-row">
-              <span className="muted small sort-count" aria-live="polite">
+          <div className="org-footer">
+            <div className="org-footer-row">
+              <span className="muted small org-count" aria-live="polite">
                 {clips.length} of {MAX_AT_ONCE}
                 {full && ' · full'}
               </span>
@@ -449,7 +464,7 @@ export function GroupUpload() {
           clips={clipsOf(live[detailIdx].key)}
           remembered={lastWall != null && live[detailIdx].wall === lastWall}
           onChange={(p) => setGroup(live[detailIdx].key, p)}
-          onBack={() => (detailIdx === 0 ? go('sort') : go('details', detailIdx - 1))}
+          onBack={() => (detailIdx === 0 ? go('organize') : go('details', detailIdx - 1))}
           onNext={() => {
             if (detailIdx + 1 < live.length) go('details', detailIdx + 1)
             else {
@@ -490,6 +505,9 @@ export function GroupUpload() {
           )}
         </>
       )}
+      {viewer &&
+        // In <body>: above the sticky header and footer.
+        createPortal(<VideoOverlay src={viewer.src} label={`Playing ${viewer.label}`} onClose={closeViewer} />, document.body)}
     </div>
   )
 }
@@ -520,49 +538,13 @@ function Thumb({ url }: { url?: string }) {
   return <span className="clip-thumb">{url ? <img src={url} alt="" /> : null}</span>
 }
 
-/**
- * Tap to play a muted inline preview from mid-clip, tap again to stop. iOS Safari: muted + playsInline + autoPlay,
- * so it plays in the row (no full-screen player, no gesture needed for muted video). The object URL lives only
- * while playing.
- */
-function PreviewThumb({ file, url, duration, playing, onToggle }: {
-  file: File
-  url?: string
-  duration: number | null
-  playing: boolean
-  onToggle: (on: boolean) => void
-}) {
-  const src = useMemo(() => (playing ? URL.createObjectURL(file) : null), [playing, file])
-  useEffect(() => () => {
-    if (src) URL.revokeObjectURL(src)
-  }, [src])
+/** The thumbnail is a play button: it opens the clip full screen (see VideoViewer). */
+function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay: (el: HTMLButtonElement) => void }) {
   return (
-    <button
-      type="button"
-      className={'clip-thumb preview' + (playing ? ' playing' : '')}
-      aria-pressed={playing}
-      aria-label={playing ? 'Stop preview' : 'Play preview'}
-      onClick={() => onToggle(!playing)}
-    >
-      {playing && src ? (
-        <video
-          src={src}
-          muted
-          playsInline
-          autoPlay
-          loop
-          preload="auto"
-          onLoadedMetadata={(e) => {
-            const v = e.currentTarget
-            v.currentTime = (duration ?? v.duration ?? 0) * 0.45
-            void v.play().catch(() => {})
-          }}
-        />
-      ) : url ? (
-        <img src={url} alt="" />
-      ) : null}
+    <button type="button" className="clip-thumb preview" aria-label={`Play ${label} full screen`} onClick={(e) => onPlay(e.currentTarget)}>
+      {url ? <img src={url} alt="" /> : null}
       <span className="thumb-glyph" aria-hidden>
-        {playing ? '■' : '▶'}
+        ▶
       </span>
     </button>
   )
@@ -571,8 +553,7 @@ function PreviewThumb({ file, url, duration, playing, onToggle }: {
 function ClipRow({
   clip,
   thumb,
-  playing,
-  onPreview,
+  onPlay,
   groups,
   onChange,
   onMove,
@@ -582,8 +563,7 @@ function ClipRow({
 }: {
   clip: Clip
   thumb?: string
-  playing: boolean
-  onPreview: (on: boolean) => void
+  onPlay: (el: HTMLButtonElement) => void
   groups: { key: string; name: string }[]
   onChange: (p: Partial<Clip>) => void
   onMove: (to: string) => void
@@ -592,8 +572,8 @@ function ClipRow({
   onDragEnd: () => void
 }) {
   return (
-    <li className={'clip-row sort-row' + (clip.outcome === 'send' ? ' send' : '')} draggable onDragStart={onDragStart} onDragEnd={onDragEnd}>
-      <PreviewThumb file={clip.file} url={thumb} duration={clip.duration} playing={playing} onToggle={onPreview} />
+    <li className={'clip-row org-row' + (clip.outcome === 'send' ? ' send' : '')} draggable onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <PlayThumb url={thumb} label={`the video from ${clipMeta(clip)}`} onPlay={onPlay} />
       <div className="clip-info">
         <span className="clip-time">{clipMeta(clip)}</span>
         {/* One joined switch. Send gets its own look (✓, --success) so sends stand out in the list. */}
