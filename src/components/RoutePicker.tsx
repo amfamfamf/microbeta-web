@@ -12,7 +12,7 @@ interface Props {
 const MENU_W = 200
 
 /**
- * "Move to route" for one video: a small Move icon button and a menu that opens directly below it (a native
+ * "Move to route" for one video: a small "Move" button (move-to icon + label) and a menu that opens directly below it (a native
  * select's menu cannot be placed; on iOS it opened over the row). The route itself is the section heading, so the
  * button does not repeat it. Same pattern as AddVideo:
  * aria-haspopup menu, Escape and outside tap close, focus returns to the button. Arrow keys move between items.
@@ -78,7 +78,7 @@ export function RoutePicker({ routes, value, onChange }: Props) {
       <button
         ref={btnRef}
         type="button"
-        className="icon-btn route-move"
+        className="route-move"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -97,11 +97,12 @@ export function RoutePicker({ routes, value, onChange }: Props) {
           }
         }}
       >
-        {/* Two opposite arrows: move between routes. */}
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 7h11M12 4l3 3-3 3" />
-          <path d="M16 13H5M8 10l-3 3 3 3" />
+        {/* "Move to": an arrow going into a folder. */}
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.4L10 5H4.5A1.5 1.5 0 0 0 3 6.5z" />
+          <path d="M9 13.5h6.5M13 11l2.5 2.5L13 16" />
         </svg>
+        <span aria-hidden>Move</span>
       </button>
       {open && (
         <div className={'menu route-menu' + (alignRight ? ' right' : '')} role="menu" id={id} ref={menuRef} onKeyDown={onMenuKey}>

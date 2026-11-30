@@ -1,3 +1,4 @@
+import { fmtLength } from './time.ts'
 import type { ResultJson, WallHint } from './types'
 
 /**
@@ -63,6 +64,18 @@ export const MAX_AT_ONCE = 20
 export function fitToLimit<T>(items: T[], have: number, max = MAX_AT_ONCE): { kept: T[]; over: T[] } {
   const room = Math.max(0, max - have)
   return { kept: items.slice(0, room), over: items.slice(room) }
+}
+
+/**
+ * A video's label in the upload: "12:06 PM · 0:17" when it was filmed today, "Nov 14 · 12:06 PM · 0:17" when not.
+ * `now` and `locale` are for tests.
+ */
+export function clipLabel(capturedAt: number, duration: number | null, now = Date.now(), locale?: string): string {
+  const d = new Date(capturedAt)
+  const t = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+  const today = d.toDateString() === new Date(now).toDateString()
+  const when = today ? t : `${d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })} · ${t}`
+  return duration != null ? `${when} · ${fmtLength(duration)}` : when
 }
 
 /** Default name of the n-th group (1-based) when the user gives none. */

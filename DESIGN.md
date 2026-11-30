@@ -394,10 +394,11 @@ no sign-in).
 - Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add video are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
-- Organize (h1 "Organize your videos"): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
+- Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
   (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
   `.route-head` ("Route N", "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
-  (about 97 px per row at 375 px). Routes have no user names: numbered in order, renumbered when one empties out;
+  (about 97 px per row at 375 px). A route with no video marked Send shows a muted small `.route-note` under its
+  heading: "No send yet: we'll still analyze each attempt." Routes have no user names: numbered in order, renumbered when one empties out;
   POST /groups gets that label as `name`.
 - Organize row: 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
   button that plays the clip full screen from the start, sound off, native controls (scrub, unmute). iPhone
@@ -405,17 +406,23 @@ no sign-in).
   in the tap; Done stops it. Everywhere else: `VideoOverlay`, a fixed full-viewport `.video-viewer`
   (`--vc-stage-bg`, video `object-fit: contain` inside the safe area, 44 px ✕ `.video-viewer-close` on `--vc-btn`)
   that also asks for `requestFullscreen()`; Escape, ✕ or leaving full screen closes it and stops playback; focus
-  goes to ✕ on open and back to the thumbnail on close. Then "time · length" and the `.outcome-switch` (one joined pill, Attempt |
+  goes to ✕ on open and back to the thumbnail on close. Then "time · length" ("Nov 14 · 12:06 PM · 0:17" for a
+  video not filmed today; `clipLabel`) and the `.outcome-switch` (one joined pill, Attempt |
   Send, default Attempt): Attempt on = `--primary` fill; Send on = `--success` text, 1.5 px `--success` outline
-  and ✓, and the row gets a 3 px `--success` left edge, so sends stand out. Top right: the Move icon button
-  (`RoutePicker`, two opposite arrows) and ✕ remove, both 36 px, `--text-muted`.
+  and ✓, and the row gets a 3 px `--success` left edge, so sends stand out. Top right: "Move" (`.route-move`,
+  a move-to icon = arrow into a folder, plus the visible word; aria-label "Move to another route (now in Route N)")
+  and ✕ (aria-label and title "Remove from upload"), both 36 px tall, `--text-muted`. Switch labels never wrap.
 - Move menu: `RoutePicker` opens an anchored `.menu.route-menu` directly below the icon (right-aligned, left when
   there is no room), `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside
   tap close it; arrow keys, Home and End move; focus returns to the button. Not a native select: its menu cannot
-  be placed (on iOS it opened over the row). Desktop can also drag a row onto another route (`.drop-ok` = accent
-  ring).
+  be placed (on iOS it opened over the row).
+- Drag to move, mouse or trackpad only (`(pointer: fine)`; phones and keyboards use the menu): the dragged row
+  fades (`.dragging`), every route gets a faint `--border` ring (`.drop-ok`), the route under the pointer a 2 px
+  `--accent` ring on `--surface-2` (`.drop-over`), and a dashed "+ New route" drop zone (`.route-new-drop`)
+  appears after the last route; dropping there starts a new route.
 - Organize footer `.org-footer`: sticky at the bottom of the viewport (`--bg`, top hairline, safe-area padding,
-  full-bleed on phones), in the flow so the last row is never under it. Row 1: "N of 20" (muted; "· full" at 20)
+  full-bleed on phones), in the flow so the last row is never under it; its top margin cancels the stack gap, so
+  it meets the last row's divider with no empty band. Row 1: "N of 20" (muted; "· full" at 20)
   and "Add more videos" (`.btn.ghost.small`, secondary; disabled at 20). Row 2: "Continue" (`.btn.wide`, primary).
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is

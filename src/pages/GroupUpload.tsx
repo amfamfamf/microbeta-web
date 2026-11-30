@@ -9,11 +9,10 @@ import { GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnsw
 import { createGroup, finalizeGroup, GroupApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
-import { defaultGroupName, fileKey, fitToLimit, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
+import { clipLabel, defaultGroupName, fileKey, fitToLimit, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
 import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
-import { fmtLength } from '../lib/time'
 import type { TargetHint } from '../lib/types'
 import { extensionFor, readDuration, uploadResumable } from '../lib/upload'
 
@@ -129,6 +128,10 @@ export function GroupUpload() {
   const [groupErr, setGroupErr] = useState<Record<string, string>>({})
   const [running, setRunning] = useState(false)
   const [dragKey, setDragKey] = useState<string | null>(null)
+  // The route (or 'new') a dragged row is over. Drag to move is for a mouse or trackpad only (pointer: fine);
+  // phones and keyboards use the Move menu.
+  const [overKey, setOverKey] = useState<string | null>(null)
+  const [canDrag] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches)
   // Full-screen player (not iPhone Safari, which uses its native player): the clip's object URL, its label, and
   // the thumbnail to give focus back to.
   const [viewer, setViewer] = useState<{ src: string; label: string; from: HTMLButtonElement } | null>(null)
@@ -225,7 +228,18 @@ export function GroupUpload() {
     const k = e.dataTransfer.getData('text/plain') || dragKey
     if (k) moveClip(k, g)
     setDragKey(null)
+    setOverKey(null)
   }
+  const dropProps = (g: string) => ({
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault()
+      if (overKey !== g) setOverKey(g)
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverKey((k) => (k === g ? null : k))
+    },
+    onDrop: (e: DragEvent) => onDrop(e, g),
+  })
 
   /**
    * v1.20, per route: POST /groups (once; a retry reuses its jobs), upload each video with tus to its upload_path,
@@ -394,7 +408,7 @@ export function GroupUpload() {
 
       {step === 'organize' && (
         <>
-          <h1>Organize your videos</h1>
+          <h1>Organize videos</h1>
           <p className="muted">Group your videos by route and mark your sends. We'll compare them with your attempts.</p>
           <p className="org-tip small">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -406,9 +420,8 @@ export function GroupUpload() {
           {live.map((g) => (
             <section
               key={g.key}
-              className={'route-sec' + (dragKey ? ' drop-ok' : '')}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => onDrop(e, g.key)}
+              className={'route-sec' + (dragKey ? ' drop-ok' : '') + (dragKey && overKey === g.key ? ' drop-over' : '')}
+              {...dropProps(g.key)}
               aria-labelledby={`rt-${g.key}`}
             >
               <h2 className="route-head" id={`rt-${g.key}`}>
@@ -417,6 +430,9 @@ export function GroupUpload() {
                   {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
                 </span>
               </h2>
+              {!clipsOf(g.key).some((c) => c.outcome === 'send') && (
+                <p className="muted small route-note">No send yet: we'll still analyze each attempt.</p>
+              )}
               <ul className="clip-list">
                 {clipsOf(g.key).map((c) => (
                   <ClipRow
@@ -424,6 +440,8 @@ export function GroupUpload() {
                     clip={c}
                     thumb={thumbs[c.key]}
                     onPlay={(el) => play(c, el)}
+                    canDrag={canDrag}
+                    dragging={dragKey === c.key}
                     groups={live.map((x) => ({ key: x.key, name: nameOf(x) }))}
                     onChange={(p) => setClip(c.key, p)}
                     onMove={(to) => moveClip(c.key, to)}
@@ -432,12 +450,20 @@ export function GroupUpload() {
                       e.dataTransfer.setData('text/plain', c.key)
                       setDragKey(c.key)
                     }}
-                    onDragEnd={() => setDragKey(null)}
+                    onDragEnd={() => {
+                      setDragKey(null)
+                      setOverKey(null)
+                    }}
                   />
                 ))}
               </ul>
             </section>
           ))}
+          {dragKey && (
+            <div className={'route-new-drop' + (overKey === 'new' ? ' drop-over' : '')} {...dropProps('new')}>
+              + New route
+            </div>
+          )}
           {tooBig && (
             <p className="err small" role="alert">
               {nameOf(tooBig)} has {clipsOf(tooBig.key).length} videos. A route can have at most {MAX_PER_GROUP}: move or
@@ -536,8 +562,7 @@ function RejectedList({ list }: { list: Rejected[] }) {
 }
 
 function clipMeta(c: Clip): string {
-  const t = new Date(c.capturedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  return c.duration != null ? `${t} · ${fmtLength(c.duration)}` : t
+  return clipLabel(c.capturedAt, c.duration)
 }
 
 function Thumb({ url }: { url?: string }) {
@@ -560,6 +585,8 @@ function ClipRow({
   clip,
   thumb,
   onPlay,
+  canDrag,
+  dragging,
   groups,
   onChange,
   onMove,
@@ -570,6 +597,8 @@ function ClipRow({
   clip: Clip
   thumb?: string
   onPlay: (el: HTMLButtonElement) => void
+  canDrag: boolean
+  dragging: boolean
   groups: { key: string; name: string }[]
   onChange: (p: Partial<Clip>) => void
   onMove: (to: string) => void
@@ -578,7 +607,12 @@ function ClipRow({
   onDragEnd: () => void
 }) {
   return (
-    <li className={'clip-row org-row' + (clip.outcome === 'send' ? ' send' : '')} draggable onDragStart={onDragStart} onDragEnd={onDragEnd}>
+    <li
+      className={'clip-row org-row' + (clip.outcome === 'send' ? ' send' : '') + (dragging ? ' dragging' : '')}
+      draggable={canDrag || undefined}
+      onDragStart={canDrag ? onDragStart : undefined}
+      onDragEnd={canDrag ? onDragEnd : undefined}
+    >
       <PlayThumb url={thumb} label={`the video from ${clipMeta(clip)}`} onPlay={onPlay} />
       <div className="clip-info">
         <span className="clip-time">{clipMeta(clip)}</span>
@@ -601,7 +635,7 @@ function ClipRow({
       </div>
       <div className="row-actions">
         <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
-        <button type="button" className="icon-btn clip-remove" aria-label="Remove this video" title="Remove" onClick={onRemove}>
+        <button type="button" className="icon-btn clip-remove" aria-label="Remove from upload" title="Remove from upload" onClick={onRemove}>
           ✕
         </button>
       </div>

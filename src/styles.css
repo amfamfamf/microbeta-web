@@ -950,7 +950,16 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .clip-remove { width: 36px; height: 36px; font-size: 0.9rem; background: transparent; color: var(--text-muted); }
 /* Organize step: flat route sections (heading + compact rows with thin dividers), no card in a card. */
 .route-sec { display: flex; flex-direction: column; border-radius: var(--r-card); }
-.route-sec.drop-ok { box-shadow: 0 0 0 1.5px var(--accent); }
+.route-sec.drop-ok { box-shadow: 0 0 0 1px var(--border); }
+.route-sec.drop-over { box-shadow: 0 0 0 2px var(--accent); background: var(--surface-2); }
+.route-note { margin: -2px 0 6px; }
+.org-row.dragging { opacity: 0.45; }
+/* Drop here to start a new route (shown only while a row is dragged, desktop). */
+.route-new-drop {
+  display: grid; place-items: center; min-height: 64px; border-radius: var(--r-card);
+  border: 1.5px dashed var(--border); color: var(--text-muted); font: 600 15px/20px var(--font-ui);
+}
+.route-new-drop.drop-over { border-style: solid; border-color: var(--accent); color: var(--text); background: var(--surface-2); }
 .route-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   margin: 0 0 4px; font: 600 18px/24px var(--font-ui);
@@ -966,7 +975,13 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .org-row .clip-info { gap: 6px; }
 .row-actions { display: flex; align-items: center; gap: 2px; align-self: flex-start; }
 .row-actions .icon-btn { width: 36px; height: 36px; background: transparent; color: var(--text-muted); }
-.row-actions .icon-btn:hover, .row-actions .icon-btn[aria-expanded='true'] { background: var(--surface-hover); color: var(--text); }
+.row-actions .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+/* "Move" with a move-to (arrow into folder) icon: opens the route menu. */
+.route-move {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border: 0;
+  border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font: 500 13px/16px var(--font-ui); cursor: pointer;
+}
+.route-move:hover, .route-move[aria-expanded='true'] { background: var(--surface-hover); color: var(--text); }
 /* Thumbnail = play button: opens the clip full screen (VideoViewer). */
 .clip-thumb.preview { position: relative; padding: 0; border: 0; cursor: pointer; }
 .thumb-glyph {
@@ -979,7 +994,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   box-shadow: inset 0 0 0 1px var(--border); background: var(--surface);
 }
 .outcome-opt {
-  min-height: calc(var(--btn-sm) - 4px); padding: 0 14px; border: 0; border-radius: var(--r-pill);
+  min-height: calc(var(--btn-sm) - 4px); padding: 0 12px; border: 0; border-radius: var(--r-pill); white-space: nowrap;
   background: none; color: var(--text-muted); font: 500 13px/16px var(--font-ui); cursor: pointer;
 }
 .outcome-opt:hover { color: var(--text); }
@@ -988,7 +1003,8 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* Sticky footer: count + Add more videos, then Continue. Full-bleed on phones, flush with the page bottom. */
 .org-footer {
   position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px;
-  margin: 0 calc(-1 * var(--gutter)) calc(-48px - env(safe-area-inset-bottom));
+  /* Top: cancel the stack gap, so the footer meets the last row's divider (the last row stays clear of it). */
+  margin: calc(-1 * var(--space-stack)) calc(-1 * var(--gutter)) calc(-48px - env(safe-area-inset-bottom));
   padding: 10px var(--gutter) calc(12px + env(safe-area-inset-bottom));
   background: var(--bg); box-shadow: 0 -1px 0 var(--border);
 }

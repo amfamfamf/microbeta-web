@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ResultJson } from './types'
-import { cleanGroupName, fileKey, fitToLimit, forDisplay, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups } from './groups.ts'
+import { cleanGroupName, clipLabel, fileKey, fitToLimit, forDisplay, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
@@ -94,4 +94,13 @@ test('fitToLimit keeps up to 20 videos per upload and lists the rest', () => {
   assert.deepEqual(r.over, [20, 21])
   assert.deepEqual(fitToLimit(n(5), 18), { kept: [0, 1], over: [2, 3, 4] })
   assert.deepEqual(fitToLimit(n(3), 25), { kept: [], over: [0, 1, 2] })
+})
+
+test('clipLabel adds the date only for videos not filmed today', () => {
+  const now = new Date(2026, 10, 30, 18, 0).getTime()
+  const today = new Date(2026, 10, 30, 12, 6).getTime()
+  const earlier = new Date(2026, 10, 14, 12, 6).getTime()
+  assert.equal(clipLabel(today, 17, now, 'en-US'), '12:06 PM · 0:17')
+  assert.equal(clipLabel(earlier, 17, now, 'en-US'), 'Nov 14 · 12:06 PM · 0:17')
+  assert.equal(clipLabel(earlier, null, now, 'en-US'), 'Nov 14 · 12:06 PM')
 })
