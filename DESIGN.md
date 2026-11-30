@@ -297,8 +297,17 @@ no sign-in).
   ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
 - Measured (title, subhead and the whole video on screen, no page scroll): 375x812 video 207–750 (305x543);
-  375x667 video 207–631 (239x424); 390x844 207–782; 430x932 207–870. "n of 7" under it; first clip only:
-  "↑ Swipe up for more" (12 px, muted) until the first move, hidden when the screen is under 700 px tall.
+  375x667 video 207–631 (239x424); 390x844 207–782; 430x932 207–870. Under the video, one line: "1 of 4 · ↑ Swipe
+  up for more" (`.clip-count`, `.clip-hint.touch`; no hint on the last clip).
+- Desktop and tablet (from 768 px): the feed page is up to 960 px wide and its head is centered. Title one sentence
+  per line (`.home-line`), `clamp(44px, 34.9px + 1.19vw, 52px)`, line height 1.05 (50 px at 1280, 52 px at 1440);
+  subhead 18/28, at most 60ch. The video sits at the bottom of its space (it is capped at 62vh), so the counter
+  stays directly under it. 1280x800: title 67–172, video 268–764 (279x496); 1440x900: title 67–176, video
+  306–864 (314x558). No page scroll.
+- Mouse/trackpad screens (`(hover: hover) and (pointer: fine)`): the counter reads "1 of 4 · ↓ Scroll for more"
+  (`.clip-hint.fine`), and from 640 px wide two `.clip-step` buttons (44 px circles, `--surface` fill, `--border`
+  edge, chevron up/down, "Previous clip" / "Next clip") sit 12 px right of the video, centered on it. Disabled at the
+  first and last clip; hidden on touch screens and in full screen.
 - Full screen (homepage and demo feed): `.vc-fs` at the right end of the bar (`.vc-bar.has-fs`, columns 44 px |
   scrubber | 44 px), the same 44 px `.vc-btn` circle as play/pause, four-corners icon ("Full screen" / "Exit full
   screen"). Hidden with the eye, like the rest of the bar; above the swipe hint (z-index), so the hint never covers

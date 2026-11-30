@@ -119,7 +119,8 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
   // Vertical drag on the frame. Sideways drags are left to the clip (tips); controls keep their own gestures.
   const g = useRef<{ id: number; y0: number; x0: number; lock: 'v' | 'h' | null; last: { y: number; t: number } } | null>(null)
   const onDown = (e: ReactPointerEvent) => {
-    if (e.button !== 0 || (e.target as Element).closest('.vc-bar, [role="slider"], .feed-end a, .feed-end button')) return
+    if (e.button !== 0 || (e.target as Element).closest('.vc-bar, [role="slider"], .feed-end a, .feed-end button, .clip-steps'))
+      return
     g.current = { id: e.pointerId, y0: e.clientY, x0: e.clientX, lock: null, last: { y: e.clientY, t: e.timeStamp } }
   }
   const onMove = (e: ReactPointerEvent) => {
@@ -251,7 +252,12 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
                   compact
                   fill
                   active={i === active}
-                  videoNav={{ label: `${i + 1} of ${n}`, hint: i < n - 1 ? 'Swipe up for more' : undefined }}
+                  videoNav={{
+                    label: `${i + 1} of ${n}`,
+                    hint: i < n - 1 ? 'Swipe up for more' : undefined,
+                    hintFine: i < n - 1 ? 'Scroll for more' : undefined,
+                  }}
+                  clipSteps={<ClipSteps first={i === 0} last={i === n - 1} onStep={(d) => goTo(i + d)} />}
                   back={back}
                   actions={actions?.(c.id)}
                   overlay={i === active && hint !== 'off' ? <SwipeHint fading={hint === 'fading'} /> : undefined}
@@ -273,6 +279,28 @@ function FeedPlaceholder({ clip }: { clip: DemoClip }) {
   return (
     <div className="feed-placeholder" style={{ backgroundImage: `url("${thumbUrl(clip)}")` }}>
       <Spinner label="Loading clip…" />
+    </div>
+  )
+}
+
+/**
+ * Mouse/trackpad screens only (CSS hides it on touch): ↑ previous and ↓ next clip, beside the video's right edge.
+ * Disabled at the first and last clip (the end slot is still reached by wheel and keys).
+ */
+function ClipSteps({ first, last, onStep }: { first: boolean; last: boolean; onStep: (d: -1 | 1) => void }) {
+  const chev = (d: string) => (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  )
+  return (
+    <div className="clip-steps" role="group" aria-label="Clips">
+      <button type="button" className="clip-step" aria-label="Previous clip" title="Previous clip" disabled={first} onClick={() => onStep(-1)}>
+        {chev('M6 15l6-6 6 6')}
+      </button>
+      <button type="button" className="clip-step" aria-label="Next clip" title="Next clip" disabled={last} onClick={() => onStep(1)}>
+        {chev('M6 9l6 6 6-6')}
+      </button>
     </div>
   )
 }
