@@ -64,9 +64,9 @@ export function Jobs() {
   const items = jobs ? tileItems(jobs, groups) : []
   const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
   useEffect(() => {
-    document.title = 'My climbs · microbeta'
+    document.title = 'My climbs · Sendsei'
     return () => {
-      document.title = 'microbeta'
+      document.title = 'Sendsei'
     }
   }, [])
 

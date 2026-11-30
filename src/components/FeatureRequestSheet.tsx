@@ -40,11 +40,11 @@ export function FeatureRequestSheet({ jobId, onClose }: { jobId: string; onClose
       ) : (
         <>
           <label className="sheet-note">
-            <span className="sr-only">What would you like microbeta to do?</span>
+            <span className="sr-only">What would you like Sendsei to do?</span>
             <textarea
               rows={5}
               maxLength={MAX}
-              placeholder="What would you like microbeta to do?"
+              placeholder="What would you like Sendsei to do?"
               value={body}
               onChange={(e) => {
                 setBody(e.target.value)

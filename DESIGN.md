@@ -1,6 +1,6 @@
-# microbeta design system: Mono ice
+# Sendsei design system: Mono ice
 
-**Source of truth:** [microbeta Design System (artifact)](https://claude.ai/artifact/STyFzHX4CzP71sGVpnSg5D)
+**Source of truth:** [Sendsei design system (artifact; its title still says microbeta)](https://claude.ai/artifact/STyFzHX4CzP71sGVpnSg5D)
 — spec sheet with live previews, phone and desktop frames. In that page, the system is
 `data-system="mono" data-brand="ice"`: black-and-white technical structure with one ice-blue brand color.
 
@@ -173,7 +173,7 @@ Header nav (signed in): "My climbs" (link) and "Sign out" (`.link-btn`) share on
   Grid `1fr auto 1fr`, 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
   44 px hit areas) on one baseline.
   - Left (`.vc-side.start`): ← back. Job page: "Back to My climbs"; demo deep link: "Home"; share link: "What is
-    microbeta?". None in the homepage feed.
+    Sendsei?". None in the homepage feed.
   - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). The Tip button, when used, sits
     just left of this group. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
@@ -361,7 +361,7 @@ no sign-in).
 - `JoinWaitlistButton source` (`src/components/WaitlistSheet.tsx`): filled "Join waitlist" in the top bar
   (`homepage`), the feed end (`feed_end`) and `/waitlisted` (`not_invited`). Counts `waitlist_click` on tap and opens
   the waitlist sheet (`dialog.sheet.waitlist-sheet`, the video stays behind it). No sign-in.
-  - Title "Join the waitlist", Close; a muted line "microbeta is invite-only for now. We invite new climbers each
+  - Title "Join the waitlist", Close; a muted line "Sendsei is invite-only for now. We invite new climbers each
     week."; then two required fields with visible labels: Email (`type=email`, `inputmode=email`,
     `autocomplete=email`) and Phone (`type=tel`, `inputmode=tel`, `autocomplete=tel`) with the helper "We'll text
     you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out."; a full-width filled
@@ -379,7 +379,7 @@ no sign-in).
   - Phone keyboard open: the panel sits on top of it (`--kb-inset` from `visualViewport`), the intro line hides
     and the button sticks to the panel bottom, so it stays in view (375x667 with a 291 px keyboard: all fits).
   - Esc, the backdrop or Close closes it.
-- `/waitlisted` (signed in with Google, not invited): h1 "You're not on the list yet.", "microbeta is invite-only
+- `/waitlisted` (signed in with Google, not invited): h1 "You're not on the list yet.", "Sendsei is invite-only
   for now. Join the waitlist and we'll text or email you when it's your turn.", "Join waitlist" (the sheet, Google
   email filled in), and a sign-out link for an invite on another account.
 - `#/demo/:clip` (deep link): the same feed (title and subhead included), opened on that clip, with floating
@@ -545,10 +545,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
 
-### Duplicate warning (v1.26 draft, Organize)
+### Duplicate warning (v1.26, Organize)
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB
   and the last 2 MB (`file.slice`, at most 4 MB read; files of 4 MB or less hashed whole), sent with POST /uploads.
-  A `200 duplicate_of` answer starts no upload: the row's status says "↺ Already uploaded" (neutral `--text`, not an
+  A `200 duplicate_of` answer (failed jobs and uploads never match) starts no upload: the row's status says "↺ Already uploaded" (neutral `--text`, not an
   error), and a full-width `.row-dup` line under it says "Already uploaded Nov 28 · Blue V4" with "Upload anyway"
   (the same request with `allow_duplicate: true`) and "Remove". Undecided duplicates are left out of the footer count,
   and Continue stays disabled with "Decide on the videos you already uploaded." The same-pick dedupe (name + size +
@@ -557,7 +557,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Optional tap (v1.25, Organize)
 - Each Attempt row gets a full-width `.row-tap` line under it (aligned with the text column): "Tap the hold you fell
   from (optional)". It opens `TapSheet`, the existing TargetPicker in a bottom sheet; Done saves,
-  Cancel keeps the old tap. Once set: "✓ Hold marked" with Change and Clear. Sends get none (switching to Send clears
+  Cancel keeps the old tap. No header Close (`Sheet noClose`): Cancel under Done is the one way out; Escape and the backdrop still close it. Once set: "✓ Hold marked" with Change and Clear. Sends get none (switching to Send clears
   it). The sheet shows the first frame only (no slider): the analysis reads x/y as frame-0 coordinates. Sent per
   video in POST /groups as `target_hint {x, y}` on attempt items only (v1.25).
 - No single upload any more: every pick (one video included) goes to `/groups/new`, so every video gets a route card.

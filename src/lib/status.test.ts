@@ -24,4 +24,5 @@ test('progressPct clamps and rounds; null when missing', () => {
   assert.equal(progressPct(140), 100)
   assert.equal(progressPct(null), null)
   assert.equal(progressPct(undefined), null)
+  assert.equal(progressPct(0), null) // old rows stay 0: no real number
 })

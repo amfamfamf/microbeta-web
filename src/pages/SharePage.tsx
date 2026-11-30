@@ -42,7 +42,7 @@ export function SharePage() {
                   setNonce((n) => n + 1)
                 }
           } />
-        <Link className="btn ghost" to="/">What is microbeta?</Link>
+        <Link className="btn ghost" to="/">What is Sendsei?</Link>
       </div>
     )
   }
@@ -55,7 +55,7 @@ export function SharePage() {
         features={data.features}
         videoUrl={data.videoUrl}
         fill
-        back={{ to: '/', label: 'What is microbeta?' }}
+        back={{ to: '/', label: 'What is Sendsei?' }}
         actions={<ShareLink className="vc-icon" getLink={async () => window.location.href} title="A climbing fall, analyzed" />}
       />
       <p className="screen-foot muted small">

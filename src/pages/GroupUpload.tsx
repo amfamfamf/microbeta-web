@@ -1039,7 +1039,7 @@ function TapSheet({
 }) {
   const [draft, setDraft] = useState<TargetHint | null>(clip.target ?? null)
   return (
-    <Sheet title="Tap the hold you fell from" onClose={onClose} className="tap-sheet">
+    <Sheet title="Tap the hold you fell from" onClose={onClose} className="tap-sheet" noClose>
       <p className="muted small">Tap it on the first frame. Optional: if it isn't visible here, skip it and AI finds the hold.</p>
       <TargetPicker file={clip.file} value={draft ? { x: draft.x, y: draft.y } : null} onChange={(v) => setDraft(v)} />
       <div className="cta-pair">

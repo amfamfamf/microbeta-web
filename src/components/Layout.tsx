@@ -20,7 +20,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {!float && (
       <header className="topbar">
         <Link to={session ? '/jobs' : '/'} className="brand">
-          <span className="dot" aria-hidden /> microbeta
+          <span className="dot" aria-hidden /> Sendsei
         </Link>
         {!session && pathname === '/' && (
           <div className="topbar-auth">

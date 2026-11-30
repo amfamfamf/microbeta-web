@@ -17,7 +17,7 @@ import { objectPath, requireSupabase } from '../lib/supabase'
 import { deleteJob } from '../lib/thumbs'
 import type { Cue, CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
 import { StatusPill } from '../components/Status'
-import { appState } from '../lib/status'
+import { appState, progressPct } from '../lib/status'
 import { when } from './Jobs'
 
 const STEPS = ['Uploading', 'Analyzing', 'Analyzed'] as const
@@ -140,23 +140,24 @@ function DeleteVideo({ job, open, onClose }: { job: Job; open: boolean; onClose:
 
 /**
  * Before the result: the uploaded original plays (signed URL to the videos bucket), so the user can watch it while it
- * is analyzed. Hidden once the 30-day cleanup removed it, or if the URL cannot be made.
+ * is analyzed. After the 30-day cleanup (v1.25): the analyzed clip in `results`, if there is one. Hidden if no URL.
  */
 function OriginalVideo({ job }: { job: Job }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
-    if (job.original_deleted_at) return
     let cancelled = false
-    requireSupabase()
-      .storage.from('videos')
-      .createSignedUrl(objectPath(job.video_path, 'videos'), 3600)
+    const sb = requireSupabase().storage
+    ;(job.original_deleted_at
+      ? sb.from('results').createSignedUrl(`${job.user_id}/${job.id}/video.mp4`, 3600)
+      : sb.from('videos').createSignedUrl(objectPath(job.video_path, 'videos'), 3600)
+    )
       .then(({ data }) => {
         if (!cancelled && data?.signedUrl) setUrl(data.signedUrl)
       })
     return () => {
       cancelled = true
     }
-  }, [job.video_path, job.original_deleted_at])
+  }, [job.video_path, job.original_deleted_at, job.user_id, job.id])
   if (!url) return null
   return <video className="original-video" src={url} controls muted playsInline preload="metadata" aria-label="Your uploaded video" />
 }
@@ -177,7 +178,7 @@ function StatusSteps({ job }: { job: Job }) {
           </li>
         ))}
       </ol>
-      {st === 'analyzing' && <AnalysisProgress since={job.updated_at} durationS={job.duration_s} actual={job.progress} />}
+      {st === 'analyzing' && <AnalysisProgress since={job.updated_at} durationS={job.duration_s} actual={progressPct(job.progress)} />}
       {st === 'failed' && job.quality && !job.quality.passed && <QualityFailed report={job.quality} />}
       {st === 'failed' && !(job.quality && !job.quality.passed) && (
         <div className="banner error">

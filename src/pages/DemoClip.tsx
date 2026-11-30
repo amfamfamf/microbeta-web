@@ -60,7 +60,7 @@ export function DemoClipPage() {
           <ShareLink
             className="vc-icon"
             getLink={async () => `${siteRoot()}#/demo/${encodeURIComponent(id)}`}
-            title="microbeta: see why a climber fell"
+            title="Sendsei: see why a climber fell"
           />
         )}
         onActive={(id) => id !== clip && nav(`/demo/${encodeURIComponent(id)}${search}`, { replace: true })}

@@ -65,7 +65,7 @@ export function Waitlisted() {
   return (
     <div className="stack narrow">
       <h1>You’re not on the list yet.</h1>
-      <p>microbeta is invite-only for now. Join the waitlist and we’ll text or email you when it’s your turn.</p>
+      <p>Sendsei is invite-only for now. Join the waitlist and we’ll text or email you when it’s your turn.</p>
       <div>
         <JoinWaitlistButton source="not_invited" email={session.user.email ?? undefined} />
       </div>

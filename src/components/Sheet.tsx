@@ -10,6 +10,7 @@ export function Sheet({
   onClose,
   className = '',
   style,
+  noClose,
   children,
 }: {
   title: string
@@ -17,6 +18,8 @@ export function Sheet({
   className?: string
   /** Custom properties for the dialog (e.g. the waitlist sheet's keyboard inset). */
   style?: CSSProperties & Record<`--${string}`, string>
+  /** Hide the header Close when the body has its own Cancel (one way out, not two). Escape and the backdrop still close. */
+  noClose?: boolean
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -42,9 +45,11 @@ export function Sheet({
           <h2 id={id} className="sheet-title">
             {title}
           </h2>
-          <button type="button" className="btn ghost small" onClick={close}>
-            Close
-          </button>
+          {!noClose && (
+            <button type="button" className="btn ghost small" onClick={close}>
+              Close
+            </button>
+          )}
         </div>
         {children}
       </div>

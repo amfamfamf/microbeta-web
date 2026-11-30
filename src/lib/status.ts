@@ -28,10 +28,11 @@ export function worstState(states: AppState[]): AppState {
 }
 
 /**
- * v1.25 analysis progress (`jobs.progress` / `uploads.progress`) as a whole percent 0–100, or null when the server
- * gives none yet (older backend, or not started).
+ * v1.25 analysis progress (`jobs.progress` / `uploads.progress`) as a whole percent 1–100, or null when there is no
+ * real number: missing (older backend), or 0 (not started yet, or an old row, which v1.25 leaves at 0). Null shows an
+ * indeterminate bar, or the job page's time estimate.
  */
 export function progressPct(progress: number | null | undefined): number | null {
-  if (progress == null || !Number.isFinite(progress)) return null
+  if (progress == null || !Number.isFinite(progress) || progress <= 0) return null
   return Math.max(0, Math.min(100, Math.round(progress)))
 }

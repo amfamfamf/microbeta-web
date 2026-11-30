@@ -118,7 +118,7 @@ function WaitlistSheet({
             if (!busy) void submit()
           }}
         >
-          <p className="muted small sheet-lead">microbeta is invite-only for now. We invite new climbers each week.</p>
+          <p className="muted small sheet-lead">Sendsei is invite-only for now. We invite new climbers each week.</p>
           <div className="field">
             <label className="field-label" htmlFor="wl-email">
               Email

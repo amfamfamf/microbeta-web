@@ -71,7 +71,7 @@ export function Landing() {
         <ShareLink
           className="vc-icon"
           getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}
-          title="microbeta: see why a climber fell"
+          title="Sendsei: see why a climber fell"
         />
       )}
       end={<FeedEnd />}
