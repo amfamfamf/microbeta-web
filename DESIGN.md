@@ -441,11 +441,10 @@ no sign-in).
 - Pick: "Add videos" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
-- Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
+- Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends." (no tip in the header). Routes are suggested by capture time
   (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
-  `.route-head` (the live route name, "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
-  (about 97 px per row at 375 px). A route with no video marked Send shows a muted small `.route-note` under its
-  heading: "No send yet: we'll still analyze each attempt."
+  `.route-head` (the live route name only: no count, no per-route note) and compact `.org-row`s with 1 px `--border`
+  dividers (about 97 px per row at 375 px).
 - Organize has no route fields; its Continue needs no color (only no undecided duplicates and no route over 20)
   and goes to Route details.
 - Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Pick each route's hold
@@ -503,8 +502,15 @@ no sign-in).
   appears after the last route; dropping there starts a new route.
 - Organize footer `.org-footer`: sticky at the bottom of the viewport (`--bg`, top hairline, safe-area padding,
   full-bleed on phones), in the flow so the last row is never under it; its top margin cancels the stack gap, so
-  it meets the last row's divider with no empty band. Row 1: "N of 20" (muted; "· full" at 20)
-  and "Add more videos" (`.btn.ghost.small`, secondary; disabled at 20). Row 2: "Continue" (`.btn.wide`, primary).
+  it meets the last row's divider with no empty band. Scroll cue: while rows are under it (the end of the list is
+  below the footer's top edge), a 28 px fade to `--bg` sits above its top edge (`.org-footer.under::before`).
+  Row 1: "Add more videos" (`.btn.ghost.small`, secondary, right-aligned); no count. At 20 videos it is disabled
+  and "20 videos is the most for one upload." shows beside it (the only time the limit is mentioned). Then one
+  line above Continue: undecided duplicates → "Decide on the videos you already uploaded." (blocks Continue);
+  else routes with no Send → `.org-hint` with the lightbulb (`--accent`; it replaces the old header tip), muted:
+  "Route 1 doesn't have a send." / "Route 1 and Route 2 don't have sends." / "Route 1, Route 2 and Route 3 don't
+  have sends." + " Record a video of someone sending for more accurate tips!" (current route names; does not
+  block); else nothing. Then "Continue" (`.btn.wide`, primary).
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
   100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in
@@ -588,12 +594,14 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB
   and the last 2 MB (`file.slice`, at most 4 MB read; files of 4 MB or less hashed whole), sent with POST /uploads.
   A `200 duplicate_of` answer (failed jobs and uploads never match) starts no upload: the row's status says "↺ Already uploaded" (neutral `--text`, not an
-  error), and a full-width `.row-dup` line under it (aligned with the text column) says "Already uploaded Nov 28 ·
-  Blue V4" on its own line (only My climbs jobs match, so a route name is expected; the date alone is the fallback),
-  then "Upload anyway" (the same request with `allow_duplicate: true`) and "Remove" together on the next line, 16 px
-  apart. Undecided duplicates are left out of the footer count,
-  and Continue stays disabled with "Decide on the videos you already uploaded." The same-pick dedupe (name + size +
-  lastModified) is unchanged.
+  error). Until the user decides, the row shows only its thumbnail, time and a `.dup-notice` (`--surface-2`,
+  `--r-card`) in the text column: "You added this on Nov 28 to Blue V4" (only My climbs jobs match, so a route name
+  is expected; the date alone is the fallback), then two real buttons (`.btn.ghost.small` on `--surface`): "Upload
+  anyway" (the same request with `allow_duplicate: true`) and "Remove". Attempt | Send, ✕ and Change route are
+  hidden on that row. Continue then looks disabled (`.is-blocked`, `aria-disabled`) with "Decide on the videos you
+  already uploaded." above it, but stays tappable: a tap scrolls the first undecided duplicate (list order) to the
+  middle of the screen, focuses its "Upload anyway" and highlights the row for 1.6 s (2 px `--accent` ring; static
+  ring at reduced motion). The same-pick dedupe (name + size + lastModified) is unchanged.
 
 ### Hold tap: removed (2026-11-30)
 - No "Tap the hold you fell from" anywhere in the upload flow (no row link, no "✓ Hold marked" line, no sheet).

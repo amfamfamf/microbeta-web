@@ -229,6 +229,34 @@ export function GroupUpload() {
     setViewer(null)
   }
   const thumbs = useThumbs(clips)
+  // Organize footer: rows under it (scroll cue), and the duplicate row a blocked Continue points to.
+  const endRef = useRef<HTMLDivElement>(null)
+  const footerRef = useRef<HTMLDivElement>(null)
+  const [underFooter, setUnderFooter] = useState(false)
+  const [flashKey, setFlashKey] = useState<string | null>(null)
+  useEffect(() => {
+    if (step !== 'organize') return
+    const check = () => {
+      const end = endRef.current?.getBoundingClientRect()
+      const foot = footerRef.current?.getBoundingClientRect()
+      setUnderFooter(!!end && !!foot && end.top > foot.top + 1)
+    }
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', check)
+    const ro = new ResizeObserver(check)
+    if (document.body) ro.observe(document.body)
+    return () => {
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+      ro.disconnect()
+    }
+  }, [step])
+  useEffect(() => {
+    if (!flashKey) return
+    const t = window.setTimeout(() => setFlashKey(null), 1600)
+    return () => window.clearTimeout(t)
+  }, [flashKey])
   const [lastWall] = useState(() => readLastWallDeg())
   const newGroup = (): Group => ({ key: newKey('g'), wall: lastWall, colour: null, grade: null })
   // Server rows created so far (a retry reuses them): route key → group id, clip key → job id.
@@ -500,6 +528,19 @@ export function GroupUpload() {
   const noColour = live.filter((g) => !g.colour).length
   // v1.26: videos the server already has, waiting for "Upload anyway" or Remove. Not counted until confirmed.
   const undecided = clips.filter((c) => up[c.key]?.s === 'duplicate').length
+  // Routes with no video marked Send (a hint, not a block).
+  const noSend = live.filter((g) => !clips.some((c) => c.group === g.key && c.outcome === 'send'))
+  // A tap on the blocked Continue: scroll to the first undecided duplicate (list order), highlight it, focus its
+  // first button.
+  const showFirstDup = () => {
+    const c = live.flatMap((g) => clipsOf(g.key)).find((x) => up[x.key]?.s === 'duplicate')
+    const el = c && document.getElementById(`dup-${c.key}`)
+    if (!c || !el) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+    el.querySelector<HTMLButtonElement>('.dup-notice button')?.focus({ preventScroll: true })
+    setFlashKey(c.key)
+  }
   const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
   const full = clips.length >= MAX_AT_ONCE
@@ -562,15 +603,7 @@ export function GroupUpload() {
       {step === 'organize' && (
         <>
           <h1>Organize videos</h1>
-          <p className="muted">
-            Group your videos by route and mark your sends. We'll compare them with your attempts.
-          </p>
-          <p className="org-tip small">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
-            </svg>
-            <span><span className="sr-only">Tip: </span>Got a video of someone else sending it? Add it. We'll analyze their microbeta for you.</span>
-          </p>
+          <p className="muted">Group your videos by route and mark your sends.</p>
           {rejected.length > 0 && <RejectedList list={rejected} />}
           {live.map((g) => (
             <section
@@ -580,14 +613,8 @@ export function GroupUpload() {
               aria-labelledby={`rt-${g.key}`}
             >
               <h2 className="route-head" id={`rt-${g.key}`}>
-                {nameOf(g)}{' '}
-                <span className="muted small">
-                  {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
-                </span>
+                {nameOf(g)}
               </h2>
-              {!clipsOf(g.key).some((c) => c.outcome === 'send') && (
-                <p className="muted small route-note">No send yet: we'll still analyze each attempt.</p>
-              )}
               <ul className="clip-list">
                 {clipsOf(g.key).map((c) => (
                   <ClipRow
@@ -604,6 +631,7 @@ export function GroupUpload() {
                     onAllowDup={() => queue.allowDuplicate(c.key)}
                     onMove={(to) => moveClip(c.key, to)}
                     onRemove={() => removeClip(c.key)}
+                    flash={flashKey === c.key}
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/plain', c.key)
                       setDragKey(c.key)
@@ -638,22 +666,36 @@ export function GroupUpload() {
               remove some.
             </p>
           )}
+          {/* Marks the end of the list: while it is below the footer's top edge, rows are under the footer (fade on). */}
+          <div ref={endRef} aria-hidden />
           {/* Pinned to the bottom of the screen; in the flow, so the last row is never hidden under it. */}
-          <div className="org-footer">
+          <div className={'org-footer' + (underFooter ? ' under' : '')} ref={footerRef}>
             <div className="org-footer-row">
-              <span className="muted small org-count" aria-live="polite">
-                {clips.length - undecided} of {MAX_AT_ONCE}
-                {full && ' · full'}
-                {uploading > 0 && ` · ${uploading} uploading`}
-              </span>
+              {full && <span className="muted small org-full">{MAX_AT_ONCE} videos is the most for one upload.</span>}
               {picker('Add more videos', true, 'small')}
             </div>
-            {undecided > 0 && <p className="muted small org-need">Decide on the videos you already uploaded.</p>}
+            {undecided > 0 ? (
+              <p className="muted small org-need">Decide on the videos you already uploaded.</p>
+            ) : (
+              noSend.length > 0 && (
+                <p className="small org-hint">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
+                  </svg>
+                  <span>
+                    {listNames(noSend.map(nameOf))} {noSend.length === 1 ? "doesn't have a send" : "don't have sends"}. Record a video of
+                    someone sending for more accurate tips!
+                  </span>
+                </p>
+              )
+            )}
+            {/* Undecided duplicates: still tappable (aria-disabled), and a tap takes the user to the first one. */}
             <button
               type="button"
-              className="btn wide"
-              disabled={!clips.length || reading || !!tooBig || undecided > 0}
-              onClick={() => go('details')}
+              className={'btn wide' + (undecided > 0 ? ' is-blocked' : '')}
+              disabled={!clips.length || reading || !!tooBig}
+              aria-disabled={undecided > 0 || undefined}
+              onClick={() => (undecided > 0 ? showFirstDup() : go('details'))}
             >
               Continue
             </button>
@@ -799,6 +841,11 @@ function RejectedList({ list }: { list: Rejected[] }) {
   )
 }
 
+/** "Route 1", "Route 1 and Route 2", "Route 1, Route 2 and Route 3". */
+function listNames(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
 function clipMeta(c: Clip): string {
   return clipLabel(c.capturedAt, c.duration)
 }
@@ -874,6 +921,7 @@ function ClipRow({
   onAllowDup,
   onMove,
   onRemove,
+  flash,
   onDragStart,
   onDragEnd,
 }: {
@@ -889,12 +937,19 @@ function ClipRow({
   onAllowDup: () => void
   onMove: (to: string) => void
   onRemove: () => void
+  /** Briefly highlighted (a tap on the blocked Continue brought the user here). */
+  flash?: boolean
   onDragStart: (e: DragEvent) => void
   onDragEnd: () => void
 }) {
+  // v1.26: already uploaded. Until the user decides, the row shows only the notice and its two buttons.
+  const dup = state.s === 'duplicate' ? state.of : null
   return (
     <li
-      className={'clip-row org-row' + (clip.outcome === 'send' ? ' send' : '') + (dragging ? ' dragging' : '')}
+      id={dup ? `dup-${clip.key}` : undefined}
+      className={
+        'clip-row org-row' + (clip.outcome === 'send' && !dup ? ' send' : '') + (dragging ? ' dragging' : '') + (dup ? ' dup' : '') + (flash ? ' flash' : '')
+      }
       draggable={canDrag || undefined}
       onDragStart={canDrag ? onDragStart : undefined}
       onDragEnd={canDrag ? onDragEnd : undefined}
@@ -909,33 +964,40 @@ function ClipRow({
       </span>
       <div className="clip-info">
         <span className="clip-time">{clipMeta(clip)}</span>
-        <RowStatus state={state} onRetry={onRetry} />
-        {/* One joined switch. Send gets its own look (✓, --success) so sends stand out in the list. */}
-        <div className="outcome-switch" role="radiogroup" aria-label="Attempt or send">
-          {(['attempt', 'send'] as const).map((o) => (
-            <button
-              key={o}
-              type="button"
-              role="radio"
-              aria-checked={clip.outcome === o}
-              className={'outcome-opt ' + o + (clip.outcome === o ? ' on' : '')}
-              onClick={() => onChange({ outcome: o })}
-            >
-              {o === 'send' && clip.outcome === 'send' && <span aria-hidden>✓ </span>}
-              {o === 'attempt' ? 'Attempt' : 'Send'}
-            </button>
-          ))}
+        {dup ? (
+          <DupNotice of={dup} onAllow={onAllowDup} onRemove={onRemove} />
+        ) : (
+          <>
+            <RowStatus state={state} onRetry={onRetry} />
+            {/* One joined switch. Send gets its own look (✓, --success) so sends stand out in the list. */}
+            <div className="outcome-switch" role="radiogroup" aria-label="Attempt or send">
+              {(['attempt', 'send'] as const).map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  role="radio"
+                  aria-checked={clip.outcome === o}
+                  className={'outcome-opt ' + o + (clip.outcome === o ? ' on' : '')}
+                  onClick={() => onChange({ outcome: o })}
+                >
+                  {o === 'send' && clip.outcome === 'send' && <span aria-hidden>✓ </span>}
+                  {o === 'attempt' ? 'Attempt' : 'Send'}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      {/* × on top, "Change route" under it: one row at 375 px next to the Attempt | Send switch. Hidden on an
+          undecided duplicate (its notice has Remove). */}
+      {!dup && (
+        <div className="row-actions">
+          <button type="button" className="icon-btn clip-remove" aria-label="Remove from upload" title="Remove from upload" onClick={onRemove}>
+            ✕
+          </button>
+          <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
         </div>
-      </div>
-      {/* × on top, "Change route" under it: one row at 375 px next to the Attempt | Send switch. */}
-      <div className="row-actions">
-        <button type="button" className="icon-btn clip-remove" aria-label="Remove from upload" title="Remove from upload" onClick={onRemove}>
-          ✕
-        </button>
-        <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
-      </div>
-      {/* v1.26: already uploaded. Full width under the row; Continue waits until the user decides. */}
-      {state.s === 'duplicate' && <DupLine of={state.of} onAllow={onAllowDup} onRemove={onRemove} />}
+      )}
     </li>
   )
 }
@@ -1038,20 +1100,23 @@ function RouteFields({ group, remembered, onChange }: { group: Group; remembered
   )
 }
 
-/** v1.26 duplicate line: when and where it was uploaded before, then Upload anyway or Remove. */
-function DupLine({ of, onAllow, onRemove }: { of: DuplicateOf; onAllow: () => void; onRemove: () => void }) {
+/** v1.26 duplicate notice inside the row: when and where it was added before, then Upload anyway or Remove. */
+function DupNotice({ of, onAllow, onRemove }: { of: DuplicateOf; onAllow: () => void; onRemove: () => void }) {
   const d = new Date(of.created_at)
   const date = Number.isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
-  const where = [date, of.group_name].filter(Boolean).join(' · ')
+  // Only My climbs jobs match (BE), so a route name is expected; the date alone (or neither) is the fallback.
+  const text = ['You added this', date && `on ${date}`, of.group_name && `to ${of.group_name}`].filter(Boolean).join(' ')
   return (
-    <div className="row-dup">
-      <span className="small">Already uploaded{where && ` ${where}`}</span>
-      <button type="button" className="link-btn small" onClick={onAllow}>
-        Upload anyway
-      </button>
-      <button type="button" className="link-btn small" onClick={onRemove}>
-        Remove
-      </button>
+    <div className="dup-notice" role="group" aria-label="Already uploaded">
+      <p className="small">{text}</p>
+      <div className="dup-actions">
+        <button type="button" className="btn ghost small" onClick={onAllow}>
+          Upload anyway
+        </button>
+        <button type="button" className="btn ghost small" onClick={onRemove}>
+          Remove
+        </button>
+      </div>
     </div>
   )
 }
