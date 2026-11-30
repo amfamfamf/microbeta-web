@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { useAuth } from '../lib/auth'
+import { useGroups } from '../lib/groupsData'
 import { STATUS_LABEL, useJobs } from '../lib/jobs'
 import { useTiles, type Tile } from '../lib/thumbs'
 import type { Job } from '../lib/types'
@@ -17,13 +18,28 @@ export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
   const tiles = useTiles(jobs)
+  const groups = useGroups()
 
   return (
     <div className="stack">
       <div className="row between">
         <h1>My videos</h1>
-        <AddVideo size="small" />
+        <div className="row">
+          <Link to="/groups/new" className="btn ghost small">
+            Several videos
+          </Link>
+          <AddVideo size="small" />
+        </div>
       </div>
+      {groups.length > 0 && (
+        <nav className="route-chips" aria-label="Routes">
+          {groups.map((g) => (
+            <Link key={g.id} to={`/groups/${g.id}`} className="chip">
+              {g.name ?? 'Route'}
+            </Link>
+          ))}
+        </nav>
+      )}
       {error && <ErrorBox message={error} onRetry={retry} />}
       {!jobs && !error && <Spinner />}
       {jobs && jobs.length === 0 && (

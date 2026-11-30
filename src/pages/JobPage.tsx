@@ -331,10 +331,11 @@ function ReadyResult({ job }: { job: Job }) {
         features={data.features}
         videoUrl={data.videoUrl}
         fill
-        back={{ to: '/jobs', label: 'Back to My videos' }}
+        back={job.group_id ? { to: `/groups/${job.group_id}`, label: 'Back to the route' } : { to: '/jobs', label: 'Back to My videos' }}
         actions={
           <>
-            <ShareButton job={job} className="vc-icon" />
+            {/* Someone else's video stays private to the user: no share link. */}
+            {job.is_me !== false && <ShareButton job={job} className="vc-icon" />}
             <JobMore job={job} buttonClass="vc-icon" tips={{ cues: data.result.cues, feedback }} />
           </>
         }

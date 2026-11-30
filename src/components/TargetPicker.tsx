@@ -6,6 +6,8 @@ interface Props {
   value: TargetHint | null
   onChange: (v: TargetHint | null) => void
   disabled?: boolean
+  /** Show a slider to choose the frame (climb groups: the hold may be hidden in the first frame). */
+  scrub?: boolean
 }
 
 /**
@@ -13,20 +15,25 @@ interface Props {
  * The canvas is sized to videoWidth × videoHeight and displayed at its own aspect ratio,
  * so the canvas box IS the frame: no letterboxing to correct for.
  */
-export function TargetPicker({ file, value, onChange, disabled }: Props) {
+export function TargetPicker({ file, value, onChange, disabled, scrub }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<{ file: File; status: 'loading' | 'ready' | 'error' }>({ file, status: 'loading' })
   const status = state.file === file ? state.status : 'loading'
+  const [dur, setDur] = useState<{ file: File; d: number } | null>(null)
+  const [at, setAt] = useState<{ file: File; t: number } | null>(null)
+  const duration = dur?.file === file ? dur.d : 0
+  const frameT = at?.file === file ? at.t : 0
 
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
     const url = URL.createObjectURL(file)
     let drawn = false
-    const draw = () => {
+    // Every seek redraws (the frame slider); loadeddata draws only until the first frame is shown.
+    const draw = (e?: Event) => {
       const c = canvasRef.current
-      if (drawn || !c || !v.videoWidth || !v.videoHeight) return
+      if ((drawn && e?.type !== 'seeked') || !c || !v.videoWidth || !v.videoHeight) return
       c.width = v.videoWidth
       c.height = v.videoHeight
       const ctx = c.getContext('2d')
@@ -36,6 +43,7 @@ export function TargetPicker({ file, value, onChange, disabled }: Props) {
       setState({ file, status: 'ready' })
     }
     const onMeta = () => {
+      if (Number.isFinite(v.duration)) setDur({ file, d: v.duration })
       // Seeking (even to ~0) makes Safari decode a frame; plain loadedmetadata may not.
       v.currentTime = 0.001
     }
@@ -76,6 +84,27 @@ export function TargetPicker({ file, value, onChange, disabled }: Props) {
           This browser cannot show a preview of this video. Tap “Skip” — the app will find the hold itself.
         </p>
       )}
+      {scrub && status === 'ready' && duration > 0.2 && (
+        <div className="frame-scrub">
+          <label htmlFor={`frame-${file.name}`} className="small muted">
+            Slide to a frame where the hold is clear
+          </label>
+          <input
+            id={`frame-${file.name}`}
+            type="range"
+            min={0}
+            max={duration}
+            step={0.05}
+            value={frameT}
+            disabled={disabled}
+            onChange={(e) => {
+              const t = Number(e.target.value)
+              setAt({ file, t })
+              if (videoRef.current) videoRef.current.currentTime = Math.max(0.001, t)
+            }}
+          />
+        </div>
+      )}
       <div className="frame-wrap" hidden={status !== 'ready'}>
         <div className="frame">
           <canvas
@@ -83,7 +112,7 @@ export function TargetPicker({ file, value, onChange, disabled }: Props) {
             className={'frame-canvas' + (disabled ? ' disabled' : '')}
             onPointerDown={onTap}
             role="img"
-            aria-label="First frame of your video. Tap the hold you were going for."
+            aria-label={scrub ? "Frame of your video. Tap the hold you were going for." : "First frame of your video. Tap the hold you were going for."}
           />
           {value && (
             <span

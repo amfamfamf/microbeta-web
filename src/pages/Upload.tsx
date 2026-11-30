@@ -231,10 +231,14 @@ export function Upload() {
               </p>
             )}
           </div>
-          {file && (
+          {file ? (
             <button type="button" className="btn wide" onClick={() => go(2)}>
               Next
             </button>
+          ) : (
+            <p className="muted small">
+              Several videos of the same session? <Link to="/groups/new">Upload them together</Link>.
+            </p>
           )}
         </>
       )}

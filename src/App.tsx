@@ -10,6 +10,8 @@ import { Landing } from './pages/Landing'
 import { Login, Waitlisted } from './pages/Login'
 import { SharePage } from './pages/SharePage'
 import { Upload } from './pages/Upload'
+import { GroupPage } from './pages/GroupPage'
+import { GroupUpload } from './pages/GroupUpload'
 
 export default function App() {
   return (
@@ -26,6 +28,8 @@ export default function App() {
             <Route path="/s/:token" element={<SharePage />} />
             <Route path="/guide" element={<Navigate to="/upload" replace />} />
             <Route path="/upload" element={<RequireInvite><Upload /></RequireInvite>} />
+            <Route path="/groups/new" element={<RequireInvite><GroupUpload /></RequireInvite>} />
+            <Route path="/groups/:id" element={<RequireInvite><GroupPage /></RequireInvite>} />
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />
             <Route path="/jobs/:id" element={<RequireInvite><JobPage /></RequireInvite>} />
             <Route path="*" element={<Navigate to="/" replace />} />

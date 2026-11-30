@@ -39,6 +39,14 @@ export interface Job {
   wall_angle_deg?: number | null
   /** v1.2: clip length in seconds, read by the browser before upload. */
   duration_s?: number | null
+  /** Climb groups (proposed): the group (one route) this video belongs to. */
+  group_id?: string | null
+  /** Climb groups: 'send' or 'attempt'; null for a single upload. */
+  outcome?: 'send' | 'attempt' | null
+  /** Climb groups: false = someone else on the video (stays private; no share link). Default true. */
+  is_me?: boolean
+  /** Climb groups: the file's lastModified (best guess at capture time), for ordering. */
+  captured_at?: string | null
   created_at: string
   updated_at: string
 }

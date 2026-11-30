@@ -388,6 +388,26 @@ no sign-in).
   No native marker.
 - Body: 16 px side padding, 14 px under the last item.
 
+### Climb groups (several videos, one route each)
+- Entry: "Several videos" (`.btn.ghost.small`) next to Add video on My videos, and a muted line on Upload step 1.
+  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps: pick, sort, per-route details, upload.
+- Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). Too big, too long or not a
+  video → left out, listed in a `.banner.warn`.
+- Sort: one `.card.group-card` per route (suggested by capture time = file lastModified, new group at a 15 min gap),
+  its name in `.group-name` (placeholder "Route N"). Each video is a `.clip-row` (`--surface`): 56x72 thumb,
+  "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then "This is me" checkbox (default on)
+  and a "move to route" select (with "New route"). Desktop can also drag a row onto another route card
+  (`.drop-ok` = accent ring). Not me → "Videos of other climbers stay private to you."
+- Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
+  several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
+  "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
+- Upload: rows with a progress bar and "Waiting / Uploading N% / Starting analysis / Analyzing / ⚠ error", one
+  video at a time; "Try again" retries only the failed ones. "Open results" per route.
+- Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", a `.banner.info` placeholder for the
+  send-vs-attempt ghost, then each video as a `.card.group-video` (sends: `--success` left edge and ✓), status pill
+  and its top 3 tip titles. Other climbers' videos say "Other climber · private" and have no Share button.
+- My videos lists routes as `.route-chips` (one scrolling row).
+
 ## Voice
 
 Cues are commands of 12 words or fewer: body part + action ("Drop your left knee before you reach.").
