@@ -13,7 +13,7 @@ const FLOAT_PAGES = /^\/(jobs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
 const DEMO_CLIP = /^\/demo\/(?!tap$)[^/]+$/
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { session, invite } = useAuth()
+  const { session } = useAuth()
   const { pathname } = useLocation()
   const float = FLOAT_PAGES.test(pathname)
   const feed = (pathname === '/' && !session) || DEMO_CLIP.test(pathname)
@@ -32,8 +32,6 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
         {session && (
           <nav className="nav">
-            {/* Not on My climbs itself; every other page (route, job, upload) links back to it. */}
-            {invite === 'invited' && pathname !== '/jobs' && <Link to="/jobs">My climbs</Link>}
             <AccountMenu />
           </nav>
         )}

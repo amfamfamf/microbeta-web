@@ -53,12 +53,6 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 .brand .brand-fig .cl-limb { animation-play-state: paused; }
 .brand:hover .brand-fig .cl-limb, .brand:focus-visible .brand-fig .cl-limb { animation-play-state: running; }
 .nav { display: flex; align-items: center; gap: 16px; font: 500 15px/20px var(--font-ui); }
-/* Link and button share one box and one font, so "My climbs" and "Sign out" sit on the same baseline. */
-.nav > a, .nav > .link-btn {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0; margin: 0;
-  font: inherit; line-height: 20px; vertical-align: middle;
-}
-.nav > a { color: var(--text); text-decoration: none; }
 /* Account button: a 32 px avatar in a 44 px tap target. The -6 px margin puts the avatar's edge on the page gutter. */
 .account-btn {
   width: 44px; height: 44px; margin-right: -6px; padding: 0; border: 0; border-radius: 50%; flex: none;

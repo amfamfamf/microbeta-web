@@ -95,9 +95,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ## Components (class → spec)
 
-Header nav (signed in only): "My climbs" (text link; `.nav > a`: 500 15px/20px, 44 px tall, no padding, centred),
-then the account button. "My climbs" is hidden on My climbs itself (`/jobs`) and shown on every other page with the
-header. Header 65 px.
+Header right side (signed in only): the account button alone. No "My climbs" header link: the logo (links to
+`/jobs` when signed in) is the way back; in-page back links (the route page's "‹ My climbs") stay. Header 65 px.
 - Account button (`AccountMenu`, the `MoreMenu` pattern: keyboard, Escape, outside tap; aria-label "Account",
   aria-haspopup="menu"): a 32 px circle (`.avatar`) in a 44 px tap target (`.account-btn`), its right edge on the
   page gutter (−6 px margin). Shows the Google avatar (`user_metadata.avatar_url`, else `picture`), else the first
