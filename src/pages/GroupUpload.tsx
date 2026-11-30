@@ -396,7 +396,12 @@ export function GroupUpload() {
         <>
           <h1>Organize your videos</h1>
           <p className="muted">Group your videos by route and mark your sends. We'll compare them with your attempts.</p>
-          <p className="muted small">Got a video of someone else sending it? Add it. Their microbeta is often the fastest fix.</p>
+          <p className="org-tip small">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
+            </svg>
+            <span><span className="sr-only">Tip: </span>Got a video of someone else sending it? Add it. We'll analyze their microbeta for you.</span>
+          </p>
           {rejected.length > 0 && <RejectedList list={rejected} />}
           {live.map((g) => (
             <section

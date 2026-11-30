@@ -394,7 +394,7 @@ no sign-in).
 - Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add video are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
-- Organize (h1 "Organize your videos"): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.muted.small` tip "Got a video of someone else sending it? Add it. Their microbeta is often the fastest fix." Routes are suggested by capture time
+- Organize (h1 "Organize your videos"): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
   (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
   `.route-head` ("Route N", "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
   (about 97 px per row at 375 px). Routes have no user names: numbered in order, renumbered when one empties out;

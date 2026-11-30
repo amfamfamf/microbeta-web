@@ -1029,3 +1029,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 }
 .video-viewer-close:hover { background: var(--vc-btn-press); }
 .video-viewer-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+
+/* Organize step tip: a lightbulb beside the text, tucked under the intro */
+.org-tip { display: flex; gap: 8px; align-items: flex-start; margin-top: -8px; color: var(--text-muted); }
+.org-tip svg { flex: none; margin-top: 1px; color: var(--accent); }
