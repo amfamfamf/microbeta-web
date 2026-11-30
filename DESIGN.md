@@ -389,7 +389,7 @@ no sign-in).
 - Body: 16 px side padding, 14 px under the last item.
 
 ### Climb groups (several videos, one route each)
-- Entry: "Several videos" (`.btn.ghost.small`) next to Add video on My videos, and a muted line on Upload step 1.
+- Entry: Add video → Photo library with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
   Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps: pick, sort, per-route details, upload.
 - Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add video are added once and `location.state` is cleared. Too big, too long or not a

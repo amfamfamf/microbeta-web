@@ -24,12 +24,7 @@ export function Jobs() {
     <div className="stack">
       <div className="row between">
         <h1>My videos</h1>
-        <div className="row">
-          <Link to="/groups/new" className="btn ghost small">
-            Several videos
-          </Link>
-          <AddVideo size="small" />
-        </div>
+        <AddVideo size="small" />
       </div>
       {groups.length > 0 && (
         <nav className="route-chips" aria-label="Routes">
