@@ -43,11 +43,14 @@ export function AddVideo({ onPick, label = 'Add video', variant = 'primary', siz
     }
   }, [open])
 
-  const chosen = (f: File | undefined) => {
+  const chosen = (files: FileList | null) => {
     setOpen(false)
-    if (!f) return
-    if (onPick) onPick(f)
-    else nav('/upload', { state: { file: f } })
+    const list = Array.from(files ?? [])
+    if (!list.length) return
+    // Several videos at once: the group upload sorts them into routes (it reads location.state.files).
+    if (list.length > 1) return nav('/groups/new', { state: { files: list } })
+    if (onPick) onPick(list[0])
+    else nav('/upload', { state: { file: list[0] } })
   }
 
   const cls = ['btn', variant === 'ghost' ? 'ghost' : '', size === 'small' ? 'small' : '', size === 'wide' ? 'wide' : '']
@@ -82,18 +85,19 @@ export function AddVideo({ onPick, label = 'Add video', variant = 'primary', siz
         id={`${id}-record`}
         tabIndex={-1}
         onChange={(e) => {
-          chosen(e.target.files?.[0])
+          chosen(e.target.files)
           e.target.value = ''
         }}
       />
       <input
         type="file"
         accept="video/*"
+        multiple
         className="sr-only"
         id={`${id}-pick`}
         tabIndex={-1}
         onChange={(e) => {
-          chosen(e.target.files?.[0])
+          chosen(e.target.files)
           e.target.value = ''
         }}
       />
