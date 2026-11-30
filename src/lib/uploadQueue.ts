@@ -26,7 +26,14 @@ export type UploadState =
   /** Every byte sent; POST /uploads/{id}/ready (starts pose) in flight. */
   | { s: 'starting' }
   | { s: 'uploaded' }
-  | { s: 'failed'; msg: string }
+  /** `final`: Retry cannot help (too large, today's limit), so the page shows no Retry. */
+  | { s: 'failed'; msg: string; final?: boolean }
+
+/** Throw this from a dep to fail the video with no Retry. */
+export class FinalUploadError extends Error {
+  readonly final = true
+}
+const isFinal = (e: unknown) => (e as { final?: unknown } | null)?.final === true
 
 export interface UploadMeta {
   ext: string
@@ -123,7 +130,8 @@ export class UploadQueue<F> {
   /** Start a failed upload again. A server upload that exists is reused (tus resumes). */
   retry(key: string): void {
     const it = this.items.get(key)
-    if (!it || it.state.s !== 'failed') return
+    // A final failure (too large, today's limit) would fail the same way again.
+    if (!it || it.state.s !== 'failed' || it.state.final) return
     it.run++
     it.state = { s: 'queued' }
     this.changed()
@@ -223,7 +231,7 @@ export class UploadQueue<F> {
         it.path = made.upload_path
       }
     } catch (e) {
-      this.set(it, run, { s: 'failed', msg: (e as Error)?.message || FAIL_CREATE })
+      this.set(it, run, { s: 'failed', msg: (e as Error)?.message || FAIL_CREATE, ...(isFinal(e) ? { final: true } : {}) })
       this.pump()
       return
     }
@@ -236,8 +244,9 @@ export class UploadQueue<F> {
       try {
         await up.promise
         if (it.run === run) it.sent = true
-      } catch {
-        this.set(it, run, { s: 'failed', msg: FAIL_SEND })
+      } catch (e) {
+        // Storage refused the size (413): Retry cannot help. Anything else: Retry resumes.
+        this.set(it, run, isFinal(e) ? { s: 'failed', msg: (e as Error).message, final: true } : { s: 'failed', msg: FAIL_SEND })
         if (it.run === run) it.abort = undefined
         this.pump()
         return
@@ -250,7 +259,7 @@ export class UploadQueue<F> {
       if (this.deps.ready) await this.deps.ready(it.uploadId!)
       this.set(it, run, { s: 'uploaded' })
     } catch (e) {
-      this.set(it, run, { s: 'failed', msg: (e as Error)?.message || FAIL_SEND })
+      this.set(it, run, { s: 'failed', msg: (e as Error)?.message || FAIL_SEND, ...(isFinal(e) ? { final: true } : {}) })
     } finally {
       this.pump()
     }

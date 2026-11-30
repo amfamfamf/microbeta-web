@@ -32,7 +32,7 @@ import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../l
 import { fingerprint } from '../lib/fingerprint'
 import { progressPct } from '../lib/status'
 import type { ReactNode } from 'react'
-import { UploadQueue, uploadedShare, type DuplicateOf, type UploadState } from '../lib/uploadQueue'
+import { FinalUploadError, UploadQueue, uploadedShare, type DuplicateOf, type UploadState } from '../lib/uploadQueue'
 
 interface Clip {
   key: string
@@ -112,7 +112,7 @@ function makeQueue() {
           return
         } catch (e) {
           if (e instanceof GroupApiError && e.code === 'daily_limit')
-            throw new Error('You reached today’s limit of 100 videos. Remove this video, or add it tomorrow.', { cause: e })
+            throw new FinalUploadError('You reached today’s limit of 100 videos. Remove this video, or add it tomorrow.', { cause: e })
           if (e instanceof GroupApiError && e.code === 'not_uploaded' && i < 3) {
             await new Promise((r) => setTimeout(r, 2000))
             continue
@@ -511,6 +511,26 @@ export function GroupUpload() {
     setRunning(false)
   }
 
+  // Organize shows no upload status, so a transient upload failure is retried silently: 3 times (2, 5, 15 s apart).
+  // After that it waits for the upload step, which retries and shows the failure. Final failures are not retried.
+  const autoRetries = useRef<Record<string, number>>({})
+  useEffect(() => {
+    if (step === 'upload') return
+    const timers: number[] = []
+    for (const [k, st] of Object.entries(up)) {
+      if (st.s !== 'failed' || st.final) continue
+      const n = autoRetries.current[k] ?? 0
+      if (n >= 3) continue
+      timers.push(
+        window.setTimeout(() => {
+          autoRetries.current[k] = n + 1
+          queue.retry(k)
+        }, [2000, 5000, 15000][n]),
+      )
+    }
+    return () => timers.forEach((t) => clearTimeout(t))
+  }, [up, step, queue])
+
   /**
    * One video's row, on Organize and the upload step. Four words only (the user's rule): Uploading (no number while
    * queued or preparing, then tus N%), Analyzing (no number while /ready runs; then the pose run as uploads.progress ×
@@ -558,8 +578,6 @@ export function GroupUpload() {
   const undecided = clips.filter((c) => up[c.key]?.s === 'duplicate').length
   // Routes with no video marked Send (a hint, not a block).
   const noSend = live.filter((g) => !clips.some((c) => c.group === g.key && c.outcome === 'send'))
-  // Rows held at "Analyzing 60%" (pose done, waiting for Continue).
-  const held = clips.filter((c) => stateOf(c).s === 'pose_ready').length
   // A tap on the blocked Continue: scroll to the first undecided duplicate (list order), highlight it, focus its
   // first button.
   const showFirstDup = () => {
@@ -653,7 +671,6 @@ export function GroupUpload() {
                     thumb={thumbs[c.key]}
                     onPlay={(el) => play(c, el)}
                     state={stateOf(c)}
-                    onRetry={() => queue.retry(c.key)}
                     canDrag={canDrag}
                     dragging={dragKey === c.key}
                     groups={live.map((x) => ({ key: x.key, name: nameOf(x) }))}
@@ -681,16 +698,6 @@ export function GroupUpload() {
               + New route
             </div>
           )}
-          {failMsgs.length > 0 && (
-            // The reason a row says Failed (rows only have room for the word), e.g. today's limit.
-            <div className="banner warn upload-fails" role="alert">
-              {failMsgs.map((m) => (
-                <p key={m} className="small">
-                  {m}
-                </p>
-              ))}
-            </div>
-          )}
           {tooBig && (
             <p className="err small" role="alert">
               {nameOf(tooBig)} has {clipsOf(tooBig.key).length} videos. A route can have at most {MAX_PER_GROUP}: move or
@@ -711,26 +718,23 @@ export function GroupUpload() {
             )}
             {full && <p className="muted small add-more-limit">{MAX_AT_ONCE} videos is the most for one upload.</p>}
           </div>
+          {/* In the scrolling content, under Add more (the sticky footer holds only Continue and the duplicate line). */}
+          {noSend.length > 0 && (
+            <p className="small org-hint">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
+              </svg>
+              <span>
+                <strong>Tip:</strong> Add a video of someone sending {routeList(noSend.map(nameOf))} for more accurate
+                coaching!
+              </span>
+            </p>
+          )}
           {/* Marks the end of the list: while it is below the footer's top edge, rows are under the footer (fade on). */}
           <div ref={endRef} aria-hidden />
           {/* Pinned to the bottom of the screen; in the flow, so the last row is never hidden under it. */}
           <div className={'org-footer' + (underFooter ? ' under' : '')} ref={footerRef}>
-            {undecided > 0 ? (
-              <p className="muted small org-need">Decide on the videos you already uploaded.</p>
-            ) : (
-              noSend.length > 0 && (
-                <p className="small org-hint">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
-                  </svg>
-                  <span>
-                    <strong>Tip:</strong> Add a video of someone sending {routeList(noSend.map(nameOf))} for more accurate
-                    coaching!
-                  </span>
-                </p>
-              )
-            )}
-            {held > 0 && <p className="muted small org-need">Analysis finishes after you tap Continue.</p>}
+            {undecided > 0 && <p className="muted small org-need">Decide on the videos you already uploaded.</p>}
             {/* Undecided duplicates: still tappable (aria-disabled), and a tap takes the user to the first one. */}
             <button
               type="button"
@@ -952,24 +956,42 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
         <span aria-hidden>✓ </span>Analyzed
       </span>
     )
-  // Pose done, route not finalized: the analysis is 60% along and waits for Continue (held: no pulse).
-  if (state.s === 'pose_ready')
-    return (
-      <span className="clip-status">
-        <span className="pulse held" aria-hidden />
-        Analyzing 60%
-      </span>
-    )
+  // Pose done, route not finalized: the analysis is 60% along and waits for the route to be finalized.
+  if (state.s === 'pose_ready') return <span className="clip-status">Analyzing 60%</span>
   // Queued, or fingerprint + POST /uploads: no bytes yet, so no number (the bar is indeterminate).
   if (state.s === 'preparing' || state.s === 'queued') return <span className="clip-status">Uploading</span>
   if (state.s === 'uploaded' || state.s === 'started')
     return (
       <span className="clip-status">
-        <span className="pulse" aria-hidden />
         Analyzing{state.s === 'started' && state.ap != null && ` ${Math.round(state.ap)}%`}
       </span>
     )
   return <span className="clip-status">Uploading {state.s === 'uploading' ? Math.round(state.p * 100) : 0}%</span>
+}
+
+/**
+ * Organize shows no upload status (uploads run in the background). Only a failure the user must act on shows on the
+ * row: too large / cannot shrink / today's limit (final upload failures) and a server analysis failure. Transient
+ * upload failures retry silently and surface on the upload step.
+ */
+function permanentProblem(state: ClipState): string | null {
+  if (state.s === 'failed' && state.final) return state.msg
+  if (state.s === 'analysis_failed') return state.msg
+  return null
+}
+
+function RowProblem({ msg, onRemove }: { msg: string; onRemove: () => void }) {
+  return (
+    <p className="row-problem small" role="alert">
+      <span>
+        <span aria-hidden>⚠ </span>
+        {msg}
+      </span>
+      <button type="button" className="link-btn small" onClick={onRemove}>
+        Remove
+      </button>
+    </p>
+  )
 }
 
 function ClipRow({
@@ -977,7 +999,6 @@ function ClipRow({
   thumb,
   onPlay,
   state,
-  onRetry,
   canDrag,
   dragging,
   groups,
@@ -994,7 +1015,6 @@ function ClipRow({
   thumb?: string
   onPlay: (el: HTMLButtonElement) => void
   state: ClipState
-  onRetry: () => void
   canDrag: boolean
   dragging: boolean
   groups: { key: string; name: string }[]
@@ -1012,6 +1032,7 @@ function ClipRow({
 }) {
   // v1.26: already uploaded. Until the user decides, the row shows only the notice and its two buttons.
   const dup = state.s === 'duplicate' ? state.of : null
+  const stuck = permanentProblem(state)
   return (
     <li
       id={dup ? `dup-${clip.key}` : undefined}
@@ -1024,41 +1045,36 @@ function ClipRow({
     >
       <span className="thumb-wrap">
         <PlayThumb url={thumb} label={`the video from ${clipMeta(clip)}`} onPlay={onPlay} />
-        {thumbPct(state) !== undefined && (
-          <span className={'thumb-progress' + (thumbPct(state) === null ? ' indeterminate' : '')} aria-hidden>
-            <span style={thumbPct(state) == null ? undefined : { width: `${Math.round(thumbPct(state)!)}%` }} />
-          </span>
-        )}
       </span>
       <div className="clip-info">
         <span className="clip-time">{clipMeta(clip)}</span>
         {dup ? (
           <DupNotice of={dup} onAllow={onAllowDup} onRemove={onRemove} />
+        ) : stuck ? (
+          // A failure the user must act on: the reason and Remove only (no switch, no route actions).
+          <RowProblem msg={stuck} onRemove={onRemove} />
         ) : (
-          <>
-            <RowStatus state={state} onRetry={onRetry} />
-            {/* One joined switch. Send gets its own look (✓, --success) so sends stand out in the list. */}
-            <div className="outcome-switch" role="radiogroup" aria-label="Attempt or send">
-              {(['attempt', 'send'] as const).map((o) => (
-                <button
-                  key={o}
-                  type="button"
-                  role="radio"
-                  aria-checked={clip.outcome === o}
-                  className={'outcome-opt ' + o + (clip.outcome === o ? ' on' : '')}
-                  onClick={() => onChange({ outcome: o })}
-                >
-                  {o === 'send' && clip.outcome === 'send' && <span aria-hidden>✓ </span>}
-                  {o === 'attempt' ? 'Attempt' : 'Send'}
-                </button>
-              ))}
-            </div>
-          </>
+          // One joined switch. Send gets its own look (✓, --success) so sends stand out in the list.
+          <div className="outcome-switch" role="radiogroup" aria-label="Attempt or send">
+            {(['attempt', 'send'] as const).map((o) => (
+              <button
+                key={o}
+                type="button"
+                role="radio"
+                aria-checked={clip.outcome === o}
+                className={'outcome-opt ' + o + (clip.outcome === o ? ' on' : '')}
+                onClick={() => onChange({ outcome: o })}
+              >
+                {o === 'send' && clip.outcome === 'send' && <span aria-hidden>✓ </span>}
+                {o === 'attempt' ? 'Attempt' : 'Send'}
+              </button>
+            ))}
+          </div>
         )}
       </div>
       {/* × on top, "Change route" under it: one row at 375 px next to the Attempt | Send switch. Hidden on an
-          undecided duplicate (its notice has Remove). */}
-      {!dup && (
+          undecided duplicate (its notice has Remove) and on a row with a problem (it has Remove). */}
+      {!dup && !stuck && (
         <div className="row-actions">
           <button type="button" className="icon-btn clip-remove" aria-label="Remove video" title="Remove video" onClick={onAskRemove}>
             ✕

@@ -117,6 +117,7 @@ export type GroupErrorCode =
   | 'too_many_uploads'
   | 'upload_not_found'
   | 'already_attached'
+  | 'too_large'
   | string
 
 /** A group call failed. `code` from the backend; `remaining` (daily_limit) and `jobIds` (missing_uploads) when given. */
@@ -124,13 +125,24 @@ export class GroupApiError extends ApiError {
   code: GroupErrorCode
   remaining?: number
   jobIds?: string[]
-  constructor(status: number, message: string, code: GroupErrorCode, extra: { remaining?: number; jobIds?: string[] } = {}) {
+  /** v1.26.1: too large; Retry cannot help (the upload queue shows no Retry). */
+  final: boolean
+  constructor(
+    status: number,
+    message: string,
+    code: GroupErrorCode,
+    extra: { remaining?: number; jobIds?: string[]; final?: boolean } = {},
+  ) {
     super(status, message)
     this.code = code
     this.remaining = extra.remaining
     this.jobIds = extra.jobIds
+    this.final = !!extra.final
   }
 }
+
+/** 413 from the API or storage. */
+export const TOO_LARGE = 'This video is too large to upload'
 
 async function groupCall<T>(path: string, body: unknown, accessToken: string, method = 'POST'): Promise<T> {
   let res: Response
@@ -146,13 +158,21 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
   if (res.status === 204) return undefined as T
   if (res.ok) return (await res.json()) as T
   let detail: unknown
+  let serverMsg: unknown
   try {
-    detail = (await res.json())?.detail
+    const body = await res.json()
+    detail = body?.detail
+    serverMsg = body?.message
   } catch {
     detail = undefined
   }
   const d = (typeof detail === 'object' && detail ? detail : { code: detail }) as { code?: string; remaining?: number; job_ids?: string[] }
   const code = d.code ?? String(res.status)
+  // v1.26.1: over 50 MB (400 too_large, with a message to show) or refused by size (413). Retry cannot help.
+  if (code === 'too_large' || res.status === 413) {
+    const m = code === 'too_large' && typeof serverMsg === 'string' && serverMsg ? serverMsg : TOO_LARGE
+    throw new GroupApiError(res.status, m, code, { final: true })
+  }
   const msg =
     res.status === 401
       ? 'Your sign-in expired. Sign out, sign in again, then tap “Try again”.'

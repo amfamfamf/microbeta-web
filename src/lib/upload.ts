@@ -1,5 +1,7 @@
 import * as tus from 'tus-js-client'
 import { SUPABASE_URL } from './env'
+import { TOO_LARGE } from './api'
+import { FinalUploadError } from './uploadQueue'
 
 export function extensionFor(file: File): string {
   const fromName = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : ''
@@ -69,7 +71,9 @@ export function uploadResumable({ file, bucket, objectName, accessToken, onProgr
         cacheControl: '3600',
       },
       chunkSize: 6 * 1024 * 1024,
-      onError: (err) => reject(err),
+      // Storage refused the size (over the project's 50 MB limit): Retry cannot help.
+      onError: (err) =>
+        reject((err as tus.DetailedError).originalResponse?.getStatus() === 413 ? new FinalUploadError(TOO_LARGE) : err),
       onProgress: (sent, total) => onProgress(total ? sent / total : 0),
       onSuccess: () => resolve(),
     })

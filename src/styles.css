@@ -219,18 +219,10 @@ input[type='email'], input[type='tel'], select, .share-url {
 .pill.failed { color: var(--danger); }
 .pill.failed::before { content: '✕'; font-weight: 700; }
 .pulse {
-  position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  /* A static ring (My climbs tile, Analyzing): no animation. Wherever a bar or % shows, the bar is the indicator. */
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px currentColor;
 }
-/* The ring itself stays at full strength; only an outer halo pulses. (Fading the whole ring made two rows look
-   different: each row's animation starts when it mounts, so they were out of phase.) */
-.pulse::after {
-  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid currentColor;
-  opacity: 0; animation: pulse-ring 1.2s ease-out infinite;
-}
-.pulse.held::after { animation: none; }
-@keyframes pulse-ring { 0% { transform: scale(0.6); opacity: 0.6; } 100% { transform: scale(1.3); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } }
 
 .stepper { display: flex; list-style: none; padding: 0; margin: 0 0 12px; gap: 6px; }
 .stepper li {
@@ -763,7 +755,7 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .route-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tile-cap { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/20px var(--font-ui); }
-/* Status symbol: a different shape per state (↑, pulse ring, ✓, ⚠), so colour is never the only cue. */
+/* Status symbol: a different shape per state (↑, static ring, ✓, ⚠), so colour is never the only cue. */
 .status-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; font: 700 14px/16px var(--font-ui); color: var(--text-muted); }
 .status-mark.analyzed { color: var(--success); }
 .status-mark.failed { color: var(--danger); }
@@ -1085,7 +1077,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .field-chev { flex: none; font-size: 12px; color: var(--text-muted); }
 .wall-panel { padding-top: 4px; }
 .org-need { margin: 0; text-align: center; }
-.clip-status .pulse { margin-right: 2px; }
 /* Drop here to start a new route (shown only while a row is dragged, desktop). */
 .route-new-drop {
   display: grid; place-items: center; min-height: 64px; border-radius: var(--r-card);
@@ -1108,17 +1099,12 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 }
 .org-row .clip-thumb { width: 64px; height: 80px; }
 .org-row .clip-info { gap: 6px; }
-/* v1.23 upload while you organize: status under the time, and a thin bar along the thumbnail's bottom edge. */
+/* Organize rows show no upload status (uploads run in the background); the thumbnail sits in a plain wrapper. */
 .thumb-wrap { position: relative; flex: none; display: block; line-height: 0; }
 .thumb-wrap > .clip-thumb { display: block; }
-.thumb-progress {
-  position: absolute; left: 4px; right: 4px; bottom: 4px; height: 3px; border-radius: var(--r-pill);
-  background: var(--vc-rail); overflow: hidden; pointer-events: none;
-}
-.thumb-progress > span { display: block; height: 100%; background: var(--cog); transition: width var(--motion-base); }
-.thumb-progress.indeterminate > span { width: 30%; animation: progress-slide 1.4s var(--ease-standard) infinite; }
-@media (prefers-reduced-motion: reduce) { .thumb-progress.indeterminate > span { animation: none; width: 100%; opacity: 0.35; } }
-.org-row .thumb-wrap .thumb-glyph { bottom: 10px; }
+/* A failure the user must act on (too large, cannot shrink, today's limit): "⚠ reason" + Remove, on the row. */
+.row-problem { margin: 0; color: var(--danger); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.row-problem .link-btn { color: var(--text); }
 .clip-status {
   display: flex; align-items: center; gap: 4px; font: 500 13px/16px var(--font-ui); color: var(--text-muted);
   font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -1163,7 +1149,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .org-footer > p { margin: 0; }
 /* Footer lines share the left edge (the tip has its lightbulb; the others line up with its text). */
 .org-footer > .org-need { text-align: left; }
-.org-footer > .org-hint ~ .org-need { padding-left: 26px; }
 /* "+ Add more videos" after the last route: full width, dashed outline. */
 .add-more-wrap { display: flex; flex-direction: column; gap: 6px; }
 .btn.add-more {
@@ -1178,7 +1163,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   background: linear-gradient(to bottom, transparent, var(--bg)); opacity: 0; transition: opacity var(--motion-fast) ease;
 }
 .org-footer.under::before { opacity: 1; }
-/* No-send hint above Continue: the lightbulb (it replaces the old header tip), muted text. */
+/* No-send tip, in the scrolling content under "Add more videos": the lightbulb, muted text. */
 .org-hint { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--text-muted); }
 .org-hint svg { flex: none; margin-top: 1px; color: var(--accent); }
 /* Continue blocked by undecided duplicates: looks disabled but stays tappable (it scrolls to the first one). */

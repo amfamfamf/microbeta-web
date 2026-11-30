@@ -91,7 +91,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   keyframes, 56 px. Figure in `--accent`, holds in `--text-muted` at 60 %. Left hand, right foot, right hand, left foot
   each reach high in turn over a 1.8 s loop while the wall scrolls down one 18 px band, so it loops with no jump.
   `role="status"` with the visible label ("Loading…", "Checking your invite…"). Reduced motion: a still figure, no
-  climbing. The small status pulse on rows and tiles is separate and unchanged.
+  climbing. The small static status ring on My climbs tiles is separate.
 
 ## Components (class → spec)
 
@@ -488,22 +488,17 @@ no sign-in).
   Route N)"). One row at 375 px. Switch labels never wrap.
 - Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
-  Each organize row shows `.clip-status` under the time, in exactly four words (the user's rule): "Uploading" (no
-  number, indeterminate bar, while queued behind the two running or during the fingerprint + POST /uploads) →
-  "Uploading N%" (muted, tabular; tus progress, held at 99% until the server has the whole file, because the browser
-  counts bytes handed to the network) → "Analyzing" (indeterminate, at once when tus completes, while POST
-  /uploads/{id}/ready starts pose, which counts toward today's limit) → "Analyzing N%" (pose on the job's 0–100
-  scale: `uploads.progress` × 0.6, so pose is 0–60 and the bar never goes back at finalize, where a cached pose starts
-  the job at 60; 0 = no number) → held at "Analyzing 60%" once pose is done and the route is not finalized (bar and
-  ring still: `.pulse.held`; the footer adds "Analysis finishes after you tap Continue.") → after Continue
-  `jobs.progress` (60 until the job row reports) → "✓ Analyzed" (`--success`) / "⚠ Failed" (`--danger`, icon always) +
-  "Retry" for a failed upload (inline `.link-btn`, 40 px tap area that does not grow the row). The status ring
-  (`.pulse`) stays at full strength and only an outer halo pulses, so two rows never look different (fading the
-  whole ring made rows out of phase look lighter). Status rows are read at once when the set of videos changes,
-  then every 1.5 s (pose takes seconds; BE writes progress about once a second); an upload whose pose is done is not
-  read again until it is finalized. While uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
-  the thumbnail's bottom edge. Rows stay ~103 px at 375 px. The reason for a failure (e.g. today's limit) shows once
-  in a `.banner.warn` above the footer, since rows only have room for "Failed". ✕ cancels the upload and sends
+  Organize rows show NO upload status and no progress bar (the user's call): no "Uploading", no bar, no
+  "Analyzing"; uploads and pose run in the background. The only status on a row is a failure the user must act on
+  (`permanentProblem`: a final upload failure such as too large (400 too_large / 413) or today's limit, or a
+  server analysis failure): `.row-problem` "⚠ <reason>" (`--danger`, wraps to full width) + "Remove" (`.link-btn`,
+  removes at once, like the duplicate notice); that row hides Attempt | Send, ✕ and Change route. A transient upload
+  failure is retried silently, 3 times (2, 5, 15 s apart), then left for the upload step, which retries and shows
+  it. After Continue (upload step, route page, job page) the four words stay: "Uploading N%" → "Analyzing N%"
+  (`jobs.progress`, with the bar) → "✓ Analyzed" / "⚠ Failed" (+ "Retry" for an upload failure when it can help).
+  No pulsing ring anywhere a bar or % shows (the bar is the indicator); the My climbs tile keeps a static ring for
+  Analyzing (no %). Status rows are read at once when the set of videos changes, then every 1.5 s. ✕ cancels the
+  upload and sends
   DELETE /uploads/{id}. Leaving the page cancels uploads not yet attached
   (and deletes them); while any upload runs the browser asks before reload or close.
 - Route menu: "Change route" (`RoutePicker`) opens an anchored `.menu.route-menu` directly below the button (right-aligned, left when
@@ -518,12 +513,11 @@ no sign-in).
   full-bleed on phones), in the flow so the last row is never under it. Scroll cue (the only one): while rows are
   under it (the end of the list is below the footer's top edge), a 28 px fade to `--bg` sits above its top edge
   (`.org-footer.under::before`). Tight (8 px top padding, 6 px gaps): only the line(s) above Continue, then
-  "Continue" (`.btn.wide`, primary). The line: undecided duplicates → "Decide on the videos you already uploaded."
-  (blocks Continue); else routes with no Send → `.org-hint` with the lightbulb (`--accent`), muted: "**Tip:** Add a
+  "Continue" (`.btn.wide`, primary). The footer holds only Continue, plus "Decide on the videos you already
+  uploaded." while a duplicate is undecided (it blocks Continue). The tip is in the scrolling content, right under
+  "+ Add more videos": routes with no Send → `.org-hint` with the lightbulb (`--accent`), muted: "**Tip:** Add a
   video of someone sending Route 1 for more accurate coaching!" ("Route 1 and 2", "Route 1, 2 and 3"; real route
-  names in full when any route has one: "Blue V4 and Green V3"; `routeList`; does not block); else nothing. Under
-  it, while any row is held at 60%: "Analysis finishes after you tap Continue." (small, muted). Lines share the
-  left edge; after the tip they line up with its text.
+  names in full when any route has one: "Blue V4 and Green V3"; `routeList`; does not block).
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
   100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in
@@ -580,10 +574,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   job `uploaded` and `analyzing` → Analyzing (a job row exists only after its file is uploaded, and pose runs on
   upload; a job stuck in `uploaded` shows Analyzing and the backend starts it, so no Start button), `ready` →
   Analyzed, `failed` → Failed. The job page pill, stepper (Uploading → Analyzing → Analyzed) and text all read it, so
-  they never disagree. `StatusPill` (route page, job page): pulse ring for Uploading/Analyzing, ✓ in `--success` for
+  they never disagree. `StatusPill` (route page, job page): no ring (the progress bar beside it is the indicator), ✓ in `--success` for
   Analyzed, ✕ in `--danger` for Failed.
 - Progress bar + percent wherever a video shows Uploading or Analyzing (`ProgressLine`, or the row's own bar):
-  organize rows ("Analyzing 40%" and the thumbnail bar), upload step rows, route page cards, job page. Upload % from
+  upload step rows, route page cards, job page. Upload % from
   tus; analysis % from v1.25 `uploads.progress` / `jobs.progress` (0–100; read with `select('*')` so an older backend
   does not fail). No number yet: an indeterminate sliding bar (static at reduced motion) and the word alone; the job
   page keeps its time estimate until the server reports progress.
@@ -593,7 +587,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### My climbs (2026-11-30)
 - One tile per route (`.route-grid`: 2 across on phones, 3 from 600 px), newest first: the route's first video's
   frame (by capture time; no badge or length on the image), then the route name ("Blue V7", `.tile-name`, ellipsis)
-  with a `StatusMark` for the route's worst state (Failed > Uploading > Analyzing > Analyzed): ↑, pulse ring, ✓
+  with a `StatusMark` for the route's worst state (Failed > Uploading > Analyzing > Analyzed): ↑, static ring (no %, so no animation), ✓
   (`--success`), ⚠ (`--danger`): a shape per state, so colour is never the only cue, plus the word for screen readers
   (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.

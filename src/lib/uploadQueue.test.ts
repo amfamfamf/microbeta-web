@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { UploadQueue, uploadedShare, type UploadMeta } from './uploadQueue.ts'
+import { FinalUploadError, UploadQueue, uploadedShare, type UploadMeta } from './uploadQueue.ts'
 
 const meta: UploadMeta = { ext: 'mp4', size_bytes: 10, duration_s: 5, captured_at: '2026-11-30T10:00:00Z' }
 const tick = () => new Promise((r) => setTimeout(r, 0))
@@ -211,4 +211,36 @@ test('phases: preparing until POST /uploads answers, uploading held at 99%, star
   await tick()
   assert.deepEqual(q.getSnapshot().a, { s: 'uploaded' })
   assert.equal(q.uploadId('a'), 'u1')
+})
+
+test('a final failure (too_large, 413, today\'s limit) has no Retry: retry() does nothing', async () => {
+  let n = 0
+  const q = new UploadQueue<string>({
+    create: async () => {
+      n++
+      throw new FinalUploadError('This video is over 50 MB.')
+    },
+    send: () => ({ promise: Promise.resolve(), abort: () => {} }),
+    remove: async () => {},
+  })
+  q.add('a', 'A', meta)
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'failed', msg: 'This video is over 50 MB.', final: true })
+  q.retry('a')
+  await tick()
+  assert.equal(n, 1)
+})
+
+test('ready() throwing a final error (today\'s limit) fails the video with no Retry', async () => {
+  const q = new UploadQueue<string>({
+    create: async () => ({ upload_id: 'u1', upload_path: 'p' }),
+    send: () => ({ promise: Promise.resolve(), abort: () => {} }),
+    remove: async () => {},
+    ready: async () => {
+      throw new FinalUploadError('You reached today’s limit of 100 videos.')
+    },
+  })
+  q.add('a', 'A', meta)
+  for (let i = 0; i < 5; i++) await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'failed', msg: 'You reached today’s limit of 100 videos.', final: true })
 })
