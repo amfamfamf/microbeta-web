@@ -751,7 +751,8 @@ dialog.modal h2 { margin: 0 0 8px; }
 .feed-shell { height: 100%; display: flex; flex-direction: column; }
 .feed-shell > .feed-head { flex: none; padding: 10px var(--gutter) 0; }
 .feed {
-  position: relative; flex: 1; min-height: 0; margin-top: 10px; overflow: hidden;
+  /* clip, not just hidden: a hidden box can still be scrolled by focus or scrollIntoView, which shifted every clip. */
+  position: relative; flex: 1; min-height: 0; margin-top: 10px; overflow: hidden; overflow: clip;
   touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
 }
 .feed-item {

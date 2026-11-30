@@ -28,6 +28,10 @@ export function useFullscreen(ref: RefObject<HTMLElement | null>, onExit?: () =>
   const exit = useCallback(() => {
     if (mode.current === 'api') {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+      else {
+        mode.current = null
+        setOn(false)
+      }
     } else if (mode.current === 'css') {
       window.history.back() // popstate (below) leaves css mode
     }
@@ -38,9 +42,30 @@ export function useFullscreen(ref: RefObject<HTMLElement | null>, onExit?: () =>
     if (!el || mode.current) return
     if (document.fullscreenEnabled && typeof el.requestFullscreen === 'function') {
       mode.current = 'api'
+      // Some embedded browsers (in-app webviews, the desktop app's pane) never settle the request: after 800 ms use the
+      // CSS layer instead, and leave API full screen again if the request still succeeds later.
+      let settled = false
+      const timer = window.setTimeout(() => {
+        if (settled) return
+        settled = true
+        enterCss()
+      }, 800)
       el.requestFullscreen({ navigationUI: 'hide' }).then(
-        () => setOn(true),
-        () => enterCss(),
+        () => {
+          if (settled) {
+            void document.exitFullscreen().catch(() => undefined)
+            return
+          }
+          settled = true
+          window.clearTimeout(timer)
+          setOn(true)
+        },
+        () => {
+          if (settled) return
+          settled = true
+          window.clearTimeout(timer)
+          enterCss()
+        },
       )
     } else enterCss()
   }, [ref, enterCss])
