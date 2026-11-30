@@ -13,6 +13,10 @@ interface AuthValue {
   recheckInvite: () => void
   signIn: () => Promise<void>
   signOut: () => Promise<void>
+  /** True right after "Sign out": guarded pages send the user to the homepage, not the sign-in page. */
+  signedOut: boolean
+  /** The homepage calls this once it shows, so later visits to a guarded page ask to sign in again. */
+  clearSignedOut: () => void
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
@@ -79,14 +83,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error('Google sign-in did not start. Reload the page and try again.')
   }, [])
 
+  // Sign out lands on the homepage ("/"). The flag tells RequireInvite to go there rather than to /login; it clears on
+  // the next sign-in.
+  const [signedOut, setSignedOut] = useState(false)
   const signOut = useCallback(async () => {
+    setSignedOut(true)
     await supabase?.auth.signOut()
   }, [])
+  const clearSignedOut = useCallback(() => setSignedOut(false), [])
+  const [lastSession, setLastSession] = useState(session)
+  if (session !== lastSession) {
+    setLastSession(session)
+    if (session && signedOut) setSignedOut(false)
+  }
 
   const recheckInvite = useCallback(() => setInviteNonce((n) => n + 1), [])
 
   return (
-    <AuthContext.Provider value={{ ready, session, invite, inviteError, recheckInvite, signIn, signOut }}>
+    <AuthContext.Provider value={{ ready, session, invite, inviteError, recheckInvite, signIn, signOut, signedOut, clearSignedOut }}>
       {children}
     </AuthContext.Provider>
   )

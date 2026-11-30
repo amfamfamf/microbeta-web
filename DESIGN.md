@@ -379,6 +379,9 @@ no sign-in).
   - Phone keyboard open: the panel sits on top of it (`--kb-inset` from `visualViewport`), the intro line hides
     and the button sticks to the panel bottom, so it stays in view (375x667 with a 291 px keyboard: all fits).
   - Esc, the backdrop or Close closes it.
+- Sign out lands on the homepage (`/`), not the sign-in page: `signOut` sets a `signedOut` flag, so RequireInvite on a
+  guarded page sends the user to `/`; the homepage clears the flag once it shows, so a later guarded page (or an
+  expired session) still goes to `/login` and back.
 - `/waitlisted` (signed in with Google, not invited): h1 "You're not on the list yet.", "Sendsei is invite-only
   for now. Join the waitlist and we'll text or email you when it's your turn.", "Join waitlist" (the sheet, Google
   email filled in), and a sign-out link for an invite on another account.

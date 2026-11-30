@@ -104,11 +104,12 @@ export function NotConfigured() {
 
 /** Only signed-in, invited users get through. */
 export function RequireInvite({ children }: { children: ReactNode }) {
-  const { ready, session, invite, inviteError, recheckInvite } = useAuth()
+  const { ready, session, invite, inviteError, recheckInvite, signedOut } = useAuth()
   const loc = useLocation()
   if (!isConfigured) return <NotConfigured />
   if (!ready) return <Spinner />
-  if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  // Just signed out: the homepage. Otherwise (never signed in, or the session expired): sign in, then come back.
+  if (!session) return signedOut ? <Navigate to="/" replace /> : <Navigate to="/login" replace state={{ from: loc.pathname }} />
   if (invite === 'checking' || invite === 'unknown') return <Spinner label="Checking your invite…" />
   if (invite === 'error') return <ErrorBox message={inviteError ?? 'Could not check your invite.'} onRetry={recheckInvite} />
   if (invite === 'not_invited') return <Navigate to="/waitlisted" replace />

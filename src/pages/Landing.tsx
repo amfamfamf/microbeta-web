@@ -33,8 +33,12 @@ export function HomeHead() {
  * "Join waitlist" in the top bar (Layout); "Join waitlist" with "Already invited? Log in" on the feed's last item.
  */
 export function Landing() {
-  const { session, invite } = useAuth()
+  const { session, invite, signedOut, clearSignedOut } = useAuth()
   const clips = useDemoClips()
+  // Arrived here from "Sign out": done; a later guarded page asks to sign in again.
+  useEffect(() => {
+    if (signedOut && !session) clearSignedOut()
+  }, [signedOut, session, clearSignedOut])
   const [params, setParams] = useSearchParams()
   // The signed-out homepage is always dark (Night ice). An old ?hero= link param is ignored.
   useDarkHome(!session)
