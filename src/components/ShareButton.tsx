@@ -54,7 +54,13 @@ export function ShareButton({ job, className }: { job: Job; className?: string }
       getLink={makeLink}
       title="My climbing fall, analyzed"
       note="The link works until you delete the video."
-      failText="We could not make a share link. Check your connection, then tap Share again."
+      failText={(e) =>
+        // RLS 42501: the database still refuses links for videos saved before v1.21 as "not me" or a saved post,
+        // until migration 20261208000000_drop_is_me_gating is applied.
+        (e as { code?: string } | null)?.code === '42501'
+          ? 'This video cannot be shared yet. Sharing for it turns on with the next update.'
+          : 'We could not make a share link. Check your connection, then tap Share again.'
+      }
     />
   )
 }
@@ -65,7 +71,8 @@ interface ShareLinkProps {
   title: string
   /** Added after "Shared." / "Link copied." */
   note?: string
-  failText?: string
+  /** The error toast: fixed text, or text chosen from the error. */
+  failText?: string | ((e: unknown) => string)
   className?: string
 }
 
@@ -107,8 +114,9 @@ export function ShareLink({ getLink, title, note, failText, className = 'float-b
         }
       }
       await copy(link)
-    } catch {
-      show({ text: failText ?? 'We could not share the link. Tap Share again.', error: true })
+    } catch (e) {
+      const text = typeof failText === 'function' ? failText(e) : failText
+      show({ text: text ?? 'We could not share the link. Tap Share again.', error: true })
     } finally {
       setBusy(false)
     }

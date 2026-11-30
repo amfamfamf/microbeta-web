@@ -2,16 +2,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ResultJson } from './types'
-import { cleanGroupName, forDisplay, pickTargetClip, suggestGroups } from './groups.ts'
+import { cleanGroupName, fileKey, forDisplay, newFiles, pickTargetClip, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
-test('suggestGroups splits at gaps of 15 minutes or more, in time order', () => {
+test('suggestGroups splits at gaps of 10 minutes or more, in time order', () => {
   const items = [
     { key: 'c', capturedAt: 40 * min },
     { key: 'a', capturedAt: 0 },
     { key: 'b', capturedAt: 5 * min },
-    { key: 'd', capturedAt: 50 * min },
+    { key: 'd', capturedAt: 48 * min },
   ]
   assert.deepEqual(suggestGroups(items), [['a', 'b'], ['c', 'd']])
   assert.deepEqual(suggestGroups(items, 60 * min), [['a', 'b', 'c', 'd']])
@@ -19,8 +19,24 @@ test('suggestGroups splits at gaps of 15 minutes or more, in time order', () => 
 })
 
 test('suggestGroups chains: each gap is measured from the previous video', () => {
-  const items = [0, 10, 20, 30].map((m, i) => ({ key: String(i), capturedAt: m * min }))
+  const items = [0, 5, 10, 15].map((m, i) => ({ key: String(i), capturedAt: m * min }))
   assert.deepEqual(suggestGroups(items), [['0', '1', '2', '3']])
+})
+
+test('suggestGroups: 9 minutes apart is one route, 10 minutes starts a new one', () => {
+  const items = [0, 9, 19].map((m, i) => ({ key: String(i), capturedAt: m * min }))
+  assert.deepEqual(suggestGroups(items), [['0', '1'], ['2']])
+})
+
+test('newFiles drops a file picked or handed over twice', () => {
+  const a = { name: 'a.mov', size: 10, lastModified: 1 }
+  const b = { name: 'b.mov', size: 20, lastModified: 2 }
+  const seen = new Set<string>()
+  assert.deepEqual(newFiles([a, b, { ...a }], seen), [a, b])
+  assert.deepEqual(newFiles([a, b], seen), [])
+  seen.delete(fileKey(a))
+  assert.deepEqual(newFiles([a], seen), [a])
+  assert.deepEqual(newFiles([{ ...a, size: 11 }], seen), [{ ...a, size: 11 }])
 })
 
 test('pickTargetClip opens on the first attempt, else the first video', () => {

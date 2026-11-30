@@ -20,7 +20,7 @@ export interface ClimbGroup {
 }
 
 /** Two videos taken this far apart (or more) start a new suggested group. */
-export const GROUP_GAP_MS = 15 * 60 * 1000
+export const GROUP_GAP_MS = 10 * 60 * 1000
 
 /**
  * Suggest groups from capture time: sort by time, start a new group at every gap of `gapMs` or more. Returns the
@@ -35,6 +35,23 @@ export function suggestGroups<T extends { key: string; capturedAt: number }>(ite
     if (!out.length || it.capturedAt - last >= gapMs) out.push([])
     out[out.length - 1].push(it.key)
     last = it.capturedAt
+  }
+  return out
+}
+
+/** Identity of a picked file: the same file picked or handed over twice has the same key. */
+export function fileKey(f: { name: string; size: number; lastModified: number }): string {
+  return `${f.name}|${f.size}|${f.lastModified}`
+}
+
+/** The files in `list` not in `seen` and not repeated within `list`, in order. Adds their keys to `seen`. */
+export function newFiles<T extends { name: string; size: number; lastModified: number }>(list: T[], seen: Set<string>): T[] {
+  const out: T[] = []
+  for (const f of list) {
+    const k = fileKey(f)
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(f)
   }
   return out
 }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
 import { RoutePicker } from '../components/RoutePicker'
 import { TargetPicker } from '../components/TargetPicker'
@@ -7,7 +7,7 @@ import { GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnsw
 import { createGroup, finalizeGroup, GroupApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
-import { defaultGroupName, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
+import { defaultGroupName, fileKey, newFiles, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
 import { requireSupabase } from '../lib/supabase'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { fmtLength } from '../lib/time'
@@ -113,6 +113,7 @@ function useThumbs(clips: Clip[]): Record<string, string> {
 export function GroupUpload() {
   const { session } = useAuth()
   const location = useLocation()
+  const nav = useNavigate()
   const inputId = useId()
   const [clips, setClips] = useState<Clip[]>([])
   const [groups, setGroups] = useState<Group[]>([])
@@ -139,10 +140,17 @@ export function GroupUpload() {
     window.scrollTo({ top: 0 })
   }
 
-  const add = async (list: File[]) => {
+  // Files already in this upload (name + size + lastModified). A ref, not state: two calls in a row (StrictMode,
+  // a remount while location.state is still set) both see the same `clips`, so state alone cannot catch a repeat.
+  const seen = useRef(new Set<string>())
+  const add = async (picked: File[]) => {
+    const list = newFiles(picked, seen.current)
     if (!list.length) return
     setReading(true)
     const { clips: read, rejected: bad } = await readClips(list)
+    // Left out or past the limit: forget them, so the user can pick them again later.
+    for (const r of read.slice(Math.max(0, MAX_AT_ONCE - clips.length))) seen.current.delete(fileKey(r.file))
+    for (const f of list) if (!read.some((c) => c.file === f)) seen.current.delete(fileKey(f))
     setReading(false)
     // 10 videos at a time: keep the first ones that fit and list the rest.
     const room = Math.max(0, MAX_AT_ONCE - clips.length)
@@ -160,19 +168,28 @@ export function GroupUpload() {
     go('sort')
   }
 
-  // Files handed over from another screen ("Several videos" on Upload).
+  // Files handed over from another screen (Add video → Photo library with 2 or more). Added once, then
+  // location.state is cleared so a remount or reload does not add them again.
   const handed = (location.state as { files?: File[] } | null)?.files
   const addRef = useRef(add)
+  const handledRef = useRef<File[] | null>(null)
   useEffect(() => {
     addRef.current = add
   })
   useEffect(() => {
-    if (Array.isArray(handed) && handed.length) void Promise.resolve().then(() => addRef.current(handed))
-  }, [handed])
+    if (!Array.isArray(handed) || !handed.length || handledRef.current === handed) return
+    handledRef.current = handed
+    void Promise.resolve().then(() => addRef.current(handed))
+    nav(location.pathname, { replace: true, state: null })
+  }, [handed, nav, location.pathname])
 
   const setClip = (key: string, patch: Partial<Clip>) => setClips((cs) => cs.map((c) => (c.key === key ? { ...c, ...patch } : c)))
   const setGroup = (key: string, patch: Partial<Group>) => setGroups((gs) => gs.map((g) => (g.key === key ? { ...g, ...patch } : g)))
-  const removeClip = (key: string) => setClips((cs) => cs.filter((c) => c.key !== key))
+  const removeClip = (key: string) => {
+    const c = clips.find((x) => x.key === key)
+    if (c) seen.current.delete(fileKey(c.file))
+    setClips((cs) => cs.filter((x) => x.key !== key))
+  }
   const moveClip = (key: string, to: string) => {
     if (to === 'new') {
       const g: Group = { key: newKey('g'), wall: lastWall, target: null, targetClip: null, targetT: 0 }

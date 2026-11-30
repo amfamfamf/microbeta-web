@@ -391,9 +391,10 @@ no sign-in).
 ### Climb groups (several videos, one route each)
 - Entry: "Several videos" (`.btn.ghost.small`) next to Add video on My videos, and a muted line on Upload step 1.
   Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps: pick, sort, per-route details, upload.
-- Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). Too big, too long or not a
+- Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
+  is added once; files handed over from Add video are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
-- Sort: one `.card.group-card` per route (suggested by capture time = file lastModified, new group at a 15 min gap),
+- Sort: one `.card.group-card` per route (suggested by capture time = file lastModified, new group at a 10 min gap),
   titled `.group-title` "Route N". Routes have no user names: numbered in order, renumbered when one empties out;
   POST /groups gets that label as `name`. Each video is a `.clip-row` (`--surface`): 56x72 thumb,
   "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then the route picker, right-aligned:
