@@ -970,7 +970,12 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   background: none; border-top: 1px solid var(--border);
 }
 .org-row:last-child { border-bottom: 1px solid var(--border); }
-.org-row.send { box-shadow: inset 3px 0 0 var(--success); padding-left: 10px; }
+/* Send: a 3 px --success edge in the gutter just left of the row, so the row's content stays aligned. */
+.org-row { position: relative; }
+.org-row.send::before {
+  content: ''; position: absolute; left: -9px; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 2px; background: var(--success);
+}
 .org-row .clip-thumb { width: 64px; height: 80px; }
 .org-row .clip-info { gap: 6px; }
 .row-actions { display: flex; align-items: center; gap: 2px; align-self: flex-start; }

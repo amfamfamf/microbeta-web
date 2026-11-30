@@ -409,7 +409,8 @@ no sign-in).
   goes to ✕ on open and back to the thumbnail on close. Then "time · length" ("Nov 14 · 12:06 PM · 0:17" for a
   video not filmed today; `clipLabel`) and the `.outcome-switch` (one joined pill, Attempt |
   Send, default Attempt): Attempt on = `--primary` fill; Send on = `--success` text, 1.5 px `--success` outline
-  and ✓, and the row gets a 3 px `--success` left edge, so sends stand out. Top right: "Move" (`.route-move`,
+  and ✓, and the row gets a 3 px `--success` edge (`::before`, in the gutter 9 px left of the row, so its content stays
+  aligned with the other rows), so sends stand out. Top right: "Move" (`.route-move`,
   a move-to icon = arrow into a folder, plus the visible word; aria-label "Move to another route (now in Route N)")
   and ✕ (aria-label and title "Remove from upload"), both 36 px tall, `--text-muted`. Switch labels never wrap.
 - Move menu: `RoutePicker` opens an anchored `.menu.route-menu` directly below the icon (right-aligned, left when
