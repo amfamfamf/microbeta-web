@@ -12,13 +12,13 @@ import { trackOnce } from '../lib/track'
 
 /**
  * Eyebrow, title and subhead: above the first clip of the feed (and alone when there is no demo list). "Free AI
- * coaching" is the small ice eyebrow above the big "Send your project." title.
+ * coaching" is the small ice eyebrow above the big "Send your project" title.
  */
 export function HomeHead() {
   return (
     <div className="feed-head">
       <p className="home-eyebrow">Free AI coaching</p>
-      <h1 className="home-title">Send your project.</h1>
+      <h1 className="home-title">Send your project</h1>
       <p className="home-sub">
         Built with V13 coaches. Upload your attempt and get feedback on your beta, body position, footwork, and
         coordination timing.
