@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
+import { ClimbFigure } from '../components/ClimbFigure'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { StatusMark } from '../components/Status'
 import { useAuth } from '../lib/auth'
@@ -82,8 +83,9 @@ export function Jobs() {
       {!jobs && !error && <Spinner />}
       {empty && (
         <div className="card center-text empty-card">
+          <ClimbFigure size={48} className="still" />
           <h2>No climbs yet</h2>
-          <p className="muted">Add videos of your attempts and sends to see what to change</p>
+          <p className="muted">Add videos for Sendsei to watch you climb and give tips</p>
           {/* Primary "Add videos"; "Record" shows on touch devices only (AddVideo's CSS). */}
           <AddVideo />
         </div>

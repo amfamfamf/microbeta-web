@@ -418,7 +418,11 @@ no sign-in).
   web page cannot open the library directly, so a menu of ours only added a tap. Android opens its photo/video
   picker; desktop opens the file dialog. Every pick, 1 file included, goes to the group upload (added once,
   `location.state` cleared).
-- "Record" (`.btn.ghost.small.record-btn`, video-camera icon) opens the camera directly
+- The pair matches: same size class as each other (both small in the My climbs title row, both medium in the
+  empty card), so the same height, padding and font size. Each has a 16 px leading icon from one set (24 grid,
+  1.8 stroke, 6 px gap): "+" on Add videos, a video camera on Record. Only filled (primary) vs outline (ghost)
+  differs. On desktop Record is hidden and Add videos keeps its size.
+- "Record" (`.btn.ghost.record-btn`, video-camera icon) opens the camera directly
   (`accept="video/*" capture="environment"`). Touch devices only: shown for `(any-pointer: coarse)`, hidden
   otherwise; no user-agent sniffing. Side by side with Add videos; under it, full width, where the button is wide.
 - The group upload's own pickers ("Add videos" on step 1, "Add more videos" in the footer) are the plain picker,
@@ -573,8 +577,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
 - With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one
-  `.empty-card` (centred): "No climbs yet" (h2), the muted line "Add videos of your attempts and sends to see what to
-  change", then primary Add videos (+ Record on touch only). The top buttons stay hidden while the list loads; they
+  `.empty-card` (centred): the still `ClimbFigure` (48 px, holds on, `.still` = no animation) as its focal point,
+  "No climbs yet" (h2), the muted line "Add videos for Sendsei to watch you climb and give tips", then primary Add
+  videos (+ Record on touch only). The top buttons stay hidden while the list loads; they
   show on a load error.
 
 ### Duplicate warning (v1.26, Organize)

@@ -619,10 +619,16 @@ a.vc-icon { text-decoration: none; }
 .empty-card { padding: 32px 16px; }
 .empty-card h2 { margin: 0; }
 .empty-card p { margin: 8px auto 20px; max-width: 32ch; }
-.record-btn { display: none; gap: 6px; }
+.record-btn { display: none; }
 @media (any-pointer: coarse) {
-  .record-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .record-btn { display: inline-flex; }
 }
+/* Add videos / Record: same box, font and icon; the icon sits a little tighter than the base 8 px gap. */
+.add-video .btn { gap: 6px; }
+.add-video .btn svg { flex: none; }
+.empty-card .climb-fig { display: block; margin: 0 auto 12px; }
+/* Still figure: no animation anywhere it is used with .still (rests in the reduced-motion pose). */
+.climb-fig.still * { animation: none !important; }
 
 /* Anchored menus (RoutePicker, the ⋯ menu) */
 .menu {
