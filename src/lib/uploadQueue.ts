@@ -7,8 +7,18 @@
  * Pure logic: the API calls are injected, so this runs in node tests and the page subscribes to snapshots.
  */
 
+/** v1.26: the server already has this file (an earlier job or a live upload). */
+export interface DuplicateOf {
+  job_id: string | null
+  upload_id: string | null
+  created_at: string
+  group_name: string | null
+}
+
 export type UploadState =
   | { s: 'queued' }
+  /** Waiting for the user: "Upload anyway" (allowDuplicate) or Remove. Nothing was created or sent. */
+  | { s: 'duplicate'; of: DuplicateOf }
   | { s: 'uploading'; p: number }
   | { s: 'uploaded' }
   | { s: 'failed'; msg: string }
@@ -21,8 +31,14 @@ export interface UploadMeta {
 }
 
 export interface UploadDeps<F> {
-  /** POST /uploads: register one video. */
-  create: (meta: UploadMeta) => Promise<{ upload_id: string; upload_path: string }>
+  /**
+   * POST /uploads: register one video. v1.26: may answer `duplicate_of` instead (nothing created); called again with
+   * `allowDuplicate` once the user chooses "Upload anyway".
+   */
+  create: (
+    meta: UploadMeta,
+    opts: { file: F; allowDuplicate: boolean },
+  ) => Promise<{ upload_id: string; upload_path: string } | { duplicate_of: DuplicateOf }>
   /** Send the file to the storage path. `onProgress` gets 0..1. The returned abort stops it (the promise then rejects). */
   send: (file: F, path: string, onProgress: (p: number) => void) => { promise: Promise<void>; abort: () => void }
   /** DELETE /uploads/{id}. Best effort: errors are ignored. */
@@ -46,6 +62,8 @@ interface Item<F> {
   abort?: () => void
   /** The file reached storage (tus finished); a retry only calls `ready` again. */
   sent?: boolean
+  /** v1.26: the user chose "Upload anyway". */
+  allowDuplicate?: boolean
   /** Bumped on remove/retry, so a late callback from an old run is ignored. */
   run: number
 }
@@ -104,6 +122,17 @@ export class UploadQueue<F> {
     this.pump()
   }
 
+  /** v1.26 "Upload anyway": send the same request with allow_duplicate. */
+  allowDuplicate(key: string): void {
+    const it = this.items.get(key)
+    if (!it || it.state.s !== 'duplicate') return
+    it.run++
+    it.allowDuplicate = true
+    it.state = { s: 'queued' }
+    this.changed()
+    this.pump()
+  }
+
   uploadId(key: string): string | undefined {
     const it = this.items.get(key)
     return it?.state.s === 'uploaded' ? it.uploadId : undefined
@@ -114,7 +143,7 @@ export class UploadQueue<F> {
     const done = () =>
       keys.every((k) => {
         const s = this.items.get(k)?.state.s
-        return s === undefined || s === 'uploaded' || s === 'failed'
+        return s === undefined || s === 'uploaded' || s === 'failed' || s === 'duplicate'
       })
     if (done()) return Promise.resolve()
     return new Promise((resolve) => {
@@ -170,7 +199,13 @@ export class UploadQueue<F> {
     this.set(it, run, { s: 'uploading', p: 0 })
     try {
       if (!it.uploadId) {
-        const made = await this.deps.create(it.meta)
+        const made = await this.deps.create(it.meta, { file: it.file, allowDuplicate: !!it.allowDuplicate })
+        if ('duplicate_of' in made) {
+          // Nothing was created: wait for the user (Upload anyway or Remove).
+          this.set(it, run, { s: 'duplicate', of: made.duplicate_of })
+          this.pump()
+          return
+        }
         if (it.run !== run || this.items.get(it.key) !== it) {
           // Removed while POST /uploads was in flight: delete the upload it made.
           void this.deps.remove(made.upload_id).catch(() => {})

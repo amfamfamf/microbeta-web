@@ -29,7 +29,8 @@ import { TargetPicker } from '../components/TargetPicker'
 import { Sheet } from '../components/Sheet'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
-import { UploadQueue, uploadedShare, type UploadState } from '../lib/uploadQueue'
+import { fingerprint } from '../lib/fingerprint'
+import { UploadQueue, uploadedShare, type DuplicateOf, type UploadState } from '../lib/uploadQueue'
 
 interface Clip {
   key: string
@@ -75,7 +76,9 @@ async function accessToken(): Promise<string> {
 function makeQueue() {
   return new UploadQueue<File>({
     concurrency: 2,
-    create: async (meta) => createUpload(meta, await accessToken()),
+    // v1.26: the fingerprint (first + last 2 MB) lets the server spot a video already uploaded.
+    create: async (meta, { file, allowDuplicate }) =>
+      createUpload({ ...meta, fp: await fingerprint(file), ...(allowDuplicate ? { allow_duplicate: true } : {}) }, await accessToken()),
     send: (file, path, onProgress) => {
       let inner: { abort: () => void } | null = null
       let stopped = false
@@ -502,6 +505,8 @@ export function GroupUpload() {
   // would not help); the reason shows under the status line.
   const serverFailed = clips.filter((c) => stateOf(c).s === 'analysis_failed').length
   const noColour = live.filter((g) => !g.colour).length
+  // v1.26: videos the server already has, waiting for "Upload anyway" or Remove. Not counted until confirmed.
+  const undecided = clips.filter((c) => up[c.key]?.s === 'duplicate').length
   const tapClip = tapKey ? clips.find((c) => c.key === tapKey) : undefined
   const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
@@ -604,6 +609,7 @@ export function GroupUpload() {
                     groups={live.map((x) => ({ key: x.key, name: nameOf(x) }))}
                     onChange={(p) => setClip(c.key, p.outcome === 'send' ? { ...p, target: null } : p)}
                     onTap={() => setTapKey(c.key)}
+                    onAllowDup={() => queue.allowDuplicate(c.key)}
                     onMove={(to) => moveClip(c.key, to)}
                     onRemove={() => removeClip(c.key)}
                     onDragStart={(e) => {
@@ -644,13 +650,15 @@ export function GroupUpload() {
           <div className="org-footer">
             <div className="org-footer-row">
               <span className="muted small org-count" aria-live="polite">
-                {clips.length} of {MAX_AT_ONCE}
+                {clips.length - undecided} of {MAX_AT_ONCE}
                 {full && ' · full'}
                 {uploading > 0 && ` · ${uploading} uploading`}
               </span>
               {picker('Add more videos', true, 'small')}
             </div>
-            {noColour > 0 && (
+            {undecided > 0 ? (
+              <p className="muted small org-need">Decide on the videos you already uploaded.</p>
+            ) : noColour > 0 && (
               <p className="muted small org-need">
                 {noColour === 1 && live.length === 1 ? 'Pick the hold colour to continue.' : 'Pick a hold colour for every route to continue.'}
               </p>
@@ -658,7 +666,7 @@ export function GroupUpload() {
             <button
               type="button"
               className="btn wide"
-              disabled={!clips.length || reading || !!tooBig || noColour > 0}
+              disabled={!clips.length || reading || !!tooBig || noColour > 0 || undecided > 0}
               onClick={() => {
                 go('upload')
                 void run()
@@ -797,6 +805,12 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
       </span>
     )
   }
+  if (state.s === 'duplicate')
+    return (
+      <span className="clip-status dup">
+        <span aria-hidden>↺ </span>Already uploaded
+      </span>
+    )
   if (state.s === 'analyzed')
     return (
       <span className="clip-status done">
@@ -824,6 +838,7 @@ function ClipRow({
   groups,
   onChange,
   onTap,
+  onAllowDup,
   onMove,
   onRemove,
   onDragStart,
@@ -839,6 +854,7 @@ function ClipRow({
   groups: { key: string; name: string }[]
   onChange: (p: Partial<Clip>) => void
   onTap: () => void
+  onAllowDup: () => void
   onMove: (to: string) => void
   onRemove: () => void
   onDragStart: (e: DragEvent) => void
@@ -886,8 +902,10 @@ function ClipRow({
         </button>
         <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
       </div>
+      {/* v1.26: already uploaded. Full width under the row; Continue waits until the user decides. */}
+      {state.s === 'duplicate' && <DupLine of={state.of} onAllow={onAllowDup} onRemove={onRemove} />}
       {/* v1.25 optional tap, attempts only: full width under the row, aligned with the text column. */}
-      {clip.outcome === 'attempt' && (
+      {clip.outcome === 'attempt' && state.s !== 'duplicate' && (
         <div className="row-tap">
           {clip.target ? (
             <>
@@ -1033,5 +1051,23 @@ function TapSheet({
         </button>
       </div>
     </Sheet>
+  )
+}
+
+/** v1.26 duplicate line: when and where it was uploaded before, then Upload anyway or Remove. */
+function DupLine({ of, onAllow, onRemove }: { of: DuplicateOf; onAllow: () => void; onRemove: () => void }) {
+  const d = new Date(of.created_at)
+  const date = Number.isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
+  const where = [date, of.group_name].filter(Boolean).join(' · ')
+  return (
+    <div className="row-tap row-dup">
+      <span className="small">Already uploaded{where && ` ${where}`}</span>
+      <button type="button" className="link-btn small" onClick={onAllow}>
+        Upload anyway
+      </button>
+      <button type="button" className="link-btn small" onClick={onRemove}>
+        Remove
+      </button>
+    </div>
   )
 }

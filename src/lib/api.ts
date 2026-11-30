@@ -90,6 +90,10 @@ export interface UploadIn {
   size_bytes: number
   duration_s: number
   captured_at: string
+  /** v1.26 fingerprint ("v1:" + size + ":" + sha256 hex); a match answers 200 duplicate_of. */
+  fp?: string
+  /** v1.26: upload anyway after a duplicate_of answer. */
+  allow_duplicate?: boolean
 }
 export interface UploadCreated {
   upload_id: string
@@ -168,6 +172,8 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
                   ? 'A video in this route was removed from the server (videos left for 24 hours are removed). Remove it, add it again, then tap “Try again”.'
             : code === 'bad_hold_color' || code === 'bad_grade'
               ? 'The server did not accept this route’s colour or grade. Pick them again, then tap “Try again”.'
+              : code === 'bad_fp'
+                ? 'We could not check this video. Remove it and add it again.'
               : code === 'bad_utc_offset'
                 ? 'Your device’s time zone looks wrong. Check the date and time settings, then tap “Try again”.'
             : code === 'storage_unavailable'
@@ -179,7 +185,10 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
 }
 
 /** v1.23: register one picked video; send the file with tus to `videos/{upload_path}`. */
-export function createUpload(video: UploadIn, accessToken: string): Promise<UploadCreated> {
+export function createUpload(
+  video: UploadIn,
+  accessToken: string,
+): Promise<UploadCreated | { duplicate_of: import('./uploadQueue').DuplicateOf }> {
   return groupCall('/uploads', video, accessToken)
 }
 
