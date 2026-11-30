@@ -383,7 +383,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-step.next { margin-right: -10px; }
 .tip-step:disabled { opacity: 0.35; cursor: default; }
 .tip-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -4px; }
-.tip-text { margin: 2px 0 0; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
+/* Centered like the title (the inline m:ss / "Swipe to see N tips →" end the last line, so they center with it). */
+.tip-text { margin: 2px 0 0; text-align: center; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
 /* Why card: "Swipe to see N tips →" ends the text inline, like the tip time m:ss (a button: it goes to tip 1). One line; its
    44 px tall hit area (::after) adds no height to the line. */
 .tip-onward {
