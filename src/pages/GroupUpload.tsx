@@ -395,7 +395,8 @@ export function GroupUpload() {
       {step === 'organize' && (
         <>
           <h1>Organize your videos</h1>
-          <p className="muted">One group = one route. Move any video that's in the wrong one.</p>
+          <p className="muted">Group your videos by route and mark your sends. We'll compare them with your attempts.</p>
+          <p className="muted small">Got a video of someone else sending it? Add it. Their microbeta is often the fastest fix.</p>
           {rejected.length > 0 && <RejectedList list={rejected} />}
           {live.map((g) => (
             <section
