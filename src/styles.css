@@ -326,6 +326,9 @@ dialog.sheet::backdrop { background: var(--scrim); }
   transition: background var(--motion-fast) ease, transform var(--motion-fast) ease, opacity var(--motion-base) ease;
 }
 .vc-btn:hover { background: var(--vc-btn-press); }
+/* Demo feed: full-screen button at the right end of the bar (same 44 px circle as play). Above the swipe hint. */
+.vc-bar.has-fs { grid-template-columns: 44px 1fr 44px; }
+.vc-fs { position: relative; z-index: 6; }
 /* Before the first play the bar button keeps its slot but is hidden, so the track does not move when it appears. */
 .vc-btn.reserved { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .vc-btn { transition: none; } }
@@ -759,7 +762,7 @@ dialog.modal h2 { margin: 0 0 8px; }
 .feed.dragging .feed-item { transition: none; }
 @media (prefers-reduced-motion: reduce) { .feed-item { transition: none; } }
 .feed-head { display: flex; flex-direction: column; gap: 10px; }
-.feed-item > .result { flex: none; gap: 0; }
+.feed-item > .result { flex: 1; min-height: 0; gap: 0; }
 .feed-item .clip-nav-row { margin-top: 2px; }
 .feed-placeholder {
   flex: 1; min-height: 0; display: grid; place-items: center; border-radius: var(--r-card);
@@ -783,7 +786,7 @@ dialog.modal h2 { margin: 0 0 8px; }
 .app:has(.result-screen) { height: 100svh; min-height: 0; overflow: hidden; }
 .page:has(> .result-screen) { height: 100%; padding: env(safe-area-inset-top) var(--gutter) 0; }
 .result-screen { height: 100%; display: flex; flex-direction: column; padding-bottom: 8px; }
-.result-screen > .result { flex: none; gap: 0; }
+.result-screen > .result { flex: 1; min-height: 0; gap: 0; }
 .screen-foot { margin: 6px 0 0; text-align: center; }
 
 /* Homepage first-visit swipe hint, over the current clip's video (inside .video-box, above the controls). */
@@ -829,3 +832,30 @@ dialog.modal h2 { margin: 0 0 8px; }
   .swipe-hint-chevron, .swipe-hint-hand, .swipe-hint-trail { animation: none; }
   .swipe-hint-hand { transform: translateY(-72px); }
 }
+
+/* One-screen views (feed item, job page, share page): the player takes the height left in its host and the video box
+   fits the video inside the stage (container units), so the title, subhead and whole video show at once on any phone. */
+.result.fill .player { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.result.fill .video-stage { flex: 1; min-height: 0; align-items: center; container-type: size; }
+.result.fill .video-box {
+  height: auto; width: min(100cqw, 100cqh * var(--ar)); container: vbox / inline-size;
+}
+/* A narrow video (short phones): tighter control row, so back/share and the three middle icons still fit on one line. */
+@container vbox (max-width: 260px) {
+  .vc-top { padding: 6px; gap: 4px; }
+  .vc-top-group, .vc-side { gap: 4px; }
+  .vc-bar { padding-left: 8px; padding-right: 8px; column-gap: 6px; }
+}
+/* Short phones: the "Swipe up for more" line under the first clip gives its height to the video. */
+@media (max-height: 700px) { .feed-hint { display: none; } }
+
+/* Demo feed in full screen: the frame (Fullscreen API, or on iPhone a fixed full-viewport layer) shows only the clips,
+   on black, edge to edge; swipes, keys and wheel work as before. */
+.feed.fs { position: fixed; inset: 0; z-index: 40; margin: 0; background: var(--vc-stage-bg); }
+.feed.fs .feed-item { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); gap: 0; }
+.feed.fs .feed-item:not(.feed-end) { background: var(--vc-stage-bg); }
+.feed.fs .feed-end { padding: var(--space-stack) var(--gutter); }
+.feed.fs .player { max-width: none; }
+.feed.fs .player .video-stage { width: 100%; margin: 0; }
+.feed.fs .video-box { border-radius: 0; }
+.feed.fs .clip-nav-row, .feed.fs .feed-hint { display: none; }

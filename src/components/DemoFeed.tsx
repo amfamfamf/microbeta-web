@@ -6,6 +6,7 @@ import { ErrorBox, Spinner } from './Layout'
 import { ResultView } from './ResultView'
 import { useSwipeHint } from '../lib/swipeHint'
 import { SwipeHint } from './SwipeHint'
+import { useFullscreen } from '../lib/fullscreen'
 
 type Loaded = { result: ResultJson; features: FeaturesJson; videoUrl: string }
 type Entry = { state: 'ok'; data: Loaded } | { state: 'error'; message: string; gone: boolean }
@@ -94,6 +95,12 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
   const onActiveRef = useRef(onActive)
   useEffect(() => {
     onActiveRef.current = onActive
+  })
+  // Full screen (button on each clip's bar): the frame, with the same swipes. Leaving the iPhone fallback goes back
+  // one history entry, which can carry an older ?clip=, so the page is told the current clip again.
+  const fs = useFullscreen(frameRef, () => {
+    const id = list[activeRef.current]?.id
+    if (id) onActiveRef.current(id)
   })
   useEffect(() => {
     const id = list[active]?.id
@@ -219,7 +226,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
     <div className="feed-shell">
       {header}
       <div
-        className={'feed' + (drag !== null ? ' dragging' : '')}
+        className={'feed' + (drag !== null ? ' dragging' : '') + (fs.on ? ' fs' : '')}
         ref={frameRef}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -250,6 +257,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
                   back={back}
                   actions={actions?.(c.id)}
                   overlay={i === active && hint !== 'off' ? <SwipeHint fading={hint === 'fading'} /> : undefined}
+                  fullscreen={fs}
                 />
               )}
               {i === 0 && !moved && n > 1 && (
