@@ -348,9 +348,12 @@ no sign-in).
     characters; phone: E.164 via `toE164`, 10 digits = +1). Errors show under their field (`.err`, field border
     `--danger`, focus moves to it): "Enter an email like name@example.com." / "Enter a phone number: 10 digits, or
     + and the country code." Server `invalid_email` / `invalid_phone` show the same way; any other failure is one
-    `.err` line above the button.
+    `.err` line above the button: `rate_limited` (PT429, HTTP 429) = "Too many signups right now. Try again in a
+    minute.", else a connection message.
   - `join_waitlist(p_email, p_phone, p_source)` (anon). `joined`: "You're on the list." + "We'll text or email you
-    when you're invited."; `already`: "You're already on the list." + "We updated your phone number."; then Done.
+    when you're invited."; `already` (nothing changes on the server): "You're already on the list." + "We'll text you when your invite
+    is ready."; then Done. The SMS consent line is visible under Phone before submit (the server stamps
+    `sms_consent_at` on join).
   - Phone keyboard open: the panel sits on top of it (`--kb-inset` from `visualViewport`), the intro line hides
     and the button sticks to the panel bottom, so it stays in view (375x667 with a 291 px keyboard: all fits).
   - Esc, the backdrop or Close closes it.
@@ -362,8 +365,8 @@ no sign-in).
   (replace). Read-only (no thumbs or notes). An unknown clip id shows an ErrorBox and a link home.
 - Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
   and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
-  `demo_play` (once per clip per page load), `signin_click` ("Log in" taps; demo id in clip), `waitlist_click` ("Join waitlist" taps; demo id in clip), `join_ok` (each successful
-  join in the sheet, counted in the browser by `countJoinOk` in `lib/waitlist.ts` until the backend logs it). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
+  `demo_play` (once per clip per page load), `signin_click` ("Log in" taps; demo id in clip), `waitlist_click` ("Join waitlist" taps; demo id in clip), `join_ok` (logged by the
+  server inside `join_waitlist`, for joined and already; the browser does not send it). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
 ### Disclosure

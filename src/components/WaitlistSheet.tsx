@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { isConfigured } from '../lib/env'
 import { toE164 } from '../lib/phone'
 import { track } from '../lib/track'
-import { countJoinOk, emailOk, joinWaitlist, JoinError, phoneOk, type WaitlistSource } from '../lib/waitlist'
+import { emailOk, joinWaitlist, JoinError, phoneOk, type WaitlistSource } from '../lib/waitlist'
 import { Sheet } from './Sheet'
 
 const EMAIL_ERR = 'Enter an email like name@example.com.'
 const PHONE_ERR = 'Enter a phone number: 10 digits, or + and the country code.'
 const NETWORK_ERR = 'We could not reach the waitlist just now. Check your connection, then try again.'
+const RATE_ERR = 'Too many signups right now. Try again in a minute.'
 
 /**
  * "Join waitlist" as a button that opens the waitlist sheet (no sign-in). Counted on tap as waitlist_click (with the
@@ -41,7 +42,7 @@ export function JoinWaitlistButton({
       >
         Join waitlist
       </button>
-      {open && <WaitlistSheet source={source} clip={clip} initialEmail={email} onClose={() => setOpen(false)} />}
+      {open && <WaitlistSheet source={source} initialEmail={email} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -53,12 +54,10 @@ export function JoinWaitlistButton({
  */
 function WaitlistSheet({
   source,
-  clip,
   initialEmail = '',
   onClose,
 }: {
   source: WaitlistSource
-  clip?: string | null
   initialEmail?: string
   onClose: () => void
 }) {
@@ -81,7 +80,6 @@ function WaitlistSheet({
     setBusy(true)
     try {
       const r = await joinWaitlist(email.trim(), toE164(phone) ?? phone, source)
-      countJoinOk(clip)
       setDone(r.status)
     } catch (e) {
       const kind = e instanceof JoinError ? e.kind : 'network'
@@ -91,7 +89,7 @@ function WaitlistSheet({
       } else if (kind === 'invalid_phone') {
         setErrs({ phone: PHONE_ERR })
         phoneRef.current?.focus()
-      } else setErrs({ form: NETWORK_ERR })
+      } else setErrs({ form: kind === 'rate_limited' ? RATE_ERR : NETWORK_ERR })
     } finally {
       setBusy(false)
     }
@@ -103,9 +101,7 @@ function WaitlistSheet({
         <div className="waitlist-done" role="status">
           <p className="sheet-done">{done === 'already' ? 'You’re already on the list.' : 'You’re on the list.'}</p>
           <p className="muted">
-            {done === 'already'
-              ? 'We updated your phone number.'
-              : 'We’ll text or email you when you’re invited.'}
+            {done === 'already' ? 'We’ll text you when your invite is ready.' : 'We’ll text or email you when you’re invited.'}
           </p>
           <div className="sheet-actions">
             <button type="button" className="btn" onClick={onClose}>
