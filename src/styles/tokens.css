@@ -116,5 +116,12 @@
   --frost-edge: inset 0 1px 0 rgba(142, 227, 255, 0.18);
 }
 
+/* Homepage "Night ice" (signed-out homepage, always dark; see homeTheme.ts). */
+:root {
+  --home-ink: #06131C;      /* = dark --bg: bottom of the page gradient */
+  --home-slate: #1A3344;    /* top of the slate → ink gradient */
+  --home-ice: #8EE3FF;      /* Ice 300: the eyebrow */
+}
+
 @media (min-width: 640px) { :root { --gutter: 24px; } }
 @media (min-width: 1024px) { :root { --gutter: 32px; } }

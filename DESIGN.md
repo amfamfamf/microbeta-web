@@ -285,25 +285,31 @@ no sign-in).
 - The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave
   it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
   browser bars collapse): the app bar (logo, then `.topbar-auth`: compact "Log in" (`.btn.ghost.small`) and "Join waitlist"
-  (`.btn.small`, the only filled button)), the title
-  `.home-title` ("Break your grade plateau. Send your project.", 20/24 hero font, one sentence per line at 375 px)
-  and the subhead `.home-sub` ("Upload one attempt and get AI coaching on your body position, footwork, timing and
-  route beta. Built by real coaches.", 16/24, `--text-muted`, 3 lines at 375 px)
-  stay put on every clip. Below them, `.feed` is a fixed frame (the rest of the screen, `touch-action: none`) with
+  (`.btn.small`, the only filled button)), the eyebrow, title and subhead stay put on every clip (see "Night ice"
+  below). Below them, `.feed` is a fixed frame (the rest of the screen, `touch-action: none`) with
   the clips stacked vertically inside it. A vertical drag moves the current clip with the finger; on release it
   slides out and the next one slides in from below (transform, 280 ms `--ease-standard`) when the drag went 20% of
   the frame or was a flick (≥ 0.5 px/ms), else it snaps back. Down does the reverse. Past the first and last slot
   the drag follows the finger at 30% (rubber band). Wheel/trackpad: one clip per gesture (later wheel events are
   ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
-- Measured (title, subhead and the whole video on screen, no page scroll): 375x812 video 207–750 (305x543);
-  375x667 video 207–631 (239x424); 390x844 207–782; 430x932 207–870. Under the video, one line: "1 of 4 · ↑ Swipe
+- "Night ice": the signed-out homepage is always dark, whatever the viewer's setting (`useDarkHome` in
+  `lib/homeTheme.ts` sets `data-theme="dark"` and `data-home="dark"` on <html> while it is shown and restores the
+  viewer's theme on leave; job, share and login pages are unchanged). A `--home-slate` (#1A3344) → `--home-ink`
+  (#06131C) gradient runs behind the whole page, top bar included (transparent, no frost or border); the feed items
+  are transparent over it. The dark theme tokens style the rest: "Join waitlist" is ice on ink (about 13:1), "Log
+  in" a light outline, the waitlist sheet dark.
+  - `.home-eyebrow` "FREE AI COACHING": 13/16 (15/18 from 768 px), 600, 0.16em tracking, uppercase, `--home-ice`.
+  - `.home-title` "SEND YOUR PROJECT.": hero font, uppercase, 0.03em, `clamp(34px, 19px + 4vw, 76px)`, line
+    height 1 (34 px and two lines at 375 px; 76 px and one line at 1440 px).
+  - `.home-sub` (copy unchanged), `--text-muted`: 15/21 on phones (3 lines at 375 px), 18/28 at most 60ch from
+    768 px.
+  - An old `#/?hero=…` link is ignored (there are no variants any more).
+- Measured (eyebrow, title, subhead and the whole video on screen, no page scroll): 375x667 video 220x391 (the tip
+  shows as the pill); 375x812 302x536; 390x844 319x567; 430x932 367x652; 1440x900 314x558. Under the video, one line: "1 of 4 · ↑ Swipe
   up for more" (`.clip-count`, `.clip-hint.touch`; no hint on the last clip).
-- Desktop and tablet (from 768 px): the feed page is up to 960 px wide and its head is centered. Title one sentence
-  per line (`.home-line`), `clamp(44px, 34.9px + 1.19vw, 52px)`, line height 1.05 (50 px at 1280, 52 px at 1440);
-  subhead 18/28, at most 60ch. The video sits at the bottom of its space (it is capped at 62vh), so the counter
-  stays directly under it. 1280x800: title 67–172, video 268–764 (279x496); 1440x900: title 67–176, video
-  306–864 (314x558). No page scroll.
+- Desktop and tablet (from 768 px): the feed page is up to 1200 px wide and its head is centered. The video sits at
+  the bottom of its space (it is capped at 62vh), so the counter stays directly under it.
 - Mouse/trackpad screens (`(hover: hover) and (pointer: fine)`): the counter reads "1 of 4 · ↓ Scroll for more"
   (`.clip-hint.fine`), and from 640 px wide two `.clip-step` buttons (44 px circles, `--surface` fill, `--border`
   edge, chevron up/down, "Previous clip" / "Next clip") sit 12 px right of the video, centered on it. Disabled at the
