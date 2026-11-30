@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 interface Props {
   open: boolean
@@ -11,7 +12,10 @@ interface Props {
   onCancel: () => void
 }
 
-/** "Are you sure?" modal on the native <dialog>: focus trap, Esc to close, and a backdrop. */
+/**
+ * "Are you sure?" modal on the native <dialog>: focus trap, Esc to close, and a backdrop. Rendered on <body> (a portal),
+ * so it never inherits pointer-events: none or inert from where it is used (e.g. the video's control row).
+ */
 export function ConfirmDialog({ open, title, children, confirmLabel, busy, error, onConfirm, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -22,7 +26,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, error
     if (!open && d.open) d.close()
   }, [open])
 
-  return (
+  return createPortal(
     <dialog
       ref={ref}
       className="modal"
@@ -46,6 +50,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, error
           {busy ? 'Deleting…' : confirmLabel}
         </button>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
