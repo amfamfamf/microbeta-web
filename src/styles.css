@@ -739,8 +739,10 @@ dialog.modal h2 { margin: 0 0 8px; }
   /* The feed page is wider than other pages here, and its head is centered over the centered video. */
   .page.feed-page { max-width: 1200px; }
   .feed-shell > .feed-head { align-items: center; text-align: center; }
-  /* The video is capped by width here (62vh tall at most), so it sits at the bottom of its space: the counter line
-     stays directly under it and the spare room goes under the subhead. */
+  /* Homepage feed: no 62vh cap, so the video fills the height between the subhead and the counter line (the box
+     already fits the video's shape inside the stage). Any spare room left (a very wide, short window) goes above the
+     video, so the counter line stays directly under it. */
+  .feed .result.fill .player { max-width: none; }
   .feed .result.fill .video-stage { align-items: flex-end; }
 }
 .topbar .google-start { align-items: flex-end; }
