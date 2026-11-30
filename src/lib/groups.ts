@@ -56,6 +56,15 @@ export function newFiles<T extends { name: string; size: number; lastModified: n
   return out
 }
 
+/** Videos in one upload, all routes together (BE GROUP_MAX_VIDEOS). The daily limit (100) is separate. */
+export const MAX_AT_ONCE = 20
+
+/** Split new items into those that fit next to `have` already added (at most `max` in all) and the rest. */
+export function fitToLimit<T>(items: T[], have: number, max = MAX_AT_ONCE): { kept: T[]; over: T[] } {
+  const room = Math.max(0, max - have)
+  return { kept: items.slice(0, room), over: items.slice(room) }
+}
+
 /** Default name of the n-th group (1-based) when the user gives none. */
 export function defaultGroupName(n: number): string {
   return `Route ${n}`

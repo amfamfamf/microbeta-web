@@ -7,7 +7,7 @@ import { GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnsw
 import { createGroup, finalizeGroup, GroupApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
-import { defaultGroupName, fileKey, newFiles, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
+import { defaultGroupName, fileKey, fitToLimit, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
 import { requireSupabase } from '../lib/supabase'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { fmtLength } from '../lib/time'
@@ -48,8 +48,7 @@ interface Rejected {
 const VIDEO_RE = /\.(mp4|mov|m4v|webm|mkv|3gp)$/i
 /** v1.20: file types POST /groups accepts. */
 const GROUP_EXTS = ['mp4', 'mov', 'webm', 'm4v', '3gp']
-/** At most this many videos in one upload (all routes together), and so per route. */
-const MAX_AT_ONCE = 10
+/** A route can hold the whole upload (MAX_AT_ONCE, 20). */
 const MAX_PER_GROUP = MAX_AT_ONCE
 let seq = 0
 const newKey = (p: string) => `${p}${++seq}`
@@ -148,14 +147,13 @@ export function GroupUpload() {
     if (!list.length) return
     setReading(true)
     const { clips: read, rejected: bad } = await readClips(list)
+    // MAX_AT_ONCE videos at a time: keep the first ones that fit and list the rest.
+    const { kept: fresh, over } = fitToLimit(read, clips.length)
     // Left out or past the limit: forget them, so the user can pick them again later.
-    for (const r of read.slice(Math.max(0, MAX_AT_ONCE - clips.length))) seen.current.delete(fileKey(r.file))
+    for (const r of over) seen.current.delete(fileKey(r.file))
     for (const f of list) if (!read.some((c) => c.file === f)) seen.current.delete(fileKey(f))
     setReading(false)
-    // 10 videos at a time: keep the first ones that fit and list the rest.
-    const room = Math.max(0, MAX_AT_ONCE - clips.length)
-    const fresh = read.slice(0, room)
-    for (const c of read.slice(room)) bad.push({ name: c.file.name, why: `only ${MAX_AT_ONCE} videos at a time; add it in the next upload` })
+    for (const c of over) bad.push({ name: c.file.name, why: `only ${MAX_AT_ONCE} videos at a time; add it in the next upload` })
     setRejected(bad)
     if (!fresh.length) return
     // First pick: suggest groups by capture time. Later picks ("Add more videos") become new groups of their own,
@@ -414,7 +412,7 @@ export function GroupUpload() {
             </p>
           )}
           <button type="button" className="btn wide" disabled={!clips.length || reading || !!tooBig} onClick={() => go('details', 0)}>
-            Next
+            Continue
           </button>
         </>
       )}
@@ -665,7 +663,7 @@ function GroupDetails({
           disabled={!wallDone || (attempts.length > 0 && !holdDone)}
           onClick={onNext}
         >
-          {last ? 'Upload all' : 'Next route'}
+          {last ? 'Upload all' : 'Continue'}
         </button>
         {(!wallDone || (attempts.length > 0 && !holdDone)) && (
           <GuessButton

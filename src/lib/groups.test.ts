@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ResultJson } from './types'
-import { cleanGroupName, fileKey, forDisplay, newFiles, pickTargetClip, suggestGroups } from './groups.ts'
+import { cleanGroupName, fileKey, fitToLimit, forDisplay, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
@@ -83,4 +83,15 @@ test('forDisplay treats a video as a send when its job says send, even if the re
   assert.equal(s.outcome, 'send')
   assert.equal(s.fall, null)
   assert.deepEqual(s.cues, [])
+})
+
+test('fitToLimit keeps up to 20 videos per upload and lists the rest', () => {
+  assert.equal(MAX_AT_ONCE, 20)
+  const n = (k: number) => Array.from({ length: k }, (_, i) => i)
+  assert.deepEqual(fitToLimit(n(20), 0), { kept: n(20), over: [] })
+  const r = fitToLimit(n(22), 0)
+  assert.equal(r.kept.length, 20)
+  assert.deepEqual(r.over, [20, 21])
+  assert.deepEqual(fitToLimit(n(5), 18), { kept: [0, 1], over: [2, 3, 4] })
+  assert.deepEqual(fitToLimit(n(3), 25), { kept: [], over: [0, 1, 2] })
 })

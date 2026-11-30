@@ -233,7 +233,7 @@ export function Upload() {
           </div>
           {file ? (
             <button type="button" className="btn wide" onClick={() => go(2)}>
-              Next
+              Continue
             </button>
           ) : (
             <p className="muted small">
@@ -266,7 +266,7 @@ export function Upload() {
           </div>
           <div className="cta-pair">
             <button type="button" className="btn wide" disabled={target === null || target === 'guess'} onClick={() => go(3)}>
-              Next
+              Continue
             </button>
             <GuessButton
               onClick={() => {

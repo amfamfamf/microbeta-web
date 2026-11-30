@@ -403,9 +403,11 @@ no sign-in).
   `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside tap close it; arrow
   keys, Home and End move; focus returns to the button. Not a native select: its menu cannot be placed (on iOS it
   opened over the row). No "This is me" choice: private tool, every video is the user's own (v1.21:
-  `is_me`, `source` and `training_consent_job_ids` are not sent). Desktop can also drag a row onto another route card (`.drop-ok` = accent ring). At most 10 videos per upload, all routes together (the daily
-  limit is 100). Videos past 10 are not added: they show in the "left out" list with "only 10 videos at a time; add
-  it in the next upload".
+  `is_me`, `source` and `training_consent_job_ids` are not sent). Desktop can also drag a row onto another route card (`.drop-ok` = accent ring). At most 20 videos per upload, all routes together (the daily
+  limit is 100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add
+  it in the next upload". Below the routes: "Add more videos" (`.btn.wide.ghost`, secondary), then
+  "Continue" (`.btn.wide`, primary, always last). Step buttons in both upload flows say "Continue", not "Next";
+  the last route's details step says "Upload all".
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
   several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
   "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
