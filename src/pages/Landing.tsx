@@ -15,8 +15,8 @@ export function HomeHead() {
     <div className="feed-head">
       <h1 className="home-title">Send your project. Free AI coaching.</h1>
       <p className="home-sub">
-        Built with V13 coaches. Upload your attempt and get feedback on your body position, footwork, coordination timing,
-        and route beta.
+        Built with V13 coaches. Upload your attempt and get feedback on your beta, body position, footwork, and
+        coordination timing.
       </p>
     </div>
   )
