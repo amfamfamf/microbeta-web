@@ -421,9 +421,10 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .clip-count { font: 500 13px/18px var(--font-ui); color: var(--text-muted); }
 /* Same line as "n of N": " · ↑ Swipe up for more" while there is a next clip (all phone heights). */
 .clip-hint { color: var(--text); }
-.clip-hint::before { content: ' · ↑ '; color: var(--text-muted); }
+.clip-hint::before { content: ' · '; color: var(--text-muted); }
+.clip-hint::after { content: ' ↑'; }
 .clip-hint.fine { display: none; }
-.clip-hint.fine::before { content: ' · ↓ '; }
+.clip-hint.fine::after { content: ' ↓'; }
 /* Prev/next clip beside the video (demo feed): mouse/trackpad screens only, from 640 px. Placed just right of the
    video box, whose width the stage's container units give (min(100cqw, 100cqh * --ar)). */
 .clip-steps { display: none; }
