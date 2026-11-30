@@ -431,7 +431,7 @@ no sign-in).
   (36 px, `--text-muted`, aria-label and title "Remove from upload"), "Change route" under it
   (`.btn.ghost.small.route-move`, 32 px tall = the switch, text only, no icon; aria-label "Change route (now in
   Route N)"). One row at 375 px. Switch labels never wrap.
-- Upload while you organize (contract v1.23, draft until BE deploys): every picked video starts uploading as soon
+- Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
   Each organize row shows `.clip-status` under the time: "Waiting to upload" / "Uploading N%" (muted, tabular) /
   "✓ Uploaded" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" (inline `.link-btn`, 40 px tap area
@@ -460,11 +460,12 @@ no sign-in).
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
   several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
   "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
-- Upload (contract v1.23 draft), per route: wait for its videos' uploads (failed ones get one more try), POST
+- Upload (contract v1.23), per route: wait for its videos' uploads (failed ones get one more try), POST
   /groups with their `upload_id`s and outcomes, then POST /groups/{id}/finalize. A route whose videos are all
   uploaded is attached at once; while others finish, an overall bar (share of bytes uploaded) and "Finishing N
-  uploads…" show under the status line. missing_uploads / unknown_upload: those videos upload again, then the call
-  repeats once. Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that
+  uploads…" show under the status line. Finalize missing_uploads: wait for those uploads, then finalize again (3
+  tries, 2 s apart). bad_upload (an upload removed after 24 h) and too_many_uploads (40 unattached) get plain
+  messages. Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that
   fails shows an error banner on its card; the other routes still go. "Try again" redoes only what is missing.
   "Open results" per route.
 - Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", then each video as a `.card.group-video`

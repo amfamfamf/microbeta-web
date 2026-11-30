@@ -97,17 +97,6 @@ export class UploadQueue<F> {
     this.pump()
   }
 
-  /** Mark an uploaded video as missing on the server (e.g. missing_uploads), so it uploads again. */
-  resend(key: string): void {
-    const it = this.items.get(key)
-    if (!it) return
-    it.run++
-    it.abort?.()
-    it.state = { s: 'queued' }
-    this.changed()
-    this.pump()
-  }
-
   uploadId(key: string): string | undefined {
     const it = this.items.get(key)
     return it?.state.s === 'uploaded' ? it.uploadId : undefined

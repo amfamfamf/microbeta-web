@@ -313,14 +313,6 @@ export function GroupUpload() {
       const list = clipsOf(g.key)
       const keys = list.map((c) => c.key)
       if (keys.every((k) => started[k])) continue
-      // Upload any video the server does not have again, then wait for it.
-      const reupload = async (uploadIds: string[] | undefined, jobIds: string[] | undefined) => {
-        const again = list.filter(
-          (c) => (uploadIds ?? []).includes(queue.uploadId(c.key) ?? '') || (jobIds ?? []).includes(made.current.jobs[c.key] ?? ''),
-        )
-        for (const c of again.length ? again : list) queue.resend(c.key)
-        await queue.settled(keys)
-      }
       try {
         // 1. Every video of the route uploaded (failed ones get one more try).
         for (const k of keys) queue.retry(k)
@@ -339,15 +331,11 @@ export function GroupUpload() {
         if (!gid) {
           const deg = typeof g.wall === 'number' ? g.wall : null
           if (deg != null) saveLastWallDeg(deg)
-          const body = () => list.map((c) => ({ upload_id: queue.uploadId(c.key)!, outcome: c.outcome }))
-          let res
-          try {
-            res = await createGroup(nameOf(g), body(), await accessToken())
-          } catch (e) {
-            if (!(e instanceof GroupApiError && (e.code === 'missing_uploads' || e.code === 'unknown_upload'))) throw e
-            await reupload(e.uploadIds, e.jobIds)
-            res = await createGroup(nameOf(g), body(), await accessToken())
-          }
+          const res = await createGroup(
+            nameOf(g),
+            list.map((c) => ({ upload_id: queue.uploadId(c.key)!, outcome: c.outcome })),
+            await accessToken(),
+          )
           gid = res.group_id
           made.current.groups[g.key] = gid
           res.videos.forEach((v, i) => {
@@ -364,13 +352,18 @@ export function GroupUpload() {
             ? { job_id: made.current.jobs[targetKey], ...g.target, ...(g.targetT > 0 ? { t: g.targetT } : {}) }
             : null
         const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: target }
-        try {
-          await finalizeGroup(gid, body, await accessToken())
-        } catch (e) {
-          if (e instanceof GroupApiError && e.code === 'missing_uploads') {
-            await reupload(e.uploadIds, e.jobIds)
+        // missing_uploads (v1.23): the server does not see some files yet (job ids = upload ids). Wait for those
+        // uploads, then finalize again (3 tries, 2 s apart).
+        for (let tries = 0; ; tries++) {
+          try {
             await finalizeGroup(gid, body, await accessToken())
-          } else if (!(e instanceof GroupApiError && e.code === 'already_finalized')) throw e
+            break
+          } catch (e) {
+            if (e instanceof GroupApiError && e.code === 'already_finalized') break
+            if (!(e instanceof GroupApiError && e.code === 'missing_uploads') || tries >= 2) throw e
+            await queue.settled(keys)
+            await new Promise((r) => setTimeout(r, 2000))
+          }
         }
         setStarted((m) => ({ ...m, ...Object.fromEntries(keys.map((k) => [k, true as const])) }))
       } catch (e) {

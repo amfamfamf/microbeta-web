@@ -80,9 +80,10 @@ export async function fetchJson<T>(url: string, what: string): Promise<T> {
 }
 
 /**
- * Upload while you organize (contract v1.23, DRAFT: shapes follow BE's draft and may change before it deploys).
- * POST /uploads registers one video and returns where to send it (tus to `videos/{upload_path}`); DELETE /uploads/{id}
- * drops one the user removed; POST /groups then attaches uploaded videos to a route by upload id.
+ * Upload while you organize (contract v1.23). POST /uploads registers one video and returns where to send it (tus to
+ * `videos/{upload_path}`); DELETE /uploads/{id} drops one the user removed; POST /groups then attaches uploaded videos
+ * to a route by upload id (the job id is the upload id). Uploads count against the daily limit only at finalize; at
+ * most 40 unattached per user; an unattached upload is removed after 24 h.
  */
 export interface UploadIn {
   ext: string
@@ -93,6 +94,7 @@ export interface UploadIn {
 export interface UploadCreated {
   upload_id: string
   upload_path: string
+  expires_at?: string
 }
 export interface GroupVideoIn {
   upload_id: string
@@ -100,29 +102,29 @@ export interface GroupVideoIn {
 }
 export interface GroupCreated {
   group_id: string
-  /** One job per video, in the order sent. */
-  videos: { job_id: string; upload_id: string }[]
+  /** One job per video, in the order sent. v1.23: job_id = upload_id; upload_token and upload_url are null. */
+  videos: { job_id: string; upload_path: string; upload_token: string | null; upload_url: string | null }[]
 }
-export type GroupErrorCode = 'daily_limit' | 'missing_uploads' | 'already_finalized' | 'unknown_upload' | string
+export type GroupErrorCode =
+  | 'daily_limit'
+  | 'missing_uploads'
+  | 'already_finalized'
+  | 'bad_upload'
+  | 'too_many_uploads'
+  | 'upload_not_found'
+  | 'already_attached'
+  | string
 
 /** A group call failed. `code` from the backend; `remaining` (daily_limit) and `jobIds` (missing_uploads) when given. */
 export class GroupApiError extends ApiError {
   code: GroupErrorCode
   remaining?: number
   jobIds?: string[]
-  /** v1.23: upload ids the server does not have the file for (missing_uploads, unknown_upload). */
-  uploadIds?: string[]
-  constructor(
-    status: number,
-    message: string,
-    code: GroupErrorCode,
-    extra: { remaining?: number; jobIds?: string[]; uploadIds?: string[] } = {},
-  ) {
+  constructor(status: number, message: string, code: GroupErrorCode, extra: { remaining?: number; jobIds?: string[] } = {}) {
     super(status, message)
     this.code = code
     this.remaining = extra.remaining
     this.jobIds = extra.jobIds
-    this.uploadIds = extra.uploadIds
   }
 }
 
@@ -145,7 +147,7 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
   } catch {
     detail = undefined
   }
-  const d = (typeof detail === 'object' && detail ? detail : { code: detail }) as { code?: string; remaining?: number; job_ids?: string[]; upload_ids?: string[] }
+  const d = (typeof detail === 'object' && detail ? detail : { code: detail }) as { code?: string; remaining?: number; job_ids?: string[] }
   const code = d.code ?? String(res.status)
   const msg =
     res.status === 401
@@ -158,14 +160,18 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
             : 'You reached today’s limit of 100 videos. Try again tomorrow.'
           : code === 'already_finalized'
             ? 'This route is already being analyzed.'
-            : code === 'missing_uploads' || code === 'unknown_upload'
-              ? 'Some videos did not reach the server. They are uploading again.'
+            : code === 'missing_uploads'
+              ? 'Some videos are still uploading. Wait a moment, then tap “Try again”.'
+              : code === 'too_many_uploads'
+                ? 'You have 40 videos waiting to be added to a route. Remove some, or finish this upload first.'
+                : code === 'bad_upload'
+                  ? 'A video in this route was removed from the server (videos left for 24 hours are removed). Remove it, add it again, then tap “Try again”.'
             : code === 'storage_unavailable'
               ? 'The server could not get the upload ready. Tap “Try again”.'
               : res.status === 400
                 ? `The server refused this route (${code}). Check the videos, then try again.`
                 : `The server had a problem (${res.status}). Wait a minute, then tap “Try again”.`
-  throw new GroupApiError(res.status, msg, code, { remaining: d.remaining, jobIds: d.job_ids, uploadIds: d.upload_ids })
+  throw new GroupApiError(res.status, msg, code, { remaining: d.remaining, jobIds: d.job_ids })
 }
 
 /** v1.23: register one picked video; send the file with tus to `videos/{upload_path}`. */
@@ -173,7 +179,7 @@ export function createUpload(video: UploadIn, accessToken: string): Promise<Uplo
   return groupCall('/uploads', video, accessToken)
 }
 
-/** v1.23: the user removed a video before it was attached. Best effort for the caller. */
+/** v1.23: the user removed a video before it was attached (cancel the tus upload first). 404/409 are ignorable. */
 export function deleteUpload(uploadId: string, accessToken: string): Promise<void> {
   return groupCall(`/uploads/${encodeURIComponent(uploadId)}`, undefined, accessToken, 'DELETE')
 }
