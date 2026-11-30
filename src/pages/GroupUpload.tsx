@@ -24,6 +24,9 @@ import {
 } from '../lib/groups'
 import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
+import type { TargetHint } from '../lib/types'
+import { TargetPicker } from '../components/TargetPicker'
+import { Sheet } from '../components/Sheet'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 import { UploadQueue, uploadedShare, type UploadState } from '../lib/uploadQueue'
@@ -35,6 +38,8 @@ interface Clip {
   capturedAt: number
   outcome: Outcome
   group: string
+  /** v1.25 optional tap: the hold the user fell from, on this attempt (x, y 0..1 on the frame at `t` seconds). */
+  target?: (TargetHint & { t?: number }) | null
 }
 
 interface Group {
@@ -46,13 +51,16 @@ interface Group {
 }
 
 /** Upload step row: the file upload (from the queue), then "started" once its route is finalized. */
-type ClipState = UploadState | { s: 'started' } | { s: 'analyzed' } | { s: 'analysis_failed'; msg: string }
+/** `started` = Analyzing; `ap` = v1.25 analysis percent (uploads/jobs `progress`), null until the server reports it. */
+type ClipState = UploadState | { s: 'started'; ap?: number | null } | { s: 'analyzed' } | { s: 'analysis_failed'; msg: string }
 
 /** v1.24 server status of one video: the `uploads` row before its route is attached, then the `jobs` row (same id). */
 interface ServerState {
   from: 'upload' | 'job'
   status: string
   error: string | null
+  /** v1.25: analysis progress 0–100. */
+  progress: number | null
 }
 
 /** The signed-in user's access token, read fresh for each call (it refreshes in the background). */
@@ -208,6 +216,8 @@ export function GroupUpload() {
   const [canDrag] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches)
   // Full-screen player (not iPhone Safari, which uses its native player): the clip's object URL, its label, and
   // the thumbnail to give focus back to.
+  // The attempt whose "Tap the hold you fell from" sheet is open.
+  const [tapKey, setTapKey] = useState<string | null>(null)
   const [viewer, setViewer] = useState<{ src: string; label: string; from: HTMLButtonElement } | null>(null)
   const play = (c: Clip, el: HTMLButtonElement) => {
     const label = `the video from ${clipMeta(c)}`
@@ -249,7 +259,7 @@ export function GroupUpload() {
       if (!ids.length) return
       void sb
         .from(table)
-        .select('id,status,error')
+        .select('*') // '*': v1.25 adds `progress`; naming it would fail on an older backend
         .in('id', ids)
         .then(({ data }) => {
           if (!data?.length) return
@@ -257,7 +267,7 @@ export function GroupUpload() {
           setServer((m) => ({
             ...m,
             ...Object.fromEntries(
-              data.map((r) => [r.id as string, { from, status: r.status as string, error: (r.error as string | null) ?? null }]),
+              data.map((r) => [r.id as string, { from, status: r.status as string, error: (r.error as string | null) ?? null, progress: typeof r.progress === 'number' ? r.progress : null }]),
             ),
           }))
         })
@@ -414,7 +424,12 @@ export function GroupUpload() {
           if (deg != null) saveLastWallDeg(deg)
           const res = await createGroup(
             null, // v1.24: the server names the route from colour + grade at finalize
-            list.map((c) => ({ upload_id: queue.uploadId(c.key)!, outcome: c.outcome })),
+            // v1.25: an attempt's optional tap goes with its video (sends never carry one).
+            list.map((c) => ({
+              upload_id: queue.uploadId(c.key)!,
+              outcome: c.outcome,
+              ...(c.outcome === 'attempt' && c.target ? { target_hint: c.target } : {}),
+            })),
             await accessToken(),
           )
           gid = res.group_id
@@ -464,9 +479,11 @@ export function GroupUpload() {
     const sv = id ? server[id] : undefined
     if (sv?.status === 'failed') return { s: 'analysis_failed', msg: sv.error || 'The analysis failed. Remove this video, or try another one.' }
     if (sv?.from === 'job' && sv.status === 'ready') return { s: 'analyzed' }
-    if (started[c.key]) return { s: 'started' }
-    return up[c.key] ?? (made.current.jobs[c.key] ? { s: 'started' } : { s: 'queued' })
+    const q = up[c.key]
+    if (started[c.key] || q?.s === 'uploaded' || (!q && made.current.jobs[c.key])) return { s: 'started', ap: sv?.progress ?? null }
+    return q ?? { s: 'queued' }
   }
+
   const failMsgs = [
     ...new Set(
       clips.flatMap((c) => {
@@ -485,6 +502,7 @@ export function GroupUpload() {
   // would not help); the reason shows under the status line.
   const serverFailed = clips.filter((c) => stateOf(c).s === 'analysis_failed').length
   const noColour = live.filter((g) => !g.colour).length
+  const tapClip = tapKey ? clips.find((c) => c.key === tapKey) : undefined
   const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
   const full = clips.length >= MAX_AT_ONCE
@@ -584,7 +602,8 @@ export function GroupUpload() {
                     canDrag={canDrag}
                     dragging={dragKey === c.key}
                     groups={live.map((x) => ({ key: x.key, name: nameOf(x) }))}
-                    onChange={(p) => setClip(c.key, p)}
+                    onChange={(p) => setClip(c.key, p.outcome === 'send' ? { ...p, target: null } : p)}
+                    onTap={() => setTapKey(c.key)}
                     onMove={(to) => moveClip(c.key, to)}
                     onRemove={() => removeClip(c.key)}
                     onDragStart={(e) => {
@@ -704,6 +723,16 @@ export function GroupUpload() {
           )}
         </>
       )}
+      {tapClip && (
+        <TapSheet
+          clip={tapClip}
+          onSave={(target) => {
+            setClip(tapClip.key, { target })
+            setTapKey(null)
+          }}
+          onClose={() => setTapKey(null)}
+        />
+      )}
       {viewer &&
         // In <body>: above the sticky header and footer.
         createPortal(<VideoOverlay src={viewer.src} label={`Playing ${viewer.label}`} onClose={closeViewer} />, document.body)}
@@ -778,7 +807,7 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
     return (
       <span className="clip-status">
         <span className="pulse" aria-hidden />
-        Analyzing
+        Analyzing{state.s === 'started' && state.ap != null && ` ${Math.round(state.ap)}%`}
       </span>
     )
   return <span className="clip-status">Uploading {state.s === 'uploading' ? Math.round(state.p * 100) : 0}%</span>
@@ -794,6 +823,7 @@ function ClipRow({
   dragging,
   groups,
   onChange,
+  onTap,
   onMove,
   onRemove,
   onDragStart,
@@ -808,6 +838,7 @@ function ClipRow({
   dragging: boolean
   groups: { key: string; name: string }[]
   onChange: (p: Partial<Clip>) => void
+  onTap: () => void
   onMove: (to: string) => void
   onRemove: () => void
   onDragStart: (e: DragEvent) => void
@@ -822,9 +853,9 @@ function ClipRow({
     >
       <span className="thumb-wrap">
         <PlayThumb url={thumb} label={`the video from ${clipMeta(clip)}`} onPlay={onPlay} />
-        {state.s === 'uploading' && (
+        {(state.s === 'uploading' || (state.s === 'started' && state.ap != null)) && (
           <span className="thumb-progress" aria-hidden>
-            <span style={{ width: `${Math.round(state.p * 100)}%` }} />
+            <span style={{ width: `${Math.round(state.s === 'uploading' ? state.p * 100 : (state.ap ?? 0))}%` }} />
           </span>
         )}
       </span>
@@ -855,12 +886,36 @@ function ClipRow({
         </button>
         <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
       </div>
+      {/* v1.25 optional tap, attempts only: full width under the row, aligned with the text column. */}
+      {clip.outcome === 'attempt' && (
+        <div className="row-tap">
+          {clip.target ? (
+            <>
+              <span className="ok small">
+                <span aria-hidden>✓ </span>Hold marked
+              </span>
+              <button type="button" className="link-btn small" onClick={onTap} aria-label={`Change the hold on the video from ${clipMeta(clip)}`}>
+                Change
+              </button>
+              <button type="button" className="link-btn small" onClick={() => onChange({ target: null })} aria-label={`Clear the hold on the video from ${clipMeta(clip)}`}>
+                Clear
+              </button>
+            </>
+          ) : (
+            <button type="button" className="link-btn small" onClick={onTap}>
+              Tap the hold you fell from <span className="muted">(optional)</span>
+            </button>
+          )}
+        </div>
+      )}
     </li>
   )
 }
 
 function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string; state: ClipState; onRetry: () => void }) {
-  const pct = state.s === 'uploading' ? state.p * 100 : state.s === 'queued' || state.s === 'failed' ? 0 : 100
+  // Upload %, then analysis % (v1.25); Analyzing with no number yet = an indeterminate bar.
+  const pct =
+    state.s === 'uploading' ? state.p * 100 : state.s === 'started' ? (state.ap ?? null) : state.s === 'analyzed' ? 100 : 0
   return (
     <li className="clip-row upload-row">
       <div className="clip-top">
@@ -869,8 +924,8 @@ function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string
           <span className="clip-time">
             {clipMeta(clip)} · {clip.outcome === 'send' ? 'Send' : 'Attempt'}
           </span>
-          <div className="progress" aria-hidden>
-            <div className="progress-bar" style={{ width: `${Math.round(pct)}%` }} />
+          <div className={'progress' + (pct == null ? ' indeterminate' : '')} aria-hidden>
+            <div className="progress-bar" style={pct == null ? undefined : { width: `${Math.round(pct)}%` }} />
           </div>
           <RowStatus state={state} onRetry={onRetry} />
         </div>
@@ -947,5 +1002,40 @@ function RouteFields({ group, remembered, onChange }: { group: Group; remembered
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * v1.25 optional tap on one attempt: the existing TargetPicker (with the frame slider) in a sheet. Done saves the
+ * tap; Cancel, Escape or the backdrop keep the old one.
+ */
+function TapSheet({
+  clip,
+  onSave,
+  onClose,
+}: {
+  clip: Clip
+  onSave: (target: (TargetHint & { t?: number }) | null) => void
+  onClose: () => void
+}) {
+  const [draft, setDraft] = useState<(TargetHint & { t?: number }) | null>(clip.target ?? null)
+  return (
+    <Sheet title="Tap the hold you fell from" onClose={onClose} className="tap-sheet">
+      <p className="muted small">Optional: without it, AI finds the hold.</p>
+      <TargetPicker
+        file={clip.file}
+        value={draft ? { x: draft.x, y: draft.y } : null}
+        onChange={(v, t) => setDraft(v ? { ...v, ...(t > 0 ? { t } : {}) } : null)}
+        scrub
+      />
+      <div className="cta-pair">
+        <button type="button" className="btn wide" disabled={!draft} onClick={() => onSave(draft)}>
+          Done
+        </button>
+        <button type="button" className="btn ghost wide" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </Sheet>
   )
 }

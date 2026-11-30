@@ -7,7 +7,9 @@ import { useJobs } from '../lib/jobs'
 import { requireSupabase } from '../lib/supabase'
 import { useTiles, type Tile } from '../lib/thumbs'
 import type { Cue, Job } from '../lib/types'
-import { StatusPill, when } from './Jobs'
+import { ProgressLine, StatusPill } from '../components/Status'
+import { appState } from '../lib/status'
+import { when } from './Jobs'
 
 /** The top tips of each ready video, by job id. Refetched when another video becomes ready. */
 function useTips(readyIds: string[]): Record<string, Cue[]> {
@@ -150,9 +152,10 @@ function GroupVideo({ job, tile, label, tips, compared }: { job: Job; tile?: Til
             {label}
           </span>
           {compared && <span className="compared-badge">Compared with send</span>}
-          <StatusPill status={job.status} />
+          <StatusPill state={appState(job.status)} />
         </span>
       </Link>
+      {appState(job.status) === 'analyzing' && <ProgressLine label="Analyzing" pct={job.progress} />}
       {job.status === 'failed' && job.error && <p className="err small">{job.error}</p>}
       {/* Coaching is for attempts only: a send shows as "Sent", with no tips. */}
       {job.status === 'ready' && send && <p className="muted small">Sent. No tips on a send.</p>}

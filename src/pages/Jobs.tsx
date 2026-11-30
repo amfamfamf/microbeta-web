@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { StatusMark } from '../components/Status'
 import { useAuth } from '../lib/auth'
 import { useGroups } from '../lib/groupsData'
-import { STATUS_LABEL, useJobs } from '../lib/jobs'
+import { useJobs } from '../lib/jobs'
+import { APP_WORD, appState, worstState, type AppState } from '../lib/status'
 import { useTiles, type Tile } from '../lib/thumbs'
+import type { ClimbGroup } from '../lib/groups'
 import type { Job } from '../lib/types'
-import { fmtLength } from '../lib/time'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function when(iso: string) {
@@ -14,11 +16,52 @@ export function when(iso: string) {
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
+/** One My videos tile: a route (all its videos) or an old single video. */
+interface Item {
+  key: string
+  to: string
+  name: string
+  /** The video whose frame is the thumbnail: the route's first by capture time. */
+  cover: Job
+  count: number
+  state: AppState
+  latest: string
+}
+
+const byCapture = (a: Job, b: Job) => (a.captured_at ?? a.created_at).localeCompare(b.captured_at ?? b.created_at)
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function tileItems(jobs: Job[], groups: ClimbGroup[]): Item[] {
+  const named = new Map(groups.map((g) => [g.id, g]))
+  const byGroup = new Map<string, Job[]>()
+  const items: Item[] = []
+  for (const j of jobs) {
+    if (j.group_id) byGroup.set(j.group_id, [...(byGroup.get(j.group_id) ?? []), j])
+    else
+      items.push({ key: j.id, to: `/jobs/${j.id}`, name: when(j.created_at), cover: j, count: 1, state: appState(j.status), latest: j.created_at })
+  }
+  for (const [gid, list] of byGroup) {
+    const sorted = [...list].sort(byCapture)
+    items.push({
+      key: gid,
+      to: `/groups/${gid}`,
+      name: named.get(gid)?.name ?? 'Route',
+      cover: sorted[0],
+      count: list.length,
+      state: worstState(list.map((j) => appState(j.status))),
+      latest: list.reduce((m, j) => (j.created_at > m ? j.created_at : m), ''),
+    })
+  }
+  return items.sort((a, b) => b.latest.localeCompare(a.latest))
+}
+
+/** My videos: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
 export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
-  const tiles = useTiles(jobs)
   const groups = useGroups()
+  const items = jobs ? tileItems(jobs, groups) : []
+  const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
 
   return (
     <div className="stack">
@@ -26,15 +69,6 @@ export function Jobs() {
         <h1>My videos</h1>
         <AddVideo size="small" />
       </div>
-      {groups.length > 0 && (
-        <nav className="route-chips" aria-label="Routes">
-          {groups.map((g) => (
-            <Link key={g.id} to={`/groups/${g.id}`} className="chip">
-              {g.name ?? 'Route'}
-            </Link>
-          ))}
-        </nav>
-      )}
       {error && <ErrorBox message={error} onRetry={retry} />}
       {!jobs && !error && <Spinner />}
       {jobs && jobs.length === 0 && (
@@ -43,10 +77,10 @@ export function Jobs() {
           <AddVideo variant="ghost" />
         </div>
       )}
-      {jobs && jobs.length > 0 && (
-        <ul className="video-grid">
-          {jobs.map((j) => (
-            <JobTile key={j.id} job={j} tile={tiles[j.id]} />
+      {items.length > 0 && (
+        <ul className="video-grid route-grid">
+          {items.map((it) => (
+            <RouteTile key={it.key} item={it} tile={tiles[it.cover.id]} />
           ))}
         </ul>
       )}
@@ -54,37 +88,23 @@ export function Jobs() {
   )
 }
 
-export function StatusPill({ status }: { status: Job['status'] }) {
-  return (
-    <span className={`pill ${status}`}>
-      {(status === 'analyzing' || status === 'uploaded') && <span className="pulse" aria-hidden />}
-      {STATUS_LABEL[status]}
-    </span>
-  )
-}
-
-
-function JobTile({ job, tile }: { job: Job; tile?: Tile }) {
+/** Thumbnail (no badges on it), then the name with its status symbol under it. */
+function RouteTile({ item, tile }: { item: Item; tile?: Tile }) {
+  const videos = item.count === 1 ? '1 video' : `${item.count} videos`
   return (
     <li>
-      <Link
-        to={`/jobs/${job.id}`}
-        className="tile"
-        aria-label={`Video from ${when(job.created_at)}, ${STATUS_LABEL[job.status]}`}
-      >
-        {tile?.img ? (
-          <img src={tile.img} alt="" loading="lazy" />
-        ) : tile?.video ? (
-          <video src={`${tile.video}#t=0.5`} muted playsInline preload="metadata" tabIndex={-1} />
-        ) : null}
-        {job.status !== 'ready' && (
-          <span className={`tile-badge ${job.status}`}>
-            {(job.status === 'analyzing' || job.status === 'uploaded') && <span className="pulse" aria-hidden />}
-            {job.status === 'failed' && <span aria-hidden>✕ </span>}
-            {STATUS_LABEL[job.status]}
-          </span>
-        )}
-        {job.duration_s != null && job.duration_s > 0 && <span className="tile-dur">{fmtLength(job.duration_s)}</span>}
+      <Link to={item.to} className="route-tile" aria-label={`${item.name}, ${videos}, ${APP_WORD[item.state]}`}>
+        <span className="tile">
+          {tile?.img ? (
+            <img src={tile.img} alt="" loading="lazy" />
+          ) : tile?.video ? (
+            <video src={`${tile.video}#t=0.5`} muted playsInline preload="metadata" tabIndex={-1} />
+          ) : null}
+        </span>
+        <span className="tile-cap" aria-hidden>
+          <span className="tile-name">{item.name}</span>
+          <StatusMark state={item.state} />
+        </span>
       </Link>
     </li>
   )

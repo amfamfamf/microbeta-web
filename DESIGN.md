@@ -505,7 +505,6 @@ no sign-in).
     two are muted small. No ghost in any of the three.
   - Control row: a "Sender" toggle (dashed figure with a flag; icon `--ov-sender-tag` when on) next to Ghost when
     the clip has a sender ghost. Off by default.
-- My videos lists routes as `.route-chips` (one scrolling row).
 
 ## Voice
 
@@ -519,10 +518,33 @@ Tap targets ≥ 44 × 44 px. Never color alone: badges carry text, overlay lines
 Every cue is also text below the video. Follow light/dark and reduce-motion settings.
 
 ### Status words (2026-11-30)
-- Four words everywhere: Uploading, Analyzing, Analyzed, Failed. `STATUS_LABEL`: job `uploaded` and `analyzing` →
-  "Analyzing" (a job row exists only after its file is uploaded, and pose runs on upload), `ready` → "Analyzed",
-  `failed` → "Failed". Used by My videos tiles (badge hidden once Analyzed; the tile's aria-label still says it), the
-  route page status pill, and the job page stepper (Uploading → Analyzing → Analyzed).
+- Four words everywhere: Uploading, Analyzing, Analyzed, Failed, from one mapping, `appState` in `lib/status.ts`:
+  job `uploaded` and `analyzing` → Analyzing (a job row exists only after its file is uploaded, and pose runs on
+  upload; a job stuck in `uploaded` shows Analyzing and the backend starts it, so no Start button), `ready` →
+  Analyzed, `failed` → Failed. The job page pill, stepper (Uploading → Analyzing → Analyzed) and text all read it, so
+  they never disagree. `StatusPill` (route page, job page): pulse ring for Uploading/Analyzing, ✓ in `--success` for
+  Analyzed, ✕ in `--danger` for Failed.
+- Progress bar + percent wherever a video shows Uploading or Analyzing (`ProgressLine`, or the row's own bar):
+  organize rows ("Analyzing 40%" and the thumbnail bar), upload step rows, route page cards, job page. Upload % from
+  tus; analysis % from v1.25 `uploads.progress` / `jobs.progress` (0–100; read with `select('*')` so an older backend
+  does not fail). No number yet: an indeterminate sliding bar (static at reduced motion) and the word alone; the job
+  page keeps its time estimate until the server reports progress.
+- Job page before the result: the uploaded original plays (`.original-video`, signed URL to the `videos` bucket,
+  native controls, muted), above the stepper; hidden after the 30-day cleanup.
+
+### My videos (2026-11-30)
+- One tile per route (`.route-grid`: 2 across on phones, 3 from 600 px), newest first: the route's first video's
+  frame (by capture time; no badge or length on the image), then the route name ("Blue V7", `.tile-name`, ellipsis)
+  with a `StatusMark` for the route's worst state (Failed > Uploading > Analyzing > Analyzed): ↑, pulse ring, ✓
+  (`--success`), ⚠ (`--danger`): a shape per state, so colour is never the only cue, plus the word for screen readers
+  (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
+  its own tile, named by date, and opens its job page.
+
+### Optional tap (v1.25, Organize)
+- Each Attempt row gets a full-width `.row-tap` line under it (aligned with the text column): "Tap the hold you fell
+  from (optional)". It opens `TapSheet`, the existing TargetPicker with the frame slider in a bottom sheet; Done saves,
+  Cancel keeps the old tap. Once set: "✓ Hold marked" with Change and Clear. Sends get none (switching to Send clears
+  it). Sent per video in POST /groups as `target_hint {x, y, t?}` (v1.25 draft: field name to confirm).
 - No single upload any more: every pick (one video included) goes to `/groups/new`, so every video gets a route card.
   `/upload` and `/guide` redirect there; FeedEnd's "Upload a video" links there. A video whose length the browser
   cannot read is left out ("add it from your phone, or try Safari or Chrome").

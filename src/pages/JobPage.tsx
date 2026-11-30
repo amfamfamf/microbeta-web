@@ -10,15 +10,17 @@ import { MoreMenu } from '../components/MoreMenu'
 import { ResultView } from '../components/ResultView'
 import { ShareButton } from '../components/ShareButton'
 import { forDisplay } from '../lib/groups'
-import { fetchJson, startJob } from '../lib/api'
+import { fetchJson } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useJob } from '../lib/jobs'
 import { objectPath, requireSupabase } from '../lib/supabase'
 import { deleteJob } from '../lib/thumbs'
 import type { Cue, CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
-import { StatusPill, when } from './Jobs'
+import { StatusPill } from '../components/Status'
+import { appState } from '../lib/status'
+import { when } from './Jobs'
 
-const STEPS: Job['status'][] = ['uploaded', 'analyzing', 'ready']
+const STEPS = ['Uploading', 'Analyzing', 'Analyzed'] as const
 
 export function JobPage() {
   const { id = '' } = useParams()
@@ -32,6 +34,7 @@ export function JobPage() {
   return (
     <div className="stack">
       <JobHeader job={job} />
+      <OriginalVideo job={job} />
       <StatusSteps job={job} />
     </div>
   )
@@ -93,7 +96,7 @@ function JobHeader({ job }: { job: Job }) {
         <JobMore job={job} />
       </FloatBar>
       <p className="row small muted">
-        {when(job.created_at)} <StatusPill status={job.status} />
+        {when(job.created_at)} <StatusPill state={appState(job.status)} />
       </p>
     </>
   )
@@ -135,48 +138,48 @@ function DeleteVideo({ job, open, onClose }: { job: Job; open: boolean; onClose:
   )
 }
 
-function StatusSteps({ job }: { job: Job }) {
-  const [err, setErr] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const idx = job.status === 'failed' ? 1 : STEPS.indexOf(job.status)
+/**
+ * Before the result: the uploaded original plays (signed URL to the videos bucket), so the user can watch it while it
+ * is analyzed. Hidden once the 30-day cleanup removed it, or if the URL cannot be made.
+ */
+function OriginalVideo({ job }: { job: Job }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (job.original_deleted_at) return
+    let cancelled = false
+    requireSupabase()
+      .storage.from('videos')
+      .createSignedUrl(objectPath(job.video_path, 'videos'), 3600)
+      .then(({ data }) => {
+        if (!cancelled && data?.signedUrl) setUrl(data.signedUrl)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [job.video_path, job.original_deleted_at])
+  if (!url) return null
+  return <video className="original-video" src={url} controls muted playsInline preload="metadata" aria-label="Your uploaded video" />
+}
 
+/**
+ * Pill, stepper and text all come from `appState` (lib/status), so they never disagree. A job still `uploaded` shows
+ * as Analyzing with no Start button: the backend starts it.
+ */
+function StatusSteps({ job }: { job: Job }) {
+  const st = appState(job.status)
+  const idx = st === 'analyzed' ? 2 : 1
   return (
     <div className="card">
       <ol className="stepper">
         {STEPS.map((s, i) => (
-          <li key={s} className={i < idx ? 'done' : i === idx ? (job.status === 'failed' ? 'failed' : 'current') : ''}>
-            {s === 'uploaded' ? 'Uploading' : s === 'analyzing' ? (job.status === 'failed' ? 'Failed' : 'Analyzing') : 'Analyzed'}
+          <li key={s} className={i < idx ? 'done' : i === idx ? (st === 'failed' ? 'failed' : 'current') : ''}>
+            {i === 1 && st === 'failed' ? 'Failed' : s}
           </li>
         ))}
       </ol>
-      {job.status === 'analyzing' && <AnalysisProgress since={job.updated_at} durationS={job.duration_s} />}
-      {job.status === 'uploaded' && (
-        <>
-          <p className="muted">The video is uploaded but analysis has not started.</p>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true)
-              setErr(null)
-              try {
-                const { data } = await requireSupabase().auth.getSession()
-                await startJob(job.id, data.session?.access_token ?? '')
-              } catch (e) {
-                setErr((e as Error).message)
-              } finally {
-                setBusy(false)
-              }
-            }}
-          >
-            {busy ? 'Starting…' : 'Start analysis'}
-          </button>
-          {err && <p className="err">{err}</p>}
-        </>
-      )}
-      {job.status === 'failed' && job.quality && !job.quality.passed && <QualityFailed report={job.quality} />}
-      {job.status === 'failed' && !(job.quality && !job.quality.passed) && (
+      {st === 'analyzing' && <AnalysisProgress since={job.updated_at} durationS={job.duration_s} actual={job.progress} />}
+      {st === 'failed' && job.quality && !job.quality.passed && <QualityFailed report={job.quality} />}
+      {st === 'failed' && !(job.quality && !job.quality.passed) && (
         <div className="banner error">
           <p>{job.error || 'The analysis failed.'}</p>
           <p className="small">Try again with a new video.</p>
@@ -211,7 +214,8 @@ function estimateProgress(elapsedS: number, est: number): number {
   return Math.min(0.95, 0.95 * (1 - Math.exp((-2.3 * t) / est)) + 0.02)
 }
 
-function AnalysisProgress({ since, durationS }: { since: string; durationS?: number | null }) {
+/** v1.25 `actual` (jobs.progress, 0–100) when the server reports it; else the time estimate below. */
+function AnalysisProgress({ since, durationS, actual }: { since: string; durationS?: number | null; actual?: number | null }) {
   const [now, setNow] = useState(() => Date.now())
   const [mounted] = useState(() => Date.now())
   const parsed = Date.parse(since)
@@ -222,7 +226,7 @@ function AnalysisProgress({ since, durationS }: { since: string; durationS?: num
   }, [])
   const elapsed = (now - start) / 1000
   const est = expectedSeconds(durationS)
-  const p = estimateProgress(elapsed, est)
+  const p = actual != null && Number.isFinite(actual) ? Math.max(0, Math.min(100, actual)) / 100 : estimateProgress(elapsed, est)
   const pct = Math.round(p * 100)
   const stage = STAGES.findIndex((s) => p < s.until)
   const step = stage === -1 ? STAGES.length - 1 : stage
@@ -239,7 +243,7 @@ function AnalysisProgress({ since, durationS }: { since: string; durationS?: num
       <div
         className="progress"
         role="progressbar"
-        aria-label="Analysis progress (estimate)"
+        aria-label={actual != null ? 'Analysis progress' : 'Analysis progress (estimate)'}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
@@ -247,7 +251,7 @@ function AnalysisProgress({ since, durationS }: { since: string; durationS?: num
         <div className="progress-bar" style={{ width: `${pct}%` }} />
       </div>
       <p className="muted small">
-        {left > 5 ? `About ${left} s left.` : 'Almost done — a long clip can take a bit more.'} You can leave this page; the
+        {actual != null ? '' : left > 5 ? `About ${left} s left. ` : 'Almost done — a long clip can take a bit more. '}You can leave this page; the
         result shows up in “My videos”.
       </p>
     </div>

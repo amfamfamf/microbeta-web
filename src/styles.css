@@ -165,6 +165,15 @@ input[type='email'], input[type='tel'], select, .share-url {
 .file-info { margin-top: 10px; word-break: break-all; }
 .privacy { background: var(--surface-2); border-radius: var(--r-card); padding: 10px 12px; color: var(--text-muted); }
 .progress { height: 6px; border-radius: var(--r-pill); background: var(--surface); overflow: hidden; }
+/* No percent yet (Analyzing before the server reports progress): a sliding segment, not a fake number. */
+.progress.indeterminate .progress-bar { width: 30%; animation: progress-slide 1.4s var(--ease-standard) infinite; }
+@keyframes progress-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .progress.indeterminate .progress-bar { animation: none; width: 100%; opacity: 0.35; } }
+.progress-line { display: flex; flex-direction: column; gap: 4px; }
+.progress-line .progress { background: var(--border); }
+.progress-text { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* Job page before the result: the uploaded original plays. */
+.original-video { width: 100%; max-height: 60vh; border-radius: var(--r-card); background: var(--vc-stage-bg); display: block; }
 .progress-bar { height: 100%; background: var(--text); transition: width var(--motion-base); }
 
 /* Jobs */
@@ -178,10 +187,7 @@ input[type='email'], input[type='tel'], select, .share-url {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--r-pill);
   font: 500 12px/16px var(--font-ui); white-space: nowrap; background: var(--surface); color: var(--text);
 }
-.pill.ready::before {
-  content: ''; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--cog); box-shadow: 0 0 0 1.5px var(--ov-outline);
-}
+.pill.analyzed { color: var(--success); }
 .pill.failed { color: var(--danger); }
 .pill.failed::before { content: '✕'; font-weight: 700; }
 .pulse {
@@ -703,14 +709,19 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 }
 .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tile-badge, .tile-dur {
-  position: absolute; display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px; border-radius: var(--r-pill);
-  background: var(--surface); color: var(--text); font: 500 11px/16px var(--font-ui);
-}
-.tile-badge { top: 6px; left: 6px; }
-.tile-badge.failed { color: var(--danger); }
-.tile-dur { bottom: 6px; right: 6px; }
+/* One tile per route: the first video's frame (no badges on it), then the name and its status symbol. 2 across on
+   phones (room for "Purple V12 · 2"), 3 from 600 px. */
+.route-grid { grid-template-columns: repeat(2, 1fr); gap: 16px 10px; }
+@media (min-width: 600px) { .route-grid { grid-template-columns: repeat(3, 1fr); } }
+.route-tile { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; border-radius: var(--r-inner); }
+.route-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.tile-cap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/20px var(--font-ui); }
+/* Status symbol: a different shape per state (↑, pulse ring, ✓, ⚠), so colour is never the only cue. */
+.status-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; font: 700 14px/16px var(--font-ui); color: var(--text-muted); }
+.status-mark.analyzed { color: var(--success); }
+.status-mark.failed { color: var(--danger); }
+.status-mark .pulse { width: 10px; height: 10px; }
 
 /* ---------------------------------------------------------------- delete + confirm modal */
 .btn.destructive { background: transparent; color: var(--danger); border-color: var(--danger); }
@@ -963,6 +974,12 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .route-sec.drop-over { box-shadow: 0 0 0 2px var(--accent); background: var(--surface-2); }
 .route-note { margin: -2px 0 6px; }
 .org-row.dragging { opacity: 0.45; }
+/* v1.25 optional tap: a full-width line under the row, aligned with the text column (64 px thumb + 12 px gap). */
+.org-row { flex-wrap: wrap; }
+.row-tap { flex-basis: 100%; display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding-left: 76px; margin-top: -2px; }
+.row-tap .link-btn { margin: -12px 0; padding: 12px 0; gap: 4px; font: 600 13px/16px var(--font-ui); }
+.row-tap .link-btn .muted { font-weight: 500; }
+.tap-sheet .cta-pair { margin-top: 12px; }
 /* v1.24 route card fields under the route name: hold colour (required), grade (optional), wall angle. */
 .route-fields {
   display: flex; flex-direction: column; gap: 12px; margin: 4px 0 10px; padding: 12px;
@@ -1094,8 +1111,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .group-video-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .group-video-label { font-weight: 600; }
 .group-tips { margin: 0; padding-left: 20px; font-size: 14px; line-height: 20px; }
-.route-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.route-chips .chip { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--border); }
 
 /* Full-screen player (VideoViewer): every browser except iPhone Safari, which uses its native player. */
 .video-viewer {

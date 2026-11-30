@@ -45,6 +45,8 @@ export interface Job {
   outcome?: 'send' | 'attempt' | null
   /** Climb groups: the file's lastModified (best guess at capture time), for ordering. */
   captured_at?: string | null
+  /** v1.25: analysis progress, 0–100 (null before it starts or on an older backend). */
+  progress?: number | null
   created_at: string
   updated_at: string
 }
