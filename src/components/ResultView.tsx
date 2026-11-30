@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
-import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
+import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
-import type { Fall, FeaturesJson, ResultJson } from '../lib/types'
+import type { Fall, FeaturesJson, ResultJson, WallClass } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
@@ -391,14 +391,16 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   // Cards on the video: [Why you fell] + the tips. The why card shows the attempt's fall reason (v1.8) with the same
   // words as the "Why you fell" section: the label and the evidence sentence, or the "not clear" line. None without a
   // fall reason, without cues, or in "full video" with several attempts (then it starts at tip 1).
+  // Slab changes the foot-cut wording ("Feet slipped"). Optional chain: old results may lack `wall`.
+  const wallClass: WallClass | undefined = result.wall?.class
   const whyCard: TipCardData | null = useMemo(() => {
     if (result.cues.length === 0 || (full && multi) || !cur.fall) return null
-    const r = fallReason(cur.fall)
+    const r = fallReason(cur.fall, wallClass)
     if (!r.v18) return null
     return r.shown
-      ? { title: r.label, text: evidenceLine(cur.fall, 3, false) ?? '', time: null, why: true }
+      ? { title: r.label, text: evidenceLine(cur.fall, 3, false, wallClass) ?? '', time: null, why: true }
       : { title: 'Why you fell', text: `${UNCLEAR_FALL}.`, time: null, why: true }
-  }, [result.cues.length, full, multi, cur.fall])
+  }, [result.cues.length, full, multi, cur.fall, wallClass])
   const showWhy = whyCard != null && onWhy
   const cardPos = whyCard ? (onWhy ? 0 : activeCue + 1) : activeCue
   const cardTotal = result.cues.length + (whyCard ? 1 : 0)
@@ -457,6 +459,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     !fill && !(full && multi) && cur.fall ? (
       <FallReasonLine
         fall={cur.fall}
+        wall={wallClass}
         attempt={multi ? cur.index + 1 : null}
         onShow={(t) => {
           setDetailsOpen(false)
@@ -538,7 +541,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               <div key={a.index} className="details-row">
                 <dt>Attempt {a.index + 1}</dt>
                 <dd>
-                  {a.fall ? `${reasonText(a.fall)} at ${fmtClock(a.fall.time)}` : 'No fall found'}
+                  {a.fall ? `${reasonText(a.fall, wallClass)} at ${fmtClock(a.fall.time)}` : 'No fall found'}
                   {` · ${a.cues.length} cue${a.cues.length === 1 ? '' : 's'}`}
                 </dd>
               </div>
@@ -546,11 +549,11 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
           ) : result.fall ? (
             <>
               <dt>Fall</dt>
-              <dd>{reasonText(result.fall)}</dd>
+              <dd>{reasonText(result.fall, wallClass)}</dd>
               {result.fall.kind_scores && (
                 <>
                   <dt>Reason scores</dt>
-                  <dd>{scoresText(result.fall)}</dd>
+                  <dd>{scoresText(result.fall, wallClass)}</dd>
                 </>
               )}
               <dt>Fall time</dt>
@@ -816,24 +819,34 @@ function FilmingTips({ tips, first }: { tips: string[]; first?: boolean }) {
 }
 
 /** Reason for the details list: label plus reason confidence (v1.8), or the old label. */
-function reasonText(f: Fall): string {
-  const r = fallReason(f)
+function reasonText(f: Fall, wall: WallClass | undefined): string {
+  const r = fallReason(f, wall)
   if (!r.v18) return r.label
   const pct = `${Math.round((r.confidence ?? 0) * 100)}%`
   return r.shown ? `${r.label} (${pct} sure)` : `${r.label} (best guess ${pct})`
 }
 
-function scoresText(f: Fall): string {
+function scoresText(f: Fall, wall: WallClass | undefined): string {
   return rankedScores(f)
-    .map(([k, v]) => `${FALL_KIND[k] ?? k} ${Math.round(v * 100)}%`)
+    .map(([k, v]) => `${kindName(k, wall)} ${Math.round(v * 100)}%`)
     .join(' · ')
 }
 
 /** v1.8 "Why you fell" line under the player. Older results (no kind_confidence) show nothing here, as before. */
-function FallReasonLine({ fall, attempt, onShow }: { fall: Fall; attempt: number | null; onShow: (t: number) => void }) {
-  const r = fallReason(fall)
+function FallReasonLine({
+  fall,
+  wall,
+  attempt,
+  onShow,
+}: {
+  fall: Fall
+  wall: WallClass | undefined
+  attempt: number | null
+  onShow: (t: number) => void
+}) {
+  const r = fallReason(fall, wall)
   if (!r.v18) return null
-  const line = r.shown ? evidenceLine(fall) : null
+  const line = r.shown ? evidenceLine(fall, 3, true, wall) : null
   const first = r.shown ? fall.evidence?.reduce((m, e) => Math.min(m, e.time), Infinity) : undefined
   return (
     <section className="fall-reason" aria-label="Why you fell">

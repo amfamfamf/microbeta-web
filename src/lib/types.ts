@@ -55,11 +55,11 @@ export type FallKind = 'hand_off' | 'foot_cut_then_off' | 'swing_off' | 'barn_do
 
 /** v1.8: a moment the fall reason rests on. */
 export interface FallEvidence {
-  kind: 'foot_off' | 'hand_off' | 'reach_short' | 'rotate' | 'swing_out' | 'launch' | 'apex'
+  kind: 'foot_off' | 'feet_slide' | 'hand_off' | 'reach_short' | 'rotate' | 'swing_out' | 'launch' | 'apex'
   frame: number
   time: number
   limb?: LimbName
-  /** Numbers, e.g. lateral_speed, out_rise, degrees, cog_offset. */
+  /** Numbers, e.g. lateral_speed, out_rise, degrees, cog_offset, foot_drop (feet_slide). */
   extra?: Record<string, number>
 }
 

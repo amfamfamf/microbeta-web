@@ -9,7 +9,8 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "preview": "vite preview",
-    "fixtures": "node scripts/make-fixtures.mjs"
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "test": "node --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

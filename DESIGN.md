@@ -100,7 +100,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   other mode and no URL switch. The video is as large as the space below its top allows (portrait clips are full
   width, 375x667 at 375x812). There is no cue card or carousel under the video, in any case.
 - Card 0 is "Why you fell" (when the attempt has a v1.8 fall reason and the result has cues): title = the reason
-  label ("Came up short on the reach"; "Why you fell" when the reason is unclear), text = the same evidence sentence
+  label ("Came up short on the reach"; "Why you fell" when the reason is unclear; on slab (`result.wall.class`) a
+  foot cut reads "Feet slipped, then hands came off", and feet_slide evidence reads "your feet slipped", else "slid
+  down"; never the drop number), text = the same evidence sentence
   as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
   ending inline (like the tip time m:ss) with `.tip-onward` "Swipe to see N tips →" (N = the tips after it; "Swipe to see 1 tip →") (13 px semibold, nowrap, a button to
   tip 1; its 44 px hit area adds no line height). Same in the pill popover. No count, no m:ss, no
