@@ -34,6 +34,8 @@ interface Props {
   compact?: boolean
   /** Drawn on top of everything inside the video box (homepage swipe hint). Not part of the tip swipe or play tap. */
   overlay?: ReactNode
+  /** Demo feed: the full-screen button at the right end of the bar (hidden with the overlay, like the bar). */
+  fullscreen?: { on: boolean; toggle: () => void }
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -82,6 +84,16 @@ const BackIcon = () => (
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 )
+/** Full screen: four corners pointing out. Exit: four corners pointing in. */
+const FullscreenIcon = ({ exit }: { exit?: boolean }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    {exit ? (
+      <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+    ) : (
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    )}
+  </svg>
+)
 /** Details: an "i" in a circle. */
 const InfoIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
@@ -108,7 +120,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay }: Props) {
+export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -120,16 +132,10 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   // allows. There is no card under the video.
   useLayoutEffect(() => {
     const el = stageRef.current
-    if (!el) return
+    // One-screen views (fill) are sized in CSS: the stage takes the height left in its host and the box fits the
+    // video inside it (container units), so late font loads, the phone's browser bars and full screen all follow.
+    if (!el || fill) return
     const fit = () => {
-      const item = fill ? el.closest('.feed-item, .result-screen') : null
-      if (item) {
-        // Feed: the item is the screen (100svh minus the app bar). Shrink the stage by whatever overflows the item.
-        const ib = item.getBoundingClientRect().bottom - parseFloat(getComputedStyle(item).paddingBottom || '0')
-        const bottom = Math.max(...Array.from(item.children).map((c) => c.getBoundingClientRect().bottom))
-        setStageMax(Math.max(160, Math.floor(el.getBoundingClientRect().height - (bottom - ib))))
-        return
-      }
       const top = el.getBoundingClientRect().top + window.scrollY
       // The layout viewport height (as CSS vh), not innerHeight: some embedded and emulated views report a larger one.
       // Capped by the small viewport height (100svh: the height with the phone browser's bars shown), so the whole
@@ -584,9 +590,12 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   )
 
   return (
-    <div className="result">
+    <div className={'result' + (fill ? ' fill' : '')}>
 
-      <div className="player" style={{ '--player-max': `calc(62vh * ${features.width / features.height})` } as CSSProperties}>
+      <div
+        className="player"
+        style={{ '--player-max': `calc(62vh * ${features.width / features.height})`, '--ar': features.width / features.height } as CSSProperties}
+      >
         {!compact && (multi || trimmed) && (
           <div className="player-top">
             {multi && (
@@ -617,7 +626,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
         <div
           className="video-stage"
           ref={stageRef}
-          style={{ aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
+          style={fill ? undefined : { aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
         >
           <div
             className="video-box swipeable"
@@ -728,7 +737,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
             <div className="vc-side end">{overlayOn && actions}</div>
           </div>
           {overlayOn && (
-          <div className="vc-bar">
+          <div className={'vc-bar' + (fullscreen ? ' has-fs' : '')}>
             {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
             <button
               type="button"
@@ -756,6 +765,17 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               }}
               onCue={showCue}
             />
+            {fullscreen && (
+              <button
+                type="button"
+                className="vc-btn vc-fs"
+                onClick={fullscreen.toggle}
+                aria-label={fullscreen.on ? 'Exit full screen' : 'Full screen'}
+                title={fullscreen.on ? 'Exit full screen' : 'Full screen'}
+              >
+                <FullscreenIcon exit={fullscreen.on} />
+              </button>
+            )}
           </div>
           )}
           {overlay && <div className="vc-overlay">{overlay}</div>}

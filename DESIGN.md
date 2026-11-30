@@ -248,7 +248,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   `--vc-alert` dot and its label says "includes a safety note". It opens the Details sheet.
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
-- `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
+- One-screen views (`ResultView fill`: feed item, job page, share link) are sized in CSS, not measured: `.result.fill`
+  `.player` and `.video-stage` take the height left in their host (flex 1), the stage is a size container, and
+  `.video-box` is `min(100cqw, 100cqh * --ar)` wide with the video's aspect ratio, so the whole video always fits
+  (late font loads, phone browser bars and full screen included). When the box is under 260 px wide (short phones),
+  the control row and bar tighten (6 px padding, 4 px gaps) so back/share and ghost/eye/i stay on one line.
+- Other views: `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
   viewport, as CSS `vh`, but never more than `100svh`, the height with a phone browser's bars shown) below its top
   minus 8 px (measured, so a filming tip above it is counted), so the whole
   video and bar fit without scrolling. The open tip is on the video, so there is no further cap. `.video-box` inside keeps the video's own ratio, is centered, and holds the video, the overlay canvas and
@@ -295,8 +300,16 @@ Entry is Google sign-in only, by two doors: "Log in" (invited climbers) and "Joi
   the drag follows the finger at 30% (rubber band). Wheel/trackpad: one clip per gesture (later wheel events are
   ignored until they pause for 220 ms); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
-- Measured at 375x812: title 67–115 px, subhead 125–197, frame 207–812 (605 px), video 207–750 (305x543), "n of 7"
-  under it; first clip only: "↑ Swipe up for more" (12 px, muted) until the first move.
+- Measured (title, subhead and the whole video on screen, no page scroll): 375x812 video 207–750 (305x543);
+  375x667 video 207–631 (239x424); 390x844 207–782; 430x932 207–870. "n of 7" under it; first clip only:
+  "↑ Swipe up for more" (12 px, muted) until the first move, hidden when the screen is under 700 px tall.
+- Full screen (homepage and demo feed): `.vc-fs` at the right end of the bar (`.vc-bar.has-fs`, columns 44 px |
+  scrubber | 44 px), the same 44 px `.vc-btn` circle as play/pause, four-corners icon ("Full screen" / "Exit full
+  screen"). Hidden with the eye, like the rest of the bar; above the swipe hint (z-index), so the hint never covers
+  it. It toggles `.feed.fs`: the Fullscreen API on the feed frame where elements can go full screen; on iPhone
+  Safari (video-only full screen, which would lose the overlays) a fixed full-viewport layer (`z-index: 40`) plus a
+  history entry, so the back gesture exits. Esc exits both. In full screen the clips are edge to edge on
+  `--vc-stage-bg` (black), no title, no "n of 7"; the same swipes, wheel and keys move clips and tips.
 - First-visit swipe hint (homepage feed only; `DemoFeed swipeHint`, `SwipeHint`, `lib/swipeHint.ts`): over the
   current clip's video (ResultView `overlay` slot, `.vc-overlay`, inside the video box above the controls), a
   `--vc-hint-scrim` (Deep 900 at 55%, same in both themes) with, centered: a bouncing up chevron, a pointing hand
