@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ResultJson } from './types'
-import { cleanGroupName, forDisplay, isPrivateOther, pickTargetClip, suggestGroups } from './groups.ts'
+import { cleanGroupName, forDisplay, pickTargetClip, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
@@ -23,17 +23,16 @@ test('suggestGroups chains: each gap is measured from the previous video', () =>
   assert.deepEqual(suggestGroups(items), [['0', '1', '2', '3']])
 })
 
-test('pickTargetClip prefers an attempt that shows the user', () => {
+test('pickTargetClip opens on the first attempt, else the first video', () => {
   assert.equal(
     pickTargetClip([
-      { key: 's', outcome: 'send', isMe: true },
-      { key: 'o', outcome: 'attempt', isMe: false },
-      { key: 'm', outcome: 'attempt', isMe: true },
+      { key: 's', outcome: 'send' },
+      { key: 'a1', outcome: 'attempt' },
+      { key: 'a2', outcome: 'attempt' },
     ]),
-    'm',
+    'a1',
   )
-  assert.equal(pickTargetClip([{ key: 's', outcome: 'send', isMe: true }, { key: 'o', outcome: 'attempt', isMe: false }]), 'o')
-  assert.equal(pickTargetClip([{ key: 's', outcome: 'send', isMe: true }]), 's')
+  assert.equal(pickTargetClip([{ key: 's', outcome: 'send' }]), 's')
   assert.equal(pickTargetClip([]), null)
 })
 
@@ -41,13 +40,6 @@ test('cleanGroupName trims, caps at 80, empty is null', () => {
   assert.equal(cleanGroupName('  The blue one '), 'The blue one')
   assert.equal(cleanGroupName('   '), null)
   assert.equal(cleanGroupName('x'.repeat(100))?.length, 80)
-})
-
-test('isPrivateOther: not me, or a saved public post', () => {
-  assert.equal(isPrivateOther({ is_me: true, source: 'own' }), false)
-  assert.equal(isPrivateOther({}), false)
-  assert.equal(isPrivateOther({ is_me: false, source: 'own' }), true)
-  assert.equal(isPrivateOther({ is_me: true, source: 'public' }), true)
 })
 
 test('forDisplay hides fall, ghost and tips on a send only', () => {
@@ -65,4 +57,14 @@ test('forDisplay hides fall, ghost and tips on a send only', () => {
   assert.deepEqual(s.ghosts, [])
   assert.equal(s.attempts?.[0].fall, null)
   assert.deepEqual(s.attempts?.[0].cues, [])
+})
+
+test('forDisplay treats a video as a send when its job says send, even if the result does not', () => {
+  const base = { fall: { time: 3 }, cues: [{ title: 't' }], ghosts: [] } as unknown as ResultJson
+  assert.equal(forDisplay(base, 'attempt'), base)
+  assert.equal(forDisplay(base, null), base)
+  const s = forDisplay(base, 'send')
+  assert.equal(s.outcome, 'send')
+  assert.equal(s.fall, null)
+  assert.deepEqual(s.cues, [])
 })

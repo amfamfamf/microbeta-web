@@ -19,9 +19,6 @@ interface Clip {
   duration: number | null
   capturedAt: number
   outcome: Outcome
-  isMe: boolean
-  /** v1.20: 'public' = someone else's post the user saved. */
-  source: 'own' | 'public'
   group: string
 }
 
@@ -84,7 +81,7 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
       rejected.push({ name: f.name, why: `${Math.round(duration)} s long, the limit is 60 s` })
       continue
     }
-    clips.push({ key: newKey('c'), file: f, duration, capturedAt: f.lastModified || Date.now(), outcome: 'attempt', isMe: true, source: 'own' })
+    clips.push({ key: newKey('c'), file: f, duration, capturedAt: f.lastModified || Date.now(), outcome: 'attempt' })
   }
   return { clips, rejected }
 }
@@ -228,8 +225,9 @@ export function GroupUpload() {
               size_bytes: c.file.size,
               duration_s: Math.round((c.duration ?? 0) * 10) / 10,
               outcome: c.outcome,
-              is_me: c.isMe,
-              source: c.source,
+              // Private tool: every video is the user's own (no "This is me" choice). v1.20 still takes the fields.
+              is_me: true,
+              source: 'own',
               captured_at: new Date(c.capturedAt).toISOString(),
             })),
             await token(),
@@ -544,10 +542,6 @@ function ClipRow({
         </button>
       </div>
       <div className="clip-bottom">
-        <label className="switch">
-          <input type="checkbox" checked={clip.isMe} onChange={(e) => onChange(e.target.checked ? { isMe: true, source: 'own' } : { isMe: false })} />
-          <span>This is me</span>
-        </label>
         <label className="sr-only" htmlFor={`${id}-move`}>
           Route
         </label>
@@ -560,19 +554,6 @@ function ClipRow({
           <option value="new">New route</option>
         </select>
       </div>
-      {!clip.isMe && (
-        <>
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={clip.source === 'public'}
-              onChange={(e) => onChange({ source: e.target.checked ? 'public' : 'own' })}
-            />
-            <span>Saved from someone's post</span>
-          </label>
-          <p className="muted small clip-note">Videos of other climbers stay private to you.</p>
-        </>
-      )}
     </li>
   )
 }
@@ -597,7 +578,6 @@ function UploadRow({ clip, thumb, state }: { clip: Clip; thumb?: string; state: 
         <div className="clip-info">
           <span className="clip-time">
             {clipMeta(clip)} · {clip.outcome === 'send' ? 'Send' : 'Attempt'}
-            {!clip.isMe && (clip.source === 'public' ? ' · saved post' : ' · not you')}
           </span>
           <div className="progress" aria-hidden>
             <div className="progress-bar" style={{ width: `${Math.round(pct)}%` }} />
@@ -669,7 +649,6 @@ function GroupDetails({
                 {attempts.map((c, i) => (
                   <option key={c.key} value={c.key}>
                     Attempt {i + 1} · {clipMeta(c)}
-                    {c.isMe ? '' : ' · not you'}
                   </option>
                 ))}
               </select>

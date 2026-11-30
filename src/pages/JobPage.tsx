@@ -9,7 +9,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { MoreMenu } from '../components/MoreMenu'
 import { ResultView } from '../components/ResultView'
 import { ShareButton } from '../components/ShareButton'
-import { forDisplay, isPrivateOther } from '../lib/groups'
+import { forDisplay } from '../lib/groups'
 import { fetchJson, startJob } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useJob } from '../lib/jobs'
@@ -304,13 +304,13 @@ function ReadyResult({ job }: { job: Job }) {
         throw new Error('We could not open the result files. Reload the page; if it keeps failing, upload the video again.')
       }
       const features = await fetchJson<FeaturesJson>(featuresUrl, 'overlay data')
-      // A send shows as "Sent": no fall reason, ghost or tips for now (v1.20).
-      if (!cancelled) setData({ result: forDisplay(r.result), features, videoUrl })
+      // A send shows as "Sent": no fall reason, ghost or tips. Coaching is for attempts only.
+      if (!cancelled) setData({ result: forDisplay(r.result, job.outcome), features, videoUrl })
     })().catch((e: Error) => !cancelled && setError(e.message))
     return () => {
       cancelled = true
     }
-  }, [job.id, job.user_id, nonce])
+  }, [job.id, job.user_id, job.outcome, nonce])
 
   if (error || !data) {
     const retry = () => {
@@ -336,8 +336,7 @@ function ReadyResult({ job }: { job: Job }) {
         back={job.group_id ? { to: `/groups/${job.group_id}`, label: 'Back to the route' } : { to: '/jobs', label: 'Back to My videos' }}
         actions={
           <>
-            {/* Someone else's video stays private to the user: no share link. */}
-            {!isPrivateOther(job) && <ShareButton job={job} className="vc-icon" />}
+            <ShareButton job={job} className="vc-icon" />
             <JobMore job={job} buttonClass="vc-icon" tips={{ cues: data.result.cues, feedback }} />
           </>
         }

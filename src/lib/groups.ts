@@ -2,8 +2,8 @@ import type { ResultJson, WallHint } from './types'
 
 /**
  * Climb groups (contract v1.20): one group = one route. Each video in it is a normal job with `group_id`, `outcome`
- * (send | attempt), `is_me`, `source` and `captured_at`,
- * created by POST /groups and queued by /finalize. Per group, once: wall angle (the backend copies it to every job)
+ * (send | attempt) and `captured_at`, created by POST /groups and queued by /finalize. Private tool: the web sends
+ * every video as the user's own (`is_me: true`, `source: 'own'`). Per group, once: wall angle (the backend copies it to every job)
  * and the hold where the climber fell, tapped on one attempt: that job alone gets `target_hint` (per video).
  */
 export type Outcome = 'attempt' | 'send'
@@ -17,11 +17,6 @@ export interface ClimbGroup {
   /** v1.20: set when the group was finalized (videos queued). */
   finalized_at?: string | null
   created_at: string
-}
-
-/** Someone else's video (not me, or a saved public post): private to the user, no share link (v1.20). */
-export function isPrivateOther(j: { is_me?: boolean; source?: string }): boolean {
-  return j.is_me === false || j.source === 'public'
 }
 
 /** Two videos taken this far apart (or more) start a new suggested group. */
@@ -55,27 +50,21 @@ export function cleanGroupName(raw: string): string | null {
   return s ? s : null
 }
 
-/**
- * The video the hold picker opens on: the first attempt that shows the user, else the first attempt, else the first
- * video. null for an empty group.
- */
-export function pickTargetClip<T extends { key: string; outcome: Outcome; isMe: boolean }>(clips: T[]): string | null {
-  return (
-    clips.find((c) => c.outcome === 'attempt' && c.isMe)?.key ??
-    clips.find((c) => c.outcome === 'attempt')?.key ??
-    clips[0]?.key ??
-    null
-  )
+/** The video the hold picker opens on: the first attempt, else the first video. null for an empty group. */
+export function pickTargetClip<T extends { key: string; outcome: Outcome }>(clips: T[]): string | null {
+  return clips.find((c) => c.outcome === 'attempt')?.key ?? clips[0]?.key ?? null
 }
 
 /**
- * A send's result as the web shows it for now (v1.20): "Sent", with no fall reason, ghost or tips, until the
- * analysis knows about sends. Other results come back unchanged.
+ * A send's result as the web shows it: "Sent", with no fall reason, ghost or tips. Coaching is for attempts only;
+ * the send keeps its video and pose as the reference. A video is a send when its job says so (`jobOutcome`) or its
+ * result does. Other results come back unchanged.
  */
-export function forDisplay(r: ResultJson): ResultJson {
-  if (r.outcome !== 'send') return r
+export function forDisplay(r: ResultJson, jobOutcome?: Outcome | null): ResultJson {
+  if (r.outcome !== 'send' && jobOutcome !== 'send') return r
   return {
     ...r,
+    outcome: 'send',
     fall: null,
     cues: [],
     ghosts: [],

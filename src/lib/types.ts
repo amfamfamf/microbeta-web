@@ -43,9 +43,9 @@ export interface Job {
   group_id?: string | null
   /** Climb groups: 'send' or 'attempt'; null for a single upload. */
   outcome?: 'send' | 'attempt' | null
-  /** Climb groups: false = someone else on the video (stays private; no share link). Default true. */
+  /** Climb groups: the web always sends true (no "This is me" choice). */
   is_me?: boolean
-  /** v1.20: 'public' = someone else's post the user saved (stays private; no share link). Default 'own'. */
+  /** v1.20: the web always sends 'own' (no "This is me" choice). */
   source?: 'own' | 'public'
   /** Climb groups: the file's lastModified (best guess at capture time), for ordering. */
   captured_at?: string | null

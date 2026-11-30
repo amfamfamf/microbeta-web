@@ -395,10 +395,9 @@ no sign-in).
   video → left out, listed in a `.banner.warn`.
 - Sort: one `.card.group-card` per route (suggested by capture time = file lastModified, new group at a 15 min gap),
   its name in `.group-name` (placeholder "Route N"). Each video is a `.clip-row` (`--surface`): 56x72 thumb,
-  "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then "This is me" checkbox (default on)
-  and a "move to route" select (with "New route"). Desktop can also drag a row onto another route card
-  (`.drop-ok` = accent ring). Not me → a second checkbox "Saved from someone's post" (`source: public`) and
-  "Videos of other climbers stay private to you." At most 10 videos per upload, all routes together (the daily
+  "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then a "move to route" select (with
+  "New route"), right-aligned. No "This is me" choice: private tool, every video goes up as `is_me: true`,
+  `source: 'own'`. Desktop can also drag a row onto another route card (`.drop-ok` = accent ring). At most 10 videos per upload, all routes together (the daily
   limit is 100). Videos past 10 are not added: they show in the "left out" list with "only 10 videos at a time; add
   it in the next upload".
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
@@ -410,9 +409,9 @@ no sign-in).
   other routes still go. "Try again" redoes only what is missing. "Open results" per route.
 - Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", a `.banner.info` placeholder for the
   send-vs-attempt ghost, then each video as a `.card.group-video` (sends: `--success` left edge and ✓), status pill
-  and its top 3 tip titles. Sends: "Sent. It will power the comparison." and no tips. Other climbers' videos and saved posts
-  say "Other climber · private to you" / "Saved post · private to you" and have no Share button. On the job page a
-  send (`result.outcome = 'send'`) has no fall reason, ghost or tips: the empty-tips card reads "Sent ✓".
+  and its top 3 tip titles. Sends: "Sent. It will power the comparison." and no tips. Coaching is for attempts only: on the job
+  page a send (job `outcome = 'send'`, or `result.outcome = 'send'`) keeps its video and pose but has no fall reason,
+  ghost or tips: the empty-tips card reads "Sent ✓". Every video has Share.
 - My videos lists routes as `.route-chips` (one scrolling row).
 
 ## Voice
