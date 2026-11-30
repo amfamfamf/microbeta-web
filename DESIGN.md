@@ -433,25 +433,32 @@ no sign-in).
 
 ### Climb groups (several videos, one route each)
 - Entry: Add videos with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
-  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 3 steps: pick, organize (with the route card), upload. No hold tap (removed 2026-11-30).
+  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps ("Step N of 4", 4 dots): Add, Organize, Route details, Upload. Uploads keep running across all of them; Back from Route details keeps everything.
 - Pick: "Add videos" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
-- Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route, pick each route's hold colour, and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
+- Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
   (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
   `.route-head` (the live route name, "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
   (about 97 px per row at 375 px). A route with no video marked Send shows a muted small `.route-note` under its
   heading: "No send yet: we'll still analyze each attempt."
-- Route card (contract v1.24: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), under the route name, once per
-  route, in a `.route-fields` panel (`--surface-2`, `--r-card`): "Hold colour" (`fieldset` of native radios styled
-  as `.swatch` pills: an 18 px dot from the `--hold-*` tokens plus the name, never colour alone; Red, Orange,
-  Yellow, Green, Blue, Purple, Pink, Black, White, Grey, then Kilter with a dotted-grid dot; selected = 2 px `--text`
-  ring; "Required" until picked), "Grade optional" (native select: No grade, VB, V0 … V17), "Wall angle" (a
-  `.wall-toggle` button showing "25° · Overhang", "AI will guess" or "Not set"; it opens WallAngle with its own id
-  plus "Let AI guess"). Continue stays disabled, with "Pick a hold colour for every route to continue." above it,
-  until every route has a colour; grade and wall angle can stay blank (blank wall = AI guess).
+- Organize has no route fields; its Continue needs no color (only no undecided duplicates and no route over 20)
+  and goes to Route details.
+- Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Pick each route's hold
+  color. A grade and the wall angle help the analysis."): one compact `.card.details-card` per route: the
+  `.route-head` (live name, "N videos"), a `.thumb-strip` of that route's 40x52 thumbnails (capture order, so the
+  user knows which route it is), then `.route-fields` (no panel background inside the card). Fields (contract
+  v1.24: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), each a `.field-inline` row:
+  "Color" (native select, placeholder "Pick a color", options Red, Orange, Yellow, Green, Blue, Purple, Pink, Black,
+  White, Grey, Kilter board; "Required" until picked; the chosen color's 18 px `--hold-*` dot beside the select, a
+  dotted grid for Kilter, never color alone), "Grade optional" (native select: No grade, VB, V0 … V17), "Wall angle"
+  (a `.wall-toggle` button showing "25° · Overhang", "AI will guess" or "Not set"; it opens WallAngle with its own
+  id plus "Let AI guess"). Footer (`.org-footer`): "N uploading" while uploads run, "Pick a hold color for every
+  route to continue." (or "Pick the hold color to continue." for one route) until every route has a color, then
+  Continue (finalize, starts the Upload step). Grade and wall angle can stay blank (blank wall = AI guess).
+- US spelling "Color" in all UI text; API field names (`hold_color`) and code identifiers (`colour`) are unchanged.
 - Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
-  (`routeNames`). Before a colour is picked: "New route" ("New route · 2"). Shown live on the route head, in the
+  (`routeNames`). Before a color is picked (all of Organize): "Route 1", "Route 2", … in order. Shown live on the route head, in the
   Change route menu and on the upload step. The server makes the real name at finalize (same rule, " · 2" for a repeat
   that day in the user's UTC offset), so POST /groups sends `name: null`; the finalize reply's `name` replaces the
   preview on the upload step at once. bad_hold_color / bad_grade / bad_utc_offset get plain messages.
@@ -495,7 +502,7 @@ no sign-in).
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
   100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in
-  the next upload". Step buttons in both upload flows say "Continue", not "Next"; Continue on Organize starts the
+  the next upload". Step buttons in both upload flows say "Continue", not "Next"; Continue on Route details starts the
   upload step. `target_hint` is always null.
 - Upload (contract v1.23), per route: wait for its videos' uploads (failed ones get one more try), POST
   /groups with their `upload_id`s and outcomes, then POST /groups/{id}/finalize. A route whose videos are all

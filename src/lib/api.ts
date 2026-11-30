@@ -171,7 +171,7 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
                 : code === 'bad_upload'
                   ? 'A video in this route was removed from the server (videos left for 24 hours are removed). Remove it, add it again, then tap “Try again”.'
             : code === 'bad_hold_color' || code === 'bad_grade'
-              ? 'The server did not accept this route’s colour or grade. Pick them again, then tap “Try again”.'
+              ? 'The server did not accept this route’s color or grade. Pick them again, then tap “Try again”.'
               : code === 'bad_fp'
                 ? 'We could not check this video. Remove it and add it again.'
               : code === 'bad_utc_offset'

@@ -185,8 +185,9 @@ function useThumbs(clips: Clip[]): Record<string, string> {
 }
 
 /**
- * Upload many videos at once, organized into climb groups (one group = one route). Steps: 1 pick, 2 organize (send or
- * attempt, route; per route its hold colour, grade and wall angle), 3 upload. No hold tap (removed 2026-11-30).
+ * Upload many videos at once, organized into climb groups (one group = one route). Steps: 1 pick, 2 organize (route,
+ * send or attempt, the optional hold tap), 3 route details (per route its hold color, grade and wall angle), 4 upload.
+ * Uploads run across every step; Back from route details keeps everything.
  */
 export function GroupUpload() {
   const { session } = useAuth()
@@ -197,7 +198,7 @@ export function GroupUpload() {
   const [groups, setGroups] = useState<Group[]>([])
   const [rejected, setRejected] = useState<Rejected[]>([])
   const [reading, setReading] = useState(false)
-  const [step, setStep] = useState<'pick' | 'organize' | 'upload'>('pick')
+  const [step, setStep] = useState<'pick' | 'organize' | 'details' | 'upload'>('pick')
   // Uploads run from the moment a video is picked (v1.23); `up` is the queue's per-video state.
   const [queue] = useState(makeQueue)
   const up = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
@@ -370,10 +371,13 @@ export function GroupUpload() {
   // Groups with at least one video, in order; empty ones disappear.
   const live = groups.filter((g) => clips.some((c) => c.group === g.key))
   const clipsOf = (g: string) => clips.filter((c) => c.group === g).sort((a, b) => a.capturedAt - b.capturedAt)
-  // Routes have no user names: "Route 1", "Route 2", … in order, renumbered when one empties out.
   // Names as the server will give them (v1.24): "Blue V4", "Blue", "Kilter V5", "· 2" for a repeat; live from the picks.
+  // Before a color is picked (all of Organize): "Route 1", "Route 2", … in order, renumbered when one empties out.
   const names = routeNames(live)
-  const nameOf = (g: Group) => names[live.indexOf(g)] ?? 'New route'
+  const nameOf = (g: Group) => {
+    const i = live.indexOf(g)
+    return g.colour ? names[i] : `Route ${i + 1}`
+  }
 
   const onDrop = (e: DragEvent, g: string) => {
     e.preventDefault()
@@ -537,14 +541,17 @@ export function GroupUpload() {
     </>
   )
 
-  const stepNo = step === 'pick' ? 1 : step === 'organize' ? 2 : 3
+  const STEPS = ['pick', 'organize', 'details', 'upload'] as const
+  const stepNo = STEPS.indexOf(step) + 1
 
   return (
     <div className="stack narrow upload-flow group-flow">
       <div className="row between step-head">
-        <span className="eyebrow">Step {stepNo} of 3</span>
+        <span className="eyebrow">
+          Step {stepNo} of {STEPS.length}
+        </span>
         <ol className="step-dots" aria-hidden>
-          {[1, 2, 3].map((n) => (
+          {STEPS.map((_, i) => i + 1).map((n) => (
             <li key={n} className={n === stepNo ? 'on' : n < stepNo ? 'done' : ''} />
           ))}
         </ol>
@@ -568,8 +575,7 @@ export function GroupUpload() {
         <>
           <h1>Organize videos</h1>
           <p className="muted">
-            Group your videos by route, pick each route's hold colour, and mark your sends. We'll compare them with your
-            attempts.
+            Group your videos by route and mark your sends. We'll compare them with your attempts.
           </p>
           <p className="org-tip small">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -591,7 +597,6 @@ export function GroupUpload() {
                   {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
                 </span>
               </h2>
-              <RouteFields group={g} remembered={lastWall != null && g.wall === lastWall} onChange={(p) => setGroup(g.key, p)} />
               {!clipsOf(g.key).some((c) => c.outcome === 'send') && (
                 <p className="muted small route-note">No send yet: we'll still analyze each attempt.</p>
               )}
@@ -656,17 +661,69 @@ export function GroupUpload() {
               </span>
               {picker('Add more videos', true, 'small')}
             </div>
-            {undecided > 0 ? (
-              <p className="muted small org-need">Decide on the videos you already uploaded.</p>
-            ) : noColour > 0 && (
+            {undecided > 0 && <p className="muted small org-need">Decide on the videos you already uploaded.</p>}
+            <button
+              type="button"
+              className="btn wide"
+              disabled={!clips.length || reading || !!tooBig || undecided > 0}
+              onClick={() => go('details')}
+            >
+              Continue
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === 'details' && (
+        <>
+          <button type="button" className="link-btn back-link" onClick={() => go('organize')}>
+            ‹ Back to Organize
+          </button>
+          <h1>Route details</h1>
+          <p className="muted">Pick each route's hold color. A grade and the wall angle help the analysis.</p>
+          {live.map((g) => (
+            <section key={g.key} className="card details-card" aria-labelledby={`rd-${g.key}`}>
+              <h2 className="route-head" id={`rd-${g.key}`}>
+                {nameOf(g)}{' '}
+                <span className="muted small">
+                  {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
+                </span>
+              </h2>
+              {/* Which route this is: its videos' first frames, in capture order. */}
+              <ul className="thumb-strip" aria-hidden>
+                {clipsOf(g.key).map((c) => (
+                  <li key={c.key}>
+                    <Thumb url={thumbs[c.key]} />
+                  </li>
+                ))}
+              </ul>
+              <RouteFields group={g} remembered={lastWall != null && g.wall === lastWall} onChange={(p) => setGroup(g.key, p)} />
+            </section>
+          ))}
+          {failMsgs.length > 0 && (
+            <div className="banner warn upload-fails" role="alert">
+              {failMsgs.map((m) => (
+                <p key={m} className="small">
+                  {m}
+                </p>
+              ))}
+            </div>
+          )}
+          <div className="org-footer">
+            {uploading > 0 && (
+              <p className="muted small org-need" aria-live="polite">
+                {uploading} uploading
+              </p>
+            )}
+            {noColour > 0 && (
               <p className="muted small org-need">
-                {noColour === 1 && live.length === 1 ? 'Pick the hold colour to continue.' : 'Pick a hold colour for every route to continue.'}
+                {noColour === 1 && live.length === 1 ? 'Pick the hold color to continue.' : 'Pick a hold color for every route to continue.'}
               </p>
             )}
             <button
               type="button"
               className="btn wide"
-              disabled={!clips.length || reading || !!tooBig || noColour > 0 || undecided > 0}
+              disabled={!clips.length || noColour > 0 || undecided > 0}
               onClick={() => {
                 go('upload')
                 void run()
@@ -952,35 +1009,37 @@ function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string
   )
 }
 
-/** v1.24 route card fields, once per route: hold colour (required), grade (optional), wall angle (or AI guess). */
+/** v1.24 route card fields, once per route (Route details step): hold color (required), grade (optional), wall angle (or AI guess). */
 function RouteFields({ group, remembered, onChange }: { group: Group; remembered: boolean; onChange: (p: Partial<Group>) => void }) {
   const [wallOpen, setWallOpen] = useState(false)
   const wallText =
     typeof group.wall === 'number' ? `${group.wall}° · ${bandFor(group.wall).name}` : group.wall === 'guess' ? 'AI will guess' : 'Not set'
   return (
     <div className="route-fields">
-      <fieldset className="colour-field">
-        <legend className="field-label">
-          Hold colour {!group.colour && <span className="req small">Required</span>}
-        </legend>
-        {/* Native radios: arrow keys move, one tab stop. Every swatch has its name (never colour alone). */}
-        <div className="swatches">
-          {HOLD_COLOURS.map((c) => (
-            <label key={c} className={'swatch' + (group.colour === c ? ' on' : '')}>
-              <input
-                type="radio"
-                className="sr-only"
-                name={`colour-${group.key}`}
-                value={c}
-                checked={group.colour === c}
-                onChange={() => onChange({ colour: c })}
-              />
-              <span className={`swatch-dot hold-${c}`} aria-hidden />
-              {colourLabel(c)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <div className="field-inline">
+        <label className="field-label" htmlFor={`color-${group.key}`}>
+          Color {!group.colour && <span className="req small">Required</span>}
+        </label>
+        {/* Native select (every option labelled); the chosen color's swatch beside it, never color alone. */}
+        <span className="color-pick">
+          {group.colour && <span className={`swatch-dot hold-${group.colour}`} aria-hidden />}
+          <select
+            id={`color-${group.key}`}
+            value={group.colour ?? ''}
+            required
+            onChange={(e) => onChange({ colour: (e.target.value || null) as HoldColour | null })}
+          >
+            <option value="" disabled>
+              Pick a color
+            </option>
+            {HOLD_COLOURS.map((c) => (
+              <option key={c} value={c}>
+                {c === 'kilter' ? 'Kilter board' : colourLabel(c)}
+              </option>
+            ))}
+          </select>
+        </span>
+      </div>
       <div className="field-inline">
         <label className="field-label" htmlFor={`grade-${group.key}`}>
           Grade <span className="muted small">optional</span>
