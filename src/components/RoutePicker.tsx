@@ -12,7 +12,7 @@ interface Props {
 const MENU_W = 200
 
 /**
- * "Move to route" for one video: a small "Move" button (move-to icon + label) and a menu that opens directly below it (a native
+ * "Change route" for one video: a small ghost button and a menu that opens directly below it (a native
  * select's menu cannot be placed; on iOS it opened over the row). The route itself is the section heading, so the
  * button does not repeat it. Menu behaviour:
  * aria-haspopup menu, Escape and outside tap close, focus returns to the button. Arrow keys move between items.
@@ -78,12 +78,11 @@ export function RoutePicker({ routes, value, onChange }: Props) {
       <button
         ref={btnRef}
         type="button"
-        className="route-move"
+        className="btn ghost small route-move"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`Move to another route (now in ${current?.name ?? 'no route'})`}
-        title="Move to another route"
+        aria-label={`Change route (now in ${current?.name ?? 'no route'})`}
         onClick={() => {
           // Open toward the side with room, so the menu never leaves the screen.
           const r = btnRef.current?.getBoundingClientRect()
@@ -97,12 +96,7 @@ export function RoutePicker({ routes, value, onChange }: Props) {
           }
         }}
       >
-        {/* "Move to": an arrow going into a folder. */}
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.4L10 5H4.5A1.5 1.5 0 0 0 3 6.5z" />
-          <path d="M9 13.5h6.5M13 11l2.5 2.5L13 16" />
-        </svg>
-        <span aria-hidden>Move</span>
+        Change route
       </button>
       {open && (
         <div className={'menu route-menu' + (alignRight ? ' right' : '')} role="menu" id={id} ref={menuRef} onKeyDown={onMenuKey}>

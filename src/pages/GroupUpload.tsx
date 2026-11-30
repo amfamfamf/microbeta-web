@@ -633,11 +633,12 @@ function ClipRow({
           ))}
         </div>
       </div>
+      {/* × on top, "Change route" under it: one row at 375 px next to the Attempt | Send switch. */}
       <div className="row-actions">
-        <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
         <button type="button" className="icon-btn clip-remove" aria-label="Remove from upload" title="Remove from upload" onClick={onRemove}>
           ✕
         </button>
+        <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
       </div>
     </li>
   )

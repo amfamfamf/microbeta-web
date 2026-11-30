@@ -82,6 +82,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ## Components (class → spec)
 
+Header nav (signed in): "My videos" (link) and "Sign out" (`.link-btn`) share one box and one font (`.nav > a,
+.nav > .link-btn`: 500 15px/20px, 44 px tall, no padding, centred), so they sit on the same baseline.
+
 | Class | Spec component |
 |---|---|
 | `.btn`, `.btn.ghost`, `.btn.small`, `.btn.wide` | Primary, secondary, small, large (all pills) |
@@ -424,14 +427,15 @@ no sign-in).
   video not filmed today; `clipLabel`) and the `.outcome-switch` (one joined pill, Attempt |
   Send, default Attempt): Attempt on = `--primary` fill; Send on = `--success` text, 1.5 px `--success` outline
   and ✓, and the row gets a 3 px `--success` edge (`::before`, in the gutter 9 px left of the row, so its content stays
-  aligned with the other rows), so sends stand out. Top right: "Move" (`.route-move`,
-  a move-to icon = arrow into a folder, plus the visible word; aria-label "Move to another route (now in Route N)")
-  and ✕ (aria-label and title "Remove from upload"), both 36 px tall, `--text-muted`. Switch labels never wrap.
-- Move menu: `RoutePicker` opens an anchored `.menu.route-menu` directly below the icon (right-aligned, left when
+  aligned with the other rows), so sends stand out. Right column (`.row-actions`, stacked, right-aligned): ✕ on top
+  (36 px, `--text-muted`, aria-label and title "Remove from upload"), "Change route" under it
+  (`.btn.ghost.small.route-move`, 32 px tall = the switch, text only, no icon; aria-label "Change route (now in
+  Route N)"). One row at 375 px. Switch labels never wrap.
+- Route menu: "Change route" (`RoutePicker`) opens an anchored `.menu.route-menu` directly below the button (right-aligned, left when
   there is no room), `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside
   tap close it; arrow keys, Home and End move; focus returns to the button. Not a native select: its menu cannot
   be placed (on iOS it opened over the row).
-- Drag to move, mouse or trackpad only (`(pointer: fine)`; phones and keyboards use the menu): the dragged row
+- Drag to move, mouse or trackpad only (`(pointer: fine)`; phones and keyboards use Change route): the dragged row
   fades (`.dragging`), every route gets a faint `--border` ring (`.drop-ok`), the route under the pointer a 2 px
   `--accent` ring on `--surface-2` (`.drop-over`), and a dashed "+ New route" drop zone (`.route-new-drop`)
   appears after the last route; dropping there starts a new route.
