@@ -1044,7 +1044,7 @@ function DupLine({ of, onAllow, onRemove }: { of: DuplicateOf; onAllow: () => vo
   const date = Number.isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
   const where = [date, of.group_name].filter(Boolean).join(' · ')
   return (
-    <div className="row-tap row-dup">
+    <div className="row-dup">
       <span className="small">Already uploaded{where && ` ${where}`}</span>
       <button type="button" className="link-btn small" onClick={onAllow}>
         Upload anyway

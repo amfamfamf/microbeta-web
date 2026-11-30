@@ -588,8 +588,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB
   and the last 2 MB (`file.slice`, at most 4 MB read; files of 4 MB or less hashed whole), sent with POST /uploads.
   A `200 duplicate_of` answer (failed jobs and uploads never match) starts no upload: the row's status says "↺ Already uploaded" (neutral `--text`, not an
-  error), and a full-width `.row-dup` line under it says "Already uploaded Nov 28 · Blue V4" with "Upload anyway"
-  (the same request with `allow_duplicate: true`) and "Remove". Undecided duplicates are left out of the footer count,
+  error), and a full-width `.row-dup` line under it (aligned with the text column) says "Already uploaded Nov 28 ·
+  Blue V4" on its own line (only My climbs jobs match, so a route name is expected; the date alone is the fallback),
+  then "Upload anyway" (the same request with `allow_duplicate: true`) and "Remove" together on the next line, 16 px
+  apart. Undecided duplicates are left out of the footer count,
   and Continue stays disabled with "Decide on the videos you already uploaded." The same-pick dedupe (name + size +
   lastModified) is unchanged.
 

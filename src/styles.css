@@ -1017,7 +1017,11 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* v1.26 duplicate: the status says "↺ Already uploaded"; the line under the row says when and where, then the two
    choices. Neutral, not an error: the user may want the same video in another route. */
 .clip-status.dup { color: var(--text); }
-.row-dup > span.small { color: var(--text); }
+/* v1.26 duplicate line: full width under the row, aligned with the text column (64 px thumb + 12 px gap). The text
+   on its own line, then Upload anyway and Remove together on the next, 16 px apart. */
+.row-dup { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; padding-left: 76px; margin-top: -2px; }
+.row-dup > span.small { flex-basis: 100%; color: var(--text); }
+.row-dup .link-btn { margin: -12px 0; padding: 12px 0; font: 600 13px/16px var(--font-ui); }
 /* v1.24 route card fields under the route name: hold colour (required), grade (optional), wall angle. */
 .route-fields {
   display: flex; flex-direction: column; gap: 12px; margin: 4px 0 10px; padding: 12px;
