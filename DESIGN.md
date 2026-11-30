@@ -96,7 +96,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 ## Components (class → spec)
 
 Header nav (signed in): "My climbs" (link) and "Sign out" (`.link-btn`) share one box and one font (`.nav > a,
-.nav > .link-btn`: 500 15px/20px, 44 px tall, no padding, centred), so they sit on the same baseline.
+.nav > .link-btn`: 500 15px/20px, 44 px tall, no padding, centred), so they sit on the same baseline. "My climbs" is hidden on My climbs itself (`/jobs`) and shown on every other
+page with the header; Sign out stays at the right edge, same box (header 65 px either way).
 
 | Class | Spec component |
 |---|---|
