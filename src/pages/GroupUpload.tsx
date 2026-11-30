@@ -51,8 +51,9 @@ interface Rejected {
 const VIDEO_RE = /\.(mp4|mov|m4v|webm|mkv|3gp)$/i
 /** v1.20: file types POST /groups accepts. */
 const GROUP_EXTS = ['mp4', 'mov', 'webm', 'm4v', '3gp']
-/** v1.20: at most this many videos per route. */
-const MAX_PER_GROUP = 20
+/** At most this many videos in one upload (all routes together), and so per route. */
+const MAX_AT_ONCE = 10
+const MAX_PER_GROUP = MAX_AT_ONCE
 let seq = 0
 const newKey = (p: string) => `${p}${++seq}`
 
@@ -144,8 +145,12 @@ export function GroupUpload() {
   const add = async (list: File[]) => {
     if (!list.length) return
     setReading(true)
-    const { clips: fresh, rejected: bad } = await readClips(list)
+    const { clips: read, rejected: bad } = await readClips(list)
     setReading(false)
+    // 10 videos at a time: keep the first ones that fit and list the rest.
+    const room = Math.max(0, MAX_AT_ONCE - clips.length)
+    const fresh = read.slice(0, room)
+    for (const c of read.slice(room)) bad.push({ name: c.file.name, why: `only ${MAX_AT_ONCE} videos at a time; add it in the next upload` })
     setRejected(bad)
     if (!fresh.length) return
     // First pick: suggest groups by capture time. Later picks ("Add more videos") become new groups of their own,

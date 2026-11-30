@@ -43,7 +43,7 @@ export async function startJob(jobId: string, accessToken: string): Promise<void
     case 409:
       throw new ApiError(409, 'This video is already being analyzed. Open “My videos” to follow it.')
     case 429:
-      throw new ApiError(429, 'You reached today’s limit of 10 videos. Try again tomorrow.')
+      throw new ApiError(429, 'You reached today’s limit of 100 videos. Try again tomorrow.')
     default:
       throw new ApiError(res.status, `The analysis server had a problem (${res.status}). Wait a minute, then tap “Start analysis” again.`)
   }
@@ -136,7 +136,7 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string): P
         : code === 'daily_limit'
           ? d.remaining
             ? `You can analyze ${d.remaining} more ${d.remaining === 1 ? 'video' : 'videos'} today, fewer than this route has. Remove some, or try again tomorrow.`
-            : 'You reached today’s limit of 10 videos. Try again tomorrow.'
+            : 'You reached today’s limit of 100 videos. Try again tomorrow.'
           : code === 'already_finalized'
             ? 'This route is already being analyzed.'
             : code === 'storage_unavailable'
