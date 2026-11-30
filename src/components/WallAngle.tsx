@@ -46,6 +46,8 @@ interface Props {
   remembered?: boolean
   /** The screen title already says "Wall angle". */
   hideLabel?: boolean
+  /** Input id; set it when several pickers share a page (one per route). */
+  id?: string
 }
 
 const DEFAULT_DEG = 10 // where the slider sits before the first answer
@@ -72,7 +74,7 @@ export function saveLastWallDeg(deg: number) {
 }
 
 /** Wall angle in 5° steps, drawn like a board-angle picker. Required: an angle or "Let AI guess". */
-export function WallAngle({ value, onChange, disabled, remembered, hideLabel }: Props) {
+export function WallAngle({ value, onChange, disabled, remembered, hideLabel, id = 'wall-deg' }: Props) {
   const set = typeof value === 'number'
   const guess = value === 'guess'
   const deg = set ? value : DEFAULT_DEG
@@ -93,10 +95,10 @@ export function WallAngle({ value, onChange, disabled, remembered, hideLabel }: 
   return (
     <div className={'wall-angle' + (set ? '' : ' unset')}>
       {hideLabel ? (
-        <label htmlFor="wall-deg" className="sr-only">Wall angle</label>
+        <label htmlFor={id} className="sr-only">Wall angle</label>
       ) : (
         <div className="row between">
-          <label htmlFor="wall-deg" className="field-label">Wall angle</label>
+          <label htmlFor={id} className="field-label">Wall angle</label>
           <span className="req small">Required</span>
         </div>
       )}
@@ -114,7 +116,7 @@ export function WallAngle({ value, onChange, disabled, remembered, hideLabel }: 
       {set && remembered && <p className="muted small center-text">Same as your last video</p>}
 
       <input
-        id="wall-deg"
+        id={id}
         type="range"
         min={MIN_DEG}
         max={MAX_DEG}

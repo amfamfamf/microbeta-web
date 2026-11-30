@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react'
 import { requireSupabase } from './supabase'
 import type { Job, JobStatus } from './types'
 
+/**
+ * The four status words used everywhere (organize rows, My videos, route page): Uploading, Analyzing, Analyzed,
+ * Failed. A job row exists only once its file is uploaded, and pose analysis starts on upload, so `uploaded` reads
+ * "Analyzing" ("Uploading" is a state of the upload screen only).
+ */
 export const STATUS_LABEL: Record<JobStatus, string> = {
-  uploaded: 'Uploaded',
+  uploaded: 'Analyzing',
   analyzing: 'Analyzing',
-  ready: 'Ready',
+  ready: 'Analyzed',
   failed: 'Failed',
 }
 

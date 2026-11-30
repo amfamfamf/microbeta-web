@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ResultJson } from './types'
-import { cleanGroupName, clipLabel, fileKey, fitToLimit, forDisplay, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups } from './groups.ts'
+import { cleanGroupName, clipLabel, fileKey, fitToLimit, forDisplay, GRADES, MAX_AT_ONCE, newFiles, pickTargetClip, routeNames, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
@@ -104,4 +104,25 @@ test('clipLabel adds the date only for videos not filmed today', () => {
   assert.equal(clipLabel(today, 17, now, 'en-US'), '12:06 PM · 0:17')
   assert.equal(clipLabel(earlier, 17, now, 'en-US'), 'Nov 14 · 12:06 PM · 0:17')
   assert.equal(clipLabel(earlier, null, now, 'en-US'), 'Nov 14 · 12:06 PM')
+})
+
+test('routeNames: colour and optional grade, Kilter, repeats get · N', () => {
+  assert.deepEqual(
+    routeNames([
+      { colour: 'blue', grade: 'V4' },
+      { colour: 'blue', grade: null },
+      { colour: 'kilter', grade: 'V5' },
+      { colour: 'blue', grade: 'V4' },
+      { colour: null, grade: 'V2' },
+      { colour: null, grade: null },
+    ]),
+    ['Blue V4', 'Blue', 'Kilter V5', 'Blue V4 · 2', 'New route', 'New route · 2'],
+  )
+})
+
+test('GRADES runs VB, V0 … V17', () => {
+  assert.equal(GRADES[0], 'VB')
+  assert.equal(GRADES[1], 'V0')
+  assert.equal(GRADES.at(-1), 'V17')
+  assert.equal(GRADES.length, 19)
 })

@@ -27,6 +27,18 @@
   --frost: rgba(255, 255, 255, 0.72);
   --frost-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95);
 
+  /* Hold colours (route card swatches, v1.24): content colours, same in both themes; always shown with a label */
+  --hold-red: #D7263D;
+  --hold-orange: #F28C28;
+  --hold-yellow: #F5D000;
+  --hold-green: #2BA84A;
+  --hold-blue: #1F6FEB;
+  --hold-purple: #7B3FBF;
+  --hold-pink: #F06BB0;
+  --hold-black: #111111;
+  --hold-white: #FFFFFF;
+  --hold-grey: #8C8C8C;
+
   /* Video overlay: same in both themes */
   --ov-skel: #FFFFFF;
   --ov-cog: #8EE3FF;

@@ -4,16 +4,28 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
 import { RoutePicker } from '../components/RoutePicker'
 import { VideoOverlay } from '../components/VideoViewer'
-import { TargetPicker } from '../components/TargetPicker'
-import { GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
+import { bandFor, GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
 import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
-import { clipLabel, defaultGroupName, fileKey, fitToLimit, MAX_AT_ONCE, newFiles, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
+import {
+  clipLabel,
+  colourLabel,
+  fileKey,
+  fitToLimit,
+  GRADES,
+  HOLD_COLOURS,
+  MAX_AT_ONCE,
+  newFiles,
+  routeNames,
+  suggestGroups,
+  type HoldColour,
+  type Outcome,
+} from '../lib/groups'
 import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
+import type { JobStatus } from '../lib/types'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
-import type { TargetHint } from '../lib/types'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 import { UploadQueue, uploadedShare, type UploadState } from '../lib/uploadQueue'
 
@@ -29,15 +41,13 @@ interface Clip {
 interface Group {
   key: string
   wall: WallAnswer
-  target: TargetHint | 'guess' | null
-  /** The clip the hold was tapped on (null until the user picks one; the picker opens on pickTargetClip). */
-  targetClip: string | null
-  /** Seconds into that clip of the frame the hold was tapped on (0 = first frame). */
-  targetT: number
+  /** v1.24 route card: hold colour (required before Continue) and V grade (optional). */
+  colour: HoldColour | null
+  grade: string | null
 }
 
 /** Upload step row: the file upload (from the queue), then "started" once its route is finalized. */
-type ClipState = UploadState | { s: 'started' }
+type ClipState = UploadState | { s: 'started' } | { s: 'analyzed' } | { s: 'analysis_failed' }
 
 /** The signed-in user's access token, read fresh for each call (it refreshes in the background). */
 async function accessToken(): Promise<string> {
@@ -141,7 +151,7 @@ function useThumbs(clips: Clip[]): Record<string, string> {
 
 /**
  * Upload many videos at once, organized into climb groups (one group = one route). Steps: 1 pick, 2 organize (send or
- * attempt, route), 3 per group: wall angle and the hold where you fell, 4 upload.
+ * attempt, route; per route its hold colour, grade and wall angle), 3 upload. No hold tap (removed 2026-11-30).
  */
 export function GroupUpload() {
   const { session } = useAuth()
@@ -152,13 +162,14 @@ export function GroupUpload() {
   const [groups, setGroups] = useState<Group[]>([])
   const [rejected, setRejected] = useState<Rejected[]>([])
   const [reading, setReading] = useState(false)
-  const [step, setStep] = useState<'pick' | 'organize' | 'details' | 'upload'>('pick')
-  const [detailIdx, setDetailIdx] = useState(0)
+  const [step, setStep] = useState<'pick' | 'organize' | 'upload'>('pick')
   // Uploads run from the moment a video is picked (v1.23); `up` is the queue's per-video state.
   const [queue] = useState(makeQueue)
   const up = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
   // Videos whose route is finalized (queued for analysis).
   const [started, setStarted] = useState<Record<string, true>>({})
+  // Job status (job id = upload id) once a route is finalized, polled until each is ready or failed: "Analyzed".
+  const [jobStatus, setJobStatus] = useState<Record<string, JobStatus>>({})
   // Routes waiting for their last uploads before they are attached: the share uploaded so far.
   const [attaching, setAttaching] = useState(false)
   const [groupIds, setGroupIds] = useState<Record<string, string>>({})
@@ -186,8 +197,26 @@ export function GroupUpload() {
   }
   const thumbs = useThumbs(clips)
   const [lastWall] = useState(() => readLastWallDeg())
+  const newGroup = (): Group => ({ key: newKey('g'), wall: lastWall, colour: null, grade: null })
   // Server rows created so far (a retry reuses them): route key → group id, clip key → job id.
   const made = useRef<{ groups: Record<string, string>; jobs: Record<string, string> }>({ groups: {}, jobs: {} })
+
+  const pending = step === 'upload' ? Object.keys(started).map((k) => made.current.jobs[k]).filter((id) => id && !['ready', 'failed'].includes(jobStatus[id])) : []
+  const pendingKey = pending.join(',')
+  useEffect(() => {
+    if (!pendingKey) return
+    const ids = pendingKey.split(',')
+    const t = window.setInterval(() => {
+      void requireSupabase()
+        .from('jobs')
+        .select('id,status')
+        .in('id', ids)
+        .then(({ data }) => {
+          if (data?.length) setJobStatus((m) => ({ ...m, ...Object.fromEntries(data.map((r) => [r.id as string, r.status as JobStatus])) }))
+        })
+    }, 4000)
+    return () => window.clearInterval(t)
+  }, [pendingKey])
 
   // Leaving the page: stop uploads and delete the server uploads not attached to a route yet. While anything is
   // uploading, the browser asks before a reload or close.
@@ -203,9 +232,8 @@ export function GroupUpload() {
     }
   }, [queue])
 
-  const go = (s: typeof step, i = 0) => {
+  const go = (s: typeof step) => {
     setStep(s)
-    setDetailIdx(i)
     window.scrollTo({ top: 0 })
   }
 
@@ -229,7 +257,7 @@ export function GroupUpload() {
     // First pick: suggest groups by capture time. Later picks ("Add more videos") become new groups of their own,
     // so the user's moves and names are kept; they can move the new videos into an existing route.
     const sets = suggestGroups(fresh)
-    const made_ = sets.map(() => ({ key: newKey('g'), wall: lastWall, target: null, targetClip: null, targetT: 0 }) as Group)
+    const made_ = sets.map(() => newGroup())
     const byKey = new Map(fresh.map((c) => [c.key, c]))
     setGroups((gs) => [...gs, ...made_])
     setClips((cs) => [...cs, ...sets.flatMap((keys, i) => keys.map((k) => ({ ...byKey.get(k)!, group: made_[i].key })))])
@@ -270,7 +298,7 @@ export function GroupUpload() {
   }
   const moveClip = (key: string, to: string) => {
     if (to === 'new') {
-      const g: Group = { key: newKey('g'), wall: lastWall, target: null, targetClip: null, targetT: 0 }
+      const g = newGroup()
       setGroups((gs) => [...gs, g])
       setClip(key, { group: g.key })
     } else setClip(key, { group: to })
@@ -279,7 +307,9 @@ export function GroupUpload() {
   const live = groups.filter((g) => clips.some((c) => c.group === g.key))
   const clipsOf = (g: string) => clips.filter((c) => c.group === g).sort((a, b) => a.capturedAt - b.capturedAt)
   // Routes have no user names: "Route 1", "Route 2", … in order, renumbered when one empties out.
-  const nameOf = (g: Group) => defaultGroupName(live.indexOf(g) + 1)
+  // Names as the server will give them (v1.24): "Blue V4", "Blue", "Kilter V5", "· 2" for a repeat; live from the picks.
+  const names = routeNames(live)
+  const nameOf = (g: Group) => names[live.indexOf(g)] ?? 'New route'
 
   const onDrop = (e: DragEvent, g: string) => {
     e.preventDefault()
@@ -345,13 +375,8 @@ export function GroupUpload() {
           setGroupIds((m) => ({ ...m, [g.key]: gid! }))
         }
         // 3. Wall angle and hold once, then every video is queued.
-        const targetKey = g.target && g.target !== 'guess' ? (g.targetClip ?? pickTargetClip(list)) : null
-        // t (v1.20): the tapped frame's time, so the backend can map the point if the camera moved; omitted for frame 0.
-        const target =
-          targetKey && g.target && g.target !== 'guess'
-            ? { job_id: made.current.jobs[targetKey], ...g.target, ...(g.targetT > 0 ? { t: g.targetT } : {}) }
-            : null
-        const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: target }
+        // No hold tap any more (v1.24 asks colour and grade instead; wired when its contract lands).
+        const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: null }
         // missing_uploads (v1.23): the server does not see some files yet (job ids = upload ids). Wait for those
         // uploads, then finalize again (3 tries, 2 s apart).
         for (let tries = 0; ; tries++) {
@@ -375,7 +400,13 @@ export function GroupUpload() {
   }
 
   /** What the upload step shows for one video. */
-  const stateOf = (c: Clip): ClipState => (started[c.key] ? { s: 'started' } : (up[c.key] ?? { s: 'queued' }))
+  const stateOf = (c: Clip): ClipState => {
+    const job = made.current.jobs[c.key]
+    const js = job ? jobStatus[job] : undefined
+    if (js === 'ready') return { s: 'analyzed' }
+    if (js === 'failed') return { s: 'analysis_failed' }
+    return started[c.key] ? { s: 'started' } : (up[c.key] ?? { s: 'queued' })
+  }
   const failMsgs = [...new Set(clips.flatMap((c) => (up[c.key]?.s === 'failed' ? [(up[c.key] as { msg: string }).msg] : [])))]
   const uploading = clips.filter((c) => up[c.key]?.s === 'uploading' || up[c.key]?.s === 'queued').length
 
@@ -383,6 +414,7 @@ export function GroupUpload() {
   const done = clips.filter((c) => started[c.key]).length
   const failed = clips.filter((c) => !started[c.key] && (up[c.key]?.s === 'failed' || groupErr[c.group])).length
   const finished = step === 'upload' && !running && done + failed === total && total > 0
+  const noColour = live.filter((g) => !g.colour).length
   const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
   const full = clips.length >= MAX_AT_ONCE
@@ -412,14 +444,14 @@ export function GroupUpload() {
     </>
   )
 
-  const stepNo = step === 'pick' ? 1 : step === 'organize' ? 2 : step === 'details' ? 3 : 4
+  const stepNo = step === 'pick' ? 1 : step === 'organize' ? 2 : 3
 
   return (
     <div className="stack narrow upload-flow group-flow">
       <div className="row between step-head">
-        <span className="eyebrow">Step {stepNo} of 4</span>
+        <span className="eyebrow">Step {stepNo} of 3</span>
         <ol className="step-dots" aria-hidden>
-          {[1, 2, 3, 4].map((n) => (
+          {[1, 2, 3].map((n) => (
             <li key={n} className={n === stepNo ? 'on' : n < stepNo ? 'done' : ''} />
           ))}
         </ol>
@@ -445,7 +477,10 @@ export function GroupUpload() {
       {step === 'organize' && (
         <>
           <h1>Organize videos</h1>
-          <p className="muted">Group your videos by route and mark your sends. We'll compare them with your attempts.</p>
+          <p className="muted">
+            Group your videos by route, pick each route's hold colour, and mark your sends. We'll compare them with your
+            attempts.
+          </p>
           <p className="org-tip small">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
@@ -466,6 +501,7 @@ export function GroupUpload() {
                   {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
                 </span>
               </h2>
+              <RouteFields group={g} remembered={lastWall != null && g.wall === lastWall} onChange={(p) => setGroup(g.key, p)} />
               {!clipsOf(g.key).some((c) => c.outcome === 'send') && (
                 <p className="muted small route-note">No send yet: we'll still analyze each attempt.</p>
               )}
@@ -528,32 +564,24 @@ export function GroupUpload() {
               </span>
               {picker('Add more videos', true, 'small')}
             </div>
-            <button type="button" className="btn wide" disabled={!clips.length || reading || !!tooBig} onClick={() => go('details', 0)}>
+            {noColour > 0 && (
+              <p className="muted small org-need">
+                {noColour === 1 && live.length === 1 ? 'Pick the hold colour to continue.' : 'Pick a hold colour for every route to continue.'}
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn wide"
+              disabled={!clips.length || reading || !!tooBig || noColour > 0}
+              onClick={() => {
+                go('upload')
+                void run()
+              }}
+            >
               Continue
             </button>
           </div>
         </>
-      )}
-
-      {step === 'details' && live[detailIdx] && (
-        <GroupDetails
-          key={live[detailIdx].key}
-          group={live[detailIdx]}
-          name={nameOf(live[detailIdx])}
-          index={detailIdx}
-          count={live.length}
-          clips={clipsOf(live[detailIdx].key)}
-          remembered={lastWall != null && live[detailIdx].wall === lastWall}
-          onChange={(p) => setGroup(live[detailIdx].key, p)}
-          onBack={() => (detailIdx === 0 ? go('organize') : go('details', detailIdx - 1))}
-          onNext={() => {
-            if (detailIdx + 1 < live.length) go('details', detailIdx + 1)
-            else {
-              go('upload')
-              void run()
-            }
-          }}
-        />
       )}
 
       {step === 'upload' && (
@@ -583,7 +611,7 @@ export function GroupUpload() {
               {groupErr[g.key] && <ErrorBox message={groupErr[g.key]} />}
               <ul className="clip-list">
                 {clipsOf(g.key).map((c) => (
-                  <UploadRow key={c.key} clip={c} thumb={thumbs[c.key]} state={stateOf(c)} />
+                  <UploadRow key={c.key} clip={c} thumb={thumbs[c.key]} state={stateOf(c)} onRetry={() => queue.retry(c.key)} />
                 ))}
               </ul>
               {groupIds[g.key] && done > 0 && (
@@ -644,26 +672,40 @@ function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay
   )
 }
 
-/** Organize row: where this video's upload is. Failed has an icon (danger is never color alone) and Retry. */
-function UploadStatus({ state, onRetry }: { state?: UploadState; onRetry: () => void }) {
+/**
+ * The four row words, same as My videos and the route page: Uploading N%, Analyzing (pose starts when the upload
+ * finishes), Analyzed, Failed (+ Retry for a failed upload). Failed has an icon: danger is never colour alone.
+ */
+function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void }) {
   if (!state) return null
-  if (state.s === 'failed')
+  if (state.s === 'failed' || state.s === 'analysis_failed') {
+    const msg = state.s === 'failed' ? state.msg : 'Analysis failed. Open the route to see why.'
     return (
       <span className="clip-status failed">
         <span aria-hidden>⚠ </span>
-        <span title={state.msg}>Failed</span>
-        <button type="button" className="link-btn small" onClick={onRetry} aria-label={`Retry upload. ${state.msg}`}>
-          Retry
-        </button>
+        <span title={msg}>Failed</span>
+        {state.s === 'failed' && onRetry && (
+          <button type="button" className="link-btn small" onClick={onRetry} aria-label={`Retry upload. ${msg}`}>
+            Retry
+          </button>
+        )}
       </span>
     )
-  if (state.s === 'uploaded')
+  }
+  if (state.s === 'analyzed')
     return (
       <span className="clip-status done">
-        <span aria-hidden>✓ </span>Uploaded
+        <span aria-hidden>✓ </span>Analyzed
       </span>
     )
-  return <span className="clip-status">{state.s === 'queued' ? 'Waiting to upload' : `Uploading ${Math.round(state.p * 100)}%`}</span>
+  if (state.s === 'uploaded' || state.s === 'started')
+    return (
+      <span className="clip-status">
+        <span className="pulse" aria-hidden />
+        Analyzing
+      </span>
+    )
+  return <span className="clip-status">Uploading {state.s === 'uploading' ? Math.round(state.p * 100) : 0}%</span>
 }
 
 function ClipRow({
@@ -712,7 +754,7 @@ function ClipRow({
       </span>
       <div className="clip-info">
         <span className="clip-time">{clipMeta(clip)}</span>
-        <UploadStatus state={upload} onRetry={onRetry} />
+        <RowStatus state={upload} onRetry={onRetry} />
         {/* One joined switch. Send gets its own look (✓, --success) so sends stand out in the list. */}
         <div className="outcome-switch" role="radiogroup" aria-label="Attempt or send">
           {(['attempt', 'send'] as const).map((o) => (
@@ -741,19 +783,8 @@ function ClipRow({
   )
 }
 
-const STATE_TEXT = (st: ClipState): string =>
-  st.s === 'queued'
-    ? 'Waiting'
-    : st.s === 'uploading'
-      ? `Uploading ${Math.round(st.p * 100)}%`
-      : st.s === 'uploaded'
-        ? 'Uploaded'
-        : st.s === 'started'
-          ? 'Analyzing'
-          : st.msg
-
-function UploadRow({ clip, thumb, state }: { clip: Clip; thumb?: string; state: ClipState }) {
-  const pct = state.s === 'uploading' ? state.p * 100 : state.s === 'uploaded' || state.s === 'started' ? 100 : 0
+function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string; state: ClipState; onRetry: () => void }) {
+  const pct = state.s === 'uploading' ? state.p * 100 : state.s === 'queued' || state.s === 'failed' ? 0 : 100
   return (
     <li className="clip-row upload-row">
       <div className="clip-top">
@@ -765,106 +796,80 @@ function UploadRow({ clip, thumb, state }: { clip: Clip; thumb?: string; state: 
           <div className="progress" aria-hidden>
             <div className="progress-bar" style={{ width: `${Math.round(pct)}%` }} />
           </div>
-          <span className={'small ' + (state.s === 'failed' ? 'err' : 'muted')}>
-            {STATE_TEXT(state)}
-          </span>
+          <RowStatus state={state} onRetry={onRetry} />
         </div>
       </div>
     </li>
   )
 }
 
-function GroupDetails({
-  group,
-  name,
-  index,
-  count,
-  clips,
-  remembered,
-  onChange,
-  onBack,
-  onNext,
-}: {
-  group: Group
-  name: string
-  index: number
-  count: number
-  clips: Clip[]
-  remembered: boolean
-  onChange: (p: Partial<Group>) => void
-  onBack: () => void
-  onNext: () => void
-}) {
-  const attempts = clips.filter((c) => c.outcome === 'attempt')
-  const shownKey = group.targetClip ?? pickTargetClip(clips)
-  const shown = clips.find((c) => c.key === shownKey) ?? clips[0]
-  const holdDone = group.target !== null
-  const wallDone = group.wall !== null
-  const last = index + 1 === count
+/** v1.24 route card fields, once per route: hold colour (required), grade (optional), wall angle (or AI guess). */
+function RouteFields({ group, remembered, onChange }: { group: Group; remembered: boolean; onChange: (p: Partial<Group>) => void }) {
+  const [wallOpen, setWallOpen] = useState(false)
+  const wallText =
+    typeof group.wall === 'number' ? `${group.wall}° · ${bandFor(group.wall).name}` : group.wall === 'guess' ? 'AI will guess' : 'Not set'
   return (
-    <>
-      <button type="button" className="link-btn" onClick={onBack}>
-        ‹ Back
-      </button>
-      <h1>{name}</h1>
-      {count > 1 && <p className="eyebrow">Route {index + 1} of {count}</p>}
-
-      <h2 className="group-title">Wall angle</h2>
-      <div className="card">
-        <WallAngle value={group.wall} onChange={(v) => onChange({ wall: v })} remembered={remembered} hideLabel />
-      </div>
-
-      <h2 className="group-title">Hold where you fell</h2>
-      {attempts.length === 0 ? (
-        <p className="muted">All videos here are sends, so there is no fall to mark.</p>
-      ) : (
-        <div className="card stack-tight">
-          {attempts.length > 1 && (
-            <>
-              <label className="small muted" htmlFor={`tclip-${group.key}`}>
-                Video
-              </label>
-              <select
-                id={`tclip-${group.key}`}
-                value={shown.key}
-                onChange={(e) => onChange({ targetClip: e.target.value, target: group.target === 'guess' ? 'guess' : null })}
-              >
-                {attempts.map((c, i) => (
-                  <option key={c.key} value={c.key}>
-                    Attempt {i + 1} · {clipMeta(c)}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <TargetPicker
-            file={shown.file}
-            value={group.target && group.target !== 'guess' ? group.target : null}
-            onChange={(v, t) => onChange({ target: v, targetClip: shown.key, targetT: t })}
-            scrub
-          />
-          {group.target && group.target !== 'guess' && <span className="ok small">✓ Hold selected · tap again to move it</span>}
-          {group.target === 'guess' && <span className="muted small">AI will find the hold.</span>}
+    <div className="route-fields">
+      <fieldset className="colour-field">
+        <legend className="field-label">
+          Hold colour {!group.colour && <span className="req small">Required</span>}
+        </legend>
+        {/* Native radios: arrow keys move, one tab stop. Every swatch has its name (never colour alone). */}
+        <div className="swatches">
+          {HOLD_COLOURS.map((c) => (
+            <label key={c} className={'swatch' + (group.colour === c ? ' on' : '')}>
+              <input
+                type="radio"
+                className="sr-only"
+                name={`colour-${group.key}`}
+                value={c}
+                checked={group.colour === c}
+                onChange={() => onChange({ colour: c })}
+              />
+              <span className={`swatch-dot hold-${c}`} aria-hidden />
+              {colourLabel(c)}
+            </label>
+          ))}
         </div>
-      )}
-
-      <div className="cta-pair">
+      </fieldset>
+      <div className="field-inline">
+        <label className="field-label" htmlFor={`grade-${group.key}`}>
+          Grade <span className="muted small">optional</span>
+        </label>
+        <select id={`grade-${group.key}`} value={group.grade ?? ''} onChange={(e) => onChange({ grade: e.target.value || null })}>
+          <option value="">No grade</option>
+          {GRADES.map((g) => (
+            <option key={g} value={g}>
+              {g}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field-inline">
+        <span className="field-label" id={`wall-l-${group.key}`}>
+          Wall angle
+        </span>
         <button
           type="button"
-          className="btn wide"
-          disabled={!wallDone || (attempts.length > 0 && !holdDone)}
-          onClick={onNext}
+          className="btn ghost small wall-toggle"
+          aria-expanded={wallOpen}
+          aria-describedby={`wall-l-${group.key}`}
+          onClick={() => setWallOpen((o) => !o)}
         >
-          {last ? 'Upload all' : 'Continue'}
+          {wallText} <span aria-hidden>{wallOpen ? '▴' : '▾'}</span>
         </button>
-        {(!wallDone || (attempts.length > 0 && !holdDone)) && (
+      </div>
+      {wallOpen && (
+        <div className="wall-panel stack-tight">
+          <WallAngle id={`wall-${group.key}`} value={group.wall} onChange={(v) => onChange({ wall: v })} remembered={remembered} hideLabel />
           <GuessButton
             onClick={() => {
-              onChange({ wall: group.wall ?? 'guess', target: group.target ?? (attempts.length ? 'guess' : null) })
+              onChange({ wall: 'guess' })
+              setWallOpen(false)
             }}
           />
-        )}
-      </div>
-    </>
+        </div>
+      )}
+    </div>
   )
 }

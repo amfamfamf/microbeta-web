@@ -14,8 +14,6 @@ import { startJob } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
 import { requireSupabase } from '../lib/supabase'
-import { TargetPicker } from '../components/TargetPicker'
-import type { TargetHint } from '../lib/types'
 import { uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 
@@ -61,11 +59,9 @@ export function Upload() {
       cancelled = true
     }
   }, [session])
-  // Required answers: a value, or 'guess' (let AI guess). null = not answered yet.
-  const [target, setTarget] = useState<TargetHint | 'guess' | null>(null)
-  // Three screens: 1 add video, 2 select the hold, 3 wall angle (then upload).
-  const [step, setStep] = useState<1 | 2 | 3>(1)
-  const go = (n: 1 | 2 | 3) => {
+  // Two screens: 1 add video, 2 wall angle (then upload). No hold tap (removed 2026-11-30).
+  const [step, setStep] = useState<1 | 2>(1)
+  const go = (n: 1 | 2) => {
     setStep(n)
     window.scrollTo({ top: 0 })
   }
@@ -82,7 +78,6 @@ export function Upload() {
     setFileErr(null)
     jobRef.current = null
     setHasJob(false)
-    setTarget(null)
     if (!f) return
     if (!f.type.startsWith('video/') && !/\.(mp4|mov|m4v|webm|mkv|3gp)$/i.test(f.name)) {
       setFileErr('That file is not a video. Pick a video file (MP4 or MOV).')
@@ -138,7 +133,7 @@ export function Upload() {
           video_path: path,
           wall_hint: typeof wall_ === 'number' ? bandFor(wall_).hint : null,
           wall_angle_deg: typeof wall_ === 'number' ? wall_ : null,
-          target_hint: target === 'guess' ? null : target,
+          target_hint: null,
           ...(duration != null && duration > 0 ? { duration_s: Math.min(61, Math.round(duration * 10) / 10) } : {}),
         })
         if (insErr) throw new Error('We could not create the job. Check your connection, then tap “Upload” again.')
@@ -193,7 +188,7 @@ export function Upload() {
 
   const busy = phase === 'creating' || phase === 'uploading' || phase === 'starting'
 
-  const back = (n: 1 | 2) => (
+  const back = (n: 1) => (
     <button type="button" className="link-btn" disabled={busy || hasJob} onClick={() => go(n)}>
       ‹ Back
     </button>
@@ -202,9 +197,9 @@ export function Upload() {
   return (
     <div className="stack narrow upload-flow">
       <div className="row between step-head">
-        <span className="eyebrow">Step {step} of 3</span>
+        <span className="eyebrow">Step {step} of 2</span>
         <ol className="step-dots" aria-hidden>
-          {[1, 2, 3].map((n) => (
+          {[1, 2].map((n) => (
             <li key={n} className={n === step ? 'on' : n < step ? 'done' : ''} />
           ))}
         </ol>
@@ -242,41 +237,6 @@ export function Upload() {
       {step === 2 && file && (
         <>
           {back(1)}
-          <h1>Select the hold where you fell</h1>
-          <p className="muted">AI will use the color to identify the route.</p>
-          <div className="card">
-            <TargetPicker
-              file={file}
-              value={target === 'guess' ? null : target}
-              onChange={setTarget}
-              disabled={busy || hasJob || target === 'guess'}
-            />
-            {target && target !== 'guess' && (
-              <div className="row">
-                <span className="ok small">✓ Hold selected · tap again to move it</span>
-                <button type="button" className="btn small ghost" disabled={busy || hasJob} onClick={() => setTarget(null)}>
-                  Clear
-                </button>
-              </div>
-            )}
-          </div>
-          <div className="cta-pair">
-            <button type="button" className="btn wide" disabled={target === null || target === 'guess'} onClick={() => go(3)}>
-              Continue
-            </button>
-            <GuessButton
-              onClick={() => {
-                setTarget('guess')
-                go(3)
-              }}
-            />
-          </div>
-        </>
-      )}
-
-      {step === 3 && file && (
-        <>
-          {back(2)}
           <h1>Wall angle</h1>
           <div className="card">
             <WallAngle value={wall} onChange={setWall} disabled={busy || hasJob} remembered={wallRemembered} hideLabel />

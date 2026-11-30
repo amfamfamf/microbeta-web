@@ -91,7 +91,7 @@ Header nav (signed in): "My videos" (link) and "Sign out" (`.link-btn`) share on
 | `.card`, `.cue-card`, `.job-row` | One card style (cue card: see below) |
 | `.pill.ready` / `.pill.analyzing` / `.pill.failed` | Status chips that differ by shape: dot / pulsing ring / ✕ |
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
-| `.stepper` | Job status (Uploaded → Analyzing → Ready) |
+| `.stepper` | Job status (Uploading → Analyzing → Analyzed) |
 | `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
 | `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, dashed ghost windows, cue dots (`.ghosted` ring) |
 | `.vc-top`, `.vc-icon` | On-video icon buttons (see Video controls) |
@@ -407,16 +407,26 @@ no sign-in).
 
 ### Climb groups (several videos, one route each)
 - Entry: Add videos with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
-  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps: pick, organize, per-route details, upload.
+  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 3 steps: pick, organize (with the route card), upload. No hold tap (removed 2026-11-30).
 - Pick: "Add videos" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
-- Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
+- Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route, pick each route's hold colour, and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
   (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
-  `.route-head` ("Route N", "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
+  `.route-head` (the live route name, "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
   (about 97 px per row at 375 px). A route with no video marked Send shows a muted small `.route-note` under its
-  heading: "No send yet: we'll still analyze each attempt." Routes have no user names: numbered in order, renumbered when one empties out;
-  POST /groups gets that label as `name`.
+  heading: "No send yet: we'll still analyze each attempt."
+- Route card (v1.24 UI; colour and grade not sent until the v1.24 contract lands), under the route name, once per
+  route, in a `.route-fields` panel (`--surface-2`, `--r-card`): "Hold colour" (`fieldset` of native radios styled
+  as `.swatch` pills: an 18 px dot from the `--hold-*` tokens plus the name, never colour alone; Red, Orange,
+  Yellow, Green, Blue, Purple, Pink, Black, White, Grey, then Kilter with a dotted-grid dot; selected = 2 px `--text`
+  ring; "Required" until picked), "Grade optional" (native select: No grade, VB, V0 … V17), "Wall angle" (a
+  `.wall-toggle` button showing "25° · Overhang", "AI will guess" or "Not set"; it opens WallAngle with its own id
+  plus "Let AI guess"). Continue stays disabled, with "Pick a hold colour for every route to continue." above it,
+  until every route has a colour; grade and wall angle can stay blank (blank wall = AI guess).
+- Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
+  (`routeNames`). Before a colour is picked: "New route" ("New route · 2"). Shown live on the route head, in the
+  Change route menu, on the upload step, and sent as `name`.
 - Organize row: 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
   button that plays the clip full screen from the start, sound off, native controls (scrub, unmute). iPhone
   Safari (no element Fullscreen API): its native player, `webkitEnterFullscreen()` on a playsInline video started
@@ -433,9 +443,10 @@ no sign-in).
   Route N)"). One row at 375 px. Switch labels never wrap.
 - Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
-  Each organize row shows `.clip-status` under the time: "Waiting to upload" / "Uploading N%" (muted, tabular) /
-  "✓ Uploaded" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" (inline `.link-btn`, 40 px tap area
-  that does not grow the row); while uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
+  Each organize row shows `.clip-status` under the time, one of four words used everywhere: "Uploading N%" (muted,
+  tabular; also before it starts, at 0%) / "Analyzing" (pulse ring; pose starts when the upload finishes) /
+  "✓ Analyzed" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" for a failed upload (inline
+  `.link-btn`, 40 px tap area that does not grow the row); while uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
   the thumbnail's bottom edge. Rows stay ~103 px at 375 px. The reason for a failure (e.g. today's limit) shows once
   in a `.banner.warn` above the footer, since rows only have room for "Failed". ✕ cancels the upload and sends
   DELETE /uploads/{id}. The footer count adds "· N uploading". Leaving the page cancels uploads not yet attached
@@ -455,17 +466,15 @@ no sign-in).
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
   100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in
-  the next upload". Step buttons in both upload flows say "Continue", not "Next"; the last route's details step
-  says "Upload all".
-- Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
-  several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
-  "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
+  the next upload". Step buttons in both upload flows say "Continue", not "Next"; Continue on Organize starts the
+  upload step. `target_hint` is always null.
 - Upload (contract v1.23), per route: wait for its videos' uploads (failed ones get one more try), POST
   /groups with their `upload_id`s and outcomes, then POST /groups/{id}/finalize. A route whose videos are all
   uploaded is attached at once; while others finish, an overall bar (share of bytes uploaded) and "Finishing N
   uploads…" show under the status line. Finalize missing_uploads: wait for those uploads, then finalize again (3
   tries, 2 s apart). bad_upload (an upload removed after 24 h) and too_many_uploads (40 unattached) get plain
-  messages. Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that
+  messages. Rows: progress bar and the same four words; "Analyzed" comes from polling the jobs (job id = upload id)
+  every 4 s until each is ready or failed. A route that
   fails shows an error banner on its card; the other routes still go. "Try again" redoes only what is missing.
   "Open results" per route.
 - Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", then each video as a `.card.group-video`
@@ -501,3 +510,12 @@ No grade shaming.
 
 Tap targets ≥ 44 × 44 px. Never color alone: badges carry text, overlay lines differ in style.
 Every cue is also text below the video. Follow light/dark and reduce-motion settings.
+
+### Status words (2026-11-30)
+- Four words everywhere: Uploading, Analyzing, Analyzed, Failed. `STATUS_LABEL`: job `uploaded` and `analyzing` →
+  "Analyzing" (a job row exists only after its file is uploaded, and pose runs on upload), `ready` → "Analyzed",
+  `failed` → "Failed". Used by My videos tiles (badge hidden once Analyzed; the tile's aria-label still says it), the
+  route page status pill, and the job page stepper (Uploading → Analyzing → Analyzed).
+- Single upload (`/upload`, still reached by picking one video, FeedEnd and `/guide`): 2 steps, add video then wall
+  angle; the hold step is gone.
+

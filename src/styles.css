@@ -963,6 +963,45 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .route-sec.drop-over { box-shadow: 0 0 0 2px var(--accent); background: var(--surface-2); }
 .route-note { margin: -2px 0 6px; }
 .org-row.dragging { opacity: 0.45; }
+/* v1.24 route card fields under the route name: hold colour (required), grade (optional), wall angle. */
+.route-fields {
+  display: flex; flex-direction: column; gap: 12px; margin: 4px 0 10px; padding: 12px;
+  border-radius: var(--r-card); background: var(--surface-2);
+}
+.colour-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+.colour-field legend { display: flex; align-items: center; gap: 8px; padding: 0; margin-bottom: 8px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--btn-sm); padding: 0 12px 0 8px;
+  border-radius: var(--r-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border);
+  font: 500 14px/18px var(--font-ui); color: var(--text); cursor: pointer;
+}
+.swatch:hover { background: var(--surface-hover); }
+.swatch.on { box-shadow: inset 0 0 0 2px var(--text); font-weight: 600; }
+.swatch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatch-dot { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px var(--border); }
+.hold-red { background: var(--hold-red); }
+.hold-orange { background: var(--hold-orange); }
+.hold-yellow { background: var(--hold-yellow); }
+.hold-green { background: var(--hold-green); }
+.hold-blue { background: var(--hold-blue); }
+.hold-purple { background: var(--hold-purple); }
+.hold-pink { background: var(--hold-pink); }
+.hold-black { background: var(--hold-black); }
+.hold-white { background: var(--hold-white); }
+.hold-grey { background: var(--hold-grey); }
+/* Kilter board: a small grid of holds instead of one colour. */
+.hold-kilter {
+  border-radius: 4px; background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--text) 1.6px, transparent 1.8px); background-size: 6px 6px;
+}
+.field-inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.field-inline .field-label { margin: 0; }
+.field-inline select { width: auto; min-width: 140px; }
+.wall-toggle.btn.small { min-height: var(--btn-sm); padding: 0 14px; background: var(--surface); }
+.wall-panel { padding-top: 4px; }
+.org-need { margin: 0; text-align: center; }
+.clip-status .pulse { margin-right: 2px; }
 /* Drop here to start a new route (shown only while a row is dragged, desktop). */
 .route-new-drop {
   display: grid; place-items: center; min-height: 64px; border-radius: var(--r-card);

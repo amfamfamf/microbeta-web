@@ -113,3 +113,40 @@ export function forDisplay(r: ResultJson, jobOutcome?: Outcome | null): ResultJs
     attempts: r.attempts?.map((a) => ({ ...a, fall: null, cues: [], no_cue_reason: null })),
   }
 }
+
+/** v1.24 route card: hold colours (each swatch is always labelled, never colour alone), then the Kilter board. */
+export const HOLD_COLOURS = [
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'blue',
+  'purple',
+  'pink',
+  'black',
+  'white',
+  'grey',
+  'kilter',
+] as const
+export type HoldColour = (typeof HOLD_COLOURS)[number]
+
+export function colourLabel(c: HoldColour): string {
+  return c === 'kilter' ? 'Kilter' : c[0].toUpperCase() + c.slice(1)
+}
+
+/** V-scale, easiest first: VB, V0 … V17. Optional on a route. */
+export const GRADES = ['VB', ...Array.from({ length: 18 }, (_, i) => `V${i}`)] as const
+
+/**
+ * The route name the server will give (v1.24): "Blue V4", "Blue" with no grade, "Kilter V5". Repeats of the same
+ * name in one session get " · 2", " · 3". A route with no colour yet is "New route".
+ */
+export function routeNames(routes: { colour: HoldColour | null; grade: string | null }[]): string[] {
+  const seen = new Map<string, number>()
+  return routes.map((r) => {
+    const base = r.colour ? [colourLabel(r.colour), r.grade].filter(Boolean).join(' ') : 'New route'
+    const n = (seen.get(base) ?? 0) + 1
+    seen.set(base, n)
+    return n === 1 ? base : `${base} · ${n}`
+  })
+}

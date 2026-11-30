@@ -145,7 +145,7 @@ function StatusSteps({ job }: { job: Job }) {
       <ol className="stepper">
         {STEPS.map((s, i) => (
           <li key={s} className={i < idx ? 'done' : i === idx ? (job.status === 'failed' ? 'failed' : 'current') : ''}>
-            {s === 'uploaded' ? 'Uploaded' : s === 'analyzing' ? (job.status === 'failed' ? 'Failed' : 'Analyzing') : 'Ready'}
+            {s === 'uploaded' ? 'Uploading' : s === 'analyzing' ? (job.status === 'failed' ? 'Failed' : 'Analyzing') : 'Analyzed'}
           </li>
         ))}
       </ol>

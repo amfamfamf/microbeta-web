@@ -57,7 +57,7 @@ export function Jobs() {
 export function StatusPill({ status }: { status: Job['status'] }) {
   return (
     <span className={`pill ${status}`}>
-      {status === 'analyzing' && <span className="pulse" aria-hidden />}
+      {(status === 'analyzing' || status === 'uploaded') && <span className="pulse" aria-hidden />}
       {STATUS_LABEL[status]}
     </span>
   )
@@ -79,7 +79,7 @@ function JobTile({ job, tile }: { job: Job; tile?: Tile }) {
         ) : null}
         {job.status !== 'ready' && (
           <span className={`tile-badge ${job.status}`}>
-            {job.status === 'analyzing' && <span className="pulse" aria-hidden />}
+            {(job.status === 'analyzing' || job.status === 'uploaded') && <span className="pulse" aria-hidden />}
             {job.status === 'failed' && <span aria-hidden>✕ </span>}
             {STATUS_LABEL[job.status]}
           </span>
