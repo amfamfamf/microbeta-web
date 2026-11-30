@@ -13,10 +13,10 @@ import { trackOnce } from '../lib/track'
 export function HomeHead() {
   return (
     <div className="feed-head">
-      <h1 className="home-title">Break your grade plateau. Send your project.</h1>
+      <h1 className="home-title">Break your grade plateau with free AI coaching.</h1>
       <p className="home-sub">
-        Upload one attempt and get AI coaching on your body position, footwork, timing and route beta. Built by real
-        coaches.
+        Built by V13 coaches. Upload one attempt and get feedback on your body position, footwork, coordination timing,
+        and route beta.
       </p>
     </div>
   )
