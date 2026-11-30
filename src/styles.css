@@ -422,6 +422,29 @@ dialog.sheet::backdrop { background: var(--scrim); }
 /* Same line as "n of N": " · ↑ Swipe up for more" while there is a next clip (all phone heights). */
 .clip-hint { color: var(--text); }
 .clip-hint::before { content: ' · ↑ '; color: var(--text-muted); }
+.clip-hint.fine { display: none; }
+.clip-hint.fine::before { content: ' · ↓ '; }
+/* Prev/next clip beside the video (demo feed): mouse/trackpad screens only, from 640 px. Placed just right of the
+   video box, whose width the stage's container units give (min(100cqw, 100cqh * --ar)). */
+.clip-steps { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .clip-hint.touch { display: none; }
+  .clip-hint.fine { display: inline; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .result.fill .clip-steps {
+    display: flex; flex-direction: column; gap: 8px; position: absolute; top: 50%; transform: translateY(-50%);
+    left: calc(50% + min(100cqw, 100cqh * var(--ar)) / 2 + 12px);
+  }
+}
+.clip-step {
+  width: 44px; height: 44px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  transition: background var(--motion-fast) ease;
+}
+.clip-step:hover:not(:disabled) { background: var(--surface-2); }
+.clip-step:disabled { opacity: 0.4; cursor: default; }
+.feed.fs .clip-steps { display: none; }
 .clip-nav-row .float-btn { position: absolute; right: 0; }
 .vc-icon {
   width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
@@ -706,6 +729,19 @@ dialog.modal h2 { margin: 0 0 8px; }
 .home-title { margin: 0; font: 400 20px/24px var(--font-hero); letter-spacing: 0.04em; }
 /* Between the title and the video: body size, at most 2 lines at 375 px. */
 .home-sub { margin: 0; font-size: var(--body-size); line-height: var(--body-lh); color: var(--text-muted); }
+/* Desktop and tablet: a big title (44 → 52 px between 768 and 1440 px wide, tight lines) and an 18 px subhead with
+   lines kept to about 60 characters. Phones keep 20/24 and 16/24. */
+@media (min-width: 768px) {
+  .home-title { font-size: clamp(44px, calc(34.9px + 1.19vw), 52px); line-height: 1.05; }
+  .home-line { display: block; } /* one sentence per line */
+  .home-sub { font-size: 18px; line-height: 28px; max-width: 60ch; }
+  /* The feed page is wider than other pages here, and its head is centered over the centered video. */
+  .page.feed-page { max-width: 960px; }
+  .feed-shell > .feed-head { align-items: center; text-align: center; }
+  /* The video is capped by width here (62vh tall at most), so it sits at the bottom of its space: the counter line
+     stays directly under it and the spare room goes under the subhead. */
+  .feed .result.fill .video-stage { align-items: flex-end; }
+}
 .topbar .google-start { align-items: flex-end; }
 /* Signed out: "Log in" (quiet) then "Join waitlist" (the filled primary), right of the logo. */
 .topbar-auth { display: flex; align-items: center; gap: 8px; flex: none; }

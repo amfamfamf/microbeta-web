@@ -18,7 +18,9 @@ interface Props {
   onPlay?: () => void
   /** Demo feed: the "3 of 7" line under the video. */
   /** Feed: "n of N" under the video, plus "Swipe up for more" on the same line when there is a next clip. */
-  videoNav?: { label: string; hint?: string }
+  videoNav?: { label: string; hint?: string; hintFine?: string }
+  /** Demo feed, mouse/trackpad screens: prev/next clip buttons beside the video (hidden on touch in CSS). */
+  clipSteps?: ReactNode
   /**
    * One-screen view (demo feed item, job page, share page): the video fills its host (`.feed-item` or
    * `.result-screen`) and everything that sat under it (why you fell, safety note, practice ideas, analysis details)
@@ -121,7 +123,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen }: Props) {
+export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen, clipSteps }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -772,13 +774,15 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
           )}
           {overlay && <div className="vc-overlay">{overlay}</div>}
           </div>
+          {clipSteps}
         </div>
 
         {videoNav && (
           <div className="clip-nav-row">
             <span className="clip-count">
               {videoNav.label}
-              {videoNav.hint && <span className="clip-hint">{videoNav.hint}</span>}
+              {videoNav.hint && <span className="clip-hint touch">{videoNav.hint}</span>}
+              {videoNav.hintFine && <span className="clip-hint fine">{videoNav.hintFine}</span>}
             </span>
           </div>
         )}

@@ -13,7 +13,9 @@ import { trackOnce } from '../lib/track'
 export function HomeHead() {
   return (
     <div className="feed-head">
-      <h1 className="home-title">Send your project. Free AI coaching.</h1>
+      <h1 className="home-title">
+        <span className="home-line">Send your project.</span> <span className="home-line">Free AI coaching.</span>
+      </h1>
       <p className="home-sub">
         Built with V13 coaches. Upload your attempt and get feedback on your beta, body position, footwork, and
         coordination timing.
