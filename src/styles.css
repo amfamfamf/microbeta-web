@@ -1117,6 +1117,8 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .clip-status.done { color: var(--success); }
+/* Pose done before finalize: neutral (nothing is analyzing yet), not the success green of Analyzed. */
+.clip-status.ready { color: var(--text); }
 .clip-status.failed { color: var(--danger); }
 /* Retry: inline text, with a 40 px tap area that does not grow the row. */
 .clip-status .link-btn { margin: -12px 0 -12px 4px; padding: 12px 6px; font: 600 13px/16px var(--font-ui); }

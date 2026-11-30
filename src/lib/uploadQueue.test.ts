@@ -177,3 +177,38 @@ test('a duplicate waits for the user; Upload anyway resends with allow_duplicate
   assert.equal(q.getSnapshot().a.s, 'uploaded')
   assert.deepEqual(calls, [false, true])
 })
+
+test('phases: preparing until POST /uploads answers, uploading held at 99%, starting while /ready runs', async () => {
+  let created: (v: { upload_id: string; upload_path: string }) => void = () => {}
+  let sent: () => void = () => {}
+  let readied: () => void = () => {}
+  let progress: (p: number) => void = () => {}
+  const q = new UploadQueue<string>({
+    create: () => new Promise((r) => (created = r)),
+    send: (_f, _p, onProgress) => {
+      progress = onProgress
+      return { promise: new Promise<void>((r) => (sent = r)), abort: () => {} }
+    },
+    remove: async () => {},
+    ready: () => new Promise<void>((r) => (readied = r)),
+  })
+  q.add('a', 'A', meta)
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'preparing' })
+  assert.equal(q.busy, 1)
+  created({ upload_id: 'u1', upload_path: 'p/u1' })
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'uploading', p: 0 })
+  progress(0.5)
+  assert.deepEqual(q.getSnapshot().a, { s: 'uploading', p: 0.5 })
+  progress(1)
+  assert.deepEqual(q.getSnapshot().a, { s: 'uploading', p: 0.99 })
+  sent()
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'starting' })
+  assert.equal(q.uploadId('a'), undefined)
+  readied()
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'uploaded' })
+  assert.equal(q.uploadId('a'), 'u1')
+})

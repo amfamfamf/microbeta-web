@@ -485,14 +485,20 @@ no sign-in).
   Route N)"). One row at 375 px. Switch labels never wrap.
 - Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
-  Each organize row shows `.clip-status` under the time, one of four words used everywhere: "Uploading N%" (muted,
-  tabular; also before it starts, at 0%) / "Analyzing" (pulse ring; when tus completes the web calls POST
-  /uploads/{id}/ready, which starts pose and counts toward today's limit) /
-  "✓ Analyzed" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" for a failed upload (inline
-  `.link-btn`, 40 px tap area that does not grow the row); while uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
+  Each organize row shows `.clip-status` under the time, in order: "Waiting to upload" (behind the two running) /
+  "Uploading…" (fingerprint + POST /uploads, no bytes yet: never a stuck "Uploading 0%") / "Uploading N%" (muted,
+  tabular; tus progress, held at 99% until the server has the whole file, because the browser counts bytes handed
+  to the network) / "Analyzing" (pulse ring; at once when tus completes, while POST /uploads/{id}/ready starts pose,
+  which counts toward today's limit) / "Analyzing N%" (`uploads.progress`, 0 = no number) / "✓ Ready to analyze"
+  (neutral `--text`: pose done, `uploads.status ready`, route not finalized; nothing is analyzing until Continue on
+  Route details) / "✓ Analyzed" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" for a failed upload
+  (inline `.link-btn`, 40 px tap area that does not grow the row). After finalize the number comes only from
+  `jobs.progress` (the upload's 100 never shows as "Analyzing 100%"). Status rows are read at once when the set of
+  videos changes, then every 1.5 s (pose takes seconds; BE writes progress about once a second); an upload whose pose
+  is done is not read again until it is finalized. While uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
   the thumbnail's bottom edge. Rows stay ~103 px at 375 px. The reason for a failure (e.g. today's limit) shows once
   in a `.banner.warn` above the footer, since rows only have room for "Failed". ✕ cancels the upload and sends
-  DELETE /uploads/{id}. The footer count adds "· N uploading". Leaving the page cancels uploads not yet attached
+  DELETE /uploads/{id}. Leaving the page cancels uploads not yet attached
   (and deletes them); while any upload runs the browser asks before reload or close.
 - Route menu: "Change route" (`RoutePicker`) opens an anchored `.menu.route-menu` directly below the button (right-aligned, left when
   there is no room), `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside

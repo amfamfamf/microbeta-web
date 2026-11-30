@@ -28,6 +28,7 @@ import { requireSupabase } from '../lib/supabase'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 import { fingerprint } from '../lib/fingerprint'
+import { progressPct } from '../lib/status'
 import { UploadQueue, uploadedShare, type DuplicateOf, type UploadState } from '../lib/uploadQueue'
 
 interface Clip {
@@ -49,7 +50,13 @@ interface Group {
 
 /** Upload step row: the file upload (from the queue), then "started" once its route is finalized. */
 /** `started` = Analyzing; `ap` = v1.25 analysis percent (uploads/jobs `progress`), null until the server reports it. */
-type ClipState = UploadState | { s: 'started'; ap?: number | null } | { s: 'analyzed' } | { s: 'analysis_failed'; msg: string }
+type ClipState =
+  | UploadState
+  | { s: 'started'; ap?: number | null }
+  /** Pose done on the upload (uploads.status ready), route not finalized yet: nothing is analyzing. */
+  | { s: 'pose_ready' }
+  | { s: 'analyzed' }
+  | { s: 'analysis_failed'; msg: string }
 
 /** v1.24 server status of one video: the `uploads` row before its route is attached, then the `jobs` row (same id). */
 interface ServerState {
@@ -272,7 +279,7 @@ export function GroupUpload() {
       const job = made.current.jobs[c.key]
       const id = job ?? queue.uploadId(c.key)
       const sv = id ? server[id] : undefined
-      if (!id || sv?.status === 'failed' || (sv?.from === 'job' && sv.status === 'ready')) return []
+      if (!id || sv?.status === 'failed' || (sv?.status === 'ready' && (sv.from === 'job' || !job))) return []
       return [(job ? 'j:' : 'u:') + id]
     })
     .sort()
@@ -300,10 +307,14 @@ export function GroupUpload() {
           }))
         })
     }
-    const t = window.setInterval(() => {
+    // Read at once (a new id must not wait), then every 1.5 s: pose takes a few seconds and BE writes progress about
+    // once a second, so a slower poll often saw only the end.
+    const both = () => {
       read('uploads', uIds)
       read('jobs', jIds)
-    }, 4000)
+    }
+    both()
+    const t = window.setInterval(both, 1500)
     return () => window.clearInterval(t)
   }, [watch])
 
@@ -498,16 +509,26 @@ export function GroupUpload() {
   }
 
   /**
-   * One video's row word, on Organize and the upload step (v1.24 status table): Uploading (tus), Analyzing (upload
-   * confirmed; uploads analyzing/ready, jobs uploaded/analyzing), Analyzed (jobs ready), Failed.
+   * One video's row word, on Organize and the upload step (v1.24 status table): Preparing (fingerprint, POST /uploads),
+   * Uploading N% (tus), Analyzing N% (pose on the upload: uploads.progress; after finalize: jobs.progress), Ready to
+   * analyze (pose done, route not finalized), Analyzed (jobs ready), Failed. A number only from the row being shown:
+   * after finalize, the upload's 100 must not show as "Analyzing 100%" before the job row is read.
    */
   const stateOf = (c: Clip): ClipState => {
-    const id = made.current.jobs[c.key] ?? queue.uploadId(c.key)
+    const job = made.current.jobs[c.key]
+    const id = job ?? queue.uploadId(c.key)
     const sv = id ? server[id] : undefined
     if (sv?.status === 'failed') return { s: 'analysis_failed', msg: sv.error || 'The analysis failed. Remove this video, or try another one.' }
     if (sv?.from === 'job' && sv.status === 'ready') return { s: 'analyzed' }
     const q = up[c.key]
-    if (started[c.key] || q?.s === 'uploaded' || (!q && made.current.jobs[c.key])) return { s: 'started', ap: sv?.progress ?? null }
+    const fromJob = sv?.from === 'job'
+    if (started[c.key] || (!q && job)) return { s: 'started', ap: fromJob ? progressPct(sv?.progress) : null }
+    if (q?.s === 'uploaded') {
+      if (sv?.from === 'upload' && sv.status === 'ready') return { s: 'pose_ready' }
+      return { s: 'started', ap: sv?.from === 'upload' ? progressPct(sv.progress) : null }
+    }
+    // Bytes sent, /ready in flight: already "Analyzing" (no number yet), not a lingering "Uploading 100%".
+    if (q?.s === 'starting') return { s: 'started', ap: null }
     return q ?? { s: 'queued' }
   }
 
@@ -519,7 +540,7 @@ export function GroupUpload() {
       }),
     ),
   ]
-  const uploading = clips.filter((c) => up[c.key]?.s === 'uploading' || up[c.key]?.s === 'queued').length
+  const uploading = clips.filter((c) => ['queued', 'preparing', 'uploading'].includes(up[c.key]?.s ?? '')).length
 
   const total = clips.length
   const done = clips.filter((c) => started[c.key]).length
@@ -910,6 +931,15 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
         <span aria-hidden>✓ </span>Analyzed
       </span>
     )
+  if (state.s === 'pose_ready')
+    return (
+      <span className="clip-status ready">
+        <span aria-hidden>✓ </span>Ready to analyze
+      </span>
+    )
+  // Fingerprint + POST /uploads: no number yet ("Uploading…"). Queued behind the 2 running: "Waiting to upload".
+  if (state.s === 'preparing' || state.s === 'queued')
+    return <span className="clip-status">{state.s === 'preparing' ? 'Uploading…' : 'Waiting to upload'}</span>
   if (state.s === 'uploaded' || state.s === 'started')
     return (
       <span className="clip-status">
@@ -1021,7 +1051,7 @@ function ClipRow({
 function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string; state: ClipState; onRetry: () => void }) {
   // Upload %, then analysis % (v1.25); Analyzing with no number yet = an indeterminate bar.
   const pct =
-    state.s === 'uploading' ? state.p * 100 : state.s === 'started' ? (state.ap ?? null) : state.s === 'analyzed' ? 100 : 0
+    state.s === 'uploading' ? state.p * 100 : state.s === 'started' ? (state.ap ?? null) : state.s === 'analyzed' ? 100 : state.s === 'queued' ? 0 : null
   return (
     <li className="clip-row upload-row">
       <div className="clip-top">

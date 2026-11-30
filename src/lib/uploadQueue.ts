@@ -19,7 +19,12 @@ export type UploadState =
   | { s: 'queued' }
   /** Waiting for the user: "Upload anyway" (allowDuplicate) or Remove. Nothing was created or sent. */
   | { s: 'duplicate'; of: DuplicateOf }
+  /** Fingerprint + POST /uploads: no bytes sent yet (not "Uploading 0%"). */
+  | { s: 'preparing' }
+  /** tus sending; p 0..0.99 (it reaches 1 only when the server has the whole file). */
   | { s: 'uploading'; p: number }
+  /** Every byte sent; POST /uploads/{id}/ready (starts pose) in flight. */
+  | { s: 'starting' }
   | { s: 'uploaded' }
   | { s: 'failed'; msg: string }
 
@@ -69,6 +74,9 @@ interface Item<F> {
 }
 
 export type Snapshot = Readonly<Record<string, UploadState>>
+
+/** Holding one of the `concurrency` slots: preparing, sending, or starting pose. */
+const inFlight = (st: UploadState) => st.s === 'preparing' || st.s === 'uploading' || st.s === 'starting'
 
 const FAIL_CREATE = 'Could not start the upload. Check your connection, then tap Retry.'
 const FAIL_SEND = 'The upload stopped. Tap Retry: it continues where it left off.'
@@ -165,7 +173,7 @@ export class UploadQueue<F> {
   /** Videos still waiting or uploading. */
   get busy(): number {
     let n = 0
-    for (const it of this.items.values()) if (it.state.s === 'queued' || it.state.s === 'uploading') n++
+    for (const it of this.items.values()) if (it.state.s === 'queued' || inFlight(it.state)) n++
     return n
   }
 
@@ -185,7 +193,7 @@ export class UploadQueue<F> {
 
   private pump() {
     let active = 0
-    for (const it of this.items.values()) if (it.state.s === 'uploading') active++
+    for (const it of this.items.values()) if (inFlight(it.state)) active++
     for (const it of this.items.values()) {
       if (active >= this.limit) break
       if (it.state.s !== 'queued') continue
@@ -196,7 +204,7 @@ export class UploadQueue<F> {
 
   private async start(it: Item<F>) {
     const run = it.run
-    this.set(it, run, { s: 'uploading', p: 0 })
+    this.set(it, run, { s: 'preparing' })
     try {
       if (!it.uploadId) {
         const made = await this.deps.create(it.meta, { file: it.file, allowDuplicate: !!it.allowDuplicate })
@@ -221,7 +229,9 @@ export class UploadQueue<F> {
     }
     if (it.run !== run) return
     if (!it.sent) {
-      const up = this.deps.send(it.file, it.path!, (p) => this.set(it, run, { s: 'uploading', p }))
+      this.set(it, run, { s: 'uploading', p: 0 })
+      // The browser counts bytes handed to the network, so it can say 100% before the server has them: hold at 99%.
+      const up = this.deps.send(it.file, it.path!, (p) => this.set(it, run, { s: 'uploading', p: Math.min(0.99, p) }))
       it.abort = up.abort
       try {
         await up.promise
@@ -235,6 +245,7 @@ export class UploadQueue<F> {
       if (it.run === run) it.abort = undefined
     }
     if (it.run !== run) return
+    this.set(it, run, { s: 'starting' })
     try {
       if (this.deps.ready) await this.deps.ready(it.uploadId!)
       this.set(it, run, { s: 'uploaded' })
@@ -256,6 +267,7 @@ export function uploadedShare(snap: Snapshot, keys: string[], size: (key: string
     const b = size(k)
     total += b
     if (st.s === 'uploaded') sent += b
+    else if (st.s === 'starting') sent += b
     else if (st.s === 'uploading') sent += b * st.p
   }
   return total ? sent / total : 1
