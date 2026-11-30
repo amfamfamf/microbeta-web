@@ -44,15 +44,10 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
   display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
   font: 400 17px/20px var(--font-glyph); text-transform: uppercase; letter-spacing: 0.08em;
 }
-/* Logo: COG dot over a dashed plumb line. */
-.brand .dot {
-  position: relative; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--cog); box-shadow: 0 0 0 1.5px var(--ov-outline), 0 0 8px rgba(142, 227, 255, 0.9);
-}
-.brand .dot::after {
-  content: ''; position: absolute; left: 5px; top: 14px; height: 8px;
-  border-left: 1.5px dashed var(--text);
-}
+/* Logo: the climbing figure (ClimbFigure, no holds), 26 px tall: a little over the wordmark's cap height. Out of the
+   flow's height (negative margins), so the header height and the nav baseline stay as they were. */
+.brand .brand-fig { flex: none; margin: -3px 0; }
+.brand .brand-fig .cl-fig { stroke-width: 2.8; }
 .nav { display: flex; align-items: center; gap: 16px; font: 500 15px/20px var(--font-ui); }
 /* Link and button share one box and one font, so "My climbs" and "Sign out" sit on the same baseline. */
 .nav > a, .nav > .link-btn {
@@ -141,7 +136,7 @@ input[type='email'], input[type='tel'], select, .share-url {
 /* Loader: a stick figure climbing (Spinner in Layout.tsx). Hand, foot, hand, foot in 1.8 s; the wall scrolls one
    24 px band per loop, so it repeats with no jump. */
 .center-block { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 0; }
-.climb-loader { display: block; overflow: hidden; }
+.climb-fig { display: block; overflow: hidden; }
 .cl-wall circle { fill: var(--text-muted); opacity: 0.6; }
 .cl-fig { stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; fill: none; }
 .cl-fig > circle { fill: var(--accent); stroke: none; }

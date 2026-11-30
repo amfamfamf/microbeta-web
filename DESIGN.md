@@ -78,11 +78,14 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Cards: filled `--surface-2`, no outline, no shadow. Alerts: same fill plus a 3 px colored left edge.
 - Top bar: frosted (`--frost`, blur 14 px).
 - Motion: fast 120 ms, base 200 ms. Respect `prefers-reduced-motion`.
-- Logo: the COG dot over a dashed plumb line.
+- Logo: the climbing figure (`ClimbFigure` without holds, 26 px tall, figure in `--accent`, 2.8 stroke) left of the
+  SENDSEI wordmark, same 10 px gap; it climbs (limbs only) and stands still at reduced motion. Negative vertical
+  margins keep it out of the header height: header 65 px and the nav text box (23–41 px at 375) are unchanged. The
+  link's accessible name is "Sendsei, home". Favicon: a still frame of the same figure (inline SVG, accent).
 - Share and install metadata (index.html): `og:title` and `og:site_name` "Sendsei", `og:description` (the page
   description), `og:type` website; `public/manifest.webmanifest` with name and short_name "Sendsei" (minimal: no
   icons yet).
-- Loader (`Spinner` in Layout.tsx, every page and data load): a stick figure climbing a short wall, inline SVG and CSS
+- Loader (`Spinner` in Layout.tsx, every page and data load): `ClimbFigure` (shared with the logo) at 56 px, a stick figure climbing a short wall, inline SVG and CSS
   keyframes, 56 px. Figure in `--accent`, holds in `--text-muted` at 60 %. Left hand, right foot, right hand, left foot
   each reach high in turn over a 1.8 s loop while the wall scrolls down one 18 px band, so it loops with no jump.
   `role="status"` with the visible label ("Loading…", "Checking your invite…"). Reduced motion: a still figure, no
