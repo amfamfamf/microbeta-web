@@ -394,9 +394,14 @@ no sign-in).
 - Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
 - Sort: one `.card.group-card` per route (suggested by capture time = file lastModified, new group at a 15 min gap),
-  its name in `.group-name` (placeholder "Route N"). Each video is a `.clip-row` (`--surface`): 56x72 thumb,
-  "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then a "move to route" select (with
-  "New route"), right-aligned. No "This is me" choice: private tool, every video goes up as `is_me: true`,
+  titled `.group-title` "Route N". Routes have no user names: numbered in order, renumbered when one empties out;
+  POST /groups gets that label as `name`. Each video is a `.clip-row` (`--surface`): 56x72 thumb,
+  "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then the route picker, right-aligned:
+  `RoutePicker` = `.route-btn` pill (name + SVG chevron inside its right padding, `--border` outline, `--primary`
+  when open) and an anchored `.menu.route-menu` directly below it (right-aligned, left when there is no room),
+  `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside tap close it; arrow
+  keys, Home and End move; focus returns to the button. Not a native select: its menu cannot be placed (on iOS it
+  opened over the row). No "This is me" choice: private tool, every video goes up as `is_me: true`,
   `source: 'own'`. Desktop can also drag a row onto another route card (`.drop-ok` = accent ring). At most 10 videos per upload, all routes together (the daily
   limit is 100). Videos past 10 are not added: they show in the "left out" list with "only 10 videos at a time; add
   it in the next upload".

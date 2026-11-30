@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
+import { RoutePicker } from '../components/RoutePicker'
 import { TargetPicker } from '../components/TargetPicker'
 import { GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
 import { createGroup, finalizeGroup, GroupApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
-import { cleanGroupName, defaultGroupName, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
+import { defaultGroupName, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
 import { requireSupabase } from '../lib/supabase'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { fmtLength } from '../lib/time'
@@ -24,7 +25,6 @@ interface Clip {
 
 interface Group {
   key: string
-  name: string
   wall: WallAnswer
   target: TargetHint | 'guess' | null
   /** The clip the hold was tapped on (null until the user picks one; the picker opens on pickTargetClip). */
@@ -108,7 +108,7 @@ function useThumbs(clips: Clip[]): Record<string, string> {
 
 /**
  * Upload many videos at once, sorted into climb groups (one group = one route). Steps: 1 pick, 2 sort (send or
- * attempt, "this is me", group, group name), 3 per group: wall angle and the hold where you fell, 4 upload.
+ * attempt, route), 3 per group: wall angle and the hold where you fell, 4 upload.
  */
 export function GroupUpload() {
   const { session } = useAuth()
@@ -153,7 +153,7 @@ export function GroupUpload() {
     // First pick: suggest groups by capture time. Later picks ("Add more videos") become new groups of their own,
     // so the user's moves and names are kept; they can move the new videos into an existing route.
     const sets = suggestGroups(fresh)
-    const made_ = sets.map(() => ({ key: newKey('g'), name: '', wall: lastWall, target: null, targetClip: null, targetT: 0 }) as Group)
+    const made_ = sets.map(() => ({ key: newKey('g'), wall: lastWall, target: null, targetClip: null, targetT: 0 }) as Group)
     const byKey = new Map(fresh.map((c) => [c.key, c]))
     setGroups((gs) => [...gs, ...made_])
     setClips((cs) => [...cs, ...sets.flatMap((keys, i) => keys.map((k) => ({ ...byKey.get(k)!, group: made_[i].key })))])
@@ -175,7 +175,7 @@ export function GroupUpload() {
   const removeClip = (key: string) => setClips((cs) => cs.filter((c) => c.key !== key))
   const moveClip = (key: string, to: string) => {
     if (to === 'new') {
-      const g: Group = { key: newKey('g'), name: '', wall: lastWall, target: null, targetClip: null, targetT: 0 }
+      const g: Group = { key: newKey('g'), wall: lastWall, target: null, targetClip: null, targetT: 0 }
       setGroups((gs) => [...gs, g])
       setClip(key, { group: g.key })
     } else setClip(key, { group: to })
@@ -183,7 +183,8 @@ export function GroupUpload() {
   // Groups with at least one video, in order; empty ones disappear.
   const live = groups.filter((g) => clips.some((c) => c.group === g.key))
   const clipsOf = (g: string) => clips.filter((c) => c.group === g).sort((a, b) => a.capturedAt - b.capturedAt)
-  const nameOf = (g: Group) => g.name.trim() || defaultGroupName(live.indexOf(g) + 1)
+  // Routes have no user names: "Route 1", "Route 2", … in order, renumbered when one empties out.
+  const nameOf = (g: Group) => defaultGroupName(live.indexOf(g) + 1)
 
   const onDrop = (e: DragEvent, g: string) => {
     e.preventDefault()
@@ -219,7 +220,7 @@ export function GroupUpload() {
           const deg = typeof g.wall === 'number' ? g.wall : null
           if (deg != null) saveLastWallDeg(deg)
           const res = await createGroup(
-            cleanGroupName(nameOf(g)),
+            nameOf(g),
             list.map((c) => ({
               ext: extensionFor(c.file),
               size_bytes: c.file.size,
@@ -362,7 +363,7 @@ export function GroupUpload() {
             We grouped them by the time you filmed them. One group is one route: move a video if it is in the wrong one.
           </p>
           {rejected.length > 0 && <RejectedList list={rejected} />}
-          {live.map((g, gi) => (
+          {live.map((g) => (
             <section
               key={g.key}
               className={'card group-card' + (dragKey ? ' drop-ok' : '')}
@@ -370,18 +371,7 @@ export function GroupUpload() {
               onDrop={(e) => onDrop(e, g.key)}
               aria-label={nameOf(g)}
             >
-              <label className="sr-only" htmlFor={`gname-${g.key}`}>
-                Route name
-              </label>
-              <input
-                id={`gname-${g.key}`}
-                className="group-name"
-                type="text"
-                maxLength={80}
-                placeholder={defaultGroupName(gi + 1)}
-                value={g.name}
-                onChange={(e) => setGroup(g.key, { name: e.target.value })}
-              />
+              <h2 className="group-title">{nameOf(g)}</h2>
               <ul className="clip-list">
                 {clipsOf(g.key).map((c) => (
                   <ClipRow
@@ -515,7 +505,6 @@ function ClipRow({
   onDragStart: (e: DragEvent) => void
   onDragEnd: () => void
 }) {
-  const id = useId()
   return (
     <li className="clip-row" draggable onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div className="clip-top">
@@ -542,17 +531,7 @@ function ClipRow({
         </button>
       </div>
       <div className="clip-bottom">
-        <label className="sr-only" htmlFor={`${id}-move`}>
-          Route
-        </label>
-        <select id={`${id}-move`} className="clip-move" value={clip.group} onChange={(e) => onMove(e.target.value)}>
-          {groups.map((g) => (
-            <option key={g.key} value={g.key}>
-              {g.name}
-            </option>
-          ))}
-          <option value="new">New route</option>
-        </select>
+        <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
       </div>
     </li>
   )
