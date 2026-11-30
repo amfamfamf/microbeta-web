@@ -48,6 +48,10 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
    flow's height (negative margins), so the header height and the nav baseline stay as they were. */
 .brand .brand-fig { flex: none; margin: -3px 0; }
 .brand .brand-fig .cl-fig { stroke-width: 2.8; }
+/* The header figure stands still; it climbs only while the logo link is hovered or keyboard-focused (no hover on
+   touch, so it stays still there). Reduced motion has no animation at all (rules above). */
+.brand .brand-fig .cl-limb { animation-play-state: paused; }
+.brand:hover .brand-fig .cl-limb, .brand:focus-visible .brand-fig .cl-limb { animation-play-state: running; }
 .nav { display: flex; align-items: center; gap: 16px; font: 500 15px/20px var(--font-ui); }
 /* Link and button share one box and one font, so "My climbs" and "Sign out" sit on the same baseline. */
 .nav > a, .nav > .link-btn {

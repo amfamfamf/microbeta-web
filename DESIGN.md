@@ -79,7 +79,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Top bar: frosted (`--frost`, blur 14 px).
 - Motion: fast 120 ms, base 200 ms. Respect `prefers-reduced-motion`.
 - Logo: the climbing figure (`ClimbFigure` without holds, 26 px tall, figure in `--accent`, 2.8 stroke) left of the
-  SENDSEI wordmark, same 10 px gap; it climbs (limbs only) and stands still at reduced motion. Negative vertical
+  SENDSEI wordmark, same 10 px gap. It stands still; it climbs (limbs only, `animation-play-state`) only while the link is hovered
+  or keyboard-focused (`:focus-visible`), so it stays still on touch. Always still at reduced motion. The loader
+  always climbs. Negative vertical
   margins keep it out of the header height: header 65 px and the nav text box (23–41 px at 375) are unchanged. The
   link's accessible name is "Sendsei, home". Favicon: a still frame of the same figure (inline SVG, accent).
 - Share and install metadata (index.html): `og:title` and `og:site_name` "Sendsei", `og:description` (the page
