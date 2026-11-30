@@ -157,16 +157,13 @@ function WaitlistSheet({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               aria-invalid={errs.phone ? true : undefined}
-              aria-describedby={'wl-phone-help' + (errs.phone ? ' wl-phone-err' : '')}
+              aria-describedby={errs.phone ? 'wl-phone-err' : undefined}
             />
             {errs.phone && (
               <p id="wl-phone-err" className="err small field-err">
                 {errs.phone}
               </p>
             )}
-            <p id="wl-phone-help" className="muted small field-help">
-              We’ll text you once when your invite is ready. Msg &amp; data rates may apply. Reply STOP to opt out.
-            </p>
           </div>
           {errs.form && (
             <p className="err small" role="alert">
