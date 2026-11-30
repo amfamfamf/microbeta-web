@@ -95,9 +95,16 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ## Components (class → spec)
 
-Header nav (signed in): "My climbs" (link) and "Sign out" (`.link-btn`) share one box and one font (`.nav > a,
-.nav > .link-btn`: 500 15px/20px, 44 px tall, no padding, centred), so they sit on the same baseline. "My climbs" is hidden on My climbs itself (`/jobs`) and shown on every other
-page with the header; Sign out stays at the right edge, same box (header 65 px either way).
+Header nav (signed in only): "My climbs" (text link; `.nav > a`: 500 15px/20px, 44 px tall, no padding, centred),
+then the account button. "My climbs" is hidden on My climbs itself (`/jobs`) and shown on every other page with the
+header. Header 65 px.
+- Account button (`AccountMenu`, the `MoreMenu` pattern: keyboard, Escape, outside tap; aria-label "Account",
+  aria-haspopup="menu"): a 32 px circle (`.avatar`) in a 44 px tap target (`.account-btn`), its right edge on the
+  page gutter (−6 px margin). Shows the Google avatar (`user_metadata.avatar_url`, else `picture`), else the first
+  initial of the name (`--primary` circle, `--on-primary` letter), else a person icon. A 1 px `--border` ring; 2 px
+  `--accent` ring on hover; the global focus ring on keyboard focus.
+- Its menu (`.menu.right`) has one item, "Sign out" (goes to "/"). Settings and Help go above it later, as more
+  items in the same list.
 
 | Class | Spec component |
 |---|---|

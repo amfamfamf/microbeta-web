@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 export interface MoreItem {
   label: string
@@ -21,7 +21,18 @@ const DotsIcon = () => (
  * "⋯" icon button with a menu. Keyboard: Enter/Space/ArrowDown opens and focuses the first item, arrows move,
  * Home/End jump, Escape closes and returns focus to the button. A tap outside or Tab closes it.
  */
-export function MoreMenu({ items, label = 'More', buttonClass = 'icon-btn' }: { items: MoreItem[]; label?: string; buttonClass?: string }) {
+export function MoreMenu({
+  items,
+  label = 'More',
+  buttonClass = 'icon-btn',
+  icon = <DotsIcon />,
+}: {
+  items: MoreItem[]
+  label?: string
+  buttonClass?: string
+  /** What the button shows (default ⋯), e.g. the account avatar. */
+  icon?: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -87,7 +98,7 @@ export function MoreMenu({ items, label = 'More', buttonClass = 'icon-btn' }: { 
           }
         }}
       >
-        <DotsIcon />
+        {icon}
       </button>
       {open && (
         <div className="menu right" role="menu" id={id} ref={menuRef} aria-label={label} onKeyDown={onMenuKey}>
