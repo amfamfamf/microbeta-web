@@ -280,7 +280,8 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   `camera.tracked` not true), else last.
 
 ### Homepage (the demo), demo clips and the waitlist
-Entry is Google sign-in only, by two doors: "Log in" (invited climbers) and "Join waitlist" (everyone else).
+Two doors: "Log in" (invited climbers, Google sign-in) and "Join waitlist" (everyone else: an email + phone sheet,
+no sign-in).
 - The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave
   it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
   browser bars collapse): the app bar (logo, then `.topbar-auth`: compact "Log in" (`.btn.ghost.small`) and "Join waitlist"
@@ -318,38 +319,49 @@ Entry is Google sign-in only, by two doors: "Log in" (invited climbers) and "Joi
   still.
 - After the last clip, an end slot (`.feed-end`, same frame): "Want this for your climbs?" with "Join waitlist"
   and, under it, "Already invited? Log in" (`.login-link`, small muted text with an inline link button). Signed in:
-  "Upload a video" if invited, else "Your waitlist status." Centered in the frame.
+  "Upload a video" if invited, else "This Google account is not invited yet. Join the waitlist" (link to
+  `/waitlisted`). Centered in the frame.
 - Only the current clip plays and draws its overlay and tip. Its neighbors mount their video with
   `preload="metadata"` (off-frame, `inert`); clips further away are not rendered (no `<video>`). When the active item changes,
   the old one pauses, the URL follows (replace) and `demo_open` is counted. Videos do not autoplay; a tap plays.
 - On the homepage the attempt / "Full video" row is hidden (`compact`).
 - `?clip=<id>` (`#/?clip=IMG_1794`) keeps the shown clip in the URL (replace, no history entries), so it can be
   shared. Signed-in visitors are sent on: invited to `/jobs`, not invited to `/waitlisted`.
-- `GoogleButton intent="login" | "waitlist"` (`src/components/GoogleButton.tsx`): "Log in" (`.btn.ghost`) or "Join
-  waitlist" (filled `.btn`); `LoginLink` is the inline "Already invited? Log in". The label never changes while
-  Google opens (disabled, `aria-busy`); errors show under it in `.err`. Before the redirect it stores the intent in
-  sessionStorage (`mb.intent`, 15 min, `src/lib/intent.ts`). "Log in" counts `signin_click`, "Join waitlist" counts
-  `waitlist_click` (both with the demo id on a demo page; also the Join waitlist button on "You're not on the list
-  yet.").
-- After Google: invited → `/jobs` (either door). Not invited → `/waitlisted`, which reads and clears the intent.
-  The `/login` page ("Log in", "Continue with Google") is the "Log in" door too.
-- `/waitlisted` (signed in, not invited):
-  - Intent "Join waitlist": one `join_waitlist` RPC (spinner "Adding you to the list…").
-  - Otherwise ("Log in", or a later visit): only `my_waitlist` (spinner "Checking the list…"). On the list → the
-    joined state below. Not on it → h1 "You're not on the list yet.", one line, and a filled "Join waitlist" that
-    joins in place (no second Google round trip). Never joins automatically.
-  - Failure: a calm `.banner.info` with Try again.
-  - Joined: h1 "You're on the list." and "We invite new climbers each week. We'll email **{Google email}**." Then a `.card` "Get a text instead (optional)": tel field + filled "Add", the helper
-  "We'll text you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out.", saved with
-  `set_waitlist_phone` (E.164 via `toE164`: 10 digits = +1). Saved state: "Phone added: +1…" (`.ok`) and a "Remove
-  phone" link (sends null). Starting state from `my_waitlist`. A sign-out link sits at the bottom.
+- `GoogleButton` (`src/components/GoogleButton.tsx`): "Log in" (`.btn.ghost`), Google sign-in; `LoginLink` is the
+  inline "Already invited? Log in". The label never changes while Google opens (disabled, `aria-busy`); errors
+  show under it in `.err`. Counts `signin_click` (demo id on a demo page). After Google: invited → `/jobs`; not
+  invited → `/waitlisted`. The `/login` page ("Log in", "Continue with Google") is the same door.
+- `JoinWaitlistButton source` (`src/components/WaitlistSheet.tsx`): filled "Join waitlist" in the top bar
+  (`homepage`), the feed end (`feed_end`) and `/waitlisted` (`not_invited`). Counts `waitlist_click` on tap and opens
+  the waitlist sheet (`dialog.sheet.waitlist-sheet`, the video stays behind it). No sign-in.
+  - Title "Join the waitlist", Close; a muted line "microbeta is invite-only for now. We invite new climbers each
+    week."; then two required fields with visible labels: Email (`type=email`, `inputmode=email`,
+    `autocomplete=email`) and Phone (`type=tel`, `inputmode=tel`, `autocomplete=tel`) with the helper "We'll text
+    you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out."; a full-width filled
+    "Join waitlist" (44 px; busy: "Joining…", `aria-busy`, repeat taps ignored).
+  - Checked in the browser with the server's rules (email: one @, a dot in the domain, no spaces, ≤ 254
+    characters; phone: E.164 via `toE164`, 10 digits = +1). Errors show under their field (`.err`, field border
+    `--danger`, focus moves to it): "Enter an email like name@example.com." / "Enter a phone number: 10 digits, or
+    + and the country code." Server `invalid_email` / `invalid_phone` show the same way; any other failure is one
+    `.err` line above the button: `rate_limited` (PT429, HTTP 429) = "Too many signups right now. Try again in a
+    minute.", else a connection message.
+  - `join_waitlist(p_email, p_phone, p_source)` (anon). `joined`: "You're on the list." + "We'll text or email you
+    when you're invited."; `already` (nothing changes on the server): "You're already on the list." + "We'll text you when your invite
+    is ready."; then Done. The SMS consent line is visible under Phone before submit (the server stamps
+    `sms_consent_at` on join).
+  - Phone keyboard open: the panel sits on top of it (`--kb-inset` from `visualViewport`), the intro line hides
+    and the button sticks to the panel bottom, so it stays in view (375x667 with a 291 px keyboard: all fits).
+  - Esc, the backdrop or Close closes it.
+- `/waitlisted` (signed in with Google, not invited): h1 "You're not on the list yet.", "microbeta is invite-only
+  for now. Join the waitlist and we'll text or email you when it's your turn.", "Join waitlist" (the sheet, Google
+  email filled in), and a sign-out link for an invite on another account.
 - `#/demo/:clip` (deep link): the same feed (title and subhead included), opened on that clip, with floating
   ← Home and Share instead of the app bar (60 px top room for them); the route follows the clip on screen
   (replace). Read-only (no thumbs or notes). An unknown clip id shows an ErrorBox and a link home.
 - Funnel counts (`src/lib/track.ts`): one row in `public.funnel_events (event, clip, created_at)` per event, fire
   and forget (errors ignored, never blocks the UI). Events: `landing_view` (once per page load), `demo_open` and
-  `demo_play` (once per clip per page load), `signin_click` ("Log in" taps; demo id in clip), `waitlist_click` ("Join waitlist" taps; demo id in clip), `join_ok` (once per user
-  per browser), `phone_added`. Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
+  `demo_play` (once per clip per page load), `signin_click` ("Log in" taps; demo id in clip), `waitlist_click` ("Join waitlist" taps; demo id in clip), `join_ok` (logged by the
+  server inside `join_waitlist`, for joined and already; the browser does not send it). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
 ### Disclosure

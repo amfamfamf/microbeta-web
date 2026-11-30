@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
 import { GoogleButton } from './GoogleButton'
+import { JoinWaitlistButton } from './WaitlistSheet'
 
 /** Result pages with floating controls (job, share link, demo clip): no app bar; room at the top for the controls. */
 const FLOAT_PAGES = /^\/(jobs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
@@ -23,8 +24,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </Link>
         {!session && pathname === '/' && (
           <div className="topbar-auth">
-            <GoogleButton intent="login" className="small" />
-            <GoogleButton intent="waitlist" className="small" />
+            <GoogleButton className="small" />
+            <JoinWaitlistButton source="homepage" className="small" />
           </div>
         )}
         {session && (
