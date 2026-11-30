@@ -798,13 +798,17 @@ dialog.modal h2 { margin: 0 0 8px; }
 }
 .swipe-hint.fading { opacity: 0; }
 .swipe-hint-chevron { animation: swipe-hint-bounce 1.6s ease-in-out infinite; }
-/* The hand starts low and travels up 72 px; the trail grows under it, then both fade and it repeats. */
-.swipe-hint-track { position: relative; width: 48px; height: 128px; }
+/* The hand starts low and travels up 72 px; the trail grows under it, then both fade and it repeats.
+   Trail = a pill as wide as the index finger (8 px), its rounded top centred on the fingertip: the fingertip centre
+   starts 46 px above the track bottom (52 px svg, tip 6 px from its top, x 16 px), so the pill starts at 42 px with
+   height 8 (a dot on the fingertip) and grows to 80 px as the hand rises 72 px. Hand and trail share keyframe
+   stops and easing, so the pill's top stays on the fingertip every frame. Height (not scaleY) keeps the cap round. */
+.swipe-hint-track { position: relative; width: 48px; height: 132px; }
 .swipe-hint-hand { position: absolute; left: 0; bottom: 0; animation: swipe-hint-up 1.6s cubic-bezier(0.3, 0, 0.2, 1) infinite; }
 .swipe-hint-trail {
-  position: absolute; left: 13px; bottom: 44px; width: 6px; height: 72px; border-radius: 3px; /* under the fingertip */
+  position: absolute; left: 12px; bottom: 42px; width: 8px; height: 80px; border-radius: 4px;
   background: linear-gradient(to top, rgb(255 255 255 / 0), rgb(255 255 255 / 0.6));
-  transform-origin: bottom; animation: swipe-hint-trail 1.6s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+  animation: swipe-hint-trail 1.6s cubic-bezier(0.3, 0, 0.2, 1) infinite;
 }
 .swipe-hint-label { margin: 4px 0 0; font: 600 16px/22px var(--font-ui); text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); }
 @keyframes swipe-hint-up {
@@ -814,10 +818,10 @@ dialog.modal h2 { margin: 0 0 8px; }
   85%, 100% { transform: translateY(-72px); opacity: 0; }
 }
 @keyframes swipe-hint-trail {
-  0%, 15% { transform: scaleY(0); opacity: 0; }
-  20% { opacity: 1; }
-  65% { transform: scaleY(1); opacity: 1; }
-  85%, 100% { transform: scaleY(1); opacity: 0; }
+  0% { height: 8px; opacity: 0; }
+  15% { opacity: 1; }
+  65% { height: 80px; opacity: 1; }
+  85%, 100% { height: 80px; opacity: 0; }
 }
 @keyframes swipe-hint-bounce {
   0%, 100% { transform: translateY(0); }
