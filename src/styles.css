@@ -948,22 +948,55 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .clip-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .clip-time { font: 500 13px/16px var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .clip-remove { width: 36px; height: 36px; font-size: 0.9rem; background: transparent; color: var(--text-muted); }
-.seg { display: flex; gap: 6px; }
-.seg .chip { box-shadow: inset 0 0 0 1px var(--border); min-height: var(--btn-sm); }
-.seg .chip.on { box-shadow: none; }
-.clip-bottom { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
-/* Route picker: a pill button (chevron always inside its padding) and an anchored .menu below it. */
-.route-pick { position: relative; max-width: 60%; }
-.route-btn {
-  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: var(--btn-sm);
-  padding: 0 12px 0 14px; border-radius: var(--r-pill); border: 1px solid var(--border);
-  background: var(--surface); color: var(--text); font: 500 14px/18px var(--font-ui); cursor: pointer;
+/* Sort step: flat route sections (heading + compact rows with thin dividers), no card in a card. */
+.route-sec { display: flex; flex-direction: column; border-radius: var(--r-card); }
+.route-sec.drop-ok { box-shadow: 0 0 0 1.5px var(--accent); }
+.route-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  margin: 0 0 4px; font: 600 18px/24px var(--font-ui);
 }
-.route-btn:hover { border-color: var(--text-muted); }
-.route-btn[aria-expanded='true'] { border-color: var(--primary); }
-.route-btn-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.route-btn-chev { flex: none; color: var(--text-muted); transition: transform 0.15s; }
-.route-btn[aria-expanded='true'] .route-btn-chev { transform: rotate(180deg); }
+.route-sec .clip-list { gap: 0; }
+.sort-row {
+  flex-direction: row; align-items: center; gap: 12px; padding: 8px 0; border-radius: 0;
+  background: none; border-top: 1px solid var(--border);
+}
+.sort-row:last-child { border-bottom: 1px solid var(--border); }
+.sort-row.send { box-shadow: inset 3px 0 0 var(--success); padding-left: 10px; }
+.sort-row .clip-thumb { width: 64px; height: 80px; }
+.sort-row .clip-info { gap: 6px; }
+.row-actions { display: flex; align-items: center; gap: 2px; align-self: flex-start; }
+.row-actions .icon-btn { width: 36px; height: 36px; background: transparent; color: var(--text-muted); }
+.row-actions .icon-btn:hover, .row-actions .icon-btn[aria-expanded='true'] { background: var(--surface-hover); color: var(--text); }
+/* Thumbnail = preview button: muted inline playback from mid-clip. */
+.clip-thumb.preview { position: relative; padding: 0; border: 0; cursor: pointer; }
+.thumb-glyph {
+  position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; display: grid; place-items: center;
+  border-radius: var(--r-pill); background: var(--vc-btn); color: var(--vc-fg); font-size: 9px; line-height: 1;
+}
+/* Attempt | Send: one joined switch. Attempt on = primary fill; Send on = --success outline, text and ✓. */
+.outcome-switch {
+  display: inline-flex; align-self: flex-start; padding: 2px; gap: 2px; border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--border); background: var(--surface);
+}
+.outcome-opt {
+  min-height: calc(var(--btn-sm) - 4px); padding: 0 14px; border: 0; border-radius: var(--r-pill);
+  background: none; color: var(--text-muted); font: 500 13px/16px var(--font-ui); cursor: pointer;
+}
+.outcome-opt:hover { color: var(--text); }
+.outcome-opt.attempt.on { background: var(--primary); color: var(--on-primary); }
+.outcome-opt.send.on { background: var(--surface); color: var(--success); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--success); }
+/* Sticky footer: count + Add more videos, then Continue. Full-bleed on phones, flush with the page bottom. */
+.sort-footer {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px;
+  margin: 0 calc(-1 * var(--gutter)) calc(-48px - env(safe-area-inset-bottom));
+  padding: 10px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg); box-shadow: 0 -1px 0 var(--border);
+}
+.sort-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sort-count { font-variant-numeric: tabular-nums; }
+label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
+/* Route picker: the Move icon button and an anchored .menu below it. */
+.route-pick { position: relative; }
 .route-menu { min-width: 200px; max-height: 50vh; overflow-y: auto; }
 .route-check { flex: none; width: 16px; text-align: center; color: var(--primary); }
 .upload-row .progress { background: var(--surface-2); }

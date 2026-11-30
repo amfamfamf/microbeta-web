@@ -394,20 +394,30 @@ no sign-in).
 - Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add video are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
-- Sort: one `.card.group-card` per route (suggested by capture time = file lastModified, new group at a 10 min gap),
-  titled `.group-title` "Route N". Routes have no user names: numbered in order, renumbered when one empties out;
-  POST /groups gets that label as `name`. Each video is a `.clip-row` (`--surface`): 56x72 thumb,
-  "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then the route picker, right-aligned:
-  `RoutePicker` = `.route-btn` pill (name + SVG chevron inside its right padding, `--border` outline, `--primary`
-  when open) and an anchored `.menu.route-menu` directly below it (right-aligned, left when there is no room),
-  `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside tap close it; arrow
-  keys, Home and End move; focus returns to the button. Not a native select: its menu cannot be placed (on iOS it
-  opened over the row). No "This is me" choice: private tool, every video is the user's own (v1.21:
-  `is_me`, `source` and `training_consent_job_ids` are not sent). Desktop can also drag a row onto another route card (`.drop-ok` = accent ring). At most 20 videos per upload, all routes together (the daily
-  limit is 100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add
-  it in the next upload". Below the routes: "Add more videos" (`.btn.wide.ghost`, secondary), then
-  "Continue" (`.btn.wide`, primary, always last). Step buttons in both upload flows say "Continue", not "Next";
-  the last route's details step says "Upload all".
+- Sort: intro "One group = one route. Move any video that's in the wrong one." Routes are suggested by capture time
+  (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
+  `.route-head` ("Route N", "N videos" muted on the right) and compact `.sort-row`s with 1 px `--border` dividers
+  (about 97 px per row at 375 px). Routes have no user names: numbered in order, renumbered when one empties out;
+  POST /groups gets that label as `name`.
+- Sort row: 64x80 thumbnail from 45 % into the clip (not the first frame); it is a button: tap plays a muted inline
+  preview from 45 % (`muted playsInline autoPlay loop`, works on iOS Safari), ▶/■ badge (`--vc-btn`), tap again
+  to stop; one preview at a time. Then "time · length" and the `.outcome-switch` (one joined pill, Attempt |
+  Send, default Attempt): Attempt on = `--primary` fill; Send on = `--success` text, 1.5 px `--success` outline
+  and ✓, and the row gets a 3 px `--success` left edge, so sends stand out. Top right: the Move icon button
+  (`RoutePicker`, two opposite arrows) and ✕ remove, both 36 px, `--text-muted`.
+- Move menu: `RoutePicker` opens an anchored `.menu.route-menu` directly below the icon (right-aligned, left when
+  there is no room), `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside
+  tap close it; arrow keys, Home and End move; focus returns to the button. Not a native select: its menu cannot
+  be placed (on iOS it opened over the row). Desktop can also drag a row onto another route (`.drop-ok` = accent
+  ring).
+- Sort footer `.sort-footer`: sticky at the bottom of the viewport (`--bg`, top hairline, safe-area padding,
+  full-bleed on phones), in the flow so the last row is never under it. Row 1: "N of 20" (muted; "· full" at 20)
+  and "Add more videos" (`.btn.ghost.small`, secondary; disabled at 20). Row 2: "Continue" (`.btn.wide`, primary).
+- No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
+  `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
+  100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in
+  the next upload". Step buttons in both upload flows say "Continue", not "Next"; the last route's details step
+  says "Upload all".
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
   several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
   "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.

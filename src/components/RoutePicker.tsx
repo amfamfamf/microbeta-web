@@ -12,8 +12,9 @@ interface Props {
 const MENU_W = 200
 
 /**
- * "Move to route" for one video: a pill button with the route name and a chevron, and a menu that opens directly
- * below it (a native select's menu cannot be placed; on iOS it opened over the row). Same pattern as AddVideo:
+ * "Move to route" for one video: a small Move icon button and a menu that opens directly below it (a native
+ * select's menu cannot be placed; on iOS it opened over the row). The route itself is the section heading, so the
+ * button does not repeat it. Same pattern as AddVideo:
  * aria-haspopup menu, Escape and outside tap close, focus returns to the button. Arrow keys move between items.
  * "New route" is always last.
  */
@@ -77,11 +78,12 @@ export function RoutePicker({ routes, value, onChange }: Props) {
       <button
         ref={btnRef}
         type="button"
-        className="route-btn"
+        className="icon-btn route-move"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`Route: ${current?.name ?? 'none'}. Move to another route`}
+        aria-label={`Move to another route (now in ${current?.name ?? 'no route'})`}
+        title="Move to another route"
         onClick={() => {
           // Open toward the side with room, so the menu never leaves the screen.
           const r = btnRef.current?.getBoundingClientRect()
@@ -95,9 +97,10 @@ export function RoutePicker({ routes, value, onChange }: Props) {
           }
         }}
       >
-        <span className="route-btn-text">{current?.name ?? 'Route'}</span>
-        <svg className="route-btn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden>
-          <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Two opposite arrows: move between routes. */}
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 7h11M12 4l3 3-3 3" />
+          <path d="M16 13H5M8 10l-3 3 3 3" />
         </svg>
       </button>
       {open && (

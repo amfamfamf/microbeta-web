@@ -13,8 +13,11 @@ export function thumbPath(job: Pick<Job, 'id' | 'user_id'>): string {
   return `${jobBase(job)}/thumb.jpg`
 }
 
-/** A JPEG of the clip's first moment (0.5 s in), at most 480 px wide. Rejects if the browser cannot decode it. */
-export function makeThumb(file: File): Promise<Blob> {
+/**
+ * A JPEG of one frame, at most 480 px wide: 0.5 s in by default, or at `at` (0–1) of the clip's length. Rejects if
+ * the browser cannot decode it.
+ */
+export function makeThumb(file: File, at?: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const v = document.createElement('video')
@@ -30,7 +33,8 @@ export function makeThumb(file: File): Promise<Blob> {
     }
     const timer = setTimeout(() => done(() => reject(new Error('thumbnail timeout'))), 8000)
     v.onloadeddata = () => {
-      v.currentTime = Math.min(0.5, (v.duration || 1) / 2)
+      const d = v.duration || 1
+      v.currentTime = at != null ? Math.min(d - 0.05, Math.max(0, d * at)) : Math.min(0.5, d / 2)
     }
     v.onseeked = () => {
       const scale = Math.min(1, THUMB_W / (v.videoWidth || THUMB_W))
