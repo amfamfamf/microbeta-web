@@ -194,7 +194,7 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
       continue
     }
     if (f.size > MAX_BYTES) {
-      rejected.push({ name: f.name, why: `${(f.size / 1048576).toFixed(0)} MB, the limit is 200 MB` })
+      rejected.push({ name: f.name, why: `${Math.round(f.size / 1e6)} MB is too large to process. Trim it to the climb.` })
       continue
     }
     if (!GROUP_EXTS.includes(extensionFor(f))) {
@@ -821,7 +821,7 @@ export function GroupUpload() {
           <h1>Add your climbs</h1>
           <p className="muted">
             Pick every video of your session at once: your attempts, your send, and other climbers on the same route.
-            Up to 60 seconds and 200 MB each.
+            Up to 60 seconds each.
           </p>
           <div className="card stack-tight">
             {picker('Add videos', false)}

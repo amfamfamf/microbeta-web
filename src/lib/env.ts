@@ -10,4 +10,8 @@ export function siteRoot(): string {
 }
 
 export const MAX_SECONDS = 60
-export const MAX_BYTES = 200 * 1024 * 1024
+/**
+ * Pick-time sanity guard only (1 GB, decimal as phones show it): a 60 s 4K60 iPhone clip is about 400–500 MB and
+ * shrinks to about 26 MB on the device. The real limits: 60 s here, 50 MB after compression (POST /uploads).
+ */
+export const MAX_BYTES = 1_000_000_000
