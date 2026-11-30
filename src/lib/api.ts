@@ -166,6 +166,10 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
                 ? 'You have 40 videos waiting to be added to a route. Remove some, or finish this upload first.'
                 : code === 'bad_upload'
                   ? 'A video in this route was removed from the server (videos left for 24 hours are removed). Remove it, add it again, then tap “Try again”.'
+            : code === 'bad_hold_color' || code === 'bad_grade'
+              ? 'The server did not accept this route’s colour or grade. Pick them again, then tap “Try again”.'
+              : code === 'bad_utc_offset'
+                ? 'Your device’s time zone looks wrong. Check the date and time settings, then tap “Try again”.'
             : code === 'storage_unavailable'
               ? 'The server could not get the upload ready. Tap “Try again”.'
               : res.status === 400
@@ -208,6 +212,6 @@ export interface FinalizeBody {
 }
 
 /** Step 3: route answers once for the group, then every video is queued. Do not call /jobs/{id}/start. No target_hint. */
-export function finalizeGroup(groupId: string, body: FinalizeBody, accessToken: string): Promise<unknown> {
+export function finalizeGroup(groupId: string, body: FinalizeBody, accessToken: string): Promise<{ name?: string | null }> {
   return groupCall(`/groups/${groupId}/finalize`, body, accessToken)
 }

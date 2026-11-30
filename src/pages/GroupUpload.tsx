@@ -197,6 +197,8 @@ export function GroupUpload() {
   // Routes waiting for their last uploads before they are attached: the share uploaded so far.
   const [attaching, setAttaching] = useState(false)
   const [groupIds, setGroupIds] = useState<Record<string, string>>({})
+  // v1.24: the server-made name from the finalize reply ("Blue V4 · 2"), shown at once in place of the preview.
+  const [serverNames, setServerNames] = useState<Record<string, string>>({})
   const [groupErr, setGroupErr] = useState<Record<string, string>>({})
   const [running, setRunning] = useState(false)
   const [dragKey, setDragKey] = useState<string | null>(null)
@@ -434,7 +436,8 @@ export function GroupUpload() {
         // uploads, then finalize again (3 tries, 2 s apart).
         for (let tries = 0; ; tries++) {
           try {
-            await finalizeGroup(gid, body, await accessToken())
+            const fin = await finalizeGroup(gid, body, await accessToken())
+            if (fin?.name) setServerNames((m) => ({ ...m, [g.key]: fin.name! }))
             break
           } catch (e) {
             if (e instanceof GroupApiError && e.code === 'already_finalized') break
@@ -668,7 +671,7 @@ export function GroupUpload() {
           )}
           {live.map((g) => (
             <section key={g.key} className="card group-card">
-              <h2 className="group-title">{nameOf(g)}</h2>
+              <h2 className="group-title">{serverNames[g.key] ?? nameOf(g)}</h2>
               {groupErr[g.key] && <ErrorBox message={groupErr[g.key]} />}
               <ul className="clip-list">
                 {clipsOf(g.key).map((c) => (

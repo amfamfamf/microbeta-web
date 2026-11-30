@@ -416,7 +416,7 @@ no sign-in).
   `.route-head` (the live route name, "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
   (about 97 px per row at 375 px). A route with no video marked Send shows a muted small `.route-note` under its
   heading: "No send yet: we'll still analyze each attempt."
-- Route card (contract v1.24 draft: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), under the route name, once per
+- Route card (contract v1.24: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), under the route name, once per
   route, in a `.route-fields` panel (`--surface-2`, `--r-card`): "Hold colour" (`fieldset` of native radios styled
   as `.swatch` pills: an 18 px dot from the `--hold-*` tokens plus the name, never colour alone; Red, Orange,
   Yellow, Green, Blue, Purple, Pink, Black, White, Grey, then Kilter with a dotted-grid dot; selected = 2 px `--text`
@@ -427,7 +427,8 @@ no sign-in).
 - Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
   (`routeNames`). Before a colour is picked: "New route" ("New route · 2"). Shown live on the route head, in the
   Change route menu and on the upload step. The server makes the real name at finalize (same rule, " · 2" for a repeat
-  that day in the user's UTC offset), so POST /groups sends `name: null`.
+  that day in the user's UTC offset), so POST /groups sends `name: null`; the finalize reply's `name` replaces the
+  preview on the upload step at once. bad_hold_color / bad_grade / bad_utc_offset get plain messages.
 - Organize row: 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
   button that plays the clip full screen from the start, sound off, native controls (scrub, unmute). iPhone
   Safari (no element Fullscreen API): its native player, `webkitEnterFullscreen()` on a playsInline video started
