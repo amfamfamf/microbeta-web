@@ -217,7 +217,7 @@ export function Upload() {
           <div className="card">
             <AddVideo
               onPick={pick}
-              label={file ? 'Change video' : 'Add video'}
+              label={file ? 'Change video' : 'Add videos'}
               variant={file ? 'ghost' : 'primary'}
               size="wide"
               disabled={busy || hasJob}

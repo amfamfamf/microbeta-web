@@ -389,10 +389,10 @@ no sign-in).
 - Body: 16 px side padding, 14 px under the last item.
 
 ### Climb groups (several videos, one route each)
-- Entry: Add video → Photo library with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
+- Entry: Add videos → Photo library with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
   Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps: pick, organize, per-route details, upload.
 - Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
-  is added once; files handed over from Add video are added once and `location.state` is cleared. Too big, too long or not a
+  is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
 - Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time
   (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
