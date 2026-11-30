@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cleanGroupName, pickTargetClip, suggestGroups } from './groups.ts'
+import type { ResultJson } from './types'
+import { cleanGroupName, forDisplay, isPrivateOther, pickTargetClip, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
@@ -40,4 +41,28 @@ test('cleanGroupName trims, caps at 80, empty is null', () => {
   assert.equal(cleanGroupName('  The blue one '), 'The blue one')
   assert.equal(cleanGroupName('   '), null)
   assert.equal(cleanGroupName('x'.repeat(100))?.length, 80)
+})
+
+test('isPrivateOther: not me, or a saved public post', () => {
+  assert.equal(isPrivateOther({ is_me: true, source: 'own' }), false)
+  assert.equal(isPrivateOther({}), false)
+  assert.equal(isPrivateOther({ is_me: false, source: 'own' }), true)
+  assert.equal(isPrivateOther({ is_me: true, source: 'public' }), true)
+})
+
+test('forDisplay hides fall, ghost and tips on a send only', () => {
+  const base = {
+    fall: { time: 3 },
+    cues: [{ title: 't' }],
+    ghosts: [{ label: 'g' }],
+    attempts: [{ index: 0, fall: { time: 3 }, cues: [{ title: 't' }] }],
+  } as unknown as ResultJson
+  assert.equal(forDisplay(base), base)
+  assert.equal(forDisplay({ ...base, outcome: 'attempt' }).cues.length, 1)
+  const s = forDisplay({ ...base, outcome: 'send' })
+  assert.equal(s.fall, null)
+  assert.deepEqual(s.cues, [])
+  assert.deepEqual(s.ghosts, [])
+  assert.equal(s.attempts?.[0].fall, null)
+  assert.deepEqual(s.attempts?.[0].cues, [])
 })

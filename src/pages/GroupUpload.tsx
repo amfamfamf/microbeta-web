@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
 import { TargetPicker } from '../components/TargetPicker'
-import { bandFor, GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
-import { ApiError, startJob } from '../lib/api'
+import { GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
+import { createGroup, finalizeGroup, GroupApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
 import { cleanGroupName, defaultGroupName, pickTargetClip, suggestGroups, type Outcome } from '../lib/groups'
@@ -20,6 +20,8 @@ interface Clip {
   capturedAt: number
   outcome: Outcome
   isMe: boolean
+  /** v1.20: 'public' = someone else's post the user saved. */
+  source: 'own' | 'public'
   group: string
 }
 
@@ -35,7 +37,7 @@ interface Group {
 type ClipState =
   | { s: 'waiting' }
   | { s: 'uploading'; p: number }
-  | { s: 'starting' }
+  | { s: 'uploaded' }
   | { s: 'started' }
   | { s: 'failed'; msg: string }
 
@@ -45,6 +47,10 @@ interface Rejected {
 }
 
 const VIDEO_RE = /\.(mp4|mov|m4v|webm|mkv|3gp)$/i
+/** v1.20: file types POST /groups accepts. */
+const GROUP_EXTS = ['mp4', 'mov', 'webm', 'm4v', '3gp']
+/** v1.20: at most this many videos per route. */
+const MAX_PER_GROUP = 20
 let seq = 0
 const newKey = (p: string) => `${p}${++seq}`
 
@@ -61,12 +67,21 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
       rejected.push({ name: f.name, why: `${(f.size / 1048576).toFixed(0)} MB, the limit is 200 MB` })
       continue
     }
+    if (!GROUP_EXTS.includes(extensionFor(f))) {
+      rejected.push({ name: f.name, why: 'use MP4 or MOV' })
+      continue
+    }
     const duration = await readDuration(f).catch(() => null)
-    if (duration != null && duration > MAX_SECONDS + 0.5) {
+    // A group upload needs the length (POST /groups checks it); a single upload does not.
+    if (duration == null) {
+      rejected.push({ name: f.name, why: 'this browser cannot read its length; upload it on its own' })
+      continue
+    }
+    if (duration > MAX_SECONDS + 0.5) {
       rejected.push({ name: f.name, why: `${Math.round(duration)} s long, the limit is 60 s` })
       continue
     }
-    clips.push({ key: newKey('c'), file: f, duration, capturedAt: f.lastModified || Date.now(), outcome: 'attempt', isMe: true })
+    clips.push({ key: newKey('c'), file: f, duration, capturedAt: f.lastModified || Date.now(), outcome: 'attempt', isMe: true, source: 'own' })
   }
   return { clips, rejected }
 }
@@ -107,7 +122,7 @@ export function GroupUpload() {
   const [detailIdx, setDetailIdx] = useState(0)
   const [states, setStates] = useState<Record<string, ClipState>>({})
   const [groupIds, setGroupIds] = useState<Record<string, string>>({})
-  const [runError, setRunError] = useState<string | null>(null)
+  const [groupErr, setGroupErr] = useState<Record<string, string>>({})
   const [running, setRunning] = useState(false)
   const [dragKey, setDragKey] = useState<string | null>(null)
   const thumbs = useThumbs(clips)
@@ -173,93 +188,101 @@ export function GroupUpload() {
     setDragKey(null)
   }
 
+  /**
+   * v1.20, per route: POST /groups (once; a retry reuses its jobs), upload each video with tus to its upload_path,
+   * then POST /groups/{id}/finalize with the wall angle and the hold (the backend writes them on the jobs and queues
+   * every video). One route's failure (e.g. the daily limit) does not stop the next.
+   */
   const run = async () => {
     if (!session) return
     const sb = requireSupabase()
     setRunning(true)
-    setRunError(null)
+    setGroupErr({})
     const set = (k: string, st: ClipState) => setStates((m) => ({ ...m, [k]: st }))
-    try {
-      // 1. Group rows (once).
-      for (const g of live) {
-        if (made.current.groups[g.key]) continue
-        const id = crypto.randomUUID()
-        const deg = typeof g.wall === 'number' ? g.wall : null
-        if (deg != null) saveLastWallDeg(deg)
-        const { error } = await sb.from('climb_groups').insert({
-          id,
-          user_id: session.user.id,
-          name: cleanGroupName(nameOf(g)),
-          wall_angle_deg: deg,
-          wall_hint: deg != null ? bandFor(deg).hint : null,
-        })
-        if (error) throw new Error('We could not save your routes. Check your connection, then tap “Try again”.')
-        made.current.groups[g.key] = id
-        setGroupIds((m) => ({ ...m, [g.key]: id }))
-      }
-    } catch (e) {
-      setRunError((e as Error).message)
-      setRunning(false)
-      return
+    const token = async () => {
+      const { data } = await sb.auth.getSession()
+      const t = data.session?.access_token
+      if (!t) throw new Error('Your sign-in expired. Sign out, sign in again, then tap “Try again”.')
+      return t
     }
-    // 2. Each video, one at a time: job row, upload, start. A failure marks that video and moves on.
     for (const g of live) {
-      const gid = made.current.groups[g.key]
-      const targetKey = g.target && g.target !== 'guess' ? (g.targetClip ?? pickTargetClip(clipsOf(g.key))) : null
-      for (const c of clipsOf(g.key)) {
-        if (states[c.key]?.s === 'started') continue
-        try {
-          let job = made.current.jobs[c.key]
-          if (!job) {
-            set(c.key, { s: 'uploading', p: 0 })
-            const id = crypto.randomUUID()
-            const path = `${session.user.id}/${id}/original.${extensionFor(c.file)}`
-            const deg = typeof g.wall === 'number' ? g.wall : null
-            const { error } = await sb.from('jobs').insert({
-              id,
-              user_id: session.user.id,
-              status: 'uploaded',
-              video_path: path,
-              wall_hint: deg != null ? bandFor(deg).hint : null,
-              wall_angle_deg: deg,
-              target_hint: c.key === targetKey ? g.target : null,
-              group_id: gid,
+      const list = clipsOf(g.key)
+      if (list.every((c) => states[c.key]?.s === 'started')) continue
+      try {
+        // 1. Create the group and its jobs (once).
+        let gid = made.current.groups[g.key]
+        if (!gid) {
+          const deg = typeof g.wall === 'number' ? g.wall : null
+          if (deg != null) saveLastWallDeg(deg)
+          const res = await createGroup(
+            cleanGroupName(nameOf(g)),
+            list.map((c) => ({
+              ext: extensionFor(c.file),
+              size_bytes: c.file.size,
+              duration_s: Math.round((c.duration ?? 0) * 10) / 10,
               outcome: c.outcome,
               is_me: c.isMe,
+              source: c.source,
               captured_at: new Date(c.capturedAt).toISOString(),
-              ...(c.duration != null && c.duration > 0 ? { duration_s: Math.min(61, Math.round(c.duration * 10) / 10) } : {}),
-            })
-            if (error) throw new Error('Could not save this video. Tap “Try again”.')
-            job = { id, path, uploaded: false }
-            made.current.jobs[c.key] = job
-            void uploadThumb({ id, user_id: session.user.id }, c.file)
-          }
-          if (!job.uploaded) {
-            set(c.key, { s: 'uploading', p: 0 })
-            const { data } = await sb.auth.getSession()
-            const token = data.session?.access_token
-            if (!token) throw new Error('Your sign-in expired. Sign in again, then tap “Try again”.')
+            })),
+            await token(),
+          )
+          gid = res.group_id
+          made.current.groups[g.key] = gid
+          res.videos.forEach((v, i) => {
+            made.current.jobs[list[i].key] = { id: v.job_id, path: v.upload_path, uploaded: false }
+            void uploadThumb({ id: v.job_id, user_id: session.user.id }, list[i].file)
+          })
+          setGroupIds((m) => ({ ...m, [g.key]: gid! }))
+        }
+        // 2. Upload each video, one at a time.
+        const upload = async (c: Clip) => {
+          const job = made.current.jobs[c.key]
+          if (!job || job.uploaded) return
+          set(c.key, { s: 'uploading', p: 0 })
+          try {
             await uploadResumable({
               file: c.file,
               bucket: 'videos',
               objectName: job.path,
-              accessToken: token,
+              accessToken: await token(),
               onProgress: (p) => set(c.key, { s: 'uploading', p }),
-            }).promise.catch((err) => {
-              throw new Error('The upload stopped. Tap “Try again”; it continues where it left off.', { cause: err })
-            })
+            }).promise
             job.uploaded = true
+            set(c.key, { s: 'uploaded' })
+          } catch {
+            set(c.key, { s: 'failed', msg: 'The upload stopped. Tap “Try again”; it continues where it left off.' })
           }
-          set(c.key, { s: 'starting' })
-          const { data } = await sb.auth.getSession()
-          const token = data.session?.access_token
-          if (!token) throw new Error('Your sign-in expired. Sign in again, then tap “Try again”.')
-          await startJob(job.id, token)
-          set(c.key, { s: 'started' })
-        } catch (e) {
-          const msg = e instanceof ApiError && e.status === 429 ? 'Daily limit reached. It is saved; start it tomorrow from My videos.' : (e as Error).message
-          set(c.key, { s: 'failed', msg })
         }
+        for (const c of list) await upload(c)
+        if (list.some((c) => !made.current.jobs[c.key]?.uploaded)) continue
+        // 3. Wall angle and hold once, then every video is queued.
+        const targetKey = g.target && g.target !== 'guess' ? (g.targetClip ?? pickTargetClip(list)) : null
+        const target = targetKey && g.target && g.target !== 'guess' ? { job_id: made.current.jobs[targetKey].id, ...g.target } : null
+        const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: target, training_consent_job_ids: [] }
+        try {
+          await finalizeGroup(gid, body, await token())
+        } catch (e) {
+          if (e instanceof GroupApiError && e.code === 'missing_uploads' && e.jobIds?.length) {
+            // The server did not see some files: upload those again, then finalize once more.
+            for (const c of list) {
+              const job = made.current.jobs[c.key]
+              if (job && e.jobIds.includes(job.id)) {
+                job.uploaded = false
+                await upload(c)
+              }
+            }
+            await finalizeGroup(gid, body, await token())
+          } else if (!(e instanceof GroupApiError && e.code === 'already_finalized')) throw e
+        }
+        for (const c of list) set(c.key, { s: 'started' })
+      } catch (e) {
+        setGroupErr((m) => ({ ...m, [g.key]: (e as Error).message }))
+        setStates((m) => {
+          const next = { ...m }
+          for (const c of list) if (!next[c.key] || next[c.key].s === 'waiting') next[c.key] = { s: 'failed', msg: 'Not started' }
+          return next
+        })
       }
     }
     setRunning(false)
@@ -267,8 +290,9 @@ export function GroupUpload() {
 
   const total = clips.length
   const done = clips.filter((c) => states[c.key]?.s === 'started').length
-  const failed = clips.filter((c) => states[c.key]?.s === 'failed').length
+  const failed = clips.filter((c) => states[c.key]?.s !== 'started' && (states[c.key]?.s === 'failed' || groupErr[c.group])).length
   const finished = step === 'upload' && !running && done + failed === total && total > 0
+  const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
   const picker = (label: string, ghost: boolean) => (
     <>
@@ -370,7 +394,13 @@ export function GroupUpload() {
             </section>
           ))}
           {picker('Add more videos', true)}
-          <button type="button" className="btn wide" disabled={!clips.length || reading} onClick={() => go('details', 0)}>
+          {tooBig && (
+            <p className="err small" role="alert">
+              {nameOf(tooBig)} has {clipsOf(tooBig.key).length} videos. A route can have at most {MAX_PER_GROUP}: move or
+              remove some.
+            </p>
+          )}
+          <button type="button" className="btn wide" disabled={!clips.length || reading || !!tooBig} onClick={() => go('details', 0)}>
             Next
           </button>
         </>
@@ -404,10 +434,10 @@ export function GroupUpload() {
             {done} of {total} started{failed ? ` · ${failed} failed` : ''}
             {running ? '. Keep this page open.' : '.'}
           </p>
-          {runError && <ErrorBox message={runError} onRetry={() => void run()} />}
           {live.map((g) => (
             <section key={g.key} className="card group-card">
               <h2 className="group-title">{nameOf(g)}</h2>
+              {groupErr[g.key] && <ErrorBox message={groupErr[g.key]} />}
               <ul className="clip-list">
                 {clipsOf(g.key).map((c) => (
                   <UploadRow key={c.key} clip={c} thumb={thumbs[c.key]} state={states[c.key] ?? { s: 'waiting' }} />
@@ -504,7 +534,7 @@ function ClipRow({
       </div>
       <div className="clip-bottom">
         <label className="switch">
-          <input type="checkbox" checked={clip.isMe} onChange={(e) => onChange({ isMe: e.target.checked })} />
+          <input type="checkbox" checked={clip.isMe} onChange={(e) => onChange(e.target.checked ? { isMe: true, source: 'own' } : { isMe: false })} />
           <span>This is me</span>
         </label>
         <label className="sr-only" htmlFor={`${id}-move`}>
@@ -519,7 +549,19 @@ function ClipRow({
           <option value="new">New route</option>
         </select>
       </div>
-      {!clip.isMe && <p className="muted small clip-note">Videos of other climbers stay private to you.</p>}
+      {!clip.isMe && (
+        <>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={clip.source === 'public'}
+              onChange={(e) => onChange({ source: e.target.checked ? 'public' : 'own' })}
+            />
+            <span>Saved from someone's post</span>
+          </label>
+          <p className="muted small clip-note">Videos of other climbers stay private to you.</p>
+        </>
+      )}
     </li>
   )
 }
@@ -529,14 +571,14 @@ const STATE_TEXT = (st: ClipState): string =>
     ? 'Waiting'
     : st.s === 'uploading'
       ? `Uploading ${Math.round(st.p * 100)}%`
-      : st.s === 'starting'
-        ? 'Starting analysis'
+      : st.s === 'uploaded'
+        ? 'Uploaded'
         : st.s === 'started'
           ? 'Analyzing'
           : st.msg
 
 function UploadRow({ clip, thumb, state }: { clip: Clip; thumb?: string; state: ClipState }) {
-  const pct = state.s === 'uploading' ? state.p * 100 : state.s === 'starting' || state.s === 'started' ? 100 : 0
+  const pct = state.s === 'uploading' ? state.p * 100 : state.s === 'uploaded' || state.s === 'started' ? 100 : 0
   return (
     <li className="clip-row upload-row">
       <div className="clip-top">
@@ -544,13 +586,12 @@ function UploadRow({ clip, thumb, state }: { clip: Clip; thumb?: string; state: 
         <div className="clip-info">
           <span className="clip-time">
             {clipMeta(clip)} · {clip.outcome === 'send' ? 'Send' : 'Attempt'}
-            {!clip.isMe && ' · not you'}
+            {!clip.isMe && (clip.source === 'public' ? ' · saved post' : ' · not you')}
           </span>
           <div className="progress" aria-hidden>
             <div className="progress-bar" style={{ width: `${Math.round(pct)}%` }} />
           </div>
           <span className={'small ' + (state.s === 'failed' ? 'err' : 'muted')}>
-            {state.s === 'failed' && '⚠ '}
             {STATE_TEXT(state)}
           </span>
         </div>

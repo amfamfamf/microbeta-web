@@ -78,3 +78,85 @@ export async function fetchJson<T>(url: string, what: string): Promise<T> {
   if (!res.ok) throw new Error(`Could not download the ${what} (${res.status}). Reload the page; if it keeps failing, upload the video again.`)
   return (await res.json()) as T
 }
+
+/** v1.20 climb groups. */
+export interface GroupVideoIn {
+  ext: string
+  size_bytes: number
+  duration_s: number
+  outcome: 'send' | 'attempt'
+  is_me: boolean
+  source: 'own' | 'public'
+  captured_at: string
+}
+export interface GroupCreated {
+  group_id: string
+  videos: { job_id: string; upload_path: string; upload_token: string; upload_url: string }[]
+}
+export type GroupErrorCode = 'daily_limit' | 'missing_uploads' | 'already_finalized' | string
+
+/** A group call failed. `code` from the backend; `remaining` (daily_limit) and `jobIds` (missing_uploads) when given. */
+export class GroupApiError extends ApiError {
+  code: GroupErrorCode
+  remaining?: number
+  jobIds?: string[]
+  constructor(status: number, message: string, code: GroupErrorCode, extra: { remaining?: number; jobIds?: string[] } = {}) {
+    super(status, message)
+    this.code = code
+    this.remaining = extra.remaining
+    this.jobIds = extra.jobIds
+  }
+}
+
+async function groupCall<T>(path: string, body: unknown, accessToken: string): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new GroupApiError(0, 'Could not reach the server. Check your connection, then tap “Try again”.', 'network')
+  }
+  if (res.ok) return (await res.json()) as T
+  let detail: unknown
+  try {
+    detail = (await res.json())?.detail
+  } catch {
+    detail = undefined
+  }
+  const d = (typeof detail === 'object' && detail ? detail : { code: detail }) as { code?: string; remaining?: number; job_ids?: string[] }
+  const code = d.code ?? String(res.status)
+  const msg =
+    res.status === 401
+      ? 'Your sign-in expired. Sign out, sign in again, then tap “Try again”.'
+      : res.status === 403
+        ? 'Your account is not on the invite list yet. Ask the owner for an invite.'
+        : code === 'daily_limit'
+          ? d.remaining
+            ? `You can analyze ${d.remaining} more ${d.remaining === 1 ? 'video' : 'videos'} today, fewer than this route has. Remove some, or try again tomorrow.`
+            : 'You reached today’s limit of 10 videos. Try again tomorrow.'
+          : code === 'already_finalized'
+            ? 'This route is already being analyzed.'
+            : code === 'storage_unavailable'
+              ? 'The server could not get the upload ready. Tap “Try again”.'
+              : res.status === 400
+                ? `The server refused this route (${code}). Check the videos, then try again.`
+                : `The server had a problem (${res.status}). Wait a minute, then tap “Try again”.`
+  throw new GroupApiError(res.status, msg, code, { remaining: d.remaining, jobIds: d.job_ids })
+}
+
+/** Step 1: create the group and one job per video (in this order). Upload each file to `videos/{upload_path}`. */
+export function createGroup(name: string | null, videos: GroupVideoIn[], accessToken: string): Promise<GroupCreated> {
+  return groupCall('/groups', { name, videos }, accessToken)
+}
+
+/** Step 3: wall angle and hold once for the group, then every video is queued. Do not call /jobs/{id}/start. */
+export function finalizeGroup(
+  groupId: string,
+  body: { wall_angle_deg: number | null; target_hint: { job_id: string; x: number; y: number } | null; training_consent_job_ids: string[] },
+  accessToken: string,
+): Promise<unknown> {
+  return groupCall(`/groups/${groupId}/finalize`, body, accessToken)
+}

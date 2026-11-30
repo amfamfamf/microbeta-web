@@ -397,15 +397,20 @@ no sign-in).
   its name in `.group-name` (placeholder "Route N"). Each video is a `.clip-row` (`--surface`): 56x72 thumb,
   "time · length", `.seg` Attempt | Send chips (default Attempt), ✕ remove; then "This is me" checkbox (default on)
   and a "move to route" select (with "New route"). Desktop can also drag a row onto another route card
-  (`.drop-ok` = accent ring). Not me → "Videos of other climbers stay private to you."
+  (`.drop-ok` = accent ring). Not me → a second checkbox "Saved from someone's post" (`source: public`) and
+  "Videos of other climbers stay private to you." At most 20 videos per route (an error line blocks Next).
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
   several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
   "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
-- Upload: rows with a progress bar and "Waiting / Uploading N% / Starting analysis / Analyzing / ⚠ error", one
-  video at a time; "Try again" retries only the failed ones. "Open results" per route.
+- Upload (contract v1.20), per route: POST /groups, tus upload of each video, then POST /groups/{id}/finalize.
+  Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that fails (daily
+  limit: "You can analyze N more videos today…") shows an error banner on its card and "Not started" rows; the
+  other routes still go. "Try again" redoes only what is missing. "Open results" per route.
 - Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", a `.banner.info` placeholder for the
   send-vs-attempt ghost, then each video as a `.card.group-video` (sends: `--success` left edge and ✓), status pill
-  and its top 3 tip titles. Other climbers' videos say "Other climber · private" and have no Share button.
+  and its top 3 tip titles. Sends: "Sent. It will power the comparison." and no tips. Other climbers' videos and saved posts
+  say "Other climber · private to you" / "Saved post · private to you" and have no Share button. On the job page a
+  send (`result.outcome = 'send'`) has no fall reason, ghost or tips: the empty-tips card reads "Sent ✓".
 - My videos lists routes as `.route-chips` (one scrolling row).
 
 ## Voice

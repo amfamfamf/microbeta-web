@@ -477,7 +477,13 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     <>
       {/* In the Details sheet the safety note comes first. */}
       {fill && safety}
-      {!top && (
+      {!top && result.outcome === 'send' && (
+        <article className="cue-card hero">
+          <p className="eyebrow">Sent ✓</p>
+          <p className="cue-text">You sent it. Soon this send will power a ghost over your attempts, so you see where they differ.</p>
+        </article>
+      )}
+      {!top && result.outcome !== 'send' && (
         <article className="cue-card hero">
           <p className="eyebrow">No cue this time</p>
           <p className="cue-text">

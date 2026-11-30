@@ -1,9 +1,10 @@
-import type { WallHint } from './types'
+import type { ResultJson, WallHint } from './types'
 
 /**
- * Climb groups (contract proposal to BE, see TASKS): one group = one route. Each video in it is a normal job with
- * `group_id`, `outcome` (send | attempt), `is_me` and `captured_at`. Per group, once: wall angle (copied to every
- * job) and the hold where the climber fell, tapped on one attempt: that job alone gets `target_hint` (per video).
+ * Climb groups (contract v1.20): one group = one route. Each video in it is a normal job with `group_id`, `outcome`
+ * (send | attempt), `is_me`, `source` and `captured_at`,
+ * created by POST /groups and queued by /finalize. Per group, once: wall angle (the backend copies it to every job)
+ * and the hold where the climber fell, tapped on one attempt: that job alone gets `target_hint` (per video).
  */
 export type Outcome = 'attempt' | 'send'
 
@@ -13,7 +14,14 @@ export interface ClimbGroup {
   name: string | null
   wall_angle_deg: number | null
   wall_hint: WallHint | null
+  /** v1.20: set when the group was finalized (videos queued). */
+  finalized_at?: string | null
   created_at: string
+}
+
+/** Someone else's video (not me, or a saved public post): private to the user, no share link (v1.20). */
+export function isPrivateOther(j: { is_me?: boolean; source?: string }): boolean {
+  return j.is_me === false || j.source === 'public'
 }
 
 /** Two videos taken this far apart (or more) start a new suggested group. */
@@ -58,4 +66,20 @@ export function pickTargetClip<T extends { key: string; outcome: Outcome; isMe: 
     clips[0]?.key ??
     null
   )
+}
+
+/**
+ * A send's result as the web shows it for now (v1.20): "Sent", with no fall reason, ghost or tips, until the
+ * analysis knows about sends. Other results come back unchanged.
+ */
+export function forDisplay(r: ResultJson): ResultJson {
+  if (r.outcome !== 'send') return r
+  return {
+    ...r,
+    fall: null,
+    cues: [],
+    ghosts: [],
+    no_cue_reason: null,
+    attempts: r.attempts?.map((a) => ({ ...a, fall: null, cues: [], no_cue_reason: null })),
+  }
 }

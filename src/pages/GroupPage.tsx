@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { useAuth } from '../lib/auth'
-import type { ClimbGroup } from '../lib/groups'
+import { isPrivateOther, type ClimbGroup } from '../lib/groups'
 import { useJobs } from '../lib/jobs'
 import { requireSupabase } from '../lib/supabase'
 import { useTiles, type Tile } from '../lib/thumbs'
@@ -51,7 +51,7 @@ export function GroupPage() {
     [jobs, id],
   )
   const tiles = useTiles(jobs ? mine : null)
-  const tips = useTips(mine.filter((j) => j.status === 'ready').map((j) => j.id))
+  const tips = useTips(mine.filter((j) => j.status === 'ready' && j.outcome !== 'send').map((j) => j.id))
 
   useEffect(() => {
     let cancelled = false
@@ -127,12 +127,14 @@ function GroupVideo({ job, tile, label, tips }: { job: Job; tile?: Tile; label: 
             {send && <span aria-hidden>✓ </span>}
             {label}
           </span>
-          {job.is_me === false && <span className="muted small">Other climber · private</span>}
+          {isPrivateOther(job) && <span className="muted small">{job.source === 'public' ? 'Saved post' : 'Other climber'} · private to you</span>}
           <StatusPill status={job.status} />
         </span>
       </Link>
-      {job.status === 'failed' && job.error && <p className="err small">⚠ {job.error}</p>}
-      {job.status === 'ready' && tips && (
+      {job.status === 'failed' && job.error && <p className="err small">{job.error}</p>}
+      {/* v1.20: a send shows as "Sent" with no tips until the analysis knows about sends. */}
+      {job.status === 'ready' && send && <p className="muted small">Sent. It will power the comparison.</p>}
+      {job.status === 'ready' && !send && tips && (
         tips.length ? (
           <ol className="group-tips">
             {tips.slice(0, 3).map((c) => (
@@ -140,7 +142,7 @@ function GroupVideo({ job, tile, label, tips }: { job: Job; tile?: Tile; label: 
             ))}
           </ol>
         ) : (
-          <p className="muted small">{send ? 'Clean send: no tips.' : 'No tips for this one.'}</p>
+          <p className="muted small">No tips for this one.</p>
         )
       )}
     </li>
