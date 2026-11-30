@@ -725,18 +725,17 @@ dialog.modal h2 { margin: 0 0 8px; }
 
 /* Homepage = the demo: title, subhead, then the player. Title shrinks before the video would. */
 .home { gap: 10px; }
-/* Two sentences, one per line at 375 px ("BREAK YOUR GRADE PLATEAU." is 318 px wide at 20 px). */
-.home-title { margin: 0; font: 400 20px/24px var(--font-hero); letter-spacing: 0.04em; }
-/* Between the title and the video: body size, at most 2 lines at 375 px. */
-.home-sub { margin: 0; font-size: var(--body-size); line-height: var(--body-lh); color: var(--text-muted); }
-/* Desktop and tablet: a big title (44 → 52 px between 768 and 1440 px wide, tight lines) and an 18 px subhead with
-   lines kept to about 60 characters. Phones keep 20/24 and 16/24. */
+/* Big uppercase title: 34 px on phones, up to 76 px on desktop. */
+.home-title {
+  margin: 0; font: 400 clamp(34px, calc(19px + 4vw), 76px) / 1 var(--font-hero); letter-spacing: 0.03em; text-transform: uppercase;
+}
+/* Between the title and the video: 15/21, 3 lines at 375 px. */
+.home-sub { margin: 0; font-size: 15px; line-height: 21px; color: var(--text-muted); }
+/* Desktop and tablet: an 18 px subhead with lines kept to about 60 characters. */
 @media (min-width: 768px) {
-  .home-title { font-size: clamp(44px, calc(34.9px + 1.19vw), 52px); line-height: 1.05; }
-  .home-line { display: block; } /* one sentence per line */
   .home-sub { font-size: 18px; line-height: 28px; max-width: 60ch; }
   /* The feed page is wider than other pages here, and its head is centered over the centered video. */
-  .page.feed-page { max-width: 960px; }
+  .page.feed-page { max-width: 1200px; }
   .feed-shell > .feed-head { align-items: center; text-align: center; }
   /* The video is capped by width here (62vh tall at most), so it sits at the bottom of its space: the counter line
      stays directly under it and the spare room goes under the subhead. */
@@ -911,3 +910,20 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .feed.fs .player .video-stage { width: 100%; margin: 0; }
 .feed.fs .video-box { border-radius: 0; }
 .feed.fs .clip-nav-row { display: none; }
+
+/* ---- Homepage "Night ice" (signed-out homepage, always dark): the dark theme tokens come from data-theme="dark",
+   set with data-home="dark" by useDarkHome while the homepage is shown. Slate → ink gradient behind everything
+   (top bar included), a small ice all-caps eyebrow over a big uppercase title. ---- */
+:root[data-home="dark"] .app.feed-app { background: linear-gradient(to bottom, var(--home-slate), var(--home-ink) 70%); }
+:root[data-home="dark"] .app.feed-app .topbar {
+  background: transparent; box-shadow: none; border-bottom-color: transparent;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-home="dark"] .feed-item:not(.feed-end) { background: transparent; }
+:root[data-home="dark"] .feed-shell > .feed-head { gap: 8px; }
+.home-eyebrow {
+  margin: 0; font: 600 13px/16px var(--font-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--home-ice);
+}
+@media (min-width: 768px) {
+  .home-eyebrow { font-size: 15px; line-height: 18px; }
+}

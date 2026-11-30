@@ -7,15 +7,18 @@ import { ShareLink } from '../components/ShareButton'
 import { useAuth } from '../lib/auth'
 import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
 import { siteRoot } from '../lib/env'
+import { useDarkHome } from '../lib/homeTheme'
 import { trackOnce } from '../lib/track'
 
-/** Title and subhead: above the first clip of the feed (and alone when there is no demo list). */
+/**
+ * Eyebrow, title and subhead: above the first clip of the feed (and alone when there is no demo list). "Free AI
+ * coaching" is the small ice eyebrow above the big "Send your project." title.
+ */
 export function HomeHead() {
   return (
     <div className="feed-head">
-      <h1 className="home-title">
-        <span className="home-line">Send your project.</span> <span className="home-line">Free AI coaching.</span>
-      </h1>
+      <p className="home-eyebrow">Free AI coaching</p>
+      <h1 className="home-title">Send your project.</h1>
       <p className="home-sub">
         Built with V13 coaches. Upload your attempt and get feedback on your beta, body position, footwork, and
         coordination timing.
@@ -33,6 +36,8 @@ export function Landing() {
   const { session, invite } = useAuth()
   const clips = useDemoClips()
   const [params, setParams] = useSearchParams()
+  // The signed-out homepage is always dark (Night ice). An old ?hero= link param is ignored.
+  useDarkHome(!session)
   useEffect(() => trackOnce('landing_view'), [])
   // Google sign-in ("Log in") returns here. Invited: the app. Not invited: /waitlisted ("You're not on the list yet.").
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
