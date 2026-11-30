@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * Bottom sheet (modal `<dialog>`) with a title row and a Close button. Escape, a tap on the backdrop or Close closes
  * it; `onClose` runs once it is closed. The body's own buttons (Cancel, Done) call `onClose`: the parent unmounts the
- * sheet, which closes the dialog.
+ * sheet, which closes the dialog. Rendered on <body> (a portal), so it never inherits pointer-events: none or inert
+ * from where it is used (e.g. the ⋯ menu in the video's control row).
  */
 export function Sheet({
   title,
@@ -29,7 +31,7 @@ export function Sheet({
     if (d && !d.open) d.showModal()
   }, [])
   const close = () => ref.current?.close()
-  return (
+  return createPortal(
     <dialog
       ref={ref}
       className={'sheet ' + className}
@@ -53,6 +55,7 @@ export function Sheet({
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }

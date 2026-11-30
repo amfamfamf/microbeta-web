@@ -282,6 +282,9 @@ Header nav (signed in): "My climbs" (link) and "Sign out" (`.link-btn`) share on
 ### Bottom sheet
 - `dialog.sheet` (modal; `Sheet` in `src/components/Sheet.tsx`: title row with Close): a `--surface` panel at the bottom, top corners `--r-card`, `--scrim` backdrop, up to
   480 px wide. Closes on Escape, a tap on the backdrop, Close or Done. Slides up 16 px (no motion with reduced motion).
+- Every modal `<dialog>` (sheets, `ConfirmDialog`) renders on `<body>` through `createPortal`. The top layer does not
+  reset inherited CSS: inside the video's control row (`pointer-events: none`) a dialog could not be tapped.
+  `src/lib/dialogs.test.ts` fails if a `<dialog>` is not portalled.
 
 ### Result page order
 - Demo feed items: the player only (with "n of 7"); the rest is in the Details sheet (`dialog.sheet.details-sheet`,

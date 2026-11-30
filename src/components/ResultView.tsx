@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
 import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf } from '../lib/fallVsSend'
@@ -936,7 +937,7 @@ function DetailsSheet({ children, onClose }: { children: ReactNode; onClose: () 
     const d = ref.current
     if (d && !d.open) d.showModal()
   }, [])
-  return (
+  return createPortal(
     <dialog
       ref={ref}
       className="sheet details-sheet"
@@ -957,7 +958,8 @@ function DetailsSheet({ children, onClose }: { children: ReactNode; onClose: () 
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { CueFlag, CueRating, FeedbackApi } from '../lib/types'
 
 const NOTE_MAX = 500
@@ -116,7 +117,7 @@ function WhySheet({
     if (d && !d.open) d.showModal()
   }, [])
 
-  return (
+  return createPortal(
     <dialog
       ref={ref}
       className="sheet"
@@ -182,6 +183,7 @@ function WhySheet({
           </button>
         </div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
