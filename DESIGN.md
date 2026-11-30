@@ -79,6 +79,9 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Top bar: frosted (`--frost`, blur 14 px).
 - Motion: fast 120 ms, base 200 ms. Respect `prefers-reduced-motion`.
 - Logo: the COG dot over a dashed plumb line.
+- Share and install metadata (index.html): `og:title` and `og:site_name` "Sendsei", `og:description` (the page
+  description), `og:type` website; `public/manifest.webmanifest` with name and short_name "Sendsei" (minimal: no
+  icons yet).
 - Loader (`Spinner` in Layout.tsx, every page and data load): a stick figure climbing a short wall, inline SVG and CSS
   keyframes, 56 px. Figure in `--accent`, holds in `--text-muted` at 60 %. Left hand, right foot, right hand, left foot
   each reach high in turn over a 1.8 s loop while the wall scrolls down one 18 px band, so it loops with no jump.
