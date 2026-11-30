@@ -78,7 +78,12 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Cards: filled `--surface-2`, no outline, no shadow. Alerts: same fill plus a 3 px colored left edge.
 - Top bar: frosted (`--frost`, blur 14 px).
 - Motion: fast 120 ms, base 200 ms. Respect `prefers-reduced-motion`.
-- Loader and logo: the COG dot over a dashed plumb line.
+- Logo: the COG dot over a dashed plumb line.
+- Loader (`Spinner` in Layout.tsx, every page and data load): a stick figure climbing a short wall, inline SVG and CSS
+  keyframes, 56 px. Figure in `--accent`, holds in `--text-muted` at 60 %. Left hand, right foot, right hand, left foot
+  each reach high in turn over a 1.8 s loop while the wall scrolls down one 18 px band, so it loops with no jump.
+  `role="status"` with the visible label ("Loading…", "Checking your invite…"). Reduced motion: a still figure, no
+  climbing. The small status pulse on rows and tiles is separate and unchanged.
 
 ## Components (class → spec)
 
