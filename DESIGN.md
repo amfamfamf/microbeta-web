@@ -521,7 +521,8 @@ no sign-in).
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
   Organize rows show NO upload status and no progress bar (the user's call): no "Uploading", no bar, no
   "Analyzing"; uploads and pose run in the background. The only status on a row is a failure the user must act on
-  (`permanentProblem`: a final upload failure such as too large (400 too_large / 413) or today's limit, or a
+  (`permanentProblem`: a final upload failure such as too large (400 too_large / 413), this browser can't shrink it, or today's
+  limit, or a
   server analysis failure): `.row-problem` "⚠ <reason>" (`--danger`, wraps to full width) + "Remove" (`.link-btn`,
   removes at once, like the duplicate notice); that row hides Attempt | Send and ✕ (it keeps its drag handle). A transient upload
   failure is retried silently, 3 times (2, 5, 15 s apart), then left for the upload step, which retries and shows
@@ -647,6 +648,26 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   "No climbs yet" (h2), the muted line "Add videos for Sendsei to watch you climb and give tips", then primary Add
   videos (+ Record on touch only). The top buttons stay hidden while the list loads; they
   show on a load error.
+
+### Shrink before upload (v1.26.1, Organize)
+- Storage takes at most 50 MB per video, so each picked video is re-encoded on the device before POST /uploads
+  (`lib/compress.ts` → `compress.worker.ts`, WebCodecs + mediabunny 1.66.0, pinned): H.264, short side 720 px (no
+  upscaling), 30 fps, no audio, about 3.5 Mbps (a 60 s video ≈ 26 MB). One video shrinks at a time; the uploads
+  keep their own two slots, so video 2 shrinks while video 1 uploads. The decision is `planCompress`
+  (`lib/compressPlan.ts`): already ≤ 720p and ≤ 45 MB → the original as it is; no WebCodecs/H.264 encoder (or the
+  encode fails) → the original if it is ≤ 50 MB, else "Failed" with "This video is 87 MB and this browser can't
+  shrink it. Trim it, or film at 1080p." (decimal MB, as the phone shows it; no Retry). An output that is not smaller
+  than the original sends the original.
+- The row says "Uploading" (indeterminate bar) while it shrinks, then "Uploading N%" for tus: no new word.
+- The fingerprint is on the ORIGINAL file (so a duplicate matches however it was shrunk); `duration_s` and
+  `captured_at` come from the original; `size_bytes` and `ext` (`mp4`) describe the file sent. Retry after a send
+  error reuses the shrunk file.
+- Size errors have no Retry: POST /uploads `400 too_large` shows the server's `message`; a 413 (API or storage) shows
+  "This video is too large to upload".
+- Measured (desktop Chromium, HEVC 1080p60 iPhone clips): 41.6 MB / 30 s → 12.8 MB in 2.2 s; 86.7 MB / 52 s → 22.9 MB
+  in 3.7 s; 280 MB / 168 s → 73.5 MB in 11.9 s (longer than the 60 s limit, so the server would refuse it). The page
+  thread never stalled over 7 ms. iPhone HDR (10-bit HLG) comes out as 8-bit SDR, a little darker. Not yet timed on a
+  phone.
 
 ### Duplicate warning (v1.26, Organize)
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB

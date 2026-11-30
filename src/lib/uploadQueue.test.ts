@@ -244,3 +244,114 @@ test('ready() throwing a final error (today\'s limit) fails the video with no Re
   for (let i = 0; i < 5; i++) await tick()
   assert.deepEqual(q.getSnapshot().a, { s: 'failed', msg: 'You reached today’s limit of 100 videos.', final: true })
 })
+
+/** v1.26.1: a queue with `prepare` (shrink on the device); each prepare stays open until the test settles it. */
+function fakePrep() {
+  const log: string[] = []
+  const preps = new Map<string, { ok: (size: number) => void; fail: (e: Error) => void; aborted: boolean }>()
+  const sends = new Map<string, { ok: () => void; fail: (e: Error) => void }>()
+  let n = 0
+  let createErr: Error | null = null
+  const q = new UploadQueue<string>({
+    concurrency: 2,
+    prepare: (file) => {
+      log.push(`prep ${file}`)
+      let ok: (size: number) => void = () => {}
+      let fail: (e: Error) => void = () => {}
+      const promise = new Promise<{ file: string; size: number; ext: string }>((res, rej) => {
+        ok = (size) => res({ file: `${file}.small`, size, ext: 'mp4' })
+        fail = rej
+      })
+      const h = { ok, fail, aborted: false }
+      preps.set(file, h)
+      return { promise, abort: () => ((h.aborted = true), fail(new Error('aborted'))) }
+    },
+    create: async (m, { file }) => {
+      if (createErr) throw createErr
+      log.push(`create ${file} ${m.ext} ${m.size_bytes}`)
+      return { upload_id: `u${++n}`, upload_path: `p${n}` }
+    },
+    send: (file) => {
+      log.push(`send ${file}`)
+      let ok = () => {}
+      let fail: (e: Error) => void = () => {}
+      const promise = new Promise<void>((res, rej) => ((ok = res), (fail = rej)))
+      sends.set(file, { ok, fail })
+      return { promise, abort: () => fail(new Error('aborted')) }
+    },
+    remove: async () => {},
+  })
+  return { q, log, preps, sends, failCreate: (e: Error | null) => (createErr = e) }
+}
+
+test('prepare: one video shrinks at a time; create gets the original + the new size; send gets the new file', async () => {
+  const { q, log, preps } = fakePrep()
+  q.add('a', 'A', { ...meta, ext: 'mov', size_bytes: 900 })
+  q.add('b', 'B', { ...meta, ext: 'mov', size_bytes: 800 })
+  await tick()
+  assert.deepEqual(log, ['prep A'])
+  assert.equal(q.getSnapshot().a.s, 'compressing')
+  assert.equal(q.getSnapshot().b.s, 'queued')
+  assert.equal(q.busy, 2)
+  preps.get('A')!.ok(90)
+  await tick()
+  await tick()
+  // A uploads while B shrinks.
+  assert.deepEqual(log, ['prep A', 'prep B', 'create A mp4 90', 'send A.small'])
+  assert.equal(q.getSnapshot().b.s, 'compressing')
+})
+
+test('prepare: a final failure has no Retry (retry() does nothing)', async () => {
+  const { q, log, preps } = fakePrep()
+  q.add('a', 'A', meta)
+  await tick()
+  preps.get('A')!.fail(new FinalUploadError("This video is 87 MB and this browser can't shrink it. Trim it, or film at 1080p."))
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, {
+    s: 'failed',
+    msg: "This video is 87 MB and this browser can't shrink it. Trim it, or film at 1080p.",
+    final: true,
+  })
+  q.retry('a')
+  await tick()
+  assert.equal(q.getSnapshot().a.s, 'failed')
+  assert.deepEqual(log, ['prep A'])
+})
+
+test('prepare: too_large from POST /uploads is final; a send error after shrinking retries without shrinking again', async () => {
+  const { q, log, preps, sends, failCreate } = fakePrep()
+  q.add('a', 'A', meta)
+  await tick()
+  failCreate(Object.assign(new Error('This video is over 50 MB.'), { final: true }))
+  preps.get('A')!.ok(60)
+  await tick()
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'failed', msg: 'This video is over 50 MB.', final: true })
+
+  failCreate(null)
+  q.add('b', 'B', meta)
+  await tick()
+  preps.get('B')!.ok(30)
+  await tick()
+  await tick()
+  sends.get('B.small')!.fail(new Error('network'))
+  await tick()
+  assert.equal(q.getSnapshot().b.s, 'failed')
+  assert.equal((q.getSnapshot().b as { final?: boolean }).final, undefined)
+  q.retry('b')
+  await tick()
+  await tick()
+  assert.deepEqual(log.filter((l) => l.startsWith('prep')), ['prep A', 'prep B'])
+  assert.equal(q.getSnapshot().b.s, 'uploading')
+})
+
+test('prepare: removing a shrinking video aborts it and starts the next', async () => {
+  const { q, log, preps } = fakePrep()
+  q.add('a', 'A', meta)
+  q.add('b', 'B', meta)
+  await tick()
+  q.remove('a')
+  await tick()
+  assert.equal(preps.get('A')!.aborted, true)
+  assert.deepEqual(log, ['prep A', 'prep B'])
+})
