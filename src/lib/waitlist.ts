@@ -1,45 +1,51 @@
+import { toE164 } from './phone'
 import { supabase } from './supabase'
+import { track } from './track'
 
 /**
- * Waitlist RPCs (signed-in users who are not invited). Each is keyed to auth.uid() on the server, so no email or id
- * is passed from here. They fail until the migration runs; callers show a calm retry message.
+ * Join the waitlist with email + phone, no sign-in (`join_waitlist`, callable by anon). The server checks both,
+ * normalizes the phone to E.164 (10 digits = +1) and upserts by email: `already` means the email was on the list
+ * and its phone was updated. Field errors come back as `invalid_email` / `invalid_phone` (errcode 22023).
  */
-const NOT_READY = 'We could not reach the waitlist just now. Try again in a minute.'
+export type WaitlistSource = 'homepage' | 'feed_end' | 'not_invited'
+export type JoinResult = { status: 'joined' | 'already' }
+export type JoinErrorKind = 'invalid_email' | 'invalid_phone' | 'network'
 
-async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new Error(NOT_READY)
-  const { data, error } = await supabase.rpc(fn, args)
-  if (error) throw new Error(NOT_READY)
-  return data as T
-}
-
-/** Put the signed-in user on the waitlist. Safe to call again (the server ignores a repeat). */
-export function joinWaitlist(): Promise<unknown> {
-  return call('join_waitlist')
-}
-
-/**
- * The signed-in user's waitlist row: on the list or not (my_waitlist returns one row or none), and the saved phone
- * (E.164) or null. Accepts a row, a one-row array, an empty array, or a bare value.
- */
-export async function myWaitlist(): Promise<{ onList: boolean; phone: string | null }> {
-  const data = await call<unknown>('my_waitlist')
-  const row = Array.isArray(data) ? data[0] : data
-  if (row == null) return { onList: false, phone: null }
-  if (typeof row === 'string') return { onList: true, phone: row || null }
-  if (typeof row === 'object' && 'phone' in row) {
-    const p = (row as { phone: unknown }).phone
-    return { onList: true, phone: typeof p === 'string' && p ? p : null }
+export class JoinError extends Error {
+  constructor(public kind: JoinErrorKind) {
+    super(kind)
   }
-  return { onList: true, phone: null }
 }
 
-/** The signed-in user's saved phone (E.164), or null. */
-export async function myWaitlistPhone(): Promise<string | null> {
-  return (await myWaitlist()).phone
+export async function joinWaitlist(email: string, phone: string, source: WaitlistSource): Promise<JoinResult> {
+  if (!supabase) throw new JoinError('network')
+  const { data, error } = await supabase.rpc('join_waitlist', { p_email: email, p_phone: phone, p_source: source })
+  if (error) {
+    const text = `${error.message ?? ''} ${error.details ?? ''} ${error.hint ?? ''}`
+    if (/invalid_email/.test(text)) throw new JoinError('invalid_email')
+    if (/invalid_phone/.test(text)) throw new JoinError('invalid_phone')
+    throw new JoinError('network')
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as { status?: unknown } | null
+  return { status: row?.status === 'already' ? 'already' : 'joined' }
 }
 
-/** Save (E.164) or remove (null) the phone. Saving is the SMS consent; the server stamps the time. */
-export function setWaitlistPhone(phone: string | null): Promise<unknown> {
-  return call('set_waitlist_phone', { p_phone: phone })
+/**
+ * Client checks, the same rules as the server: an email with one @, a dot in the domain, no spaces, at most 254
+ * characters; a phone that normalizes to E.164 (8–15 digits after +; 10 digits = US/Canada).
+ */
+export function emailOk(raw: string): boolean {
+  const s = raw.trim()
+  return s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)
+}
+export function phoneOk(raw: string): boolean {
+  return toE164(raw) !== null
+}
+
+/**
+ * join_ok, counted in the browser after a successful join. Temporary: remove this one function (and its one call in
+ * WaitlistSheet) once the backend logs join_ok itself.
+ */
+export function countJoinOk(clip?: string | null): void {
+  track('join_ok', clip)
 }

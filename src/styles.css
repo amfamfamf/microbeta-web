@@ -729,9 +729,6 @@ dialog.modal h2 { margin: 0 0 8px; }
 .hero-block .google-start { margin-top: 16px; }
 .demo-banner .google-start { margin: 8px 0 4px; }
 .demo-cta { font-weight: 600; font-size: 15px; }
-.phone-card { display: flex; flex-direction: column; gap: 8px; }
-.phone-card p, .phone-card .field-label { margin: 0; }
-.phone-card .link-btn { align-self: flex-start; min-height: 36px; padding: 0; }
 .link-btn.inline { min-height: 0; padding: 0; display: inline; font-size: inherit; }
 
 /* Demo clip banner */
@@ -789,6 +786,23 @@ dialog.modal h2 { margin: 0 0 8px; }
   background: var(--vc-alert); box-shadow: 0 0 0 1.5px var(--vc-btn);
 }
 .details-sheet .sheet-panel { max-height: 85svh; overflow-y: auto; }
+/* Waitlist sheet (email + phone, no sign-in). With a phone keyboard open the panel sits above it (--kb-inset, from
+   visualViewport) and scrolls inside the space left, so Join waitlist stays in view. */
+dialog.waitlist-sheet { max-height: 100dvh; }
+.waitlist-sheet .sheet-panel {
+  margin-bottom: var(--kb-inset, 0px); max-height: calc(100dvh - var(--kb-inset, 0px) - 16px); overflow-y: auto;
+}
+/* Keyboard open: the intro line goes, and Join waitlist sticks to the panel's bottom if the fields still overflow. */
+.waitlist-sheet.kb .sheet-lead { display: none; }
+.waitlist-sheet.kb .waitlist-submit { position: sticky; bottom: 0; }
+.waitlist-form, .waitlist-done { display: flex; flex-direction: column; gap: 12px; }
+.waitlist-form .field { display: flex; flex-direction: column; gap: 6px; }
+.waitlist-form .field-label { margin: 0; }
+.waitlist-form .field-err, .waitlist-form .field-help { margin: 0; }
+.waitlist-form input[aria-invalid='true'] { border-color: var(--danger); }
+.waitlist-done p { margin: 0; }
+.waitlist-submit { width: 100%; margin-top: 4px; }
+.btn[aria-busy='true'] { cursor: progress; opacity: 0.7; }
 .details-sheet .row.between { align-items: center; }
 /* Text-only fallbacks inside the feed page (no demo list, unknown clip). */
 .page-pad { padding: 16px var(--gutter) calc(48px + env(safe-area-inset-bottom)); }

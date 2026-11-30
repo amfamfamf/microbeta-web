@@ -1,22 +1,19 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
-import { setIntent, type SignInIntent } from '../lib/intent'
 import { track } from '../lib/track'
 
 /**
- * Starts Google sign-in with an intent that survives the redirect (`lib/intent`). After it, an invited account goes
- * to the app either way. Not invited: "Log in" shows "You're not on the list yet." (with a Join waitlist button);
- * "Join waitlist" joins right away. Both land on /waitlisted, which reads the intent. Counted on tap: "Log in" =
- * signin_click, "Join waitlist" = waitlist_click (with the demo clip id when there is one).
+ * "Log in": Google sign-in, for invited climbers (counted on tap as signin_click, with the demo clip id when there is
+ * one). After it, an invited account goes to the app; a not-invited one to /waitlisted ("You're not on the list
+ * yet."). Joining the waitlist needs no sign-in: see `JoinWaitlistButton`.
  */
-function useStartSignIn(intent: SignInIntent, clip?: string) {
+function useStartSignIn(clip?: string) {
   const { signIn } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const start = async () => {
-    track(intent === 'login' ? 'signin_click' : 'waitlist_click', clip)
-    setIntent(intent)
+    track('signin_click', clip)
     setBusy(true)
     setError(null)
     try {
@@ -29,29 +26,19 @@ function useStartSignIn(intent: SignInIntent, clip?: string) {
   return { start, busy, error }
 }
 
-interface Props {
-  /** "login" = "Log in" (quiet `.btn.ghost`); "waitlist" = "Join waitlist" (the filled primary). */
-  intent: SignInIntent
-  /** On a demo clip page: the clip id, stored with the signin_click / waitlist_click count. */
-  clip?: string
-  /** Extra classes, e.g. 'small'. */
-  className?: string
-}
-
-/** "Log in" or "Join waitlist" as a button. The label never changes while Google opens (no layout shift). */
-export function GoogleButton({ intent, clip, className }: Props) {
-  const { start, busy, error } = useStartSignIn(intent, clip)
-  const primary = intent === 'waitlist'
+/** "Log in" as a quiet `.btn.ghost`. The label never changes while Google opens (no layout shift). */
+export function GoogleButton({ clip, className }: { clip?: string; className?: string }) {
+  const { start, busy, error } = useStartSignIn(clip)
   return (
     <div className="google-start">
       <button
         type="button"
-        className={'btn' + (primary ? '' : ' ghost') + (className ? ` ${className}` : '')}
+        className={'btn ghost' + (className ? ` ${className}` : '')}
         disabled={busy || !isConfigured}
         aria-busy={busy || undefined}
         onClick={start}
       >
-        {primary ? 'Join waitlist' : 'Log in'}
+        Log in
       </button>
       {error && (
         <p className="err small" role="alert">
@@ -64,7 +51,7 @@ export function GoogleButton({ intent, clip, className }: Props) {
 
 /** "Already invited? Log in" under a Join waitlist button (inline link style). */
 export function LoginLink({ clip }: { clip?: string }) {
-  const { start, busy, error } = useStartSignIn('login', clip)
+  const { start, busy, error } = useStartSignIn(clip)
   return (
     <p className="muted small login-link">
       Already invited?{' '}

@@ -32,8 +32,7 @@ export function Landing() {
   const clips = useDemoClips()
   const [params, setParams] = useSearchParams()
   useEffect(() => trackOnce('landing_view'), [])
-  // Google sign-in returns here. Invited: the app. Not invited: /waitlisted, which reads the sign-in intent
-  // ("Join waitlist" joins; "Log in" shows "You're not on the list yet.").
+  // Google sign-in ("Log in") returns here. Invited: the app. Not invited: /waitlisted ("You're not on the list yet.").
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 
 /**
  * Bottom sheet (modal `<dialog>`) with a title row and a Close button. Escape, a tap on the backdrop or Close closes
@@ -9,11 +9,14 @@ export function Sheet({
   title,
   onClose,
   className = '',
+  style,
   children,
 }: {
   title: string
   onClose: () => void
   className?: string
+  /** Custom properties for the dialog (e.g. the waitlist sheet's keyboard inset). */
+  style?: CSSProperties & Record<`--${string}`, string>
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -27,6 +30,7 @@ export function Sheet({
     <dialog
       ref={ref}
       className={'sheet ' + className}
+      style={style}
       aria-labelledby={id}
       onClose={onClose}
       onCancel={onClose}
