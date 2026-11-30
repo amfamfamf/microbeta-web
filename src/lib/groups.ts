@@ -150,3 +150,19 @@ export function routeNames(routes: { colour: HoldColour | null; grade: string | 
     return n === 1 ? base : `${base} · ${n}`
   })
 }
+
+/**
+ * Route names for one sentence: "Route 1", "Route 1 and 2", "Route 1, 2 and 3" when every name is "Route N";
+ * otherwise the full names ("Blue V4 and Green V3").
+ */
+export function routeList(names: string[]): string {
+  const join = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+  const nums = names.map((n) => /^Route (\d+)$/.exec(n)?.[1])
+  return names.length && nums.every(Boolean) ? `Route ${join(nums as string[])}` : join(names)
+}
+
+/** v1.25 pose share on the job's scale: the upload's pose run (0–100) is 0–60 of the analysis (a cached pose starts the job at 60). */
+export function poseShare(progress: number | null | undefined): number | null {
+  if (progress == null || !Number.isFinite(progress) || progress <= 0) return null
+  return Math.round(Math.min(100, progress) * 0.6)
+}

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ResultJson } from './types'
-import { cleanGroupName, clipLabel, fileKey, fitToLimit, forDisplay, GRADES, MAX_AT_ONCE, newFiles, pickTargetClip, routeNames, suggestGroups } from './groups.ts'
+import { cleanGroupName, clipLabel, fileKey, fitToLimit, forDisplay, GRADES, MAX_AT_ONCE, newFiles, pickTargetClip, poseShare, routeList, routeNames, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
@@ -125,4 +125,19 @@ test('GRADES runs VB, V0 … V17', () => {
   assert.equal(GRADES[1], 'V0')
   assert.equal(GRADES.at(-1), 'V17')
   assert.equal(GRADES.length, 19)
+})
+
+test('routeList collapses "Route N" names and lists real names in full', () => {
+  assert.equal(routeList(['Route 1']), 'Route 1')
+  assert.equal(routeList(['Route 1', 'Route 2']), 'Route 1 and 2')
+  assert.equal(routeList(['Route 1', 'Route 2', 'Route 3']), 'Route 1, 2 and 3')
+  assert.equal(routeList(['Blue V4', 'Green V3']), 'Blue V4 and Green V3')
+  assert.equal(routeList(['Route 1', 'Blue V4']), 'Route 1 and Blue V4')
+})
+
+test('poseShare puts the pose run on the job scale (0–60); 0 means no number', () => {
+  assert.equal(poseShare(0), null)
+  assert.equal(poseShare(null), null)
+  assert.equal(poseShare(50), 30)
+  assert.equal(poseShare(100), 60)
 })

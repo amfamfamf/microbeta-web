@@ -219,10 +219,18 @@ input[type='email'], input[type='tel'], select, .share-url {
 .pill.failed { color: var(--danger); }
 .pill.failed::before { content: '✕'; font-weight: 700; }
 .pulse {
-  width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor;
-  animation: pulse 1.2s ease-in-out infinite;
+  position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
-@keyframes pulse { 50% { opacity: 0.25; } }
+/* The ring itself stays at full strength; only an outer halo pulses. (Fading the whole ring made two rows look
+   different: each row's animation starts when it mounts, so they were out of phase.) */
+.pulse::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid currentColor;
+  opacity: 0; animation: pulse-ring 1.2s ease-out infinite;
+}
+.pulse.held::after { animation: none; }
+@keyframes pulse-ring { 0% { transform: scale(0.6); opacity: 0.6; } 100% { transform: scale(1.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } }
 
 .stepper { display: flex; list-style: none; padding: 0; margin: 0 0 12px; gap: 6px; }
 .stepper li {
@@ -1007,17 +1015,16 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .clip-time { font: 500 13px/16px var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .clip-remove { width: 36px; height: 36px; font-size: 0.9rem; background: transparent; color: var(--text-muted); }
 /* Organize step: flat route sections (heading + compact rows with thin dividers), no card in a card. */
-.route-sec { display: flex; flex-direction: column; border-radius: var(--r-card); }
+.route-sec { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-card); background: var(--surface-2); }
 .route-sec.drop-ok { box-shadow: 0 0 0 1px var(--border); }
-.route-sec.drop-over { box-shadow: 0 0 0 2px var(--accent); background: var(--surface-2); }
+.route-sec.drop-over { box-shadow: 0 0 0 2px var(--accent); }
 .org-row.dragging { opacity: 0.45; }
 /* v1.25 optional tap: a full-width line under the row, aligned with the text column (64 px thumb + 12 px gap). */
 .org-row { flex-wrap: wrap; }
 /* v1.26 duplicate notice: inside the row's text column, in place of the status and the Attempt | Send switch. */
-.dup-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface-2); }
+.dup-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface); }
 .dup-notice p { margin: 0; color: var(--text); }
 .dup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.dup-actions .btn { background: var(--surface); }
 /* A tap on the blocked Continue lands here: a brief accent ring (no motion with reduced motion: the ring just shows). */
 .org-row.flash { animation: row-flash 1.6s ease-out; }
 @keyframes row-flash { 0%, 60% { box-shadow: 0 0 0 2px var(--accent); background: var(--surface-2); } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -1089,16 +1096,14 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   margin: 0 0 4px; font: 600 18px/24px var(--font-ui);
 }
-.route-sec .clip-list { gap: 0; }
-.org-row {
-  flex-direction: row; align-items: center; gap: 12px; padding: 8px 0; border-radius: 0;
-  background: none; border-top: 1px solid var(--border);
-}
-.org-row:last-child { border-bottom: 1px solid var(--border); }
+.route-sec .clip-list { gap: 12px; }
+/* Organize: each route is a soft card; its videos are separated by space, not rules. */
+.org-row { flex-direction: row; align-items: center; gap: 12px; padding: 0; border-radius: 0; background: none; }
+.route-sec .route-head { margin: 0; }
 /* Send: a 3 px --success edge in the gutter just left of the row, so the row's content stays aligned. */
 .org-row { position: relative; }
 .org-row.send::before {
-  content: ''; position: absolute; left: -9px; top: 8px; bottom: 8px; width: 3px;
+  content: ''; position: absolute; left: -8px; top: 0; bottom: 0; width: 3px;
   border-radius: 2px; background: var(--success);
 }
 .org-row .clip-thumb { width: 64px; height: 80px; }
@@ -1111,14 +1116,14 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   background: var(--vc-rail); overflow: hidden; pointer-events: none;
 }
 .thumb-progress > span { display: block; height: 100%; background: var(--cog); transition: width var(--motion-base); }
+.thumb-progress.indeterminate > span { width: 30%; animation: progress-slide 1.4s var(--ease-standard) infinite; }
+@media (prefers-reduced-motion: reduce) { .thumb-progress.indeterminate > span { animation: none; width: 100%; opacity: 0.35; } }
 .org-row .thumb-wrap .thumb-glyph { bottom: 10px; }
 .clip-status {
   display: flex; align-items: center; gap: 4px; font: 500 13px/16px var(--font-ui); color: var(--text-muted);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .clip-status.done { color: var(--success); }
-/* Pose done before finalize: neutral (nothing is analyzing yet), not the success green of Analyzed. */
-.clip-status.ready { color: var(--text); }
 .clip-status.failed { color: var(--danger); }
 /* Retry: inline text, with a 40 px tap area that does not grow the row. */
 .clip-status .link-btn { margin: -12px 0 -12px 4px; padding: 12px 6px; font: 600 13px/16px var(--font-ui); }
@@ -1149,14 +1154,24 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .outcome-opt.send.on { background: var(--surface); color: var(--success); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--success); }
 /* Sticky footer: count + Add more videos, then Continue. Full-bleed on phones, flush with the page bottom. */
 .org-footer {
-  position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px;
-  /* Top: cancel the stack gap, so the footer meets the last row's divider (the last row stays clear of it). */
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 6px;
+  /* Top: cancel the stack gap after "Add more videos"; the footer padding and the fade separate them. */
   margin: calc(-1 * var(--space-stack)) calc(-1 * var(--gutter)) calc(-48px - env(safe-area-inset-bottom));
-  padding: 10px var(--gutter) calc(12px + env(safe-area-inset-bottom));
-  background: var(--bg); box-shadow: 0 -1px 0 var(--border);
+  padding: 8px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg);
 }
-.org-footer-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.org-full { margin-right: auto; }
+.org-footer > p { margin: 0; }
+/* Footer lines share the left edge (the tip has its lightbulb; the others line up with its text). */
+.org-footer > .org-need { text-align: left; }
+.org-footer > .org-hint ~ .org-need { padding-left: 26px; }
+/* "+ Add more videos" after the last route: full width, dashed outline. */
+.add-more-wrap { display: flex; flex-direction: column; gap: 6px; }
+.btn.add-more {
+  width: 100%; gap: 6px; background: transparent; color: var(--text);
+  border: 1.5px dashed var(--border); font-size: 15px;
+}
+.btn.add-more:hover { background: var(--surface-2); border-color: var(--text-muted); }
+.add-more-limit { margin: 0; text-align: center; }
 /* Scroll cue: while rows are under the footer, a soft fade above its top edge (the page color, so no new color). */
 .org-footer::before {
   content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none;

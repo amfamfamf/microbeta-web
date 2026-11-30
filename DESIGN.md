@@ -442,9 +442,12 @@ no sign-in).
   is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
 - Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends." (no tip in the header). Routes are suggested by capture time
-  (file lastModified, new route at a 10 min gap). Flat, no card in a card: each route is a `.route-sec` with a
-  `.route-head` (the live route name only: no count, no per-route note) and compact `.org-row`s with 1 px `--border`
-  dividers (about 97 px per row at 375 px).
+  (file lastModified, new route at a 10 min gap). No divider lines: each route is a soft card (`.route-sec`:
+  `--surface-2`, `--r-card`, 12 px padding, the same surface as the Route details cards) with its `.route-head` (the
+  live route name only: no count, no per-route note) inside; its `.org-row`s are separated by 12 px of space, and
+  the space between cards separates the routes. After the last route: "+ Add more videos" (`.btn.add-more`: full
+  width, transparent, 1.5 px dashed `--border`, the "+" icon of Add videos); at 20 videos it is disabled with "20
+  videos is the most for one upload." under it (the only time the limit is mentioned).
 - Organize has no route fields; its Continue needs no color (only no undecided duplicates and no route over 20)
   and goes to Route details.
 - Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Pick each route's hold
@@ -476,7 +479,7 @@ no sign-in).
   goes to ✕ on open and back to the thumbnail on close. Then "time · length" ("Nov 14 · 12:06 PM · 0:17" for a
   video not filmed today; `clipLabel`) and the `.outcome-switch` (one joined pill, Attempt |
   Send, default Attempt): Attempt on = `--primary` fill; Send on = `--success` text, 1.5 px `--success` outline
-  and ✓, and the row gets a 3 px `--success` edge (`::before`, in the gutter 9 px left of the row, so its content stays
+  and ✓, and the row gets a 3 px `--success` edge (`::before`, in the card padding 8 px left of the row, so its content stays
   aligned with the other rows), so sends stand out. Right column (`.row-actions`, stacked, right-aligned): ✕ on top
   (36 px, `--text-muted`, aria-label and title "Remove video"; it asks first with `ConfirmDialog`: "Remove this
   video?" / "It won't be analyzed. You can add it again later." / Cancel, Remove (destructive); Remove cancels the
@@ -485,17 +488,20 @@ no sign-in).
   Route N)"). One row at 375 px. Switch labels never wrap.
 - Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
-  Each organize row shows `.clip-status` under the time, in order: "Waiting to upload" (behind the two running) /
-  "Uploading…" (fingerprint + POST /uploads, no bytes yet: never a stuck "Uploading 0%") / "Uploading N%" (muted,
-  tabular; tus progress, held at 99% until the server has the whole file, because the browser counts bytes handed
-  to the network) / "Analyzing" (pulse ring; at once when tus completes, while POST /uploads/{id}/ready starts pose,
-  which counts toward today's limit) / "Analyzing N%" (`uploads.progress`, 0 = no number) / "✓ Ready to analyze"
-  (neutral `--text`: pose done, `uploads.status ready`, route not finalized; nothing is analyzing until Continue on
-  Route details) / "✓ Analyzed" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" for a failed upload
-  (inline `.link-btn`, 40 px tap area that does not grow the row). After finalize the number comes only from
-  `jobs.progress` (the upload's 100 never shows as "Analyzing 100%"). Status rows are read at once when the set of
-  videos changes, then every 1.5 s (pose takes seconds; BE writes progress about once a second); an upload whose pose
-  is done is not read again until it is finalized. While uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
+  Each organize row shows `.clip-status` under the time, in exactly four words (the user's rule): "Uploading" (no
+  number, indeterminate bar, while queued behind the two running or during the fingerprint + POST /uploads) →
+  "Uploading N%" (muted, tabular; tus progress, held at 99% until the server has the whole file, because the browser
+  counts bytes handed to the network) → "Analyzing" (indeterminate, at once when tus completes, while POST
+  /uploads/{id}/ready starts pose, which counts toward today's limit) → "Analyzing N%" (pose on the job's 0–100
+  scale: `uploads.progress` × 0.6, so pose is 0–60 and the bar never goes back at finalize, where a cached pose starts
+  the job at 60; 0 = no number) → held at "Analyzing 60%" once pose is done and the route is not finalized (bar and
+  ring still: `.pulse.held`; the footer adds "Analysis finishes after you tap Continue.") → after Continue
+  `jobs.progress` (60 until the job row reports) → "✓ Analyzed" (`--success`) / "⚠ Failed" (`--danger`, icon always) +
+  "Retry" for a failed upload (inline `.link-btn`, 40 px tap area that does not grow the row). The status ring
+  (`.pulse`) stays at full strength and only an outer halo pulses, so two rows never look different (fading the
+  whole ring made rows out of phase look lighter). Status rows are read at once when the set of videos changes,
+  then every 1.5 s (pose takes seconds; BE writes progress about once a second); an upload whose pose is done is not
+  read again until it is finalized. While uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
   the thumbnail's bottom edge. Rows stay ~103 px at 375 px. The reason for a failure (e.g. today's limit) shows once
   in a `.banner.warn` above the footer, since rows only have room for "Failed". ✕ cancels the upload and sends
   DELETE /uploads/{id}. Leaving the page cancels uploads not yet attached
@@ -508,17 +514,16 @@ no sign-in).
   fades (`.dragging`), every route gets a faint `--border` ring (`.drop-ok`), the route under the pointer a 2 px
   `--accent` ring on `--surface-2` (`.drop-over`), and a dashed "+ New route" drop zone (`.route-new-drop`)
   appears after the last route; dropping there starts a new route.
-- Organize footer `.org-footer`: sticky at the bottom of the viewport (`--bg`, top hairline, safe-area padding,
-  full-bleed on phones), in the flow so the last row is never under it; its top margin cancels the stack gap, so
-  it meets the last row's divider with no empty band. Scroll cue: while rows are under it (the end of the list is
-  below the footer's top edge), a 28 px fade to `--bg` sits above its top edge (`.org-footer.under::before`).
-  Row 1: "Add more videos" (`.btn.ghost.small`, secondary, right-aligned); no count. At 20 videos it is disabled
-  and "20 videos is the most for one upload." shows beside it (the only time the limit is mentioned). Then one
-  line above Continue: undecided duplicates → "Decide on the videos you already uploaded." (blocks Continue);
-  else routes with no Send → `.org-hint` with the lightbulb (`--accent`; it replaces the old header tip), muted:
-  "Route 1 doesn't have a send." / "Route 1 and Route 2 don't have sends." / "Route 1, Route 2 and Route 3 don't
-  have sends." + " Record a video of someone sending for more accurate tips!" (current route names; does not
-  block); else nothing. Then "Continue" (`.btn.wide`, primary).
+- Organize footer `.org-footer`: sticky at the bottom of the viewport (`--bg`, no top border, safe-area padding,
+  full-bleed on phones), in the flow so the last row is never under it. Scroll cue (the only one): while rows are
+  under it (the end of the list is below the footer's top edge), a 28 px fade to `--bg` sits above its top edge
+  (`.org-footer.under::before`). Tight (8 px top padding, 6 px gaps): only the line(s) above Continue, then
+  "Continue" (`.btn.wide`, primary). The line: undecided duplicates → "Decide on the videos you already uploaded."
+  (blocks Continue); else routes with no Send → `.org-hint` with the lightbulb (`--accent`), muted: "**Tip:** Add a
+  video of someone sending Route 1 for more accurate coaching!" ("Route 1 and 2", "Route 1, 2 and 3"; real route
+  names in full when any route has one: "Blue V4 and Green V3"; `routeList`; does not block); else nothing. Under
+  it, while any row is held at 60%: "Analysis finishes after you tap Continue." (small, muted). Lines share the
+  left edge; after the tip they line up with its text.
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
   100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in

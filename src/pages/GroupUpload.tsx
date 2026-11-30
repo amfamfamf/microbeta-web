@@ -18,6 +18,8 @@ import {
   HOLD_COLOURS,
   MAX_AT_ONCE,
   newFiles,
+  poseShare,
+  routeList,
   routeNames,
   suggestGroups,
   type HoldColour,
@@ -29,6 +31,7 @@ import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 import { fingerprint } from '../lib/fingerprint'
 import { progressPct } from '../lib/status'
+import type { ReactNode } from 'react'
 import { UploadQueue, uploadedShare, type DuplicateOf, type UploadState } from '../lib/uploadQueue'
 
 interface Clip {
@@ -53,7 +56,7 @@ interface Group {
 type ClipState =
   | UploadState
   | { s: 'started'; ap?: number | null }
-  /** Pose done on the upload (uploads.status ready), route not finalized yet: nothing is analyzing. */
+  /** Pose done on the upload (uploads.status ready), route not finalized: shown as "Analyzing 60%", held. */
   | { s: 'pose_ready' }
   | { s: 'analyzed' }
   | { s: 'analysis_failed'; msg: string }
@@ -509,10 +512,10 @@ export function GroupUpload() {
   }
 
   /**
-   * One video's row word, on Organize and the upload step (v1.24 status table): Preparing (fingerprint, POST /uploads),
-   * Uploading N% (tus), Analyzing N% (pose on the upload: uploads.progress; after finalize: jobs.progress), Ready to
-   * analyze (pose done, route not finalized), Analyzed (jobs ready), Failed. A number only from the row being shown:
-   * after finalize, the upload's 100 must not show as "Analyzing 100%" before the job row is read.
+   * One video's row, on Organize and the upload step. Four words only (the user's rule): Uploading (no number while
+   * queued or preparing, then tus N%), Analyzing (no number while /ready runs; then the pose run as uploads.progress ×
+   * 0.6, the job's scale; held at 60% once pose is done and the route is not finalized; after finalize jobs.progress),
+   * Analyzed, Failed. After finalize the upload's own 100 is never shown: 60 until the job row reports.
    */
   const stateOf = (c: Clip): ClipState => {
     const job = made.current.jobs[c.key]
@@ -522,10 +525,11 @@ export function GroupUpload() {
     if (sv?.from === 'job' && sv.status === 'ready') return { s: 'analyzed' }
     const q = up[c.key]
     const fromJob = sv?.from === 'job'
-    if (started[c.key] || (!q && job)) return { s: 'started', ap: fromJob ? progressPct(sv?.progress) : null }
+    const poseDone = sv?.from === 'upload' && sv.status === 'ready'
+    if (started[c.key] || (!q && job)) return { s: 'started', ap: fromJob ? progressPct(sv?.progress) : poseDone ? 60 : null }
     if (q?.s === 'uploaded') {
-      if (sv?.from === 'upload' && sv.status === 'ready') return { s: 'pose_ready' }
-      return { s: 'started', ap: sv?.from === 'upload' ? progressPct(sv.progress) : null }
+      if (poseDone) return { s: 'pose_ready' }
+      return { s: 'started', ap: sv?.from === 'upload' ? poseShare(sv.progress) : null }
     }
     // Bytes sent, /ready in flight: already "Analyzing" (no number yet), not a lingering "Uploading 100%".
     if (q?.s === 'starting') return { s: 'started', ap: null }
@@ -554,6 +558,8 @@ export function GroupUpload() {
   const undecided = clips.filter((c) => up[c.key]?.s === 'duplicate').length
   // Routes with no video marked Send (a hint, not a block).
   const noSend = live.filter((g) => !clips.some((c) => c.group === g.key && c.outcome === 'send'))
+  // Rows held at "Analyzing 60%" (pose done, waiting for Continue).
+  const held = clips.filter((c) => stateOf(c).s === 'pose_ready').length
   // A tap on the blocked Continue: scroll to the first undecided duplicate (list order), highlight it, focus its
   // first button.
   const showFirstDup = () => {
@@ -568,11 +574,11 @@ export function GroupUpload() {
   const tooBig = live.find((g) => clipsOf(g.key).length > MAX_PER_GROUP)
 
   const full = clips.length >= MAX_AT_ONCE
-  const picker = (label: string, ghost: boolean, extra = '') => (
+  const picker = (label: ReactNode, ghost: boolean, extra = '') => (
     <>
       <label
         htmlFor={inputId}
-        className={'btn' + (ghost ? ' ghost' : ' wide') + (extra ? ` ${extra}` : '')}
+        className={extra === 'add-more' ? 'btn add-more' : 'btn' + (ghost ? ' ghost' : ' wide') + (extra ? ` ${extra}` : '')}
         aria-disabled={reading || full || undefined}
       >
         {reading ? 'Reading videos…' : label}
@@ -691,14 +697,24 @@ export function GroupUpload() {
               remove some.
             </p>
           )}
+          {/* After the last route: add more (full-width, dashed). At the limit it is disabled and says why. */}
+          <div className="add-more-wrap">
+            {picker(
+              <>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Add more videos
+              </>,
+              true,
+              'add-more',
+            )}
+            {full && <p className="muted small add-more-limit">{MAX_AT_ONCE} videos is the most for one upload.</p>}
+          </div>
           {/* Marks the end of the list: while it is below the footer's top edge, rows are under the footer (fade on). */}
           <div ref={endRef} aria-hidden />
           {/* Pinned to the bottom of the screen; in the flow, so the last row is never hidden under it. */}
           <div className={'org-footer' + (underFooter ? ' under' : '')} ref={footerRef}>
-            <div className="org-footer-row">
-              {full && <span className="muted small org-full">{MAX_AT_ONCE} videos is the most for one upload.</span>}
-              {picker('Add more videos', true, 'small')}
-            </div>
             {undecided > 0 ? (
               <p className="muted small org-need">Decide on the videos you already uploaded.</p>
             ) : (
@@ -708,12 +724,13 @@ export function GroupUpload() {
                     <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
                   </svg>
                   <span>
-                    {listNames(noSend.map(nameOf))} {noSend.length === 1 ? "doesn't have a send" : "don't have sends"}. Record a video of
-                    someone sending for more accurate tips!
+                    <strong>Tip:</strong> Add a video of someone sending {routeList(noSend.map(nameOf))} for more accurate
+                    coaching!
                   </span>
                 </p>
               )
             )}
+            {held > 0 && <p className="muted small org-need">Analysis finishes after you tap Continue.</p>}
             {/* Undecided duplicates: still tappable (aria-disabled), and a tap takes the user to the first one. */}
             <button
               type="button"
@@ -878,11 +895,6 @@ function RejectedList({ list }: { list: Rejected[] }) {
   )
 }
 
-/** "Route 1", "Route 1 and Route 2", "Route 1, Route 2 and Route 3". */
-function listNames(names: string[]): string {
-  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
-
 function clipMeta(c: Clip): string {
   return clipLabel(c.capturedAt, c.duration)
 }
@@ -907,6 +919,15 @@ function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay
  * The four row words, same as My climbs and the route page: Uploading N%, Analyzing (pose starts when the upload
  * finishes), Analyzed, Failed (+ Retry for a failed upload). Failed has an icon: danger is never colour alone.
  */
+/** The row's bar: a number, null = indeterminate (working, no number yet), undefined = no bar (failed, duplicate, done). */
+function thumbPct(state: ClipState): number | null | undefined {
+  if (state.s === 'uploading') return state.p * 100
+  if (state.s === 'started') return state.ap ?? null
+  if (state.s === 'pose_ready') return 60
+  if (state.s === 'queued' || state.s === 'preparing' || state.s === 'starting') return null
+  return undefined
+}
+
 function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void }) {
   if (!state) return null
   if (state.s === 'failed' || state.s === 'analysis_failed') {
@@ -931,15 +952,16 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
         <span aria-hidden>✓ </span>Analyzed
       </span>
     )
+  // Pose done, route not finalized: the analysis is 60% along and waits for Continue (held: no pulse).
   if (state.s === 'pose_ready')
     return (
-      <span className="clip-status ready">
-        <span aria-hidden>✓ </span>Ready to analyze
+      <span className="clip-status">
+        <span className="pulse held" aria-hidden />
+        Analyzing 60%
       </span>
     )
-  // Fingerprint + POST /uploads: no number yet ("Uploading…"). Queued behind the 2 running: "Waiting to upload".
-  if (state.s === 'preparing' || state.s === 'queued')
-    return <span className="clip-status">{state.s === 'preparing' ? 'Uploading…' : 'Waiting to upload'}</span>
+  // Queued, or fingerprint + POST /uploads: no bytes yet, so no number (the bar is indeterminate).
+  if (state.s === 'preparing' || state.s === 'queued') return <span className="clip-status">Uploading</span>
   if (state.s === 'uploaded' || state.s === 'started')
     return (
       <span className="clip-status">
@@ -1002,9 +1024,9 @@ function ClipRow({
     >
       <span className="thumb-wrap">
         <PlayThumb url={thumb} label={`the video from ${clipMeta(clip)}`} onPlay={onPlay} />
-        {(state.s === 'uploading' || (state.s === 'started' && state.ap != null)) && (
-          <span className="thumb-progress" aria-hidden>
-            <span style={{ width: `${Math.round(state.s === 'uploading' ? state.p * 100 : (state.ap ?? 0))}%` }} />
+        {thumbPct(state) !== undefined && (
+          <span className={'thumb-progress' + (thumbPct(state) === null ? ' indeterminate' : '')} aria-hidden>
+            <span style={thumbPct(state) == null ? undefined : { width: `${Math.round(thumbPct(state)!)}%` }} />
           </span>
         )}
       </span>
@@ -1051,7 +1073,7 @@ function ClipRow({
 function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string; state: ClipState; onRetry: () => void }) {
   // Upload %, then analysis % (v1.25); Analyzing with no number yet = an indeterminate bar.
   const pct =
-    state.s === 'uploading' ? state.p * 100 : state.s === 'started' ? (state.ap ?? null) : state.s === 'analyzed' ? 100 : state.s === 'queued' ? 0 : null
+    state.s === 'analyzed' ? 100 : (thumbPct(state) ?? null)
   return (
     <li className="clip-row upload-row">
       <div className="clip-top">
