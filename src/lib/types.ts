@@ -176,6 +176,30 @@ export interface ResultJson {
   outcome?: 'send' | 'attempt'
   /** v1.11: suggested-movement ghosts. v1.12: at most one per attempt that ends in a fall. Missing or [] = none. */
   ghosts?: Ghost[]
+  /**
+   * v1.22, attempts in a climb group only: each fall compared with each send of the group. Missing = not compared
+   * (older result, single upload, group still running); [] = compared, no ready send. Sends never get it.
+   */
+  fall_vs_send?: FallVsSend[]
+}
+
+/** v1.22 statuses. Unknown statuses are treated as `unavailable`. */
+export type FallVsSendStatus = 'aligned' | 'no_overlap' | 'walls_differ' | 'unavailable'
+
+/** v1.22: one fall in this clip compared with one send of the same group. */
+export interface FallVsSend {
+  send_job_id: string
+  /** The fall's `attempts[].index`. */
+  attempt: number
+  status: FallVsSendStatus | string
+  /** Seconds into this clip of the compared moment (the fall). Aligned only, else null. */
+  moment_t: number | null
+  /** Seconds into the send's clip of the matched moment. Aligned only, else null. */
+  send_t: number | null
+  /** Ready-to-show sentences, each starting with the body part ("right foot: …"). [] unless aligned. */
+  differences: string[]
+  /** The sender's skeleton on this clip's frames (ghost format, kind "sender"). Aligned only; may be null. */
+  ghost: Ghost | null
 }
 
 /** Ghost kinds the web knows: v1.12 writes only `to_target`; the others are v1.11. Others are ignored. */

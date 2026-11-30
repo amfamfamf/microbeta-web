@@ -71,6 +71,7 @@ test('forDisplay hides fall, ghost and tips on a send only', () => {
   assert.equal(s.fall, null)
   assert.deepEqual(s.cues, [])
   assert.deepEqual(s.ghosts, [])
+  assert.equal(forDisplay({ ...base, outcome: 'send', fall_vs_send: [] } as ResultJson).fall_vs_send, undefined)
   assert.equal(s.attempts?.[0].fall, null)
   assert.deepEqual(s.attempts?.[0].cues, [])
 })

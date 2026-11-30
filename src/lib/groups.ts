@@ -107,6 +107,8 @@ export function forDisplay(r: ResultJson, jobOutcome?: Outcome | null): ResultJs
     fall: null,
     cues: [],
     ghosts: [],
+    // v1.22: sends never get a comparison; drop one if it ever appears.
+    fall_vs_send: undefined,
     no_cue_reason: null,
     attempts: r.attempts?.map((a) => ({ ...a, fall: null, cues: [], no_cue_reason: null })),
   }

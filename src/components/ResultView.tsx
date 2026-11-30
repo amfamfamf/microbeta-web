@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
+import { comparisons, hasSenderGhost, notComparedText, senderGhostFor } from '../lib/fallVsSend'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
-import type { Fall, FeaturesJson, ResultJson, WallClass } from '../lib/types'
+import type { Fall, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
@@ -79,6 +80,16 @@ const GhostIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line} strokeDasharray="3 2.5">
     <circle cx="12" cy="5" r="2.5" />
     <path d="M12 8v7M12 10l-5 3M12 10l5-3M12 15l-4 6M12 15l4 6" />
+  </svg>
+)
+/** Sender (v1.22): a dashed figure with a small flag at the top: the send's climber over this attempt. */
+const SenderIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <g strokeDasharray="3 2.5">
+      <circle cx="10" cy="6" r="2.5" />
+      <path d="M10 9v6M10 11l-5 3M10 11l5-3M10 15l-4 6M10 15l4 6" />
+    </g>
+    <path d="M17 2v6M17 2h4l-1.2 1.5L21 5h-4" />
   </svg>
 )
 /** Back (control row): an arrow pointing left. */
@@ -172,6 +183,10 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   const [videoError, setVideoError] = useState(false)
   const [ghostOn, setGhostOn] = useState(readGhostOn)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  // v1.22 fall vs send: the sender ghost (your send mapped onto this clip). Off until the viewer turns it on.
+  const [senderOn, setSenderOn] = useState(false)
+  const pairs = useMemo(() => comparisons(result), [result])
+  const hasSender = useMemo(() => hasSenderGhost(result), [result])
   const toggleGhost = () => {
     const next = !ghostOn
     setGhostOn(next)
@@ -209,16 +224,16 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     const fps = features.fps || 30
     return [...gs].map((g) => ({ start: g.start_frame / fps, end: (g.end_frame + 1) / fps }))
   }, [ghostOn, overlayOn, full, atts, cur, result, activeCue, features.fps])
-  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active })
+  const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active, senderOn })
   useEffect(() => {
-    live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active }
+    live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active, senderOn }
   })
 
   const paint = useCallback((t: number) => {
     const canvas = canvasRef.current
     const box = boxRef.current
     if (!canvas || !box) return
-    const { features: f, result: res, overlayOn: overlay, layers: ls, atts: as, att: sel, ghostOn: gOn, activeCue: oc, active: act } = live.current
+    const { features: f, result: res, overlayOn: overlay, layers: ls, atts: as, att: sel, ghostOn: gOn, activeCue: oc, active: act, senderOn: sOn } = live.current
     // A feed neighbor draws nothing (only the active item draws the overlay).
     const on = overlay && act
     // The overlay uses the fall, target hold and ghost of the attempt on screen (in "full video", the one at time t).
@@ -226,6 +241,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     const r = viewFor(res, a)
     const frame = frameAt(t, f)
     const gh = gOn ? ghostAt(ghostsFor(res, a?.index ?? 0, oc), frame) : null
+    const sg = sOn ? senderGhostFor(res, a?.index ?? 0) : null
     const dpr = window.devicePixelRatio || 1
     const cssW = box.clientWidth
     const cssH = box.clientHeight
@@ -241,7 +257,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     ctx.clearRect(0, 0, w, h)
     if (!on || !cssW) return
     ctx.setTransform((w / f.width), 0, 0, (h / f.height), 0, 0)
-    drawOverlay(ctx, f, r, frame, f.width / cssW, ls, gh)
+    drawOverlay(ctx, f, r, frame, f.width / cssW, ls, gh, sg)
   }, [])
 
   // Frame-accurate sync: repaint once per video frame (see the two clocks below).
@@ -310,7 +326,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
 
   useEffect(() => {
     paint(videoRef.current?.currentTime ?? 0)
-  }, [overlayOn, layers, ghostOn, activeCue, active, paint])
+  }, [overlayOn, layers, ghostOn, activeCue, active, senderOn, paint])
   // Feed: an item that stops being the active one pauses.
   useEffect(() => {
     if (!active) videoRef.current?.pause()
@@ -352,6 +368,22 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   const showAt = (t: number) => {
     videoRef.current?.pause()
     seek(t)
+  }
+
+  /** v1.22: close Details, show the sender and pause at the compared moment (switching attempt when needed). */
+  const jumpTo = (t: number) => {
+    const v = videoRef.current
+    setDetailsOpen(false)
+    setStarted(true)
+    setSenderOn(true)
+    setOverlayOn(true)
+    v?.pause()
+    const pos = attemptAt(atts, t, -1)
+    if (pos !== -1 && pos !== att) setAtt(pos)
+    if (pos === -1 && (t < lo || t > hi)) setFull(true)
+    if (v) v.currentTime = Math.max(0, Math.min(t, duration))
+    setTime(t)
+    if (!fill) boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
   const pickAttempt = (pos: number) => {
@@ -477,10 +509,19 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     <>
       {/* In the Details sheet the safety note comes first. */}
       {fill && safety}
+      {pairs.length > 0 && (
+        <CompareSection
+          pairs={pairs}
+          multi={multi}
+          senderOn={senderOn}
+          onToggle={() => setSenderOn((x) => !x)}
+          onJump={jumpTo}
+        />
+      )}
       {!top && result.outcome === 'send' && (
         <article className="cue-card hero">
           <p className="eyebrow">Sent ✓</p>
-          <p className="cue-text">You sent it. Soon this send will power a ghost over your attempts, so you see where they differ.</p>
+          <p className="cue-text">You sent it. No tips on a send: open an attempt from this route to compare it with this send.</p>
         </article>
       )}
       {!top && result.outcome !== 'send' && (
@@ -714,6 +755,18 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
                   <GhostIcon />
                 </button>
               )}
+              {hasSender && (
+                <button
+                  type="button"
+                  className={'vc-icon vc-sender' + (overlayOn ? '' : ' vc-gone')}
+                  aria-pressed={senderOn}
+                  aria-label="Sender"
+                  title={senderOn ? 'Hide your send over this attempt' : 'Show your send over this attempt'}
+                  onClick={() => setSenderOn((x) => !x)}
+                >
+                  <SenderIcon />
+                </button>
+              )}
               <button
                 type="button"
                 className="vc-icon"
@@ -905,5 +958,68 @@ function DetailsSheet({ children, onClose }: { children: ReactNode; onClose: () 
         {children}
       </div>
     </dialog>
+  )
+}
+
+/**
+ * v1.22: "Compared with your send", in Details. Per fall and send: aligned = Show sender, Jump to the moment, the
+ * differences as written by the backend (already full phrases), and a link to the send; otherwise one muted line.
+ */
+function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
+  pairs: FallVsSend[]
+  multi: boolean
+  senderOn: boolean
+  onToggle: () => void
+  onJump: (t: number) => void
+}) {
+  const sendIds = [...new Set(pairs.map((p) => p.send_job_id))]
+  return (
+    <section className="compare" aria-labelledby="compare-title">
+      <h3 id="compare-title" className="compare-title">
+        Compared with your send
+      </h3>
+      {pairs.map((p, i) => {
+        const muted = notComparedText(p)
+        const heading = [multi ? `Attempt ${p.attempt + 1}` : null, sendIds.length > 1 ? `Send ${sendIds.indexOf(p.send_job_id) + 1}` : null]
+          .filter(Boolean)
+          .join(' · ')
+        return (
+          <div key={`${p.send_job_id}-${p.attempt}-${i}`} className="compare-pair">
+            {heading && <p className="eyebrow">{heading}</p>}
+            {muted ? (
+              <p className="muted small">{muted}</p>
+            ) : (
+              <>
+                <div className="compare-actions">
+                  {p.ghost && (
+                    <button type="button" className={'chip compare-toggle' + (senderOn ? ' on' : '')} aria-pressed={senderOn} onClick={onToggle}>
+                      {senderOn ? 'Hide sender' : 'Show sender'}
+                    </button>
+                  )}
+                  {p.moment_t != null && (
+                    <button type="button" className="chip" onClick={() => onJump(p.moment_t!)}>
+                      Jump to the moment
+                    </button>
+                  )}
+                </div>
+                {p.differences.length ? (
+                  <ul className="compare-diffs">
+                    {p.differences.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted small">No clear difference at this moment.</p>
+                )}
+                {!p.ghost && <p className="muted small">No sender figure for this moment.</p>}
+                <Link to={`/jobs/${p.send_job_id}`} className="small">
+                  Open the send
+                </Link>
+              </>
+            )}
+          </div>
+        )
+      })}
+    </section>
   )
 }

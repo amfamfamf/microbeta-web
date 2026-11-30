@@ -33,6 +33,8 @@ Holds are never outlined on the result video (not the target hold, not the hold 
 Ghost (suggested movement, v1.11/v1.12): `--ov-ghost` Ice 300 at 45%, dashed bones, hollow joints, a hollow COG ring, no
 face points, no outline, drawn under the real skeleton so it never reads as the climber. Its label tag
 ("Drive higher", or "Reach the hold" when no cue applies) sits above its head: label fill with `--ov-ghost-tag` text and a dashed edge.
+Sender ghost (v1.22, your send mapped onto this attempt): the same drawing in `--ov-sender` (warm amber at 60%), tag
+"Sender" in `--ov-sender-tag` (`#FFB547`), also under the real skeleton; it can show together with the ice ghost.
 Overlay layers: skeleton (no face points) and COG always; plumb line, reach arrow and joint angles only for the
 selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
 
@@ -449,11 +451,26 @@ no sign-in).
   Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that fails (daily
   limit: "You can analyze N more videos today…") shows an error banner on its card and "Not started" rows; the
   other routes still go. "Try again" redoes only what is missing. "Open results" per route.
-- Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", a `.banner.info` placeholder for the
-  send-vs-attempt ghost, then each video as a `.card.group-video` (sends: `--success` left edge and ✓), status pill
-  and its top 3 tip titles. Sends: "Sent. It will power the comparison." and no tips. Coaching is for attempts only: on the job
-  page a send (job `outcome = 'send'`, or `result.outcome = 'send'`) keeps its video and pose but has no fall reason,
-  ghost or tips: the empty-tips card reads "Sent ✓". Every video has Share.
+- Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", then each video as a `.card.group-video`
+  (sends: `--success` left edge and ✓), status pill and its top 3 tip titles. An attempt with an aligned fall-vs-send
+  pair gets a `.compared-badge` "Compared with send" (pill, 1 px `--ov-sender-tag` ring; found with a jsonb
+  containment query, so no ghost data is fetched). Sends: "Sent. No tips on a send." Coaching is for attempts only:
+  on the job page a send (job `outcome = 'send'`, or `result.outcome = 'send'`) keeps its video and pose but has no
+  fall reason, ghost, tips or comparison: the empty-tips card reads "Sent ✓ You sent it. No tips on a send: open an
+  attempt from this route to compare it with this send." Every video has Share.
+- Fall vs send (v1.22) on an attempt's job page. Missing `fall_vs_send` (older or single uploads) or `[]`: nothing.
+  Otherwise Details opens with `.compare` (`--surface-2` card) "Compared with your send", its title led by a dashed
+  `--ov-sender-tag` swatch (the legend for the sender colour). One block per fall and send (eyebrow "Attempt N" when
+  the clip has several, "Send N" when the group has several sends):
+  - `aligned`: "Show sender" / "Hide sender" chip (`aria-pressed`, shared with the video toggle), "Jump to the
+    moment" chip (closes Details, turns the sender on, pauses at `moment_t`, switching attempt when needed), the
+    `differences` as a plain list exactly as sent (already full phrases; no prefix), or "No clear difference at this
+    moment." when empty; "No sender figure for this moment." when `ghost` is null; link "Open the send".
+  - `no_overlap`: "Your send and this attempt were on different parts of the route, so there's nothing to compare."
+    `walls_differ`: "The walls in the two videos didn't match, so we couldn't compare them." `unavailable` or
+    unknown: "We couldn't compare this attempt with your send." All muted small, no ghost.
+  - Control row: a "Sender" toggle (dashed figure with a flag; icon `--ov-sender-tag` when on) next to Ghost when
+    the clip has a sender ghost. Off by default.
 - My videos lists routes as `.route-chips` (one scrolling row).
 
 ## Voice

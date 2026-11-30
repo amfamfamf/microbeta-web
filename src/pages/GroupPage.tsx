@@ -34,8 +34,34 @@ function useTips(readyIds: string[]): Record<string, Cue[]> {
 }
 
 /**
- * One climb group (one route): its attempts with their top tips and its sends, in filming order. The sender
- * comparison (a ghost of the send over each attempt) comes later; a placeholder says so.
+ * v1.22: the ready attempts that have at least one aligned fall-vs-send pair. A jsonb containment filter, so only
+ * job ids come back (sender ghosts can be 300 KB per result).
+ */
+function useCompared(readyIds: string[]): Set<string> {
+  const [ids, setIds] = useState<Set<string>>(new Set())
+  const key = readyIds.join(',')
+  useEffect(() => {
+    if (!key) return
+    let cancelled = false
+    requireSupabase()
+      .from('results')
+      .select('job_id')
+      .in('job_id', key.split(','))
+      .contains('result', { fall_vs_send: [{ status: 'aligned' }] })
+      .then(({ data }) => {
+        if (cancelled || !data) return
+        setIds(new Set((data as { job_id: string }[]).map((r) => r.job_id)))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [key])
+  return ids
+}
+
+/**
+ * One climb group (one route): its attempts with their top tips and its sends, in filming order. v1.22: an attempt
+ * compared with a send gets a "Compared with send" badge; the comparison itself is on its job page (Details).
  */
 export function GroupPage() {
   const { id = '' } = useParams()
@@ -51,7 +77,9 @@ export function GroupPage() {
     [jobs, id],
   )
   const tiles = useTiles(jobs ? mine : null)
-  const tips = useTips(mine.filter((j) => j.status === 'ready' && j.outcome !== 'send').map((j) => j.id))
+  const readyAttempts = mine.filter((j) => j.status === 'ready' && j.outcome !== 'send').map((j) => j.id)
+  const tips = useTips(readyAttempts)
+  const compared = useCompared(readyAttempts)
 
   useEffect(() => {
     let cancelled = false
@@ -91,13 +119,6 @@ export function GroupPage() {
         </p>
       </div>
 
-      <div className="banner info" role="note">
-        <p>
-          <strong>Coming soon:</strong> {sends.length ? 'your sends will power' : 'a send will power'} a side-by-side
-          ghost: the send's movement over each attempt, so you see where they differ.
-        </p>
-      </div>
-
       {mine.length === 0 && <p className="muted">No videos in this route yet.</p>}
       <ul className="group-videos">
         {mine.map((j) => (
@@ -107,6 +128,7 @@ export function GroupPage() {
             tile={tiles[j.id]}
             label={j.outcome === 'send' ? 'Send' : `Attempt ${attempts.indexOf(j) + 1}`}
             tips={tips[j.id]}
+            compared={compared.has(j.id)}
           />
         ))}
       </ul>
@@ -114,7 +136,7 @@ export function GroupPage() {
   )
 }
 
-function GroupVideo({ job, tile, label, tips }: { job: Job; tile?: Tile; label: string; tips?: Cue[] }) {
+function GroupVideo({ job, tile, label, tips, compared }: { job: Job; tile?: Tile; label: string; tips?: Cue[]; compared: boolean }) {
   const send = job.outcome === 'send'
   return (
     <li className={'card group-video' + (send ? ' send' : '')}>
@@ -127,12 +149,13 @@ function GroupVideo({ job, tile, label, tips }: { job: Job; tile?: Tile; label: 
             {send && <span aria-hidden>✓ </span>}
             {label}
           </span>
+          {compared && <span className="compared-badge">Compared with send</span>}
           <StatusPill status={job.status} />
         </span>
       </Link>
       {job.status === 'failed' && job.error && <p className="err small">{job.error}</p>}
       {/* Coaching is for attempts only: a send shows as "Sent", with no tips. */}
-      {job.status === 'ready' && send && <p className="muted small">Sent. It will power the comparison.</p>}
+      {job.status === 'ready' && send && <p className="muted small">Sent. No tips on a send.</p>}
       {job.status === 'ready' && !send && tips && (
         tips.length ? (
           <ol className="group-tips">

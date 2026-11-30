@@ -17,6 +17,8 @@ export const COLORS = {
   labelBg: 'rgba(6,40,58,0.8)',
   ghost: 'rgba(142,227,255,0.45)', // --ov-ghost (Ice 300 at 45%)
   ghostTag: '#8EE3FF', // --ov-ghost-tag: text and dashed edge of the ghost's label
+  sender: 'rgba(255,181,71,0.6)', // --ov-sender (v1.22 sender ghost: warm amber at 60%)
+  senderTag: '#FFB547', // --ov-sender-tag
   label: '#FFFFFF',
   font: 'Barlow, "Helvetica Neue", Arial, sans-serif',
 }
@@ -99,13 +101,20 @@ export function ghostAt(ghosts: Ghost[], frame: number): Ghost | null {
  * Ghost for frame `i`: dashed bones, hollow joints, a hollow COG ring, all ice at 45%, no face points, no outline,
  * so it never reads as the climber. Returns where to put its label (above its head), or null when nothing is drawn.
  */
-function drawGhost(ctx: CanvasRenderingContext2D, f: FeaturesJson, g: Ghost, i: number, lw: (px: number) => number): Point | null {
+function drawGhost(
+  ctx: CanvasRenderingContext2D,
+  f: FeaturesJson,
+  g: Ghost,
+  i: number,
+  lw: (px: number) => number,
+  color: string = COLORS.ghost,
+): Point | null {
   if (i < g.start_frame || i > g.end_frame) return null
   const kp = g.keypoints[i - g.start_frame]
   if (!kp) return null
   const hidden = (j: number) => HIDDEN.has(f.keypoint_names[j])
   ctx.save()
-  ctx.strokeStyle = COLORS.ghost
+  ctx.strokeStyle = color
   ctx.lineWidth = lw(2.5)
   ctx.setLineDash([lw(6), lw(5)])
   ctx.beginPath()
@@ -141,7 +150,14 @@ function drawGhost(ctx: CanvasRenderingContext2D, f: FeaturesJson, g: Ghost, i: 
 }
 
 /** Small tag with the ghost's label just above its head: ice text and a dashed ice edge on the dark label fill. */
-function drawGhostTag(ctx: CanvasRenderingContext2D, f: FeaturesJson, at: Point, text: string, lw: (px: number) => number) {
+function drawGhostTag(
+  ctx: CanvasRenderingContext2D,
+  f: FeaturesJson,
+  at: Point,
+  text: string,
+  lw: (px: number) => number,
+  color: string = COLORS.ghostTag,
+) {
   ctx.font = `600 ${lw(13)}px ${COLORS.font}`
   const w = ctx.measureText(text).width + lw(14)
   const h = lw(22)
@@ -152,12 +168,12 @@ function drawGhostTag(ctx: CanvasRenderingContext2D, f: FeaturesJson, at: Point,
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, lw(8))
   ctx.fill()
-  ctx.strokeStyle = COLORS.ghostTag
+  ctx.strokeStyle = color
   ctx.lineWidth = lw(1)
   ctx.setLineDash([lw(3), lw(2)])
   ctx.stroke()
   ctx.setLineDash([])
-  ctx.fillStyle = COLORS.ghostTag
+  ctx.fillStyle = color
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + w / 2, y + h / 2 + lw(0.5))
@@ -231,6 +247,8 @@ export function drawOverlay(
   unit: number,
   layers: Set<Layer> = new Set(['plumb', 'reach']),
   ghost: Ghost | null = null,
+  /** v1.22: the sender ghost (your send mapped onto this clip), amber, labelled "Sender". */
+  sender: Ghost | null = null,
 ) {
   const lw = (px: number) => px * unit
   ctx.lineCap = 'round'
@@ -261,6 +279,7 @@ export function drawOverlay(
 
   // Ghost (suggested movement) under the real skeleton, so the climber always reads on top.
   const ghostAt = ghost ? drawGhost(ctx, f, ghost, i, lw) : null
+  const senderAt = sender ? drawGhost(ctx, f, sender, i, lw, COLORS.sender) : null
 
   // Skeleton.
   const kp = f.keypoints[i]
@@ -343,6 +362,7 @@ export function drawOverlay(
   }
 
   if (ghost && ghostAt) drawGhostTag(ctx, f, ghostAt, ghost.label, lw)
+  if (sender && senderAt) drawGhostTag(ctx, f, senderAt, 'Sender', lw, COLORS.senderTag)
 }
 
 type Kp = NonNullable<FeaturesJson['keypoints'][number]>
