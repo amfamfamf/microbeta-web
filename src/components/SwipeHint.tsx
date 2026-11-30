@@ -11,13 +11,14 @@ export function SwipeHint({ fading }: { fading: boolean }) {
       </svg>
       <div className="swipe-hint-track" aria-hidden="true">
         <span className="swipe-hint-trail" />
-        {/* Pointing hand (Lucide "pointer", ISC license). */}
-        <svg className="swipe-hint-hand" viewBox="0 0 24 24" width="48" height="48">
+        {/* Pointing hand (after Lucide "pointer", ISC license), fingers lengthened: index fingertip centre is at
+            (8, 1) in the viewBox = (16 px, 6 px) from the svg's top-left; the trail in styles.css is aligned to it. */}
+        <svg className="swipe-hint-hand" viewBox="0 -2 24 26" width="48" height="52">
           <g fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
             <path d="M22 14a8 8 0 0 1-8 8" />
-            <path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
-            <path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1" />
-            <path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10" />
+            <path d="M18 11V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1" />
+            <path d="M14 10V7.5a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" />
+            <path d="M10 9.5V1a2 2 0 0 0-2-2a2 2 0 0 0-2 2v13" />
             <path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
           </g>
         </svg>
