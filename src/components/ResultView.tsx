@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, FALL_KIND, rankedScores } from '../lib/fall'
-import { drawOverlay, eventAt, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
+import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
 import type { Fall, FeaturesJson, ResultJson } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
@@ -441,9 +441,6 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
     stepTip(dx < 0 ? 1 : -1)
   }
 
-  // Event chip ("Release", "Foot placed"…) for ~0.4 s after each event, centered at the top of the video.
-  const eventLabel = overlayOn ? eventAt(features, frameAt(time, features)) : null
-
   const top = result.cues[0]
   const tipsOnVideo = top != null
   // Every result view: video (open cue on it), then "Why you fell" and the safety note, so the cue's title and
@@ -683,8 +680,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
             </div>
           )}
           {/* The one control row, inside the top of the video (it moves with the video): back on the left; Ghost,
-              Overlay (eye) and Details (i) centered; Share and ⋯ on the right. All 40 px circles on one line. The
-              event chip sits centered just under the row. Overlay off hides everything on the video but the eye,
+              Overlay (eye) and Details (i) centered; Share and ⋯ on the right. All 40 px circles on one line. Overlay off hides everything on the video but the eye,
               which stays in its spot (ghost and i keep their slots, hidden); a tap on the video still plays/pauses. */}
           <div className={'vc-top' + (overlayOn ? '' : ' bare')}>
             <div className="vc-side start">
@@ -695,11 +691,6 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               )}
             </div>
             <div className="vc-top-group">
-              {eventLabel && (
-                <span className="vc-event" aria-hidden>
-                  {eventLabel}
-                </span>
-              )}
               {hasGhosts && (
                 <button
                   type="button"

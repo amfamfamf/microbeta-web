@@ -69,21 +69,6 @@ const ANGLES: Record<'elbow' | 'knee' | 'hip', [string, string, string][]> = {
   knee: [['l_hip', 'l_knee', 'l_ankle'], ['r_hip', 'r_knee', 'r_ankle']],
   hip: [['neck', 'l_hip', 'l_knee'], ['neck', 'r_hip', 'r_knee']],
 }
-const EVENT_LABEL: Record<string, string> = {
-  foot_cut: 'Foot cut',
-  release: 'Release',
-  catch: 'Catch',
-  foot_place: 'Foot placed',
-  deadpoint: 'Deadpoint',
-  dyno: 'Dyno',
-}
-
-/** Label of the event shown at frame `i` (for ~0.4 s after it), or null. Drawn as a chip on the video, not here. */
-export function eventAt(f: FeaturesJson, i: number): string | null {
-  const ev = f.events?.find((e) => i >= e.frame && i - e.frame < f.fps * 0.4)
-  return ev ? (EVENT_LABEL[ev.kind] ?? ev.kind) : null
-}
-
 const GHOST_KINDS: ReadonlySet<string> = new Set<GhostKind>(['to_target', 'dyno_drive', 'reach_closer', 'feet_stay'])
 
 function usable(g: Ghost): boolean {
