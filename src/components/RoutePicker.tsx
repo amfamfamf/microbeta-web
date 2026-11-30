@@ -14,7 +14,7 @@ const MENU_W = 200
 /**
  * "Move to route" for one video: a small "Move" button (move-to icon + label) and a menu that opens directly below it (a native
  * select's menu cannot be placed; on iOS it opened over the row). The route itself is the section heading, so the
- * button does not repeat it. Same pattern as AddVideo:
+ * button does not repeat it. Menu behaviour:
  * aria-haspopup menu, Escape and outside tap close, focus returns to the button. Arrow keys move between items.
  * "New route" is always last.
  */

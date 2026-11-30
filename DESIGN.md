@@ -381,6 +381,18 @@ no sign-in).
   server inside `join_waitlist`, for joined and already; the browser does not send it). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
+### Add videos (`AddVideo`: My videos, single upload, job page)
+- "Add videos" (primary `.btn`) opens the file input directly: `accept="video/*" multiple`, no `capture`, no menu of
+  ours. iOS then shows its own sheet (Photo Library / Take Video / Choose File); no `accept` value skips it and a
+  web page cannot open the library directly, so a menu of ours only added a tap. Android opens its photo/video
+  picker; desktop opens the file dialog. 2 or more files go to the group upload (added once, `location.state`
+  cleared), 1 to the single upload.
+- "Record" (`.btn.ghost.small.record-btn`, video-camera icon) opens the camera directly
+  (`accept="video/*" capture="environment"`). Touch devices only: shown for `(any-pointer: coarse)`, hidden
+  otherwise; no user-agent sniffing. Side by side with Add videos; under it, full width, where the button is wide.
+- The group upload's own pickers ("Add videos" on step 1, "Add more videos" in the footer) are the plain picker,
+  no Record.
+
 ### Disclosure
 - `<details class="disclosure">`: the one card style (`--surface-2`, `--r-card`). The whole summary row is the button.
 - Summary: min 52 px, title (16 px semibold) over a muted one-line hint of what is inside, and a 36 px `.chev`
@@ -389,9 +401,9 @@ no sign-in).
 - Body: 16 px side padding, 14 px under the last item.
 
 ### Climb groups (several videos, one route each)
-- Entry: Add videos → Photo library with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
+- Entry: Add videos with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
   Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps: pick, organize, per-route details, upload.
-- Pick: "Photo library" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
+- Pick: "Add videos" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
 - Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends. We'll compare them with your attempts." and a `.org-tip` (lightbulb icon in `--accent`, muted small text) "Got a video of someone else sending it? Add it. We'll analyze their microbeta for you." Routes are suggested by capture time

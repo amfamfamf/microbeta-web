@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 interface Props {
@@ -11,40 +11,20 @@ interface Props {
 }
 
 /**
- * The one way to start an upload: "Add videos" opens a menu with Record and Photo library.
- * iOS Safari: "Record" (capture) opens the camera directly. "Photo library" (accept="video/*", no capture) still gets
- * the OS sheet "Photo Library / Take Video / Choose File"; no accept value skips it, a web page cannot open the
- * library directly.
+ * The one way to start an upload, with no menu of our own (fewest taps):
+ * - "Add videos" opens the file input directly (accept="video/*", multiple, no capture). iOS then shows its own sheet
+ *   (Photo Library / Take Video / Choose File): no accept value skips it, a web page cannot open the library
+ *   directly. Android opens its photo/video picker, desktop the file dialog.
+ * - "Record" (secondary) opens the camera directly (capture="environment"). Touch devices only: CSS shows it for
+ *   (any-pointer: coarse); no user-agent sniffing.
+ * 2 or more files go to the group upload (it adds them once and clears location.state), 1 to the single upload.
  */
 export function AddVideo({ onPick, label = 'Add videos', variant = 'primary', size = 'medium', disabled }: Props) {
   const nav = useNavigate()
-  const [open, setOpen] = useState(false)
-  const [alignRight, setAlignRight] = useState(false)
-  const id = useId()
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        btnRef.current?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  const pickRef = useRef<HTMLInputElement>(null)
+  const recordRef = useRef<HTMLInputElement>(null)
 
   const chosen = (files: FileList | null) => {
-    setOpen(false)
     const list = Array.from(files ?? [])
     if (!list.length) return
     // Several videos at once: the group upload sorts them into routes (it reads location.state.files).
@@ -53,66 +33,53 @@ export function AddVideo({ onPick, label = 'Add videos', variant = 'primary', si
     else nav('/upload', { state: { file: list[0] } })
   }
 
-  const cls = ['btn', variant === 'ghost' ? 'ghost' : '', size === 'small' ? 'small' : '', size === 'wide' ? 'wide' : '']
-    .filter(Boolean)
-    .join(' ')
+  const cls = (base: string) =>
+    ['btn', base, size === 'small' ? 'small' : '', size === 'wide' ? 'wide' : ''].filter(Boolean).join(' ')
 
   return (
-    <div className={'add-video' + (size === 'wide' ? ' wide' : '')} ref={wrapRef}>
-      <button
-        ref={btnRef}
-        type="button"
-        className={cls}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={id}
-        disabled={disabled}
-        onClick={() => {
-          // Open the menu toward the side with room, so it never leaves the screen.
-          const r = btnRef.current?.getBoundingClientRect()
-          if (r) setAlignRight(r.left + 220 > window.innerWidth - 16)
-          setOpen((o) => !o)
-        }}
-      >
-        {label} <span aria-hidden className="caret">▾</span>
+    <div className={'add-video' + (size === 'wide' ? ' wide' : '')}>
+      {/* A click on the button clicks the hidden input inside the same tap, so the OS picker opens directly. */}
+      <button type="button" className={cls(variant === 'ghost' ? 'ghost' : '')} disabled={disabled} onClick={() => pickRef.current?.click()}>
+        {label}
       </button>
-      {/* The inputs stay mounted so a tap on a menu item opens the camera or library directly. */}
+      <button
+        type="button"
+        className="btn ghost small record-btn"
+        disabled={disabled}
+        onClick={() => recordRef.current?.click()}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="6" width="13" height="12" rx="2" />
+          <path d="m16 10 5-3v10l-5-3z" />
+        </svg>
+        Record
+      </button>
       <input
-        type="file"
-        accept="video/*"
-        capture="environment"
-        className="sr-only"
-        id={`${id}-record`}
-        tabIndex={-1}
-        onChange={(e) => {
-          chosen(e.target.files)
-          e.target.value = ''
-        }}
-      />
-      <input
+        ref={pickRef}
         type="file"
         accept="video/*"
         multiple
         className="sr-only"
-        id={`${id}-pick`}
         tabIndex={-1}
+        aria-hidden
         onChange={(e) => {
           chosen(e.target.files)
           e.target.value = ''
         }}
       />
-      {open && (
-        <div className={'menu' + (alignRight ? ' right' : '')} role="menu" id={id}>
-          <label role="menuitem" tabIndex={0} htmlFor={`${id}-record`} className="menu-item"
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.currentTarget as HTMLLabelElement).click()}>
-            <span aria-hidden>🎥</span> Record
-          </label>
-          <label role="menuitem" tabIndex={0} htmlFor={`${id}-pick`} className="menu-item"
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.currentTarget as HTMLLabelElement).click()}>
-            <span aria-hidden>📁</span> Photo library
-          </label>
-        </div>
-      )}
+      <input
+        ref={recordRef}
+        type="file"
+        accept="video/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => {
+          chosen(e.target.files)
+          e.target.value = ''
+        }}
+      />
     </div>
   )
 }

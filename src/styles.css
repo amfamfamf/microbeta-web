@@ -573,10 +573,15 @@ a.vc-icon { text-decoration: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Add video menu */
-.add-video { position: relative; display: inline-block; }
-.add-video.wide { display: block; }
-.add-video .caret { font-size: 12px; }
+/* Add videos (opens the file picker directly) + Record (camera; touch devices only) */
+.add-video { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.add-video.wide { display: flex; flex-direction: column; align-items: stretch; }
+.record-btn { display: none; gap: 6px; }
+@media (any-pointer: coarse) {
+  .record-btn { display: inline-flex; align-items: center; justify-content: center; }
+}
+
+/* Anchored menus (RoutePicker, the ⋯ menu) */
 .menu {
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 200px;
   display: flex; flex-direction: column; padding: 6px; gap: 2px;
@@ -584,7 +589,6 @@ a.vc-icon { text-decoration: none; }
   box-shadow: 0 0 0 1px var(--border), 0 12px 30px -12px rgba(6, 40, 58, 0.45);
 }
 .menu.right { left: auto; right: 0; }
-.add-video.wide .menu { left: 0; right: 0; }
 .menu-item {
   display: flex; align-items: center; gap: 10px; min-height: var(--btn-md); padding: 0 14px;
   border-radius: var(--r-pill); font: 600 15px/20px var(--font-ui); color: var(--text); cursor: pointer;

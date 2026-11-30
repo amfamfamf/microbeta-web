@@ -188,7 +188,7 @@ export function GroupUpload() {
     go('organize')
   }
 
-  // Files handed over from another screen (Add video → Photo library with 2 or more). Added once, then
+  // Files handed over from another screen (Add videos with 2 or more picked). Added once, then
   // location.state is cleared so a remount or reload does not add them again.
   const handed = (location.state as { files?: File[] } | null)?.files
   const addRef = useRef(add)
@@ -397,7 +397,7 @@ export function GroupUpload() {
             Up to 60 seconds and 200 MB each.
           </p>
           <div className="card stack-tight">
-            {picker('Photo library', false)}
+            {picker('Add videos', false)}
             {rejected.length > 0 && <RejectedList list={rejected} />}
           </div>
           <p className="muted small">
