@@ -10,7 +10,12 @@ interface Props {
   disabled?: boolean
 }
 
-/** The one way to start an upload: "Add video" opens a menu with Record and Pick a video. */
+/**
+ * The one way to start an upload: "Add video" opens a menu with Record and Photo library.
+ * iOS Safari: "Record" (capture) opens the camera directly. "Photo library" (accept="video/*", no capture) still gets
+ * the OS sheet "Photo Library / Take Video / Choose File"; no accept value skips it, a web page cannot open the
+ * library directly.
+ */
 export function AddVideo({ onPick, label = 'Add video', variant = 'primary', size = 'medium', disabled }: Props) {
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
@@ -100,7 +105,7 @@ export function AddVideo({ onPick, label = 'Add video', variant = 'primary', siz
           </label>
           <label role="menuitem" tabIndex={0} htmlFor={`${id}-pick`} className="menu-item"
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.currentTarget as HTMLLabelElement).click()}>
-            <span aria-hidden>📁</span> Pick a video
+            <span aria-hidden>📁</span> Photo library
           </label>
         </div>
       )}
