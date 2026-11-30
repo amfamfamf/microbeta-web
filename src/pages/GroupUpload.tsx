@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
 import { RoutePicker } from '../components/RoutePicker'
@@ -234,6 +235,8 @@ export function GroupUpload() {
   const footerRef = useRef<HTMLDivElement>(null)
   const [underFooter, setUnderFooter] = useState(false)
   const [flashKey, setFlashKey] = useState<string | null>(null)
+  // The row whose × asked "Remove this video?".
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
   useEffect(() => {
     if (step !== 'organize') return
     const check = () => {
@@ -631,6 +634,7 @@ export function GroupUpload() {
                     onAllowDup={() => queue.allowDuplicate(c.key)}
                     onMove={(to) => moveClip(c.key, to)}
                     onRemove={() => removeClip(c.key)}
+                    onAskRemove={() => setConfirmRemove(c.key)}
                     flash={flashKey === c.key}
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/plain', c.key)
@@ -817,6 +821,18 @@ export function GroupUpload() {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={confirmRemove != null}
+        title="Remove this video?"
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (confirmRemove) removeClip(confirmRemove) // cancels its upload and sends DELETE /uploads/{id}
+          setConfirmRemove(null)
+        }}
+        onCancel={() => setConfirmRemove(null)}
+      >
+        <p>It won't be analyzed. You can add it again later.</p>
+      </ConfirmDialog>
       {viewer &&
         // In <body>: above the sticky header and footer.
         createPortal(<VideoOverlay src={viewer.src} label={`Playing ${viewer.label}`} onClose={closeViewer} />, document.body)}
@@ -886,12 +902,8 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
       </span>
     )
   }
-  if (state.s === 'duplicate')
-    return (
-      <span className="clip-status dup">
-        <span aria-hidden>↺ </span>Already uploaded
-      </span>
-    )
+  // An undecided duplicate has no status word (not "Uploading" either): its notice says it, once.
+  if (state.s === 'duplicate') return null
   if (state.s === 'analyzed')
     return (
       <span className="clip-status done">
@@ -921,6 +933,7 @@ function ClipRow({
   onAllowDup,
   onMove,
   onRemove,
+  onAskRemove,
   flash,
   onDragStart,
   onDragEnd,
@@ -936,7 +949,10 @@ function ClipRow({
   onChange: (p: Partial<Clip>) => void
   onAllowDup: () => void
   onMove: (to: string) => void
+  /** Remove now (the duplicate notice's Remove: nothing was uploaded, and it is already an explicit choice). */
   onRemove: () => void
+  /** × : asks first ("Remove this video?"). */
+  onAskRemove: () => void
   /** Briefly highlighted (a tap on the blocked Continue brought the user here). */
   flash?: boolean
   onDragStart: (e: DragEvent) => void
@@ -992,7 +1008,7 @@ function ClipRow({
           undecided duplicate (its notice has Remove). */}
       {!dup && (
         <div className="row-actions">
-          <button type="button" className="icon-btn clip-remove" aria-label="Remove from upload" title="Remove from upload" onClick={onRemove}>
+          <button type="button" className="icon-btn clip-remove" aria-label="Remove video" title="Remove video" onClick={onAskRemove}>
             ✕
           </button>
           <RoutePicker routes={groups} value={clip.group} onChange={onMove} />

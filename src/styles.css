@@ -1013,9 +1013,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .org-row.dragging { opacity: 0.45; }
 /* v1.25 optional tap: a full-width line under the row, aligned with the text column (64 px thumb + 12 px gap). */
 .org-row { flex-wrap: wrap; }
-/* v1.26 duplicate: the status says "↺ Already uploaded"; the line under the row says when and where, then the two
-   choices. Neutral, not an error: the user may want the same video in another route. */
-.clip-status.dup { color: var(--text); }
 /* v1.26 duplicate notice: inside the row's text column, in place of the status and the Attempt | Send switch. */
 .dup-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface-2); }
 .dup-notice p { margin: 0; color: var(--text); }

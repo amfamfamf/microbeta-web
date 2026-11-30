@@ -478,7 +478,9 @@ no sign-in).
   Send, default Attempt): Attempt on = `--primary` fill; Send on = `--success` text, 1.5 px `--success` outline
   and ✓, and the row gets a 3 px `--success` edge (`::before`, in the gutter 9 px left of the row, so its content stays
   aligned with the other rows), so sends stand out. Right column (`.row-actions`, stacked, right-aligned): ✕ on top
-  (36 px, `--text-muted`, aria-label and title "Remove from upload"), "Change route" under it
+  (36 px, `--text-muted`, aria-label and title "Remove video"; it asks first with `ConfirmDialog`: "Remove this
+  video?" / "It won't be analyzed. You can add it again later." / Cancel, Remove (destructive); Remove cancels the
+  upload and sends DELETE /uploads/{id}. The duplicate notice's Remove does not ask), "Change route" under it
   (`.btn.ghost.small.route-move`, 32 px tall = the switch, text only, no icon; aria-label "Change route (now in
   Route N)"). One row at 375 px. Switch labels never wrap.
 - Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
@@ -593,8 +595,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Duplicate warning (v1.26, Organize)
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB
   and the last 2 MB (`file.slice`, at most 4 MB read; files of 4 MB or less hashed whole), sent with POST /uploads.
-  A `200 duplicate_of` answer (failed jobs and uploads never match) starts no upload: the row's status says "↺ Already uploaded" (neutral `--text`, not an
-  error). Until the user decides, the row shows only its thumbnail, time and a `.dup-notice` (`--surface-2`,
+  A `200 duplicate_of` answer (failed jobs and uploads never match) starts no upload. "Already uploaded" is said once per row: the notice's accessible name (no status word in the
+  status slot: not "Uploading", not "Waiting"). Until the user decides, the row shows only its thumbnail, time and a `.dup-notice` (`--surface-2`,
   `--r-card`) in the text column: "You added this on Nov 28 to Blue V4" (only My climbs jobs match, so a route name
   is expected; the date alone is the fallback), then two real buttons (`.btn.ghost.small` on `--surface`): "Upload
   anyway" (the same request with `allow_duplicate: true`) and "Remove". Attempt | Send, ✕ and Change route are
