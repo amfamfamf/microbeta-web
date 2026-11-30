@@ -545,6 +545,15 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
 
+### Duplicate warning (v1.26 draft, Organize)
+- On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB
+  and the last 2 MB (`file.slice`, at most 4 MB read; files of 4 MB or less hashed whole), sent with POST /uploads.
+  A `200 duplicate_of` answer starts no upload: the row's status says "↺ Already uploaded" (neutral `--text`, not an
+  error), and a full-width `.row-dup` line under it says "Already uploaded Nov 28 · Blue V4" with "Upload anyway"
+  (the same request with `allow_duplicate: true`) and "Remove". Undecided duplicates are left out of the footer count,
+  and Continue stays disabled with "Decide on the videos you already uploaded." The same-pick dedupe (name + size +
+  lastModified) is unchanged.
+
 ### Optional tap (v1.25, Organize)
 - Each Attempt row gets a full-width `.row-tap` line under it (aligned with the text column): "Tap the hold you fell
   from (optional)". It opens `TapSheet`, the existing TargetPicker in a bottom sheet; Done saves,

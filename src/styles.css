@@ -1003,6 +1003,10 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .row-tap .link-btn { margin: -12px 0; padding: 12px 0; gap: 4px; font: 600 13px/16px var(--font-ui); }
 .row-tap .link-btn .muted { font-weight: 500; }
 .tap-sheet .cta-pair { margin-top: 12px; }
+/* v1.26 duplicate: the status says "↺ Already uploaded"; the line under the row says when and where, then the two
+   choices. Neutral, not an error: the user may want the same video in another route. */
+.clip-status.dup { color: var(--text); }
+.row-dup > span.small { color: var(--text); }
 /* v1.24 route card fields under the route name: hold colour (required), grade (optional), wall angle. */
 .route-fields {
   display: flex; flex-direction: column; gap: 12px; margin: 4px 0 10px; padding: 12px;

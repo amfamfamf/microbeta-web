@@ -147,3 +147,33 @@ test('ready runs after the send; a failed ready retries without sending again', 
   assert.equal(q.getSnapshot().a.s, 'uploaded')
   assert.deepEqual(log, ['send', 'ready u1', 'ready u1'])
 })
+
+test('a duplicate waits for the user; Upload anyway resends with allow_duplicate', async () => {
+  const calls: boolean[] = []
+  const q = new UploadQueue<string>({
+    create: async (_m, { allowDuplicate }) => {
+      calls.push(allowDuplicate)
+      return allowDuplicate
+        ? { upload_id: 'u9', upload_path: 'p/u9' }
+        : { duplicate_of: { job_id: 'j1', upload_id: null, created_at: '2026-11-28T10:00:00Z', group_name: 'Blue V4' } }
+    },
+    send: () => ({ promise: Promise.resolve(), abort: () => {} }),
+    remove: async () => {},
+  })
+  q.add('a', 'A', meta)
+  await tick()
+  await tick()
+  const st = q.getSnapshot().a
+  assert.equal(st.s, 'duplicate')
+  assert.equal(q.busy, 0)
+  let settled = false
+  void q.settled(['a']).then(() => (settled = true))
+  await tick()
+  assert.equal(settled, true)
+  q.allowDuplicate('a')
+  await tick()
+  await tick()
+  await tick()
+  assert.equal(q.getSnapshot().a.s, 'uploaded')
+  assert.deepEqual(calls, [false, true])
+})
