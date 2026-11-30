@@ -9,7 +9,6 @@ import { Jobs } from './pages/Jobs'
 import { Landing } from './pages/Landing'
 import { Login, Waitlisted } from './pages/Login'
 import { SharePage } from './pages/SharePage'
-import { Upload } from './pages/Upload'
 import { GroupPage } from './pages/GroupPage'
 import { GroupUpload } from './pages/GroupUpload'
 
@@ -26,8 +25,9 @@ export default function App() {
             <Route path="/demo/tap" element={<DemoTap />} />
             <Route path="/demo/:clip" element={<DemoClipPage />} />
             <Route path="/s/:token" element={<SharePage />} />
-            <Route path="/guide" element={<Navigate to="/upload" replace />} />
-            <Route path="/upload" element={<RequireInvite><Upload /></RequireInvite>} />
+            {/* One flow for every upload (2026-11-30): the single /upload is gone; old links land on the group flow. */}
+            <Route path="/guide" element={<Navigate to="/groups/new" replace />} />
+            <Route path="/upload" element={<Navigate to="/groups/new" replace />} />
             <Route path="/groups/new" element={<RequireInvite><GroupUpload /></RequireInvite>} />
             <Route path="/groups/:id" element={<RequireInvite><GroupPage /></RequireInvite>} />
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />

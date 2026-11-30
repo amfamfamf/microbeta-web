@@ -184,16 +184,30 @@ export function deleteUpload(uploadId: string, accessToken: string): Promise<voi
   return groupCall(`/uploads/${encodeURIComponent(uploadId)}`, undefined, accessToken, 'DELETE')
 }
 
+/**
+ * v1.24: the file is in storage; start pose tracking now (no route answers needed). Calling it again is harmless.
+ * The video counts against the daily limit here (429 daily_limit). 409 not_uploaded: storage does not see the file
+ * yet, so retry shortly. If this never succeeds, finalize runs pose anyway.
+ */
+export function uploadReady(uploadId: string, accessToken: string): Promise<{ status: string }> {
+  return groupCall(`/uploads/${encodeURIComponent(uploadId)}/ready`, undefined, accessToken)
+}
+
 /** Step 1 (v1.23): create the route and one job per uploaded video (in this order). */
 export function createGroup(name: string | null, videos: GroupVideoIn[], accessToken: string): Promise<GroupCreated> {
   return groupCall('/groups', { name, videos }, accessToken)
 }
 
-/** Step 3: wall angle and hold once for the group, then every video is queued. Do not call /jobs/{id}/start. */
-export function finalizeGroup(
-  groupId: string,
-  body: { wall_angle_deg: number | null; target_hint: { job_id: string; x: number; y: number; t?: number } | null },
-  accessToken: string,
-): Promise<unknown> {
+/** v1.24 route answers, sent once at finalize. null = let AI guess. The server names the route from colour + grade. */
+export interface FinalizeBody {
+  hold_color: string | null
+  grade: string | null
+  wall_angle_deg: number | null
+  /** Minutes east of UTC (−720..840), for the name's "same day" (" · 2"). */
+  utc_offset_min: number
+}
+
+/** Step 3: route answers once for the group, then every video is queued. Do not call /jobs/{id}/start. No target_hint. */
+export function finalizeGroup(groupId: string, body: FinalizeBody, accessToken: string): Promise<unknown> {
   return groupCall(`/groups/${groupId}/finalize`, body, accessToken)
 }

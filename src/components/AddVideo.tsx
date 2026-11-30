@@ -2,8 +2,6 @@ import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 interface Props {
-  /** Called with the chosen file. Without it, the button opens the upload screen with the file. */
-  onPick?: (file: File) => void
   label?: string
   variant?: 'primary' | 'ghost'
   size?: 'small' | 'medium' | 'wide'
@@ -17,9 +15,10 @@ interface Props {
  *   directly. Android opens its photo/video picker, desktop the file dialog.
  * - "Record" (secondary) opens the camera directly (capture="environment"). Touch devices only: CSS shows it for
  *   (any-pointer: coarse); no user-agent sniffing.
- * 2 or more files go to the group upload (it adds them once and clears location.state), 1 to the single upload.
+ * Every pick, one video included, goes to the group upload (it adds them once and clears location.state), so every
+ * video gets a route card (hold colour, grade, wall angle). The single upload is gone (2026-11-30).
  */
-export function AddVideo({ onPick, label = 'Add videos', variant = 'primary', size = 'medium', disabled }: Props) {
+export function AddVideo({ label = 'Add videos', variant = 'primary', size = 'medium', disabled }: Props) {
   const nav = useNavigate()
   const pickRef = useRef<HTMLInputElement>(null)
   const recordRef = useRef<HTMLInputElement>(null)
@@ -27,10 +26,8 @@ export function AddVideo({ onPick, label = 'Add videos', variant = 'primary', si
   const chosen = (files: FileList | null) => {
     const list = Array.from(files ?? [])
     if (!list.length) return
-    // Several videos at once: the group upload sorts them into routes (it reads location.state.files).
-    if (list.length > 1) return nav('/groups/new', { state: { files: list } })
-    if (onPick) onPick(list[0])
-    else nav('/upload', { state: { file: list[0] } })
+    // The group upload sorts them into routes (it reads location.state.files).
+    nav('/groups/new', { state: { files: list } })
   }
 
   const cls = (base: string) =>

@@ -386,12 +386,12 @@ no sign-in).
   server inside `join_waitlist`, for joined and already; the browser does not send it). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
-### Add videos (`AddVideo`: My videos, single upload, job page)
+### Add videos (`AddVideo`: My videos, job page)
 - "Add videos" (primary `.btn`) opens the file input directly: `accept="video/*" multiple`, no `capture`, no menu of
   ours. iOS then shows its own sheet (Photo Library / Take Video / Choose File); no `accept` value skips it and a
   web page cannot open the library directly, so a menu of ours only added a tap. Android opens its photo/video
-  picker; desktop opens the file dialog. 2 or more files go to the group upload (added once, `location.state`
-  cleared), 1 to the single upload.
+  picker; desktop opens the file dialog. Every pick, 1 file included, goes to the group upload (added once,
+  `location.state` cleared).
 - "Record" (`.btn.ghost.small.record-btn`, video-camera icon) opens the camera directly
   (`accept="video/*" capture="environment"`). Touch devices only: shown for `(any-pointer: coarse)`, hidden
   otherwise; no user-agent sniffing. Side by side with Add videos; under it, full width, where the button is wide.
@@ -416,7 +416,7 @@ no sign-in).
   `.route-head` (the live route name, "N videos" muted on the right) and compact `.org-row`s with 1 px `--border` dividers
   (about 97 px per row at 375 px). A route with no video marked Send shows a muted small `.route-note` under its
   heading: "No send yet: we'll still analyze each attempt."
-- Route card (v1.24 UI; colour and grade not sent until the v1.24 contract lands), under the route name, once per
+- Route card (contract v1.24 draft: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), under the route name, once per
   route, in a `.route-fields` panel (`--surface-2`, `--r-card`): "Hold colour" (`fieldset` of native radios styled
   as `.swatch` pills: an 18 px dot from the `--hold-*` tokens plus the name, never colour alone; Red, Orange,
   Yellow, Green, Blue, Purple, Pink, Black, White, Grey, then Kilter with a dotted-grid dot; selected = 2 px `--text`
@@ -426,7 +426,8 @@ no sign-in).
   until every route has a colour; grade and wall angle can stay blank (blank wall = AI guess).
 - Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
   (`routeNames`). Before a colour is picked: "New route" ("New route · 2"). Shown live on the route head, in the
-  Change route menu, on the upload step, and sent as `name`.
+  Change route menu and on the upload step. The server makes the real name at finalize (same rule, " · 2" for a repeat
+  that day in the user's UTC offset), so POST /groups sends `name: null`.
 - Organize row: 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
   button that plays the clip full screen from the start, sound off, native controls (scrub, unmute). iPhone
   Safari (no element Fullscreen API): its native player, `webkitEnterFullscreen()` on a playsInline video started
@@ -444,7 +445,8 @@ no sign-in).
 - Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
   Each organize row shows `.clip-status` under the time, one of four words used everywhere: "Uploading N%" (muted,
-  tabular; also before it starts, at 0%) / "Analyzing" (pulse ring; pose starts when the upload finishes) /
+  tabular; also before it starts, at 0%) / "Analyzing" (pulse ring; when tus completes the web calls POST
+  /uploads/{id}/ready, which starts pose and counts toward today's limit) /
   "✓ Analyzed" (`--success`) / "⚠ Failed" (`--danger`, icon always) + "Retry" for a failed upload (inline
   `.link-btn`, 40 px tap area that does not grow the row); while uploading, a 3 px bar (`.thumb-progress`, `--cog` on `--vc-rail`) runs along
   the thumbnail's bottom edge. Rows stay ~103 px at 375 px. The reason for a failure (e.g. today's limit) shows once
@@ -473,8 +475,11 @@ no sign-in).
   uploaded is attached at once; while others finish, an overall bar (share of bytes uploaded) and "Finishing N
   uploads…" show under the status line. Finalize missing_uploads: wait for those uploads, then finalize again (3
   tries, 2 s apart). bad_upload (an upload removed after 24 h) and too_many_uploads (40 unattached) get plain
-  messages. Rows: progress bar and the same four words; "Analyzed" comes from polling the jobs (job id = upload id)
-  every 4 s until each is ready or failed. A route that
+  messages. Rows: progress bar and the same four words. v1.24 status table, polled every 4 s until Analyzed or
+  Failed: before POST /groups the `uploads` row (analyzing or ready = Analyzing, failed = Failed with its `error`),
+  after it the `jobs` row with the same id (uploaded or analyzing = Analyzing, ready = Analyzed, failed = Failed).
+  A server Failed has no Retry (the reason shows in the banner); a failed upload or a failed `ready` (today's
+  limit) has Retry, which calls `ready` again without sending the file again. A route that
   fails shows an error banner on its card; the other routes still go. "Try again" redoes only what is missing.
   "Open results" per route.
 - Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", then each video as a `.card.group-video`
@@ -516,6 +521,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   "Analyzing" (a job row exists only after its file is uploaded, and pose runs on upload), `ready` → "Analyzed",
   `failed` → "Failed". Used by My videos tiles (badge hidden once Analyzed; the tile's aria-label still says it), the
   route page status pill, and the job page stepper (Uploading → Analyzing → Analyzed).
-- Single upload (`/upload`, still reached by picking one video, FeedEnd and `/guide`): 2 steps, add video then wall
-  angle; the hold step is gone.
+- No single upload any more: every pick (one video included) goes to `/groups/new`, so every video gets a route card.
+  `/upload` and `/guide` redirect there; FeedEnd's "Upload a video" links there. A video whose length the browser
+  cannot read is left out ("add it from your phone, or try Safari or Chrome").
 

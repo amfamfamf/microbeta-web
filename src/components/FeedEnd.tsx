@@ -21,7 +21,7 @@ export function FeedEnd({ clip }: { clip?: string | null }) {
         </>
       ) : invite === 'invited' ? (
         <p className="demo-cta">
-          Want this for your climbs? <Link to="/upload">Upload a video</Link>
+          Want this for your climbs? <Link to="/groups/new">Upload a video</Link>
         </p>
       ) : (
         <p>

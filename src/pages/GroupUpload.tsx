@@ -5,7 +5,7 @@ import { ErrorBox } from '../components/Layout'
 import { RoutePicker } from '../components/RoutePicker'
 import { VideoOverlay } from '../components/VideoViewer'
 import { bandFor, GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
-import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError } from '../lib/api'
+import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError, uploadReady } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
 import {
@@ -24,7 +24,6 @@ import {
 } from '../lib/groups'
 import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
-import type { JobStatus } from '../lib/types'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 import { UploadQueue, uploadedShare, type UploadState } from '../lib/uploadQueue'
@@ -47,7 +46,14 @@ interface Group {
 }
 
 /** Upload step row: the file upload (from the queue), then "started" once its route is finalized. */
-type ClipState = UploadState | { s: 'started' } | { s: 'analyzed' } | { s: 'analysis_failed' }
+type ClipState = UploadState | { s: 'started' } | { s: 'analyzed' } | { s: 'analysis_failed'; msg: string }
+
+/** v1.24 server status of one video: the `uploads` row before its route is attached, then the `jobs` row (same id). */
+interface ServerState {
+  from: 'upload' | 'job'
+  status: string
+  error: string | null
+}
 
 /** The signed-in user's access token, read fresh for each call (it refreshes in the background). */
 async function accessToken(): Promise<string> {
@@ -80,6 +86,24 @@ function makeQueue() {
       }
     },
     remove: async (id) => deleteUpload(id, await accessToken()),
+    // v1.24: start pose now. Today's limit fails the video (it counts here); storage not caught up yet: try again
+    // (3 times, 2 s apart); anything else is ignored, because finalize runs pose anyway.
+    ready: async (id) => {
+      for (let i = 0; ; i++) {
+        try {
+          await uploadReady(id, await accessToken())
+          return
+        } catch (e) {
+          if (e instanceof GroupApiError && e.code === 'daily_limit')
+            throw new Error('You reached today’s limit of 100 videos. Remove this video, or add it tomorrow.', { cause: e })
+          if (e instanceof GroupApiError && e.code === 'not_uploaded' && i < 3) {
+            await new Promise((r) => setTimeout(r, 2000))
+            continue
+          }
+          return
+        }
+      }
+    },
   })
 }
 
@@ -116,7 +140,7 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
     const duration = await readDuration(f).catch(() => null)
     // A group upload needs the length (POST /groups checks it); a single upload does not.
     if (duration == null) {
-      rejected.push({ name: f.name, why: 'this browser cannot read its length; upload it on its own' })
+      rejected.push({ name: f.name, why: 'this browser cannot read its length; add it from your phone, or try Safari or Chrome' })
       continue
     }
     if (duration > MAX_SECONDS + 0.5) {
@@ -168,8 +192,8 @@ export function GroupUpload() {
   const up = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
   // Videos whose route is finalized (queued for analysis).
   const [started, setStarted] = useState<Record<string, true>>({})
-  // Job status (job id = upload id) once a route is finalized, polled until each is ready or failed: "Analyzed".
-  const [jobStatus, setJobStatus] = useState<Record<string, JobStatus>>({})
+  // v1.24 server status per video id (upload id = job id), polled every 4 s until Analyzed or Failed.
+  const [server, setServer] = useState<Record<string, ServerState>>({})
   // Routes waiting for their last uploads before they are attached: the share uploaded so far.
   const [attaching, setAttaching] = useState(false)
   const [groupIds, setGroupIds] = useState<Record<string, string>>({})
@@ -201,22 +225,47 @@ export function GroupUpload() {
   // Server rows created so far (a retry reuses them): route key → group id, clip key → job id.
   const made = useRef<{ groups: Record<string, string>; jobs: Record<string, string> }>({ groups: {}, jobs: {} })
 
-  const pending = step === 'upload' ? Object.keys(started).map((k) => made.current.jobs[k]).filter((id) => id && !['ready', 'failed'].includes(jobStatus[id])) : []
-  const pendingKey = pending.join(',')
+  // Which rows to read: uploaded videos that are not Analyzed or Failed yet. Before its route is attached a video
+  // has an `uploads` row; after POST /groups, a `jobs` row with the same id (the contract's status table).
+  const watch = clips
+    .flatMap((c) => {
+      const job = made.current.jobs[c.key]
+      const id = job ?? queue.uploadId(c.key)
+      const sv = id ? server[id] : undefined
+      if (!id || sv?.status === 'failed' || (sv?.from === 'job' && sv.status === 'ready')) return []
+      return [(job ? 'j:' : 'u:') + id]
+    })
+    .sort()
+    .join(',')
   useEffect(() => {
-    if (!pendingKey) return
-    const ids = pendingKey.split(',')
-    const t = window.setInterval(() => {
-      void requireSupabase()
-        .from('jobs')
-        .select('id,status')
+    if (!watch) return
+    const items = watch.split(',')
+    const uIds = items.filter((x) => x.startsWith('u:')).map((x) => x.slice(2))
+    const jIds = items.filter((x) => x.startsWith('j:')).map((x) => x.slice(2))
+    const sb = requireSupabase()
+    const read = (table: 'uploads' | 'jobs', ids: string[]) => {
+      if (!ids.length) return
+      void sb
+        .from(table)
+        .select('id,status,error')
         .in('id', ids)
         .then(({ data }) => {
-          if (data?.length) setJobStatus((m) => ({ ...m, ...Object.fromEntries(data.map((r) => [r.id as string, r.status as JobStatus])) }))
+          if (!data?.length) return
+          const from = table === 'uploads' ? 'upload' : 'job'
+          setServer((m) => ({
+            ...m,
+            ...Object.fromEntries(
+              data.map((r) => [r.id as string, { from, status: r.status as string, error: (r.error as string | null) ?? null }]),
+            ),
+          }))
         })
+    }
+    const t = window.setInterval(() => {
+      read('uploads', uIds)
+      read('jobs', jIds)
     }, 4000)
     return () => window.clearInterval(t)
-  }, [pendingKey])
+  }, [watch])
 
   // Leaving the page: stop uploads and delete the server uploads not attached to a route yet. While anything is
   // uploading, the browser asks before a reload or close.
@@ -362,7 +411,7 @@ export function GroupUpload() {
           const deg = typeof g.wall === 'number' ? g.wall : null
           if (deg != null) saveLastWallDeg(deg)
           const res = await createGroup(
-            nameOf(g),
+            null, // v1.24: the server names the route from colour + grade at finalize
             list.map((c) => ({ upload_id: queue.uploadId(c.key)!, outcome: c.outcome })),
             await accessToken(),
           )
@@ -374,9 +423,13 @@ export function GroupUpload() {
           })
           setGroupIds((m) => ({ ...m, [g.key]: gid! }))
         }
-        // 3. Wall angle and hold once, then every video is queued.
-        // No hold tap any more (v1.24 asks colour and grade instead; wired when its contract lands).
-        const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: null }
+        // 3. Route answers once (v1.24), then every video is queued. No target_hint. The offset sets the name's day.
+        const body = {
+          hold_color: g.colour,
+          grade: g.grade,
+          wall_angle_deg: typeof g.wall === 'number' ? g.wall : null,
+          utc_offset_min: -new Date().getTimezoneOffset(),
+        }
         // missing_uploads (v1.23): the server does not see some files yet (job ids = upload ids). Wait for those
         // uploads, then finalize again (3 tries, 2 s apart).
         for (let tries = 0; ; tries++) {
@@ -399,15 +452,26 @@ export function GroupUpload() {
     setRunning(false)
   }
 
-  /** What the upload step shows for one video. */
+  /**
+   * One video's row word, on Organize and the upload step (v1.24 status table): Uploading (tus), Analyzing (upload
+   * confirmed; uploads analyzing/ready, jobs uploaded/analyzing), Analyzed (jobs ready), Failed.
+   */
   const stateOf = (c: Clip): ClipState => {
-    const job = made.current.jobs[c.key]
-    const js = job ? jobStatus[job] : undefined
-    if (js === 'ready') return { s: 'analyzed' }
-    if (js === 'failed') return { s: 'analysis_failed' }
-    return started[c.key] ? { s: 'started' } : (up[c.key] ?? { s: 'queued' })
+    const id = made.current.jobs[c.key] ?? queue.uploadId(c.key)
+    const sv = id ? server[id] : undefined
+    if (sv?.status === 'failed') return { s: 'analysis_failed', msg: sv.error || 'The analysis failed. Remove this video, or try another one.' }
+    if (sv?.from === 'job' && sv.status === 'ready') return { s: 'analyzed' }
+    if (started[c.key]) return { s: 'started' }
+    return up[c.key] ?? (made.current.jobs[c.key] ? { s: 'started' } : { s: 'queued' })
   }
-  const failMsgs = [...new Set(clips.flatMap((c) => (up[c.key]?.s === 'failed' ? [(up[c.key] as { msg: string }).msg] : [])))]
+  const failMsgs = [
+    ...new Set(
+      clips.flatMap((c) => {
+        const st = stateOf(c)
+        return st.s === 'failed' || st.s === 'analysis_failed' ? [st.msg] : []
+      }),
+    ),
+  ]
   const uploading = clips.filter((c) => up[c.key]?.s === 'uploading' || up[c.key]?.s === 'queued').length
 
   const total = clips.length
@@ -468,9 +532,6 @@ export function GroupUpload() {
             {picker('Add videos', false)}
             {rejected.length > 0 && <RejectedList list={rejected} />}
           </div>
-          <p className="muted small">
-            One video? <Link to="/upload">Upload a single video</Link>.
-          </p>
         </>
       )}
 
@@ -512,7 +573,7 @@ export function GroupUpload() {
                     clip={c}
                     thumb={thumbs[c.key]}
                     onPlay={(el) => play(c, el)}
-                    upload={up[c.key]}
+                    state={stateOf(c)}
                     onRetry={() => queue.retry(c.key)}
                     canDrag={canDrag}
                     dragging={dragKey === c.key}
@@ -679,7 +740,7 @@ function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay
 function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void }) {
   if (!state) return null
   if (state.s === 'failed' || state.s === 'analysis_failed') {
-    const msg = state.s === 'failed' ? state.msg : 'Analysis failed. Open the route to see why.'
+    const msg = state.msg
     return (
       <span className="clip-status failed">
         <span aria-hidden>⚠ </span>
@@ -712,7 +773,7 @@ function ClipRow({
   clip,
   thumb,
   onPlay,
-  upload,
+  state,
   onRetry,
   canDrag,
   dragging,
@@ -726,7 +787,7 @@ function ClipRow({
   clip: Clip
   thumb?: string
   onPlay: (el: HTMLButtonElement) => void
-  upload?: UploadState
+  state: ClipState
   onRetry: () => void
   canDrag: boolean
   dragging: boolean
@@ -746,15 +807,15 @@ function ClipRow({
     >
       <span className="thumb-wrap">
         <PlayThumb url={thumb} label={`the video from ${clipMeta(clip)}`} onPlay={onPlay} />
-        {upload?.s === 'uploading' && (
+        {state.s === 'uploading' && (
           <span className="thumb-progress" aria-hidden>
-            <span style={{ width: `${Math.round(upload.p * 100)}%` }} />
+            <span style={{ width: `${Math.round(state.p * 100)}%` }} />
           </span>
         )}
       </span>
       <div className="clip-info">
         <span className="clip-time">{clipMeta(clip)}</span>
-        <RowStatus state={upload} onRetry={onRetry} />
+        <RowStatus state={state} onRetry={onRetry} />
         {/* One joined switch. Send gets its own look (✓, --success) so sends stand out in the list. */}
         <div className="outcome-switch" role="radiogroup" aria-label="Attempt or send">
           {(['attempt', 'send'] as const).map((o) => (

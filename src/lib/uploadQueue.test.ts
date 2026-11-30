@@ -116,3 +116,34 @@ test('uploadedShare weighs by size', () => {
   const share = uploadedShare({ a: { s: 'uploaded' }, b: { s: 'uploading', p: 0.5 } }, ['a', 'b'], (k) => (k === 'a' ? 30 : 10))
   assert.equal(share, 35 / 40)
 })
+
+test('ready runs after the send; a failed ready retries without sending again', async () => {
+  const log: string[] = []
+  let fail = true
+  let done: () => void = () => {}
+  const q = new UploadQueue<string>({
+    create: async () => ({ upload_id: 'u1', upload_path: 'p/u1' }),
+    send: () => {
+      log.push('send')
+      return { promise: new Promise<void>((r) => (done = r)), abort: () => {} }
+    },
+    remove: async () => {},
+    ready: async (id) => {
+      log.push(`ready ${id}`)
+      if (fail) throw new Error('limit')
+    },
+  })
+  q.add('a', 'A', meta)
+  await tick()
+  assert.equal(q.getSnapshot().a.s, 'uploading')
+  done()
+  await tick()
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'failed', msg: 'limit' })
+  fail = false
+  q.retry('a')
+  await tick()
+  await tick()
+  assert.equal(q.getSnapshot().a.s, 'uploaded')
+  assert.deepEqual(log, ['send', 'ready u1', 'ready u1'])
+})

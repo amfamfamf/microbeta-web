@@ -27,6 +27,11 @@ export interface UploadDeps<F> {
   send: (file: F, path: string, onProgress: (p: number) => void) => { promise: Promise<void>; abort: () => void }
   /** DELETE /uploads/{id}. Best effort: errors are ignored. */
   remove: (uploadId: string) => Promise<void>
+  /**
+   * v1.24, after the file is sent: POST /uploads/{id}/ready (starts pose). Throw to fail the video with that message
+   * (e.g. today's limit); Retry then calls it again without sending the file again.
+   */
+  ready?: (uploadId: string) => Promise<void>
   /** Videos uploading at the same time. */
   concurrency?: number
 }
@@ -39,6 +44,8 @@ interface Item<F> {
   uploadId?: string
   path?: string
   abort?: () => void
+  /** The file reached storage (tus finished); a retry only calls `ready` again. */
+  sent?: boolean
   /** Bumped on remove/retry, so a late callback from an old run is ignored. */
   run: number
 }
@@ -178,15 +185,27 @@ export class UploadQueue<F> {
       return
     }
     if (it.run !== run) return
-    const up = this.deps.send(it.file, it.path!, (p) => this.set(it, run, { s: 'uploading', p }))
-    it.abort = up.abort
-    try {
-      await up.promise
-      this.set(it, run, { s: 'uploaded' })
-    } catch {
-      this.set(it, run, { s: 'failed', msg: FAIL_SEND })
-    } finally {
+    if (!it.sent) {
+      const up = this.deps.send(it.file, it.path!, (p) => this.set(it, run, { s: 'uploading', p }))
+      it.abort = up.abort
+      try {
+        await up.promise
+        if (it.run === run) it.sent = true
+      } catch {
+        this.set(it, run, { s: 'failed', msg: FAIL_SEND })
+        if (it.run === run) it.abort = undefined
+        this.pump()
+        return
+      }
       if (it.run === run) it.abort = undefined
+    }
+    if (it.run !== run) return
+    try {
+      if (this.deps.ready) await this.deps.ready(it.uploadId!)
+      this.set(it, run, { s: 'uploaded' })
+    } catch (e) {
+      this.set(it, run, { s: 'failed', msg: (e as Error)?.message || FAIL_SEND })
+    } finally {
       this.pump()
     }
   }
