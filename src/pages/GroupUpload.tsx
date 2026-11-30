@@ -32,6 +32,8 @@ interface Group {
   target: TargetHint | 'guess' | null
   /** The clip the hold was tapped on (null until the user picks one; the picker opens on pickTargetClip). */
   targetClip: string | null
+  /** Seconds into that clip of the frame the hold was tapped on (0 = first frame). */
+  targetT: number
 }
 
 type ClipState =
@@ -149,7 +151,7 @@ export function GroupUpload() {
     // First pick: suggest groups by capture time. Later picks ("Add more videos") become new groups of their own,
     // so the user's moves and names are kept; they can move the new videos into an existing route.
     const sets = suggestGroups(fresh)
-    const made_ = sets.map(() => ({ key: newKey('g'), name: '', wall: lastWall, target: null, targetClip: null }) as Group)
+    const made_ = sets.map(() => ({ key: newKey('g'), name: '', wall: lastWall, target: null, targetClip: null, targetT: 0 }) as Group)
     const byKey = new Map(fresh.map((c) => [c.key, c]))
     setGroups((gs) => [...gs, ...made_])
     setClips((cs) => [...cs, ...sets.flatMap((keys, i) => keys.map((k) => ({ ...byKey.get(k)!, group: made_[i].key })))])
@@ -171,7 +173,7 @@ export function GroupUpload() {
   const removeClip = (key: string) => setClips((cs) => cs.filter((c) => c.key !== key))
   const moveClip = (key: string, to: string) => {
     if (to === 'new') {
-      const g: Group = { key: newKey('g'), name: '', wall: lastWall, target: null, targetClip: null }
+      const g: Group = { key: newKey('g'), name: '', wall: lastWall, target: null, targetClip: null, targetT: 0 }
       setGroups((gs) => [...gs, g])
       setClip(key, { group: g.key })
     } else setClip(key, { group: to })
@@ -258,7 +260,11 @@ export function GroupUpload() {
         if (list.some((c) => !made.current.jobs[c.key]?.uploaded)) continue
         // 3. Wall angle and hold once, then every video is queued.
         const targetKey = g.target && g.target !== 'guess' ? (g.targetClip ?? pickTargetClip(list)) : null
-        const target = targetKey && g.target && g.target !== 'guess' ? { job_id: made.current.jobs[targetKey].id, ...g.target } : null
+        // t (v1.20): the tapped frame's time, so the backend can map the point if the camera moved; omitted for frame 0.
+        const target =
+          targetKey && g.target && g.target !== 'guess'
+            ? { job_id: made.current.jobs[targetKey].id, ...g.target, ...(g.targetT > 0 ? { t: g.targetT } : {}) }
+            : null
         const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: target, training_consent_job_ids: [] }
         try {
           await finalizeGroup(gid, body, await token())
@@ -667,7 +673,7 @@ function GroupDetails({
           <TargetPicker
             file={shown.file}
             value={group.target && group.target !== 'guess' ? group.target : null}
-            onChange={(t) => onChange({ target: t, targetClip: shown.key })}
+            onChange={(v, t) => onChange({ target: v, targetClip: shown.key, targetT: t })}
             scrub
           />
           {group.target && group.target !== 'guess' && <span className="ok small">✓ Hold selected · tap again to move it</span>}

@@ -155,7 +155,7 @@ export function createGroup(name: string | null, videos: GroupVideoIn[], accessT
 /** Step 3: wall angle and hold once for the group, then every video is queued. Do not call /jobs/{id}/start. */
 export function finalizeGroup(
   groupId: string,
-  body: { wall_angle_deg: number | null; target_hint: { job_id: string; x: number; y: number } | null; training_consent_job_ids: string[] },
+  body: { wall_angle_deg: number | null; target_hint: { job_id: string; x: number; y: number; t?: number } | null; training_consent_job_ids: string[] },
   accessToken: string,
 ): Promise<unknown> {
   return groupCall(`/groups/${groupId}/finalize`, body, accessToken)

@@ -4,7 +4,8 @@ import type { TargetHint } from '../lib/types'
 interface Props {
   file: File
   value: TargetHint | null
-  onChange: (v: TargetHint | null) => void
+  /** `t`: seconds into the clip of the frame shown (0 = first frame). */
+  onChange: (v: TargetHint | null, t: number) => void
   disabled?: boolean
   /** Show a slider to choose the frame (climb groups: the hold may be hidden in the first frame). */
   scrub?: boolean
@@ -72,7 +73,7 @@ export function TargetPicker({ file, value, onChange, disabled, scrub }: Props) 
     const r = e.currentTarget.getBoundingClientRect()
     if (!r.width || !r.height) return
     const clamp = (n: number) => Math.round(Math.max(0, Math.min(1, n)) * 10000) / 10000
-    onChange({ x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) })
+    onChange({ x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) }, Math.round(frameT * 100) / 100)
   }
 
   return (
