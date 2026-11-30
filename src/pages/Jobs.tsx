@@ -63,6 +63,8 @@ export function Jobs() {
   const groups = useGroups()
   const items = jobs ? tileItems(jobs, groups) : []
   const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
+  // Zero state: only the empty card's buttons (no second set at the top). Hidden while loading, so it never flashes.
+  const empty = jobs?.length === 0
   useEffect(() => {
     document.title = 'My climbs · Sendsei'
     return () => {
@@ -74,14 +76,16 @@ export function Jobs() {
     <div className="stack">
       <div className="row between">
         <h1>My climbs</h1>
-        <AddVideo size="small" />
+        {(error || (jobs && !empty)) && <AddVideo size="small" />}
       </div>
       {error && <ErrorBox message={error} onRetry={retry} />}
       {!jobs && !error && <Spinner />}
-      {jobs && jobs.length === 0 && (
-        <div className="card center-text">
-          <p>No climbs yet.</p>
-          <AddVideo variant="ghost" />
+      {empty && (
+        <div className="card center-text empty-card">
+          <h2>No climbs yet</h2>
+          <p className="muted">Add videos of your attempts and sends to see what to change</p>
+          {/* Primary "Add videos"; "Record" shows on touch devices only (AddVideo's CSS). */}
+          <AddVideo />
         </div>
       )}
       {items.length > 0 && (

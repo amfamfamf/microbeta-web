@@ -621,6 +621,10 @@ a.vc-icon { text-decoration: none; }
 /* Add videos (opens the file picker directly) + Record (camera; touch devices only) */
 .add-video { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .add-video.wide { display: flex; flex-direction: column; align-items: stretch; }
+/* My climbs zero state: title, one line of guidance, then the only Add videos (+ Record on touch). */
+.empty-card { padding: 32px 16px; }
+.empty-card h2 { margin: 0; }
+.empty-card p { margin: 8px auto 20px; max-width: 32ch; }
 .record-btn { display: none; gap: 6px; }
 @media (any-pointer: coarse) {
   .record-btn { display: inline-flex; align-items: center; justify-content: center; }

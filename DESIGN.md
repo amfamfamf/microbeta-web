@@ -566,6 +566,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (`--success`), ⚠ (`--danger`): a shape per state, so colour is never the only cue, plus the word for screen readers
   (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
+- With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one
+  `.empty-card` (centred): "No climbs yet" (h2), the muted line "Add videos of your attempts and sends to see what to
+  change", then primary Add videos (+ Record on touch only). The top buttons stay hidden while the list loads; they
+  show on a load error.
 
 ### Duplicate warning (v1.26, Organize)
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB
