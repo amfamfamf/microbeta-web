@@ -665,9 +665,19 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Size errors have no Retry: POST /uploads `400 too_large` shows the server's `message`; a 413 (API or storage) shows
   "This video is too large to upload".
 - Measured (desktop Chromium, HEVC 1080p60 iPhone clips): 41.6 MB / 30 s → 12.8 MB in 2.2 s; 86.7 MB / 52 s → 22.9 MB
-  in 3.7 s; 280 MB / 168 s → 73.5 MB in 11.9 s (longer than the 60 s limit, so the server would refuse it). The page
-  thread never stalled over 7 ms. iPhone HDR (10-bit HLG) comes out as 8-bit SDR, a little darker. Not yet timed on a
-  phone.
+  in 3.9 s; 280 MB / 168 s → 73.5 MB in 11.9 s (longer than the 60 s limit, so the server would refuse it). The page
+  thread never stalled over 7 ms. Not yet timed on a phone.
+- HDR (iPhone 10-bit HLG, or PQ): mediabunny resizes on a 2D canvas, where Chrome tone-maps HDR and crushes the
+  shadows. The backend never tone-maps (its ingest is ffmpeg scale + libx264 yuv420p), so pose has always run on the
+  raw HLG code values. `HdrFrames` (`lib/hdrFrames.ts`) resizes and rotates on the GPU instead: WebGL `texImage2D` of
+  the decoded VideoFrame gives the raw code values (half-float, so no 8-bit banding before the resize), and
+  `rotate` cancels the track rotation so mediabunny hands over the decoded frames untouched. Luma (ffmpeg, no tone
+  mapping) original → compressed stays within about 1 level (IMG_1767 at 10 s: mean 78.9 → 78.8, 1st percentile
+  16.5 → 16.8). In a browser the compressed clip shows like any HLG clip on an SDR screen (lighter, flatter than
+  Chrome's tone-mapped view of the original). No WebGL2: the canvas path (Chrome's tone mapping), still uploads.
+- Pick-time size guard: 1 GB (`MAX_BYTES`, decimal), only a sanity check; over it: "<N> MB is too large to
+  process. Trim it to the climb." mediabunny reads the File in ranges (Chromium `slice().stream()`, WebKit
+  `slice(a, b).arrayBuffer()`, 8 MiB cache), never the whole file. The pick page says "Up to 60 seconds each."
 
 ### Duplicate warning (v1.26, Organize)
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB
