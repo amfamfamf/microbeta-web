@@ -417,6 +417,14 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-pop { z-index: 3; top: auto; transform: none; background: var(--vc-sheet-pop); }
 .tip-debug { position: absolute; z-index: 1; pointer-events: none; outline: 2px dashed #ff4fd8; }
 @media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
+/* Tip text sizes for reading over video at arm's length. Normal: title 15, body 14 (19 px lines). Full screen has the
+   room: title 17, body 16 (21 px lines). The prev/next 44 px hit areas stay centered on the first line. */
+.tip-title, .tip-pill-title { font-size: 15px; line-height: 19px; }
+.tip-text, .tip-onward, .tip-time { font-size: 14px; line-height: 19px; }
+.tip-head .tip-step { margin-top: -12.5px; margin-bottom: -12.5px; }
+.feed.fs .tip-title, .feed.fs .tip-pill-title { font-size: 17px; line-height: 21px; }
+.feed.fs .tip-text, .feed.fs .tip-onward, .feed.fs .tip-time { font-size: 16px; line-height: 21px; }
+.feed.fs .tip-head .tip-step { margin-top: -11.5px; margin-bottom: -11.5px; }
 /* Narrow video: the chip sits centered under the buttons, so it is never cut off at the video's edge. */
 /* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; }
