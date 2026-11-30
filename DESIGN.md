@@ -82,7 +82,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ## Components (class → spec)
 
-Header nav (signed in): "My videos" (link) and "Sign out" (`.link-btn`) share one box and one font (`.nav > a,
+Header nav (signed in): "My climbs" (link) and "Sign out" (`.link-btn`) share one box and one font (`.nav > a,
 .nav > .link-btn`: 500 15px/20px, 44 px tall, no padding, centred), so they sit on the same baseline.
 
 | Class | Spec component |
@@ -167,13 +167,13 @@ Header nav (signed in): "My videos" (link) and "Sign out" (`.link-btn`) share on
   page never scrolls under it. No app bar, no `FloatBar`, no dark strip on job, share and `#/demo/:clip` pages.
   Grid `1fr auto 1fr`, 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
   44 px hit areas) on one baseline.
-  - Left (`.vc-side.start`): ← back. Job page: "Back to My videos"; demo deep link: "Home"; share link: "What is
+  - Left (`.vc-side.start`): ← back. Job page: "Back to My climbs"; demo deep link: "Home"; share link: "What is
     microbeta?". None in the homepage feed.
   - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). The Tip button, when used, sits
     just left of this group. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
   - Right (`.vc-side.end`): Share, then ⋯ (job page only). The share toast is portaled to `body`.
-- Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My videos, ⋯) above the status.
+- Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My climbs, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.
 
@@ -386,7 +386,7 @@ no sign-in).
   server inside `join_waitlist`, for joined and already; the browser does not send it). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
-### Add videos (`AddVideo`: My videos, job page)
+### Add videos (`AddVideo`: My climbs, job page)
 - "Add videos" (primary `.btn`) opens the file input directly: `accept="video/*" multiple`, no `capture`, no menu of
   ours. iOS then shows its own sheet (Photo Library / Take Video / Choose File); no `accept` value skips it and a
   web page cannot open the library directly, so a menu of ours only added a tap. Android opens its photo/video
@@ -532,7 +532,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Job page before the result: the uploaded original plays (`.original-video`, signed URL to the `videos` bucket,
   native controls, muted), above the stepper; hidden after the 30-day cleanup.
 
-### My videos (2026-11-30)
+### My climbs (2026-11-30)
 - One tile per route (`.route-grid`: 2 across on phones, 3 from 600 px), newest first: the route's first video's
   frame (by capture time; no badge or length on the image), then the route name ("Blue V7", `.tile-name`, ellipsis)
   with a `StatusMark` for the route's worst state (Failed > Uploading > Analyzing > Analyzed): ↑, pulse ring, ✓
@@ -542,9 +542,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ### Optional tap (v1.25, Organize)
 - Each Attempt row gets a full-width `.row-tap` line under it (aligned with the text column): "Tap the hold you fell
-  from (optional)". It opens `TapSheet`, the existing TargetPicker with the frame slider in a bottom sheet; Done saves,
+  from (optional)". It opens `TapSheet`, the existing TargetPicker in a bottom sheet; Done saves,
   Cancel keeps the old tap. Once set: "✓ Hold marked" with Change and Clear. Sends get none (switching to Send clears
-  it). Sent per video in POST /groups as `target_hint {x, y, t?}` (v1.25 draft: field name to confirm).
+  it). The sheet shows the first frame only (no slider): the analysis reads x/y as frame-0 coordinates. Sent per
+  video in POST /groups as `target_hint {x, y}` on attempt items only (v1.25).
 - No single upload any more: every pick (one video included) goes to `/groups/new`, so every video gets a route card.
   `/upload` and `/guide` redirect there; FeedEnd's "Upload a video" links there. A video whose length the browser
   cannot read is left out ("add it from your phone, or try Safari or Chrome").

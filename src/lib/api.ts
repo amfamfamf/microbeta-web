@@ -39,9 +39,9 @@ export async function startJob(jobId: string, accessToken: string): Promise<void
         ? 'Your account is not on the invite list yet. Ask the owner for an invite.'
         : 'You are not allowed to start this job. Sign in with the invited Google account.')
     case 404:
-      throw new ApiError(404, 'The server could not find this job. Go back to “My videos” and upload it again.')
+      throw new ApiError(404, 'The server could not find this job. Go back to “My climbs” and upload it again.')
     case 409:
-      throw new ApiError(409, 'This video is already being analyzed. Open “My videos” to follow it.')
+      throw new ApiError(409, 'This video is already being analyzed. Open “My climbs” to follow it.')
     case 429:
       throw new ApiError(429, 'You reached today’s limit of 100 videos. Try again tomorrow.')
     default:

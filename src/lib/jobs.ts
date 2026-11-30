@@ -68,7 +68,7 @@ export function useJob(jobId: string) {
       .then(({ data, error: e }) => {
         if (cancelled) return
         if (e) setError('We could not load this video. Check your connection, then tap “Try again”.')
-        else if (!data) setError('This video does not exist, or it belongs to another account. Go to “My videos”.')
+        else if (!data) setError('This video does not exist, or it belongs to another account. Go to “My climbs”.')
         else setJob(data as Job)
       })
     const channel = sb

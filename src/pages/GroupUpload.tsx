@@ -38,8 +38,8 @@ interface Clip {
   capturedAt: number
   outcome: Outcome
   group: string
-  /** v1.25 optional tap: the hold the user fell from, on this attempt (x, y 0..1 on the frame at `t` seconds). */
-  target?: (TargetHint & { t?: number }) | null
+  /** v1.25 optional tap: the hold the user fell from, on this attempt (x, y 0..1 on the first frame). */
+  target?: TargetHint | null
 }
 
 interface Group {
@@ -778,7 +778,7 @@ function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay
 }
 
 /**
- * The four row words, same as My videos and the route page: Uploading N%, Analyzing (pose starts when the upload
+ * The four row words, same as My climbs and the route page: Uploading N%, Analyzing (pose starts when the upload
  * finishes), Analyzed, Failed (+ Retry for a failed upload). Failed has an icon: danger is never colour alone.
  */
 function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void }) {
@@ -1006,8 +1006,9 @@ function RouteFields({ group, remembered, onChange }: { group: Group; remembered
 }
 
 /**
- * v1.25 optional tap on one attempt: the existing TargetPicker (with the frame slider) in a sheet. Done saves the
- * tap; Cancel, Escape or the backdrop keep the old one.
+ * v1.25 optional tap on one attempt: the existing TargetPicker on the first frame only (no slider: the analysis reads
+ * x/y as frame-0 coordinates, so a later frame would land on the wrong hold if the camera moved). Done saves the tap;
+ * Cancel, Escape or the backdrop keep the old one.
  */
 function TapSheet({
   clip,
@@ -1015,19 +1016,14 @@ function TapSheet({
   onClose,
 }: {
   clip: Clip
-  onSave: (target: (TargetHint & { t?: number }) | null) => void
+  onSave: (target: TargetHint | null) => void
   onClose: () => void
 }) {
-  const [draft, setDraft] = useState<(TargetHint & { t?: number }) | null>(clip.target ?? null)
+  const [draft, setDraft] = useState<TargetHint | null>(clip.target ?? null)
   return (
     <Sheet title="Tap the hold you fell from" onClose={onClose} className="tap-sheet">
-      <p className="muted small">Optional: without it, AI finds the hold.</p>
-      <TargetPicker
-        file={clip.file}
-        value={draft ? { x: draft.x, y: draft.y } : null}
-        onChange={(v, t) => setDraft(v ? { ...v, ...(t > 0 ? { t } : {}) } : null)}
-        scrub
-      />
+      <p className="muted small">Tap it on the first frame. Optional: if it isn't visible here, skip it and AI finds the hold.</p>
+      <TargetPicker file={clip.file} value={draft ? { x: draft.x, y: draft.y } : null} onChange={(v) => setDraft(v)} />
       <div className="cta-pair">
         <button type="button" className="btn wide" disabled={!draft} onClick={() => onSave(draft)}>
           Done

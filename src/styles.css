@@ -54,7 +54,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
   border-left: 1.5px dashed var(--text);
 }
 .nav { display: flex; align-items: center; gap: 16px; font: 500 15px/20px var(--font-ui); }
-/* Link and button share one box and one font, so "My videos" and "Sign out" sit on the same baseline. */
+/* Link and button share one box and one font, so "My climbs" and "Sign out" sit on the same baseline. */
 .nav > a, .nav > .link-btn {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0; margin: 0;
   font: inherit; line-height: 20px; vertical-align: middle;
@@ -701,7 +701,7 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .step-dots li.on { background: var(--text); }
 .upload-flow > .link-btn { align-self: flex-start; margin-bottom: -10px; }
 
-/* ---------------------------------------------------------------- My videos grid (3 across, like a profile grid) */
+/* ---------------------------------------------------------------- My climbs grid (3 across, like a profile grid) */
 .video-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
 .tile {
   position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden;

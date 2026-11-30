@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { ErrorBox, Spinner } from '../components/Layout'
@@ -16,7 +17,7 @@ export function when(iso: string) {
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-/** One My videos tile: a route (all its videos) or an old single video. */
+/** One My climbs tile: a route (all its videos) or an old single video. */
 interface Item {
   key: string
   to: string
@@ -55,25 +56,31 @@ export function tileItems(jobs: Job[], groups: ClimbGroup[]): Item[] {
   return items.sort((a, b) => b.latest.localeCompare(a.latest))
 }
 
-/** My videos: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
+/** My climbs: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
 export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
   const groups = useGroups()
   const items = jobs ? tileItems(jobs, groups) : []
   const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
+  useEffect(() => {
+    document.title = 'My climbs · microbeta'
+    return () => {
+      document.title = 'microbeta'
+    }
+  }, [])
 
   return (
     <div className="stack">
       <div className="row between">
-        <h1>My videos</h1>
+        <h1>My climbs</h1>
         <AddVideo size="small" />
       </div>
       {error && <ErrorBox message={error} onRetry={retry} />}
       {!jobs && !error && <Spinner />}
       {jobs && jobs.length === 0 && (
         <div className="card center-text">
-          <p>No videos yet.</p>
+          <p>No climbs yet.</p>
           <AddVideo variant="ghost" />
         </div>
       )}

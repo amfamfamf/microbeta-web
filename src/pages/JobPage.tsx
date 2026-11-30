@@ -92,7 +92,7 @@ function JobHeader({ job }: { job: Job }) {
   return (
     <>
       <h1 className="sr-only">Video from {when(job.created_at)}</h1>
-      <FloatBar back={{ to: '/jobs', label: 'Back to My videos' }}>
+      <FloatBar back={{ to: '/jobs', label: 'Back to My climbs' }}>
         <JobMore job={job} />
       </FloatBar>
       <p className="row small muted">
@@ -252,7 +252,7 @@ function AnalysisProgress({ since, durationS, actual }: { since: string; duratio
       </div>
       <p className="muted small">
         {actual != null ? '' : left > 5 ? `About ${left} s left. ` : 'Almost done — a long clip can take a bit more. '}You can leave this page; the
-        result shows up in “My videos”.
+        result shows up in “My climbs”.
       </p>
     </div>
   )
@@ -337,7 +337,7 @@ function ReadyResult({ job }: { job: Job }) {
         features={data.features}
         videoUrl={data.videoUrl}
         fill
-        back={job.group_id ? { to: `/groups/${job.group_id}`, label: 'Back to the route' } : { to: '/jobs', label: 'Back to My videos' }}
+        back={job.group_id ? { to: `/groups/${job.group_id}`, label: 'Back to the route' } : { to: '/jobs', label: 'Back to My climbs' }}
         actions={
           <>
             <ShareButton job={job} className="vc-icon" />

@@ -1,7 +1,7 @@
 import type { JobStatus } from './types'
 
 /**
- * The one status mapping for every surface (organize rows, upload step, My videos, route page, job page pill,
+ * The one status mapping for every surface (organize rows, upload step, My climbs, route page, job page pill,
  * stepper and text): four app states. A job row exists only after its file is uploaded, and pose starts on upload, so
  * a job still `uploaded` reads Analyzing (the backend starts it; the app offers no Start button).
  */

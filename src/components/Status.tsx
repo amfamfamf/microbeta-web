@@ -1,7 +1,7 @@
 import { APP_WORD, progressPct, type AppState } from '../lib/status'
 
 /**
- * Status symbol next to a name (My videos tiles): a shape per state, never colour alone, plus the word for screen
+ * Status symbol next to a name (My climbs tiles): a shape per state, never colour alone, plus the word for screen
  * readers. Uploading ↑, Analyzing pulse ring, Analyzed ✓, Failed ⚠.
  */
 export function StatusMark({ state }: { state: AppState }) {

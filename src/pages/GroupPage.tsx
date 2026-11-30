@@ -110,7 +110,7 @@ export function GroupPage() {
   return (
     <div className="stack narrow group-page">
       <Link to="/jobs" className="link-btn">
-        ‹ My videos
+        ‹ My climbs
       </Link>
       <div>
         <h1>{group.name ?? 'Your route'}</h1>

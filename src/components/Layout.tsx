@@ -30,7 +30,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
         {session && (
           <nav className="nav">
-            {invite === 'invited' && <Link to="/jobs">My videos</Link>}
+            {invite === 'invited' && <Link to="/jobs">My climbs</Link>}
             <button type="button" className="link-btn" onClick={() => signOut()}>
               Sign out
             </button>
