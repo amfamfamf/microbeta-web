@@ -1,9 +1,9 @@
 import type { ResultJson, WallHint } from './types'
 
 /**
- * Climb groups (contract v1.20): one group = one route. Each video in it is a normal job with `group_id`, `outcome`
- * (send | attempt) and `captured_at`, created by POST /groups and queued by /finalize. Private tool: the web sends
- * every video as the user's own (`is_me: true`, `source: 'own'`). Per group, once: wall angle (the backend copies it to every job)
+ * Climb groups (contract v1.21): one group = one route. Each video in it is a normal job with `group_id`, `outcome`
+ * (send | attempt) and `captured_at`, created by POST /groups and queued by /finalize. Private tool: every video is
+ * the user's own (no `is_me` / `source` sent; the backend defaults them). Per group, once: wall angle (the backend copies it to every job)
  * and the hold where the climber fell, tapped on one attempt: that job alone gets `target_hint` (per video).
  */
 export type Outcome = 'attempt' | 'send'

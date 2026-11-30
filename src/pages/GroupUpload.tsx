@@ -243,9 +243,6 @@ export function GroupUpload() {
               size_bytes: c.file.size,
               duration_s: Math.round((c.duration ?? 0) * 10) / 10,
               outcome: c.outcome,
-              // Private tool: every video is the user's own (no "This is me" choice). v1.20 still takes the fields.
-              is_me: true,
-              source: 'own',
               captured_at: new Date(c.capturedAt).toISOString(),
             })),
             await token(),
@@ -286,7 +283,7 @@ export function GroupUpload() {
           targetKey && g.target && g.target !== 'guess'
             ? { job_id: made.current.jobs[targetKey].id, ...g.target, ...(g.targetT > 0 ? { t: g.targetT } : {}) }
             : null
-        const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: target, training_consent_job_ids: [] }
+        const body = { wall_angle_deg: typeof g.wall === 'number' ? g.wall : null, target_hint: target }
         try {
           await finalizeGroup(gid, body, await token())
         } catch (e) {

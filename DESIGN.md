@@ -402,14 +402,14 @@ no sign-in).
   when open) and an anchored `.menu.route-menu` directly below it (right-aligned, left when there is no room),
   `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside tap close it; arrow
   keys, Home and End move; focus returns to the button. Not a native select: its menu cannot be placed (on iOS it
-  opened over the row). No "This is me" choice: private tool, every video goes up as `is_me: true`,
-  `source: 'own'`. Desktop can also drag a row onto another route card (`.drop-ok` = accent ring). At most 10 videos per upload, all routes together (the daily
+  opened over the row). No "This is me" choice: private tool, every video is the user's own (v1.21:
+  `is_me`, `source` and `training_consent_job_ids` are not sent). Desktop can also drag a row onto another route card (`.drop-ok` = accent ring). At most 10 videos per upload, all routes together (the daily
   limit is 100). Videos past 10 are not added: they show in the "left out" list with "only 10 videos at a time; add
   it in the next upload".
 - Details, one screen per route: Wall angle (WallAngle), then "Hold where you fell": pick the attempt (select, when
   several), slide `.frame-scrub` to a clear frame, tap the hold (TargetPicker `scrub`). All sends → no hold step.
   "Let AI guess" fills what is missing. Only the tapped video's job gets `target_hint`.
-- Upload (contract v1.20), per route: POST /groups, tus upload of each video, then POST /groups/{id}/finalize.
+- Upload (contract v1.21), per route: POST /groups, tus upload of each video, then POST /groups/{id}/finalize.
   Rows: progress bar and "Waiting / Uploading N% / Uploaded / Analyzing / ⚠ error". A route that fails (daily
   limit: "You can analyze N more videos today…") shows an error banner on its card and "Not started" rows; the
   other routes still go. "Try again" redoes only what is missing. "Open results" per route.

@@ -79,14 +79,12 @@ export async function fetchJson<T>(url: string, what: string): Promise<T> {
   return (await res.json()) as T
 }
 
-/** v1.20 climb groups. */
+/** Climb groups (v1.21: `is_me` and `source` are optional with defaults; the web leaves them out). */
 export interface GroupVideoIn {
   ext: string
   size_bytes: number
   duration_s: number
   outcome: 'send' | 'attempt'
-  is_me: boolean
-  source: 'own' | 'public'
   captured_at: string
 }
 export interface GroupCreated {
@@ -155,7 +153,7 @@ export function createGroup(name: string | null, videos: GroupVideoIn[], accessT
 /** Step 3: wall angle and hold once for the group, then every video is queued. Do not call /jobs/{id}/start. */
 export function finalizeGroup(
   groupId: string,
-  body: { wall_angle_deg: number | null; target_hint: { job_id: string; x: number; y: number; t?: number } | null; training_consent_job_ids: string[] },
+  body: { wall_angle_deg: number | null; target_hint: { job_id: string; x: number; y: number; t?: number } | null },
   accessToken: string,
 ): Promise<unknown> {
   return groupCall(`/groups/${groupId}/finalize`, body, accessToken)
