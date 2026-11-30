@@ -1073,6 +1073,8 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .compare-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .compare-actions .chip { min-height: var(--btn-md); box-shadow: inset 0 0 0 1px var(--border); font-size: 14px; }
 .compare-actions .chip.on { box-shadow: none; }
+.compare-sub { margin: 4px 0 0; font: 600 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); }
+.compare-plain { margin: 0; }
 .compare-diffs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .compare-diffs li { line-height: 22px; }
 .compared-badge {

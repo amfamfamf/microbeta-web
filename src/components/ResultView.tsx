@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
-import { comparisons, hasSenderGhost, notComparedText, senderGhostFor } from '../lib/fallVsSend'
+import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf } from '../lib/fallVsSend'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
 import type { Fall, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
@@ -962,8 +962,9 @@ function DetailsSheet({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 /**
- * v1.22: "Compared with your send", in Details. Per fall and send: aligned = Show sender, Jump to the moment, the
- * differences as written by the backend (already full phrases), and a link to the send; otherwise one muted line.
+ * v1.22: "Compared with your send", in Details. Per fall and send: aligned = Show sender, Jump to the moment,
+ * "What the sender did differently" (the backend's sentences, as they are), and a link to the send; no_overlap =
+ * one plain line (a normal outcome); walls_differ / unavailable = one muted line.
  */
 function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
   pairs: FallVsSend[]
@@ -987,7 +988,8 @@ function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
           <div key={`${p.send_job_id}-${p.attempt}-${i}`} className="compare-pair">
             {heading && <p className="eyebrow">{heading}</p>}
             {muted ? (
-              <p className="muted small">{muted}</p>
+              // no_overlap is a normal outcome (different parts of the route): plain text. The others are muted.
+              <p className={statusOf(p) === 'no_overlap' ? 'compare-plain' : 'muted small'}>{muted}</p>
             ) : (
               <>
                 <div className="compare-actions">
@@ -1003,11 +1005,15 @@ function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
                   )}
                 </div>
                 {p.differences.length ? (
-                  <ul className="compare-diffs">
-                    {p.differences.map((d) => (
-                      <li key={d}>{d}</li>
-                    ))}
-                  </ul>
+                  <>
+                    {/* Each item is a full sentence from the backend ("The sender … ."): shown as is. */}
+                    <h4 className="compare-sub">What the sender did differently</h4>
+                    <ul className="compare-diffs">
+                      {p.differences.map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  </>
                 ) : (
                   <p className="muted small">No clear difference at this moment.</p>
                 )}

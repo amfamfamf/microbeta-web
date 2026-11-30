@@ -463,12 +463,13 @@ no sign-in).
   `--ov-sender-tag` swatch (the legend for the sender colour). One block per fall and send (eyebrow "Attempt N" when
   the clip has several, "Send N" when the group has several sends):
   - `aligned`: "Show sender" / "Hide sender" chip (`aria-pressed`, shared with the video toggle), "Jump to the
-    moment" chip (closes Details, turns the sender on, pauses at `moment_t`, switching attempt when needed), the
-    `differences` as a plain list exactly as sent (already full phrases; no prefix), or "No clear difference at this
-    moment." when empty; "No sender figure for this moment." when `ghost` is null; link "Open the send".
-  - `no_overlap`: "Your send and this attempt were on different parts of the route, so there's nothing to compare."
-    `walls_differ`: "The walls in the two videos didn't match, so we couldn't compare them." `unavailable` or
-    unknown: "We couldn't compare this attempt with your send." All muted small, no ghost.
+    moment" chip (closes Details, turns the sender on, pauses at `moment_t`, switching attempt when needed), then
+    "What the sender did differently" (`.compare-sub`, 14 px semibold) over the `differences` as a list exactly as
+    sent (each a full sentence "The sender … ."; no prefix), or "No clear difference at this moment." when empty; "No sender figure for this moment." when `ghost` is null; link "Open the send".
+  - `no_overlap` (a normal outcome: plain body text, not muted): "Your send and this attempt were on different
+    parts of the route, so there's nothing to compare." `walls_differ`: "The walls in the two videos didn't match,
+    so we couldn't compare them." `unavailable` or unknown: "We couldn't compare this attempt with your send." These
+    two are muted small. No ghost in any of the three.
   - Control row: a "Sender" toggle (dashed figure with a flag; icon `--ov-sender-tag` when on) next to Ghost when
     the clip has a sender ghost. Off by default.
 - My videos lists routes as `.route-chips` (one scrolling row).
