@@ -1,36 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
-import { FALL_FROM, FALL_TO, INTRO_CLIMB_MS, INTRO_FADE_MS, INTRO_FALL_MS } from '../lib/homeIntro'
-import { SenseiClimb } from './sensei/SenseiClimb'
-import { SenseiFall } from './sensei/SenseiFall'
+import { INTRO_FADE_MS, INTRO_MS } from '../lib/homeIntro'
+import { SenseiIntro } from './sensei/SenseiFall'
 
 /**
- * Homepage intro (2026-12-01), over the feed frame (same box, page background): the sensei climbs (~2 s), then slips
- * and lands (~1 s), then the layer fades out (250 ms) onto the first clip, which loaded underneath. A tap, click,
- * wheel or key skips it at once (that input does not also move the feed). The rest of the page stays usable.
+ * Homepage intro (2026-12-01), over the feed frame (same box, page background): one continuous scene (SenseiIntro,
+ * 3 s: climb, slip, land), then the layer fades out (250 ms) onto the first clip, which loaded underneath. A tap,
+ * click, wheel or key skips it at once (that input does not also move the feed). The rest of the page stays usable.
  */
 export function HomeIntro({ onDone }: { onDone: () => void }) {
-  const [phase, setPhase] = useState<'climb' | 'fall' | 'out'>('climb')
+  const [out, setOut] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const doneRef = useRef(onDone)
   useEffect(() => {
     doneRef.current = onDone
   })
 
+  // Backstop on the wall clock: the scene's own clock runs on animation frames, which a throttled tab slows down.
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase('fall'), INTRO_CLIMB_MS)
+    const t = window.setTimeout(() => setOut(true), INTRO_MS + 300)
     return () => window.clearTimeout(t)
   }, [])
-  // Backstop on the wall clock: the fall's own clock runs on animation frames, which a throttled tab slows down.
   useEffect(() => {
-    if (phase !== 'fall') return
-    const t = window.setTimeout(() => setPhase('out'), INTRO_FALL_MS + 300)
-    return () => window.clearTimeout(t)
-  }, [phase])
-  useEffect(() => {
-    if (phase !== 'out') return
+    if (!out) return
     const t = window.setTimeout(() => doneRef.current(), INTRO_FADE_MS)
     return () => window.clearTimeout(t)
-  }, [phase])
+  }, [out])
 
   // Skip: wheel on the intro (native, so the feed's own wheel listener on the frame never sees it) and any key.
   useEffect(() => {
@@ -62,17 +56,14 @@ export function HomeIntro({ onDone }: { onDone: () => void }) {
   return (
     <div
       ref={ref}
-      className={'home-intro' + (phase === 'out' ? ' out' : '')}
+      className={'home-intro' + (out ? ' out' : '')}
       aria-hidden="true"
       onPointerDown={(e) => {
         e.stopPropagation() // not a feed drag
         doneRef.current()
       }}
     >
-      <SenseiClimb className={'intro-scene' + (phase === 'climb' ? '' : ' gone')} />
-      {phase !== 'climb' && (
-        <SenseiFall className="intro-scene" from={FALL_FROM} to={FALL_TO} onEnd={() => setPhase('out')} />
-      )}
+      <SenseiIntro className="intro-scene" onEnd={() => setOut(true)} />
     </div>
   )
 }

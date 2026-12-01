@@ -832,8 +832,7 @@ dialog.modal h2 { margin: 0 0 8px; }
   touch-action: none; transition: opacity 250ms var(--ease-standard);
 }
 .home-intro.out { opacity: 0; pointer-events: none; }
-.home-intro .intro-scene { grid-area: 1 / 1; height: min(78%, 440px); width: auto; max-width: 90%; transition: opacity 120ms ease; }
-.home-intro .intro-scene.gone { opacity: 0; }
+.home-intro .intro-scene { height: min(78%, 440px); width: auto; max-width: 90%; }
 @media (prefers-reduced-motion: reduce) { .feed-item { transition: none; } }
 .feed-head { display: flex; flex-direction: column; gap: 10px; }
 .feed-item > .result { flex: 1; min-height: 0; gap: 0; }

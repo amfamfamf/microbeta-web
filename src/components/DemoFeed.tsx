@@ -8,7 +8,7 @@ import { ResultView } from './ResultView'
 import { useSwipeHint } from '../lib/swipeHint'
 import { SwipeHint } from './SwipeHint'
 import { HomeIntro } from './HomeIntro'
-import { takeIntro } from '../lib/homeIntro'
+import { playIntro } from '../lib/homeIntro'
 import { reducedMotion } from './sensei/runtime'
 
 type Loaded = { result: ResultJson; features: FeaturesJson; videoUrl: string }
@@ -29,7 +29,7 @@ interface Props {
   end?: ReactNode
   /** Homepage only: on the first visit, the swipe-up hint over the current clip until the first interaction. */
   swipeHint?: boolean
-  /** Homepage only: the sensei intro over the frame first (once per session; the clips load underneath). */
+  /** Homepage only: the sensei intro over the frame first (every load; the clips load underneath). */
   intro?: boolean
 }
 
@@ -42,8 +42,8 @@ interface Props {
  * its neighbors mount their video with preload="metadata"; other clips are not rendered.
  */
 export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint, intro = false }: Props) {
-  // Decided once on mount: first visit this session, no reduced motion, not a ?clip= deep link.
-  const [showIntro, setShowIntro] = useState(() => intro && takeIntro(sessionStore(), reducedMotion(), !!startId))
+  // Decided once on mount: every load, refresh included, except reduced motion or a ?clip= deep link.
+  const [showIntro, setShowIntro] = useState(() => intro && playIntro(reducedMotion(), !!startId))
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
   const slots = n + (end ? 1 : 0)
@@ -159,15 +159,6 @@ export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint
       </div>
     </div>
   )
-}
-
-/** sessionStorage, or null when the browser blocks it. */
-function sessionStore(): Storage | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
 }
 
 /** Not loaded yet: the thumbnail and a spinner, in the player's place. */

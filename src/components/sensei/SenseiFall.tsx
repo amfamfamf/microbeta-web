@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { CLIMB_MOVES, CLIMB_STEP, climbProgress, fallTime, handProgress, INTRO_MS, SLIP_T, WIN } from '../../lib/homeIntro'
 import { fallSvg } from './fallSvg'
 import { nextPrefix, reducedMotion, runClock, setA, show, svgEl } from './runtime'
 
@@ -68,7 +69,7 @@ const toLocal = (b: Body, p: Pt): Pt => {
 }
 
 /** Builds the dynamic parts of the scene in `svg` and returns frame(t) (the source's frame, ported as is). */
-function buildFall(svg: SVGSVGElement, p: string) {
+function buildFall(svg: SVGSVGElement, p: string, intro = false) {
   const $ = (id: string) => svg.querySelector<SVGElement>(`#${p}${id}`)!
   const limbsG = $('limbs')
   const senseiG = $('sensei')
@@ -147,7 +148,44 @@ function buildFall(svg: SVGSVGElement, p: string) {
   const hat = $('hat'), mouthO = $('mouthO'), spiralL = $('spiralL'), spiralR = $('spiralR')
   const sweat = $('sweat'), bang = $('bang'), heart = $('heart'), pad = $('pad'), shadow = $('shadow')
 
-  return function frame(t: number) {
+  /** Homepage intro, climbing part (tau 0..INTRO_CLIMB_S): three moves up to the hang pose the fall starts from. */
+  const climbFrame = (tau: number) => {
+    const bp = climbProgress(tau, ...WIN.body)
+    const endRot = bodyAt(SLIP_T).rot
+    const sway = Math.sin(Math.PI * (bp % 1)) * (Math.floor(bp) % 2 ? -4 : 4)
+    const b: Body = { x: HANG.x, y: HANG.y + CLIMB_STEP * (CLIMB_MOVES - bp), rot: sway + (endRot * bp) / CLIMB_MOVES, sy: 1, sx: 1, pad: 1 }
+    setA(senseiG, 'transform', `translate(${b.x},${b.y.toFixed(1)}) rotate(${b.rot.toFixed(2)})`)
+    setA(senseiG, 'opacity', 1)
+    const prog: Record<string, number> = {
+      AL: handProgress(tau, 'AL'),
+      AR: handProgress(tau, 'AR'),
+      LL: climbProgress(tau, ...WIN.footL),
+      LR: climbProgress(tau, ...WIN.footR),
+    }
+    for (const [name, l] of Object.entries(L)) {
+      const pr = prog[name]
+      const r = CLIMB_MOVES - pr // steps still to go
+      const j = JITTER[name]
+      const i = Math.floor(r)
+      const jx = j[i] + (j[Math.min(i + 1, CLIMB_MOVES)] - j[i]) * (r - i)
+      const arc = l.side * (l.foot ? 5 : 9) * Math.sin(Math.PI * (pr % 1))
+      setLimb(l, toLocal(b, { x: l.hold.x + jx + arc, y: l.hold.y + CLIMB_STEP * r }))
+    }
+    setA(hat, 'transform', 'translate(0,0)')
+    eyes.forEach((e, i) => show(e, i === 0))
+    show(mouthO, false)
+    // sweat on the last move
+    setA(sweat, 'opacity', (seg(tau, 1.35, 1.5) * (1 - seg(tau, 1.85, 2))).toFixed(2))
+    setA(sweat, 'transform', `translate(46,${(-4 + seg(tau, 1.35, 2) * 8).toFixed(1)})`)
+    for (const e of [bang, heart, ...stars, ...dust]) setA(e, 'opacity', 0)
+    setA(pad, 'transform', '')
+    const h = clamp((LAND_Y - b.y) / (LAND_Y - HANG.y))
+    setA(shadow, 'rx', (46 - 26 * h).toFixed(1))
+    setA(shadow, 'opacity', (0.22 - 0.14 * h).toFixed(2))
+    setA(shadow, 'cy', PAD_TOP + 1)
+  }
+
+  const fallFrame = (t: number) => {
     const b = bodyAt(t)
     setA(senseiG, 'transform',
       `translate(${b.x},${b.y.toFixed(1)}) rotate(${b.rot.toFixed(2)}) translate(0,72) scale(${b.sx.toFixed(3)},${b.sy.toFixed(3)}) translate(0,-72)`)
@@ -212,35 +250,50 @@ function buildFall(svg: SVGSVGElement, p: string) {
       setA(d, 'r', ((big ? 4 : 3) + a * (big ? 5 : 3)).toFixed(1))
     })
   }
+
+  if (!intro) return fallFrame
+  return (tau: number) => {
+    const t = fallTime(tau)
+    if (t == null) climbFrame(tau)
+    else fallFrame(t)
+  }
+}
+
+/**
+ * Intro holds: x offsets per limb by steps still to go (0 = the hang holds the fall starts from). A hand two steps
+ * below the hang uses the hold a foot stands on at the hang (and three below, the foot's next one), so the wall has
+ * fewer holds and the feet step where the hands were.
+ */
+const JITTER: Record<string, number[]> = { AL: [0, -6, 18, 23], AR: [0, 6, -18, -23], LL: [0, 5, -6, 3], LR: [0, -5, 6, -3] }
+const S = CLIMB_STEP
+/** The lower holds (the fall's own five stay): one more hand hold and three foot holds per side. */
+const INTRO_HOLDS: [string, number, number, number][] = [
+  ['jug', 146, 198 + S, 40],
+  ['jug', 175, 279 + S, 5],
+  ['chip', 164, 279 + 2 * S, -35],
+  ['chip', 173, 279 + 3 * S, 15],
+  ['jug', 254, 188 + S, 5],
+  ['jug', 225, 271 + S, -30],
+  ['chip', 236, 271 + 2 * S, 45],
+  ['chip', 227, 271 + 3 * S, -5],
+]
+/** The fall scene plus the lower holds the intro climbs on (same art, same size). */
+const introSvg = (p: string) => {
+  const extra = INTRO_HOLDS.map(([id, x, y, r]) => `<use href="#${p}${id}" transform="translate(${x},${y}) rotate(${r})"/>`).join('')
+  const anchor = 'translate(196,120) rotate(5)"/>'
+  return fallSvg(p).replace(anchor, anchor + extra)
 }
 
 /**
  * My climbs empty card: the sensei slips off the wall, lands on the crash pad, sees stars, waves, and stops on a rest
  * frame (FALL_END). It plays once on mount and again from t=0 each time `replayKey` changes. With reduced motion it
  * shows the rest frame only. Inline SVG; colors come from the --ss-* tokens.
- * `from` / `to` (s): play only that part of the timeline, then call `onEnd` (homepage intro: the slip and the landing).
  */
-export function SenseiFall({
-  replayKey = 0,
-  className,
-  from = 0,
-  to = LOOP_END,
-  onEnd,
-}: {
-  replayKey?: number
-  className?: string
-  from?: number
-  to?: number
-  onEnd?: () => void
-}) {
+export function SenseiFall({ replayKey = 0, className }: { replayKey?: number; className?: string }) {
   const ref = useRef<SVGSVGElement>(null)
   const prefix = useMemo(() => nextPrefix('f'), [])
   const html = useMemo(() => ({ __html: fallSvg(prefix) }), [prefix])
   const frameRef = useRef<((t: number) => void) | null>(null)
-  const endRef = useRef(onEnd)
-  useEffect(() => {
-    endRef.current = onEnd
-  })
 
   useEffect(() => {
     const svg = ref.current!
@@ -255,22 +308,62 @@ export function SenseiFall({
     const frame = frameRef.current
     if (!frame) return
     if (reducedMotion()) {
-      frame(to)
+      frame(LOOP_END)
+      return
+    }
+    frame(0)
+    return runClock(ref.current!, (t) => {
+      if (t >= LOOP_END) {
+        frame(LOOP_END)
+        return false
+      }
+      frame(t)
+      return true
+    })
+  }, [replayKey])
+
+  return <svg ref={ref} className={className} viewBox="40 20 320 480" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={html} />
+}
+
+/**
+ * Homepage intro (2026-12-01): one continuous scene in the fall's drawing (same sensei, wall, size and camera). The
+ * sensei climbs three moves (2 s), slips off with the right hand, swings and lands on the pad with a small bounce
+ * (1 s), then `onEnd`. `freezeAt` (s, tests and stills only) shows that frame and does not run the clock.
+ */
+export function SenseiIntro({ className, onEnd, freezeAt }: { className?: string; onEnd?: () => void; freezeAt?: number }) {
+  const ref = useRef<SVGSVGElement>(null)
+  const prefix = useMemo(() => nextPrefix('i'), [])
+  const html = useMemo(() => ({ __html: introSvg(prefix) }), [prefix])
+  const endRef = useRef(onEnd)
+  useEffect(() => {
+    endRef.current = onEnd
+  })
+
+  useEffect(() => {
+    const svg = ref.current!
+    svg.innerHTML = html.__html
+    const frame = buildFall(svg, prefix, true)
+    const end = INTRO_MS / 1000
+    if (freezeAt != null) {
+      frame(Math.min(freezeAt, end))
+      return
+    }
+    if (reducedMotion()) {
+      frame(end)
       endRef.current?.()
       return
     }
-    frame(from)
-    return runClock(ref.current!, (e) => {
-      const t = from + e
-      if (t >= to) {
-        frame(to)
+    frame(0)
+    return runClock(svg, (t) => {
+      if (t >= end) {
+        frame(end)
         endRef.current?.()
         return false
       }
       frame(t)
       return true
     })
-  }, [replayKey, from, to])
+  }, [prefix, html, freezeAt])
 
   return <svg ref={ref} className={className} viewBox="40 20 320 480" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={html} />
 }
