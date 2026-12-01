@@ -218,12 +218,29 @@ function buildFall(svg: SVGSVGElement, p: string) {
  * My climbs empty card: the sensei slips off the wall, lands on the crash pad, sees stars, waves, and stops on a rest
  * frame (FALL_END). It plays once on mount and again from t=0 each time `replayKey` changes. With reduced motion it
  * shows the rest frame only. Inline SVG; colors come from the --ss-* tokens.
+ * `from` / `to` (s): play only that part of the timeline, then call `onEnd` (homepage intro: the slip and the landing).
  */
-export function SenseiFall({ replayKey = 0, className }: { replayKey?: number; className?: string }) {
+export function SenseiFall({
+  replayKey = 0,
+  className,
+  from = 0,
+  to = LOOP_END,
+  onEnd,
+}: {
+  replayKey?: number
+  className?: string
+  from?: number
+  to?: number
+  onEnd?: () => void
+}) {
   const ref = useRef<SVGSVGElement>(null)
   const prefix = useMemo(() => nextPrefix('f'), [])
   const html = useMemo(() => ({ __html: fallSvg(prefix) }), [prefix])
   const frameRef = useRef<((t: number) => void) | null>(null)
+  const endRef = useRef(onEnd)
+  useEffect(() => {
+    endRef.current = onEnd
+  })
 
   useEffect(() => {
     const svg = ref.current!
@@ -238,18 +255,22 @@ export function SenseiFall({ replayKey = 0, className }: { replayKey?: number; c
     const frame = frameRef.current
     if (!frame) return
     if (reducedMotion()) {
-      frame(LOOP_END)
+      frame(to)
+      endRef.current?.()
       return
     }
-    return runClock(ref.current!, (t) => {
-      if (t >= LOOP_END) {
-        frame(LOOP_END)
+    frame(from)
+    return runClock(ref.current!, (e) => {
+      const t = from + e
+      if (t >= to) {
+        frame(to)
+        endRef.current?.()
         return false
       }
       frame(t)
       return true
     })
-  }, [replayKey])
+  }, [replayKey, from, to])
 
   return <svg ref={ref} className={className} viewBox="40 20 320 480" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={html} />
 }

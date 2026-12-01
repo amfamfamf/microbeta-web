@@ -70,6 +70,7 @@ export function Landing() {
       }}
       end={<FeedEnd />}
       swipeHint
+      intro
     />
   )
 }

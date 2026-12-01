@@ -7,6 +7,9 @@ import { ErrorBox, Spinner } from './Layout'
 import { ResultView } from './ResultView'
 import { useSwipeHint } from '../lib/swipeHint'
 import { SwipeHint } from './SwipeHint'
+import { HomeIntro } from './HomeIntro'
+import { takeIntro } from '../lib/homeIntro'
+import { reducedMotion } from './sensei/runtime'
 
 type Loaded = { result: ResultJson; features: FeaturesJson; videoUrl: string }
 type Entry = { state: 'ok'; data: Loaded } | { state: 'error'; message: string; gone: boolean }
@@ -26,6 +29,8 @@ interface Props {
   end?: ReactNode
   /** Homepage only: on the first visit, the swipe-up hint over the current clip until the first interaction. */
   swipeHint?: boolean
+  /** Homepage only: the sensei intro over the frame first (once per session; the clips load underneath). */
+  intro?: boolean
 }
 
 /**
@@ -36,7 +41,9 @@ interface Props {
  * slot. Sideways drags belong to the clip (next/previous tip). Only the current clip plays and draws its overlay;
  * its neighbors mount their video with preload="metadata"; other clips are not rendered.
  */
-export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint }: Props) {
+export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint, intro = false }: Props) {
+  // Decided once on mount: first visit this session, no reduced motion, not a ?clip= deep link.
+  const [showIntro, setShowIntro] = useState(() => intro && takeIntro(sessionStore(), reducedMotion(), !!startId))
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
   const slots = n + (end ? 1 : 0)
@@ -148,9 +155,19 @@ export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint
           )
         })}
         {end && Math.abs(n - active) <= 1 && slot(n, end, 'end', 'feed-item feed-end')}
+        {showIntro && <HomeIntro onDone={() => setShowIntro(false)} />}
       </div>
     </div>
   )
+}
+
+/** sessionStorage, or null when the browser blocks it. */
+function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
 }
 
 /** Not loaded yet: the thumbnail and a spinner, in the player's place. */

@@ -398,6 +398,14 @@ no sign-in).
   events are ignored until they pause for 220 ms, or until a new flick starts inside the last one's inertia tail:
   deltas jump to 1.5× the recent ones, or reverse, at least 300 ms after the move; 2026-12-01); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
+- Intro (2026-12-01, `HomeIntro`, `lib/homeIntro.ts`): on the first visit in a browser session (sessionStorage
+  `mb.homeIntro`), the feed frame first shows the sensei on the page background, centred (78% of the frame, max
+  440 px): `SenseiClimb` for 1.9 s, a 120 ms crossfade to `SenseiFall` playing only its slip and landing (t 1.3 to
+  2.4 s), then the layer fades out (250 ms) onto the first clip, which loaded underneath (poster, no blank frame).
+  It covers the frame only (same box, no shift); the header, Log in and Join waitlist stay usable. A tap, click,
+  wheel or key skips it at once and does not also move the feed. Not shown with reduced motion, on a `?clip=` deep
+  link, or again in the same session (reload, Back). A wall-clock backstop ends the fall if animation frames are
+  throttled.
 - "Night ice": the signed-out homepage is always dark, whatever the viewer's setting (`useDarkHome` in
   `lib/homeTheme.ts` sets `data-theme="dark"` and `data-home="dark"` on <html> while it is shown and restores the
   viewer's theme on leave; job, share and login pages are unchanged). A `--home-slate` (#1A3344) → `--home-ink`
