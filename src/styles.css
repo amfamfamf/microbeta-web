@@ -1381,3 +1381,8 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .admin-user dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 @media (max-width: 359px) { .admin-user { grid-template-columns: minmax(0, 1fr); } }
 .admin-job-head .muted { white-space: nowrap; font-weight: 400; }
+
+/* v1.30 align hint (experimental): an amber-edged note inside the compare pair; never a verdict. */
+.compare-hint { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-inner); background: var(--surface); border-left: 3px dashed var(--ov-sender-tag); }
+.compare-hint p { margin: 0; }
+.compare-hint-tag { font: 600 12px/16px var(--font-ui); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }

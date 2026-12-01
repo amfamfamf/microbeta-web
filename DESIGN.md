@@ -692,7 +692,20 @@ no sign-in).
     so we couldn't compare them." `unavailable` or unknown: "We couldn't compare this attempt with your send." These
     two are muted small. No ghost in any of the three.
   - Control row: a "Sender" toggle (dashed figure with a flag; icon `--ov-sender-tag` when on) next to Ghost when
-    the clip has a sender ghost. Off by default.
+    the clip has a sender ghost or an aligned v1.30 `align`. Off by default.
+  - v1.30 `align` (experimental, 2026-12-01). Missing or not `aligned` (unknown = `unavailable`): nothing new. When
+    aligned (independent of the entry's `status`), a `.compare-hint` note (`--surface`, dashed `--ov-sender-tag` left
+    edge) under the differences: tag "HINT · EXPERIMENTAL"; one sentence from `diverge` that never says who was right
+    ("At 0:09, your right foot went to a different hold than the sender's." / "At 0:12, your body moved off the
+    sender's line." / "You moved like the sender right up to the fall."; no diverge: "The amber line on the video is
+    the sender's centre of gravity."); chip "Show where you part" (not for `fall`; jumps like "Jump to the moment" to
+    `move.t` or `fall_t`); when there are holds, muted "On the video: a solid ring marks your hold, a dashed amber ring
+    the sender's."; size note only past ±8% ("The sender is a bit smaller than you."). `cost` is never shown. If the
+    entry itself was not aligned, its line becomes "We couldn't compare single moves with your send, but we could
+    line up the two climbs." and the hint carries its own Show sender chip.
+  - On the video with Sender on: the sender's COG line (`cog.send`, last 1.5 s, outlined `--ov-sender-tag`, fading)
+    and an amber dot at now; within ±0.75 s of `diverge.move.t`, two 16 px rings on the holds (frame-0 points moved
+    with the camera): yours solid `--ov-cog`, the sender's dashed `--ov-sender-tag`. Scrubber unchanged.
 
 ## Voice
 

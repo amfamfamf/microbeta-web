@@ -202,6 +202,36 @@ export interface FallVsSend {
   differences: string[]
   /** The sender's skeleton on this clip's frames (ghost format, kind "sender"). Aligned only; may be null. */
   ghost: Ghost | null
+  /** v1.30 (experimental): whole-climb timing. Missing = not computed. Separate from `status`. */
+  align?: FallAlign
+}
+
+/** v1.30 align statuses. Unknown values are treated as `unavailable`. Only `aligned` has data. */
+export type AlignStatus = 'aligned' | 'walls_differ' | 'no_fall' | 'too_short' | 'unavailable'
+export type AlignLimb = 'LH' | 'RH' | 'LF' | 'RF'
+
+/** v1.30: where the two climbs part (a hint, not a verdict). */
+export interface AlignDiverge {
+  kind: 'hold' | 'path' | 'fall' | string
+  fall_t: number
+  send_t: number
+  /** Torso lengths apart; null for `fall`. */
+  gap_torso: number | null
+  /** The touch where they part. xy = hold centres in this clip's frame-0 pixels (like result.holds); null = smear. */
+  move: { limb: AlignLimb | string; t: number; fall_xy: Point | null; send_xy: Point | null } | null
+}
+
+/** v1.30: one send aligned with this attempt over the whole climb. */
+export interface FallAlign {
+  status: AlignStatus | string
+  /** Debug only; never shown. */
+  cost: number | null
+  /** [fall_t, send_t] pairs, each clip's own seconds, monotonic. */
+  path: [number, number][]
+  scale: { fall_torso_px: number; send_torso_px: number; ratio: number } | null
+  /** [t, x, y]: t = this clip's time for both; x, y = this clip's own pixels (camera shift included). */
+  cog: { fall: [number, number, number][]; send: [number, number, number][] }
+  diverge: AlignDiverge | null
 }
 
 /** Ghost kinds the web knows: v1.12 writes only `to_target`; the others are v1.11. Others are ignored. */
