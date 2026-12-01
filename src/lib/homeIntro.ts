@@ -1,17 +1,18 @@
 /**
  * Homepage intro (2026-12-01): every load of the signed-out feed opens with one continuous scene (SenseiIntro): the
- * sensei climbs three moves up the wall (2 s), slips and lands on the pad (1 s), then the layer fades onto the first
- * clip. Pure timing and climb math, so node tests import it.
+ * sensei climbs two moves up the wall (2 s), slips and lands on the pad (1 s), then the layer fades slowly onto the
+ * first clip. 2026-12-01: two slower moves instead of three (the fall keeps its speed), so it still lasts 3 s. Pure timing and climb math, so node tests import it.
  */
+export const INTRO_MS = 3000
 export const INTRO_CLIMB_S = 2
-export const INTRO_FALL_S = 1
-export const INTRO_MS = (INTRO_CLIMB_S + INTRO_FALL_S) * 1000
-export const INTRO_FADE_MS = 250
+export const INTRO_FALL_S = INTRO_MS / 1000 - INTRO_CLIMB_S
+/** The intro layer's fade onto the first clip (slow and gradual, 2026-12-01). */
+export const INTRO_FADE_MS = 900
 /** The fall part plays SenseiFall's own timeline from the slip (hand off) to the settled landing, a bit faster. */
 export const SLIP_T = 1.1
 export const LAND_T = 2.52
-/** Climb: three moves, each one step of this many px (scene units) up the wall. */
-export const CLIMB_MOVES = 3
+/** Climb: two moves, each one step of this many px (scene units) up the wall. */
+export const CLIMB_MOVES = 2
 export const CLIMB_STEP = 40
 const MOVE_S = INTRO_CLIMB_S / CLIMB_MOVES
 
@@ -41,7 +42,7 @@ export const WIN = {
   footR: [0.7, 0.95],
 } as const
 
-/** Which hand leads move k: right, left, right. */
+/** Which hand leads move k: right, then left. */
 export const leadHand = (k: number): 'AR' | 'AL' => (k % 2 === 0 ? 'AR' : 'AL')
 
 /** Steps done by a hand: it uses the lead window on the moves it leads and the trail window on the others. */

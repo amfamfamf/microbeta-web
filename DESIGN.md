@@ -401,9 +401,9 @@ no sign-in).
 - Intro (2026-12-01, `HomeIntro`, `lib/homeIntro.ts`): on every load of the homepage (refresh included), the feed
   frame first shows ONE continuous scene on the page background, centred (78% of the frame, max 440 px):
   `SenseiIntro` (in `SenseiFall.tsx`), the fall's own drawing with three extra rows of holds below. One sensei, one
-  wall, one size, one camera, no cut: 0–2 s he climbs three moves (lead hand reaches, body pulls up 40 px, other hand,
-  then feet; right, left, right), 2–3 s the right hand slips ("!"), he swings off and lands on the pad with a squash
-  and a small bounce (the fall timeline t 1.1 to 2.52, a bit faster). Then the layer fades out (250 ms) onto the first
+  wall, one size, one camera, no cut: 0–2 s he climbs two slow moves (lead hand reaches, body pulls up 40 px, other hand,
+  then feet; right, then left), 2–3 s the right hand slips ("!"), he swings off and lands on the pad with a squash
+  and a small bounce (the fall timeline t 1.1 to 2.52, a bit faster). Then the layer fades out slowly (900 ms, ease-in-out) onto the first
   clip, which loaded underneath (poster, no blank frame). It covers the frame only (same box, no shift); the header,
   Log in and Join waitlist stay usable. A tap, click, wheel or key skips it at once and does not also move the feed.
   Not shown with reduced motion or on a `?clip=` deep link. A wall-clock backstop (3.3 s) ends it if animation

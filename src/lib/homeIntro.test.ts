@@ -9,12 +9,13 @@ test('playIntro: every load, except reduced motion or a ?clip= deep link', () =>
   assert.equal(playIntro(false, true), false)
 })
 
-test('timeline: 3 s, about 2 s climbing and 1 s falling', () => {
+test('timeline: 3 s in all, two moves climbing (2 s) then the fall (1 s)', () => {
   assert.equal(INTRO_MS, 3000)
   assert.equal(INTRO_CLIMB_S, 2)
+  assert.equal(CLIMB_MOVES, 2)
 })
 
-test('climbProgress: 0 → 3 moves, never backwards, holds outside its window', () => {
+test('climbProgress: 0 → CLIMB_MOVES moves, never backwards, holds outside its window', () => {
   for (const [a, b] of Object.values(WIN)) {
     let last = -1
     for (let t = 0; t <= INTRO_CLIMB_S + 0.2; t += 0.01) {
@@ -26,12 +27,12 @@ test('climbProgress: 0 → 3 moves, never backwards, holds outside its window', 
     assert.equal(climbProgress(INTRO_CLIMB_S, a, b), CLIMB_MOVES)
   }
   // The lead hand finishes its first reach before the body has moved much.
-  const t = (2 / 3) * 0.4
+  const t = (INTRO_CLIMB_S / CLIMB_MOVES) * 0.4
   assert.ok(climbProgress(t, ...WIN.lead) > 0.99)
   assert.ok(climbProgress(t, ...WIN.body) < 0.3)
 })
 
-test('handProgress: both hands reach 3 steps; the lead hand is ahead on its move', () => {
+test('handProgress: both hands reach every step; the lead hand is ahead on its move', () => {
   for (const h of ['AL', 'AR'] as const) {
     let last = -1
     for (let t = 0; t <= INTRO_CLIMB_S; t += 0.01) {
@@ -42,13 +43,13 @@ test('handProgress: both hands reach 3 steps; the lead hand is ahead on its move
     assert.equal(handProgress(INTRO_CLIMB_S, h), CLIMB_MOVES)
   }
   assert.ok(handProgress(0.3, 'AR') > handProgress(0.3, 'AL')) // move 0: right leads
-  assert.ok(handProgress(1.0, 'AL') > handProgress(1.0, 'AR') - 0.01) // move 1: left leads
+  assert.ok(handProgress(1.2, 'AL') > handProgress(1.2, 'AR') - 0.01) // move 1: left leads
 })
 
 test('leadHand alternates; fallTime maps the last second onto slip → landing', () => {
-  assert.deepEqual([0, 1, 2].map(leadHand), ['AR', 'AL', 'AR'])
+  assert.deepEqual([0, 1].map(leadHand), ['AR', 'AL'])
   assert.equal(fallTime(1.99), null)
-  assert.equal(fallTime(2), SLIP_T)
+  assert.equal(fallTime(INTRO_CLIMB_S), SLIP_T)
   assert.equal(fallTime(3), LAND_T)
   assert.equal(fallTime(5), LAND_T)
 })

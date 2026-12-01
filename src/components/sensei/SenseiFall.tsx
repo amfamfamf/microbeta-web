@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { CLIMB_MOVES, CLIMB_STEP, climbProgress, fallTime, handProgress, INTRO_MS, SLIP_T, WIN } from '../../lib/homeIntro'
+import { CLIMB_MOVES, CLIMB_STEP, climbProgress, fallTime, handProgress, INTRO_CLIMB_S, INTRO_MS, SLIP_T, WIN } from '../../lib/homeIntro'
 import { fallSvg } from './fallSvg'
 import { nextPrefix, reducedMotion, runClock, setA, show, svgEl } from './runtime'
 
@@ -148,7 +148,7 @@ function buildFall(svg: SVGSVGElement, p: string, intro = false) {
   const hat = $('hat'), mouthO = $('mouthO'), spiralL = $('spiralL'), spiralR = $('spiralR')
   const sweat = $('sweat'), bang = $('bang'), heart = $('heart'), pad = $('pad'), shadow = $('shadow')
 
-  /** Homepage intro, climbing part (tau 0..INTRO_CLIMB_S): three moves up to the hang pose the fall starts from. */
+  /** Homepage intro, climbing part (tau 0..INTRO_CLIMB_S): CLIMB_MOVES moves up to the hang pose the fall starts from. */
   const climbFrame = (tau: number) => {
     const bp = climbProgress(tau, ...WIN.body)
     const endRot = bodyAt(SLIP_T).rot
@@ -174,9 +174,10 @@ function buildFall(svg: SVGSVGElement, p: string, intro = false) {
     setA(hat, 'transform', 'translate(0,0)')
     eyes.forEach((e, i) => show(e, i === 0))
     show(mouthO, false)
-    // sweat on the last move
-    setA(sweat, 'opacity', (seg(tau, 1.35, 1.5) * (1 - seg(tau, 1.85, 2))).toFixed(2))
-    setA(sweat, 'transform', `translate(46,${(-4 + seg(tau, 1.35, 2) * 8).toFixed(1)})`)
+    // sweat on the last move (the last third of the climb)
+    const c = INTRO_CLIMB_S
+    setA(sweat, 'opacity', (seg(tau, 0.68 * c, 0.75 * c) * (1 - seg(tau, 0.93 * c, c))).toFixed(2))
+    setA(sweat, 'transform', `translate(46,${(-4 + seg(tau, 0.68 * c, c) * 8).toFixed(1)})`)
     for (const e of [bang, heart, ...stars, ...dust]) setA(e, 'opacity', 0)
     setA(pad, 'transform', '')
     const h = clamp((LAND_Y - b.y) / (LAND_Y - HANG.y))
@@ -327,7 +328,7 @@ export function SenseiFall({ replayKey = 0, className }: { replayKey?: number; c
 
 /**
  * Homepage intro (2026-12-01): one continuous scene in the fall's drawing (same sensei, wall, size and camera). The
- * sensei climbs three moves (2 s), slips off with the right hand, swings and lands on the pad with a small bounce
+ * sensei climbs two moves (2 s), slips off with the right hand, swings and lands on the pad with a small bounce
  * (1 s), then `onEnd`. `freezeAt` (s, tests and stills only) shows that frame and does not run the clock.
  */
 export function SenseiIntro({ className, onEnd, freezeAt }: { className?: string; onEnd?: () => void; freezeAt?: number }) {
