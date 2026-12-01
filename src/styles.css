@@ -153,7 +153,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 }
 .chip.on { background: var(--primary); color: var(--on-primary); }
 
-input[type='email'], input[type='tel'], select, .share-url {
+input[type='email'], input[type='tel'], .waitlist-form input[type='text'], select, .share-url {
   width: 100%; min-height: var(--btn-md); padding: 0 18px; border-radius: var(--r-pill);
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
   font: 400 16px/20px var(--font-ui);
@@ -860,6 +860,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .waitlist-form, .waitlist-done { display: flex; flex-direction: column; gap: 12px; }
 .waitlist-form .field { display: flex; flex-direction: column; gap: 6px; }
 .waitlist-form .field-label { margin: 0; }
+.waitlist-form .field-opt { font-weight: 400; }
 .waitlist-form .field-err, .waitlist-form .field-help { margin: 0; }
 .waitlist-form input[aria-invalid='true'] { border-color: var(--danger); }
 .waitlist-done p { margin: 0; }

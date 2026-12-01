@@ -3,6 +3,7 @@ import { isConfigured } from '../lib/env'
 import { toE164 } from '../lib/phone'
 import { track } from '../lib/track'
 import { emailOk, joinWaitlist, JoinError, phoneOk, type WaitlistSource } from '../lib/waitlist'
+import { cleanName, NAME_MAX } from '../lib/waitlistArgs'
 import { Sheet } from './Sheet'
 
 const EMAIL_ERR = 'Enter an email like name@example.com.'
@@ -61,6 +62,7 @@ function WaitlistSheet({
   initialEmail?: string
   onClose: () => void
 }) {
+  const [name, setName] = useState('')
   const [email, setEmail] = useState(initialEmail)
   const [phone, setPhone] = useState('')
   const [errs, setErrs] = useState<{ email?: string; phone?: string; form?: string }>({})
@@ -79,7 +81,8 @@ function WaitlistSheet({
     if (next.phone) return phoneRef.current?.focus()
     setBusy(true)
     try {
-      const r = await joinWaitlist(email.trim(), toE164(phone) ?? phone, source)
+      // The name goes only to join_waitlist, never to track() or analytics.
+      const r = await joinWaitlist(email.trim(), toE164(phone) ?? phone, source, cleanName(name))
       setDone(r.status)
     } catch (e) {
       const kind = e instanceof JoinError ? e.kind : 'network'
@@ -119,6 +122,20 @@ function WaitlistSheet({
           }}
         >
           <p className="muted small sheet-lead">Sendsei is invite-only for now. We invite new climbers each week.</p>
+          <div className="field">
+            <label className="field-label" htmlFor="wl-name">
+              Name <span className="muted field-opt">(optional)</span>
+            </label>
+            <input
+              id="wl-name"
+              type="text"
+              autoComplete="name"
+              autoCapitalize="words"
+              maxLength={NAME_MAX}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
           <div className="field">
             <label className="field-label" htmlFor="wl-email">
               Email

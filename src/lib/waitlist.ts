@@ -1,8 +1,9 @@
 import { toE164 } from './phone'
 import { supabase } from './supabase'
+import { joinArgs } from './waitlistArgs'
 
 /**
- * Join the waitlist with email + phone, no sign-in (`join_waitlist`, callable by anon). The server checks both,
+ * Join the waitlist with an optional name (v1.34), email + phone, no sign-in (`join_waitlist`, callable by anon). The server checks both,
  * normalizes the phone to E.164 (10 digits = +1), stamps the SMS consent and logs join_ok itself. `already` means
  * the email was on the list; nothing changes (an anonymous caller cannot prove they own it). Field errors come back
  * as `invalid_email` / `invalid_phone` (errcode 22023); `rate_limited` (PT429, HTTP 429) when too many people sign
@@ -18,9 +19,9 @@ export class JoinError extends Error {
   }
 }
 
-export async function joinWaitlist(email: string, phone: string, source: WaitlistSource): Promise<JoinResult> {
+export async function joinWaitlist(email: string, phone: string, source: WaitlistSource, name: string | null = null): Promise<JoinResult> {
   if (!supabase) throw new JoinError('network')
-  const { data, error } = await supabase.rpc('join_waitlist', { p_email: email, p_phone: phone, p_source: source })
+  const { data, error } = await supabase.rpc('join_waitlist', joinArgs(email, phone, source, name))
   if (error) {
     const text = `${error.message ?? ''} ${error.details ?? ''} ${error.hint ?? ''}`
     if (/invalid_email/.test(text)) throw new JoinError('invalid_email')
