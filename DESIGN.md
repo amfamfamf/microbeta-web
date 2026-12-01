@@ -830,22 +830,33 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   og:title "Sendsei: climbing tips from your videos". iMessage caches a preview per URL: after a change, test with a
   fresh URL (`?v=2`).
 
-### Climber profile (2026-12-01, `/profile`, contract v1.29 §1)
-- Account menu → "Climber profile". H1 "Climber profile", muted "Sendsei uses this to make your training plan. Every
-  field is optional." Cards (`.card.profile-section`, h2 18/24): Body (units chips "cm, kg" / "ft, lb" on the right;
-  Height, Weight, Wingspan with "Fingertip to fingertip, arms out"; imperial lengths are ft + in boxes), Climbing
-  ("Hardest grade sent" VB–V17, "Days a week you train" 1–7), Injuries (up to 10; each a `--surface` box: Where,
-  Side, "Now or before", "How bad" (Mild / Moderate / Severe / Not sure), "Note (only you see it)", "Remove this
-  injury"; "Add an injury" ghost button), and a `<details>` "Strength tests (optional)" (Hang 20 mm 10 s added
-  weight, most pull-ups, lock-off at 90°, tested on).
-- Fields two to a row (one under 360 px), 40 px pills like the select boxes, unit inside the box on the right. Units
-  default to ft/lb for US English, else cm/kg; the last choice is remembered; switching converts the values.
-- Checks before saving (`lib/profile.ts`): each bad field gets its own `.err` line and a `--danger` border; the line
-  by Save says "Fix the fields marked above, then tap Save again." Saved: "Saved." (`.ok`) and a link "Make or see
-  your training plan".
-- Privacy line (muted): "Only you can see your profile. Sendsei uses it for your training plan and never shows it
-  to anyone. You can delete it at any time." "Delete profile" (danger link, only when saved) asks first ("Your
-  videos and plans stay.").
+### Climber profile (2026-12-01, `/profile`, contract v1.29 §1, strength v1.31; redesign 2026-12-01)
+- Account menu → "Climber profile". H1 "Climber profile", muted "Sendsei uses this to make your training plan."
+  Cards (`.card.profile-section`, h2 18/24), in order:
+  - Body: units chips "cm, kg" / "ft, lb" in the header (right). Height, Wingspan ("Fingertip to fingertip") and
+    Weight on one row (`.profile-body-row`, flex-wrap, 84 px base; imperial ft + in fields 150 px, so they wrap
+    two and one). Units default to ft/lb for US English, else cm/kg; the last choice is remembered (`ss-units`);
+    switching converts every value, the 1RM loads included.
+  - Climbing: "Hardest grade sent" (VB–V17 select) and "Days a week you train": seven 40 px `.day-btn` buttons in
+    one row (role radiogroup, the chosen one `--primary`; tap the chosen one again to clear; arrows move the choice,
+    one tab stop).
+  - Strength (a normal section, no "optional"): muted "The plan compares these with rough targets for your grade.
+    Fill in any you have tested." Six tests (`TESTS` in `lib/profile.ts`, contract keys in one place), each: label,
+    a muted one-line how-to, then a 140 px box with its unit: Bar hang (s), L-sit (s), Max pull-ups, 1-rep-max
+    pull-up (added kg/lb, negative = assisted), Finger hang endurance 20 mm (s), 1-rep-max finger hang 20 mm 7 s
+    (added). With a weight, each 1RM shows "129% of bodyweight" (13 px semibold) beside its box: (bodyweight +
+    added) ÷ bodyweight. No lock-off, no "Tested on": `tested_at` becomes today when any test value differs from the
+    saved ones, else it keeps its date; no tests → `strength_tests` null.
+  - Injuries: header "Injuries" with a small ghost "Add injury" (up to 10); muted line; "None." when empty. Each
+    injury is a compact `--surface` card: "Injury N" and a 44 px ✕ ("Remove injury N") on top, Where / Side / "Now
+    or before" (Now / Healed) / "How bad" (Mild / Moderate / Severe / Not sure) two by two at every width, and "Add a
+    note" opening "Note (only you see it)" (shown when a note exists).
+- Checks before saving: each bad field gets its own `.err` line and a `--danger` border; the save bar says "Fix the
+  fields marked above, then tap Save again."
+- `.profile-savebar` sticks to the bottom of the screen (`position: sticky`, page background, top border, safe area):
+  the status line ("Saved." + "See your training plan", or the error) over the wide "Save" button.
+- "Delete profile": a quiet muted text link above the save bar (only when saved); the confirm dialog says "Your
+  videos and plans stay."
 
 ### Training plan (2026-12-01, `/plan`, contract v1.29 §2)
 - Account menu → "Training plan". Shows the newest `training_plans` row. No profile: a card "Save your climber

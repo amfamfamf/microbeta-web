@@ -21,12 +21,30 @@ export interface Injury {
   severity: Severity
   note: string | null
 }
+/** v1.31 strength tests (all optional). Keys are the contract's; the web sets `tested_at` itself. */
 export interface StrengthTests {
-  hang_20mm_10s_kg?: number | null
+  bar_hang_s?: number | null
+  lsit_s?: number | null
   pullups_max?: number | null
-  lockoff_90_s?: number | null
+  pullup_1rm_kg?: number | null
+  hang_20mm_endurance_s?: number | null
+  hang_20mm_7s_1rm_kg?: number | null
   tested_at?: string | null
 }
+
+export type TestField = 'barHang' | 'lsit' | 'pullups' | 'pullup1rm' | 'hangEnd' | 'hang1rm'
+/**
+ * The six tests in page order (2026-12-01, v1.31): the form field, the contract key, the kind of value and its range
+ * (seconds, a whole count, or added kg where negative = assisted), the label and the one-line "how to test".
+ */
+export const TESTS: { field: TestField; key: Exclude<keyof StrengthTests, 'tested_at'>; kind: 'seconds' | 'count' | 'load'; lo: number; hi: number; label: string; how: string }[] = [
+  { field: 'barHang', key: 'bar_hang_s', kind: 'seconds', lo: 0, hi: 600, label: 'Bar hang', how: 'Hang from a pull-up bar, arms straight, as long as you can.' },
+  { field: 'lsit', key: 'lsit_s', kind: 'seconds', lo: 0, hi: 300, label: 'L-sit', how: 'Legs straight out in front, on the floor or on bars. Hold as long as you can.' },
+  { field: 'pullups', key: 'pullups_max', kind: 'count', lo: 0, hi: 60, label: 'Max pull-ups', how: 'Most pull-ups in a row, chin over the bar, full hang between.' },
+  { field: 'pullup1rm', key: 'pullup_1rm_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max pull-up', how: 'Most weight added for one pull-up. Negative if you need assistance.' },
+  { field: 'hangEnd', key: 'hang_20mm_endurance_s', kind: 'seconds', lo: 0, hi: 600, label: 'Finger hang endurance, 20 mm', how: 'Hang on a 20 mm edge, bodyweight, as long as you can.' },
+  { field: 'hang1rm', key: 'hang_20mm_7s_1rm_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max finger hang, 20 mm, 7 s', how: 'Most weight added that you can hold 7 s on a 20 mm edge.' },
+]
 export interface ProfileRow {
   user_id?: string
   height_cm: number | null
@@ -57,10 +75,8 @@ export interface ProfileForm {
   grade: string
   days: string
   injuries: { area: Area; side: Side; status: Status; severity: Severity; note: string }[]
-  hang: string
-  pullups: string
-  lockoff: string
-  testedAt: string
+  /** The six tests, as typed. Loads (1RMs) are in the form's units. */
+  tests: Record<TestField, string>
 }
 
 const CM_PER_IN = 2.54
@@ -99,8 +115,10 @@ const massKg = (s: string, units: Units): number | null | 'bad' => {
 }
 const massText = (kg: number | null | undefined, units: Units) => (kg == null ? '' : String(r1(units === 'metric' ? kg : kg / KG_PER_LB)))
 
+const emptyTests = (): Record<TestField, string> => ({ barHang: '', lsit: '', pullups: '', pullup1rm: '', hangEnd: '', hang1rm: '' })
+
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', injuries: [], hang: '', pullups: '', lockoff: '', testedAt: '' }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', injuries: [], tests: emptyTests() }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -118,10 +136,7 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     grade: row.max_grade ?? '',
     days: str(row.days_per_week),
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
-    hang: massText(s.hang_20mm_10s_kg, units),
-    pullups: str(s.pullups_max),
-    lockoff: str(s.lockoff_90_s),
-    testedAt: s.tested_at ?? '',
+    tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
   }
 }
 
@@ -131,7 +146,12 @@ export function switchUnits(f: ProfileForm, units: Units): ProfileForm {
   const h = lengthCm(f.height, f.heightIn, f.units)
   const w = lengthCm(f.wingspan, f.wingspanIn, f.units)
   const kg = massKg(f.weight, f.units)
-  const hang = massKg(f.hang, f.units)
+  const tests = { ...f.tests }
+  for (const t of TESTS) {
+    if (t.kind !== 'load') continue
+    const v = massKg(f.tests[t.field], f.units)
+    if (typeof v === 'number') tests[t.field] = massText(v, units)
+  }
   const [hh, hi] = typeof h === 'number' ? lengthText(h, units) : [f.height, f.heightIn]
   const [ww, wi] = typeof w === 'number' ? lengthText(w, units) : [f.wingspan, f.wingspanIn]
   return {
@@ -142,14 +162,17 @@ export function switchUnits(f: ProfileForm, units: Units): ProfileForm {
     wingspan: ww,
     wingspanIn: wi,
     weight: typeof kg === 'number' ? massText(kg, units) : f.weight,
-    hang: typeof hang === 'number' ? massText(hang, units) : f.hang,
+    tests,
   }
 }
 
-export type FieldKey = 'height' | 'weight' | 'wingspan' | 'grade' | 'days' | 'hang' | 'pullups' | 'lockoff' | 'testedAt' | `note${number}`
+export type FieldKey = 'height' | 'weight' | 'wingspan' | 'grade' | 'days' | TestField | `note${number}`
 
-/** Checks the form and builds the row. `errors` says what to fix, per field, in plain words. */
-export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 10)): { row: ProfileRow | null; errors: Partial<Record<FieldKey, string>> } {
+/**
+ * Checks the form and builds the row. `errors` says what to fix, per field, in plain words. `prev` = the tests as
+ * last saved: `tested_at` becomes `today` when any test value differs from them, else it stays as it was.
+ */
+export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 10), prev: StrengthTests | null = null): { row: ProfileRow | null; errors: Partial<Record<FieldKey, string>> } {
   const errors: Partial<Record<FieldKey, string>> = {}
   const u = f.units
   const inRange = (key: FieldKey, v: number | null | 'bad', lo: number, hi: number, what: string) => {
@@ -173,24 +196,42 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   })
   const injuries: Injury[] = f.injuries.slice(0, MAX_INJURIES).map((j) => ({ area: j.area, side: j.side, status: j.status, severity: j.severity, note: j.note.trim() || null }))
 
-  const hang = inRange('hang', massKg(f.hang, u), -50, 150, kgRange(-50, 150).replace('Enter', 'Enter added load of'))
-  const pulls = num(f.pullups)
-  if (pulls !== null && (pulls === 'bad' || !Number.isInteger(pulls) || pulls < 0 || pulls > 60)) errors.pullups = 'Enter a whole number, 0–60.'
-  const lockoff = inRange('lockoff', num(f.lockoff), 0, 120, 'Enter 0–120 seconds.')
-  const tested = f.testedAt.trim()
-  if (tested && (!/^\d{4}-\d{2}-\d{2}$/.test(tested) || tested > today)) errors.testedAt = 'Pick a date that is not in the future.'
   const tests: StrengthTests = {}
-  if (hang !== null) tests.hang_20mm_10s_kg = hang
-  if (typeof pulls === 'number' && !errors.pullups) tests.pullups_max = pulls
-  if (lockoff !== null) tests.lockoff_90_s = r1(lockoff)
-  if (tested && !errors.testedAt) tests.tested_at = tested
+  for (const t of TESTS) {
+    const raw = f.tests[t.field]
+    if (t.kind === 'count') {
+      const n = num(raw)
+      if (n !== null && (n === 'bad' || !Number.isInteger(n) || n < t.lo || n > t.hi)) errors[t.field] = `Enter a whole number, ${t.lo}–${t.hi}.`
+      else if (n !== null) tests[t.key] = n
+    } else if (t.kind === 'seconds') {
+      const v = inRange(t.field, num(raw), t.lo, t.hi, `Enter ${t.lo}–${t.hi} seconds.`)
+      if (v !== null && !errors[t.field]) tests[t.key] = r1(v)
+    } else {
+      const v = inRange(t.field, massKg(raw, u), t.lo, t.hi, kgRange(t.lo, t.hi).replace('Enter', 'Enter added load of'))
+      if (v !== null && !errors[t.field]) tests[t.key] = v
+    }
+  }
+  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null))
+  const hasAny = Object.keys(tests).length > 0
+  if (hasAny) tests.tested_at = changed || !prev?.tested_at ? today : prev.tested_at
 
   if (Object.keys(errors).length) return { row: null, errors }
   return {
-    row: { height_cm, weight_kg, wingspan_cm, max_grade, days_per_week, injuries, strength_tests: Object.keys(tests).length ? tests : null },
+    row: { height_cm, weight_kg, wingspan_cm, max_grade, days_per_week, injuries, strength_tests: hasAny ? tests : null },
     errors,
   }
 }
 
 /** A new injury row, with the most common answers preselected. */
 export const newInjury = (): ProfileForm['injuries'][number] => ({ area: 'finger', side: 'none', status: 'current', severity: 'unknown', note: '' })
+
+/**
+ * A 1RM as % of bodyweight: (bodyweight + added) ÷ bodyweight, e.g. +20 kg at 70 kg → "129% of bodyweight".
+ * null when either is missing or not a number. Both are read in the form's units.
+ */
+export function pctOfBodyweight(f: ProfileForm, field: TestField): string | null {
+  const w = massKg(f.weight, f.units)
+  const add = massKg(f.tests[field], f.units)
+  if (typeof w !== 'number' || typeof add !== 'number' || w <= 0) return null
+  return `${Math.round(((w + add) / w) * 100)}% of bodyweight`
+}

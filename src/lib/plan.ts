@@ -39,8 +39,15 @@ export const DISCLAIMER =
   'This plan is general training information, not medical advice. It does not diagnose or treat injuries. Stop any exercise that causes pain, and see a physiotherapist or doctor about pain or an injury.'
 
 const TEST_LABEL: Record<string, { name: string; unit: string }> = {
-  hang_20mm_10s_kg: { name: 'Hang, 20 mm, 10 s', unit: 'kg added' },
+  // v1.31 (the profile's six tests)
+  bar_hang_s: { name: 'Bar hang', unit: 's' },
+  lsit_s: { name: 'L-sit', unit: 's' },
   pullups_max: { name: 'Pull-ups in a row', unit: '' },
+  pullup_1rm_kg: { name: '1-rep-max pull-up', unit: 'kg added' },
+  hang_20mm_endurance_s: { name: 'Finger hang endurance, 20 mm', unit: 's' },
+  hang_20mm_7s_1rm_kg: { name: '1-rep-max finger hang, 20 mm, 7 s', unit: 'kg added' },
+  // Older plans (v1.29)
+  hang_20mm_10s_kg: { name: 'Hang, 20 mm, 10 s', unit: 'kg added' },
   lockoff_90_s: { name: 'Lock-off at 90°', unit: 's' },
 }
 
