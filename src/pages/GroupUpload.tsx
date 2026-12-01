@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { NotifyOptIn } from '../components/ReadyNotice'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -1036,6 +1037,7 @@ export function GroupUpload() {
               Go to My climbs
             </button>
             <p className="muted small">Sendsei analyzes your videos in the background. They show up in My climbs.</p>
+            <NotifyOptIn />
           </div>
         </>
       )}

@@ -7,6 +7,7 @@ import { SenseiHead } from './sensei/SenseiHead'
 import { SenseiClimb } from './sensei/SenseiClimb'
 import { GoogleButton } from './GoogleButton'
 import { JoinWaitlistButton } from './WaitlistSheet'
+import { ReadyNotice } from './ReadyNotice'
 
 /** Result pages with floating controls (job, share link, demo clip): no app bar; room at the top for the controls. */
 const FLOAT_PAGES = /^\/(jobs\/[^/]+|climbs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
@@ -39,6 +40,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
       )}
       <main className={'page' + (feed ? ' feed-page' : float ? ' has-float' : '')}>{children}</main>
+      {session && isConfigured && <ReadyNotice userId={session.user.id} />}
     </div>
   )
 }
