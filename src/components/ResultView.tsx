@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { paintFirstFrame } from '../lib/firstFrame'
+import { useFirstFrame } from '../lib/firstFrame'
 import { createPortal } from 'react-dom'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
@@ -217,6 +217,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const trimmed = !isSend && (multi || cur.start > 0.05 || cur.end < duration - 0.05)
   const lo = trimmed && !full ? cur.start : 0
   const hi = trimmed && !full ? Math.min(cur.end, duration) : duration
+  useFirstFrame(videoRef, active, lo, videoUrl)
 
   // Latest values for the paint loop without re-subscribing it.
   const layers = useMemo(() => layersFor(result.cues[activeCue]), [result, activeCue])
@@ -711,7 +712,6 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
             onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
-            onLoadedData={(e) => paintFirstFrame(e.currentTarget, lo)}
             onError={() => setVideoError(true)}
             onClick={() => !swiped.current && togglePlay()}
           />

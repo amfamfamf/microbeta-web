@@ -619,9 +619,12 @@ no sign-in).
   starts at its trim start). A send plays its whole video (2026-12-01): its trim window comes from fall detection and
   can be a few seconds of a long send, so ResultView ignores it when `result.outcome = 'send'`. Every player
   (result, raw clip, job page) shows the upload's thumbnail (`videos/{base}/thumb.jpg`, best effort) as its poster,
-  and on `loadeddata` seeks to 0.05 s when it starts before that (`lib/firstFrame.ts`), so the box is never black
-  (Safari, and Chrome on a cold load, paint nothing until a seek with data loaded; 2026-12-01: a 0.001 s seek at
-  `loadedmetadata` was not enough). Full
+  and `useFirstFrame` (`lib/firstFrame.ts`) paints the first frame: when the video is the active one AND has data
+  (whichever comes later), two animation frames later (layout and the slide transform settle) it seeks a paused
+  video at its start to max(lo, 0.05 s) and confirms with requestVideoFrameCallback; no frame within 300 ms = one
+  more seek, one frame on. So the box is never black (Safari, and Chrome on a cold load, paint nothing until a seek
+  with data loaded and the video on screen; 2026-12-01: a seek at `loadedmetadata`, then at `loadeddata`, was not
+  enough on the real send). Neighbors do not seek until they become active. Full
   screen (2026-12-01): no app bar; the feed fills `100dvh` with the safe areas as padding, on `--vc-stage-bg`, so a
   9:16 video on a taller phone has dark bands above and below (no light page bands, no gap above the feed). The
   video is letterboxed (contain), not cropped; the control row, ▲/▼ and the scrubber sit on the video, inside the

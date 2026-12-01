@@ -6,7 +6,7 @@ import { ShareButton } from '../components/ShareButton'
 import { ProgressLine } from '../components/Status'
 import { useAuth } from '../lib/auth'
 import { climbOrder } from '../lib/climbOrder'
-import { paintFirstFrame } from '../lib/firstFrame'
+import { useFirstFrame } from '../lib/firstFrame'
 import { useCueFeedback } from '../lib/cueFeedback'
 import { useFeedNav } from '../lib/feedNav'
 import { loadJobResult, originalVideoUrl, thumbUrl, type LoadedResult } from '../lib/jobResult'
@@ -242,6 +242,7 @@ function RawClip({ url, poster, active, steps, actions, note }: { url: string | 
   useEffect(() => {
     if (!active) ref.current?.pause()
   }, [active])
+  useFirstFrame(ref, active, 0, url)
   return (
     <div className="result fill raw-clip">
       <div className="player" style={{ '--ar': ar } as CSSProperties}>
@@ -261,7 +262,6 @@ function RawClip({ url, poster, active, steps, actions, note }: { url: string | 
                   const v = e.currentTarget
                   if (v.videoWidth && v.videoHeight) setAr(v.videoWidth / v.videoHeight)
                 }}
-                onLoadedData={(e) => paintFirstFrame(e.currentTarget)}
               />
             ) : (
               <p className="video-error">The video is not available.</p>
