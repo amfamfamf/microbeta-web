@@ -1,3 +1,5 @@
+import { deviceHeader } from './deviceId'
+import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
 import type { ResultJson } from './types'
 
@@ -9,14 +11,19 @@ export class ApiError extends Error {
   }
 }
 
-async function readDetail(res: Response): Promise<string | undefined> {
+/** The error body's `detail` code and `message` (v1.29 free_limit carries a user-readable message). */
+async function readBody(res: Response): Promise<{ detail?: string; message?: string }> {
   try {
     const body = await res.json()
-    return typeof body?.detail === 'string' ? body.detail : undefined
+    return {
+      detail: typeof body?.detail === 'string' ? body.detail : undefined,
+      message: typeof body?.message === 'string' && body.message ? body.message : undefined,
+    }
   } catch {
-    return undefined
+    return {}
   }
 }
+
 
 /** Step 3 of the upload flow. Every error message tells the user what to do next. */
 export async function startJob(jobId: string, accessToken: string): Promise<void> {
@@ -24,13 +31,15 @@ export async function startJob(jobId: string, accessToken: string): Promise<void
   try {
     res = await fetch(`${API_URL}/jobs/${jobId}/start`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}`, ...deviceHeader() },
     })
   } catch {
     throw new ApiError(0, 'Could not reach the analysis server. Check your connection, then tap “Start analysis” again.')
   }
   if (res.status === 202 || res.ok) return
-  const detail = await readDetail(res)
+  const { detail, message } = await readBody(res)
+  const limit = res.status === 403 ? limitMessage(detail, message) : null
+  if (limit) throw new ApiError(403, limit)
   switch (res.status) {
     case 401:
       throw new ApiError(401, 'Your sign-in expired. Sign out, sign in again, then tap “Start analysis”.')
@@ -149,7 +158,12 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${accessToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // v1.29 §5: the calls that make new videos carry the device id.
+        ...(method === 'POST' && (path === '/uploads' || path === '/groups') ? deviceHeader() : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -168,6 +182,9 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
   }
   const d = (typeof detail === 'object' && detail ? detail : { code: detail }) as { code?: string; remaining?: number; job_ids?: string[] }
   const code = d.code ?? String(res.status)
+  // v1.29 §5: free limit or unverified email (403): show the server's message; Retry cannot help.
+  const limit = res.status === 403 ? limitMessage(typeof detail === 'string' ? detail : d.code, typeof serverMsg === 'string' ? serverMsg : undefined) : null
+  if (limit) throw new GroupApiError(403, limit, d.code ?? 'free_limit', { final: true })
   // v1.26.1: over 50 MB (400 too_large, with a message to show) or refused by size (413). Retry cannot help.
   if (code === 'too_large' || res.status === 413) {
     const m = code === 'too_large' && typeof serverMsg === 'string' && serverMsg ? serverMsg : TOO_LARGE
