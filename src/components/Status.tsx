@@ -1,18 +1,5 @@
 import { APP_WORD, progressPct, type AppState } from '../lib/status'
 
-/**
- * Status symbol next to a name (My climbs tiles): a shape per state, never colour alone, plus the word for screen
- * readers. Uploading ↑, Analyzing ring (static: a tile has no %), Analyzed ✓, Failed ⚠.
- */
-export function StatusMark({ state }: { state: AppState }) {
-  return (
-    <span className={`status-mark ${state}`} title={APP_WORD[state]}>
-      {state === 'analyzing' ? <span className="pulse" aria-hidden /> : <span aria-hidden>{state === 'uploading' ? '↑' : state === 'analyzed' ? '✓' : '⚠'}</span>}
-      <span className="sr-only">{APP_WORD[state]}</span>
-    </span>
-  )
-}
-
 /** The status pill (route page, job page): the same four words. No ring: the progress bar next to it is the indicator. */
 export function StatusPill({ state }: { state: AppState }) {
   return (

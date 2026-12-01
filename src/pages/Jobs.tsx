@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { FALL_END, SenseiFall } from '../components/sensei/SenseiFall'
 import { ErrorBox, Spinner } from '../components/Layout'
-import { StatusMark } from '../components/Status'
 import { useAuth } from '../lib/auth'
 import { useFallReplay } from '../lib/useFallReplay'
 import { useGroups } from '../lib/groupsData'
@@ -113,7 +112,10 @@ export function Jobs() {
   )
 }
 
-/** Thumbnail (no badges on it), then the name with its status symbol under it. */
+/**
+ * Thumbnail with the route name as a badge on it (2026-12-01: no name row, no status symbol). The link's label still
+ * says name, video count and status.
+ */
 function RouteTile({ item, tile }: { item: Item; tile?: Tile }) {
   const videos = item.count === 1 ? '1 video' : `${item.count} videos`
   return (
@@ -125,10 +127,9 @@ function RouteTile({ item, tile }: { item: Item; tile?: Tile }) {
           ) : tile?.video ? (
             <video src={`${tile.video}#t=0.5`} muted playsInline preload="metadata" tabIndex={-1} />
           ) : null}
-        </span>
-        <span className="tile-cap" aria-hidden>
-          <span className="tile-name">{item.name}</span>
-          <StatusMark state={item.state} />
+          <span className="tile-badge" aria-hidden>
+            {item.name}
+          </span>
         </span>
       </Link>
     </li>
