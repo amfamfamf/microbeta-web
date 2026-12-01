@@ -16,7 +16,7 @@ import {
   type ConversionVideoOptions,
   type Rotation,
 } from 'mediabunny'
-import { HdrFrames, isHdrTransfer } from './hdrFrames'
+import { GpuFrames, isHdrTransfer } from './hdrFrames'
 import { noEncoder, planCompress, TARGET_BITRATE, TARGET_FPS, type CompressPlan } from './compressPlan'
 
 export type CompressResult =
@@ -40,11 +40,12 @@ export function compressJob(file: Blob): CompressJob {
     run: async (onProgress) => {
       const t0 = performance.now()
       const ms = () => Math.round(performance.now() - t0)
-      let frames: HdrFrames | null = null
+      let frames: GpuFrames | null = null
       const input = new Input({ source: new BlobSource(file), formats: [MP4, QTFF] })
       try {
         let plan: CompressPlan
         let hdr = false
+        let colorSpace: VideoColorSpaceInit = {}
         let rotation = 0
         let track
         try {
@@ -56,7 +57,8 @@ export function compressJob(file: Blob): CompressJob {
           // Unreadable here (the server checks again): the original if storage takes it.
           plan = noEncoder(file.size)
         } else {
-          hdr = isHdrTransfer((await track.getColorSpace().catch(() => ({}) as VideoColorSpaceInit)).transfer)
+          colorSpace = await track.getColorSpace().catch(() => ({}) as VideoColorSpaceInit)
+          hdr = isHdrTransfer(colorSpace.transfer)
           rotation = track.rotation
           const width = await track.getDisplayWidth()
           const height = await track.getDisplayHeight()
@@ -75,30 +77,29 @@ export function compressJob(file: Blob): CompressJob {
         const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
         const encode = { frameRate: TARGET_FPS, codec: 'avc', quality: new Quality({ bitrate: TARGET_BITRATE }), forceTranscode: true } as const
         let video: ConversionVideoOptions = { ...encode, width: plan.width, height: plan.height, fit: 'contain' }
-        // HDR (phone HLG): mediabunny resizes on a 2D canvas, where Chrome tone-maps and crushes the shadows. Instead,
-        // resize and rotate on the GPU keeping the raw code values (what the backend's ffmpeg ingest and pose have
-        // always used). `rotate` cancels the track rotation so mediabunny passes the decoded frames through untouched.
-        if (hdr) {
-          try {
-            frames = new HdrFrames(plan.width, plan.height, rotation)
-            const fr = frames
-            video = {
-              ...encode,
-              rotate: ((360 - rotation) % 360) as Rotation,
-              process: (sample) => {
-                const f = sample.toVideoFrame()
-                try {
-                  return fr.draw(f)
-                } finally {
-                  f.close()
-                }
-              },
-              processedWidth: plan.width,
-              processedHeight: plan.height,
-            }
-          } catch {
-            frames = null // no WebGL2: the canvas path (Chrome's tone mapping), still a valid upload
+        // Every source: resize (Lanczos-3) and rotate on the GPU and pack I420 with the source's own matrix and color
+        // tags (GpuFrames). mediabunny's canvas path would resize with one bilinear sample, tone-map HDR (crushed
+        // shadows) and re-encode as BT.709 / sRGB. `rotate` cancels the track rotation so mediabunny passes the decoded
+        // frames through untouched.
+        try {
+          frames = new GpuFrames(plan.width, plan.height, rotation, colorSpace)
+          const fr = frames
+          video = {
+            ...encode,
+            rotate: ((360 - rotation) % 360) as Rotation,
+            process: (sample) => {
+              const f = sample.toVideoFrame()
+              try {
+                return fr.draw(f, sample.timestamp, sample.duration)
+              } finally {
+                f.close()
+              }
+            },
+            processedWidth: plan.width,
+            processedHeight: plan.height,
           }
+        } catch {
+          frames = null // no WebGL2 / float target: the canvas path, still a valid upload
         }
         conversion = await Conversion.init({ input, output, tracks: 'primary', video, audio: { discard: true } })
         if (!conversion.isValid) return fallback(file.size, ms())
@@ -113,7 +114,7 @@ export function compressJob(file: Blob): CompressJob {
         if (!buf) return fallback(file.size, ms())
         // Rare: the source was already smaller (a tight 720p file just over 45 MB).
         if (buf.byteLength >= file.size) return { ok: true, blob: null, plan: 'keep', ms: ms() }
-        return { ok: true, blob: new Blob([buf], { type: 'video/mp4' }), plan: 'encode', ms: ms(), width: plan.width, height: plan.height, hdr: !!frames }
+        return { ok: true, blob: new Blob([buf], { type: 'video/mp4' }), plan: 'encode', ms: ms(), width: plan.width, height: plan.height, hdr: hdr && !!frames }
       } finally {
         frames?.dispose()
         input.dispose?.()
