@@ -261,6 +261,13 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   safe area, up to 420 px wide. Frosted like the top bar (`--frost`, blur 14 px, `--border` hairline, soft shadow).
 - `role="status"`; hides after 4 s. Error: `.toast.error` = 3 px `--danger` left edge, `.err` text, `role="alert"`.
 - If the link cannot be copied, the toast shows the link in a read-only field and a "Close" link, and stays open.
+- Job-ready notice (2026-12-01, `ReadyNotice` in Layout, signed in): when a video this tab saw uploading or
+  analyzing finishes, the toast says "Your video is ready." / "3 videos are ready." / "A video could not be analyzed."
+  (failed only: `.error`) with View (one video: its place in the climb player or its job page; several: My climbs),
+  for 8 s. None when the page already shows that video. When the tab is hidden and the user allowed notifications,
+  a system notification says the same (sensei icon; a tap focuses the tab and opens it). Upload step 4 offers
+  "Notify me when they are ready" (asks permission from the tap; hidden when unsupported, allowed or blocked;
+  "We will notify you when your videos are ready." once allowed).
 
 ### Video controls
 
