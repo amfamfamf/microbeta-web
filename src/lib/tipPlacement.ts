@@ -9,11 +9,8 @@ export interface Box {
   bottom: number
 }
 
-/**
- * Where the on-video tip sits: the full card or the one-line pill, below or above the climber (y = its top), or
- * hidden behind a "Tip" button in the top control row when neither fits.
- */
-export type Placement = { mode: 'below' | 'above'; size: 'full' | 'pill'; y: number } | { mode: 'button' }
+/** Where the on-video tip card sits: below or above the climber (y = its top). It is always the full card. */
+export type Placement = { mode: 'below' | 'above'; y: number }
 
 /**
  * The climber's box at time `t`: the union of every keypoint above the overlay threshold over t ± 1 s, plus a margin,
@@ -57,17 +54,16 @@ interface Space {
   /** Free area: from the bottom of the top controls to the top of the bottom controls (no margin). */
   top: number
   bottom: number
-  /** Heights of the full card and of the one-line pill. */
+  /** Height of the tip card. */
   cardH: number
-  pillH: number
   /** Design gap (`--space-stack`) between the tip and the controls it is anchored to. */
   gap: number
 }
 
 const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && b0 < a1
 
-/** Extra room needed to step up a tier (button → pill → full), so a borderline fit does not flicker. */
-const TIER_SLACK = 8
+/** Extra room needed to take a new place clear of the climber, so a borderline fit does not flicker. */
+const SLACK = 8
 
 /** True when a tip `h` tall at `y` stays inside the free area and clear of the climber and the other bands. */
 function fits(y: number, h: number, s: Space, slack = 0): boolean {
@@ -131,15 +127,15 @@ function overlapFull(s: Space): { mode: 'below' | 'above'; y: number } {
 /**
  * Pick the tip's place: always the full card. Clear of the climber when it fits (hysteresis: the current place is kept
  * while it still fits), else over part of the climber (`overlapFull`). The tip re-anchors only when it re-places, or
- * when the tip changes (`reanchor`). The pill and the "Tip" button are no longer used (2026-12-01).
+ * when the tip changes (`reanchor`).
  */
 export function placeTip(prev: Placement | null, s: Space, reanchor = false): Placement {
-  const keep = !reanchor && prev && prev.mode !== 'button' && prev.size === 'full' ? prev : null
+  const keep = !reanchor ? prev : null
   if (keep && fits(keep.y, s.cardH, s)) return keep
-  const full = anchor(s.cardH, s, keep ? 0 : TIER_SLACK)
-  if (full) return { ...full, size: 'full' }
+  const clear = anchor(s.cardH, s, keep ? 0 : SLACK)
+  if (clear) return clear
   const over = overlapFull(s)
   // Same side as before: stay put (no jitter while the climber moves under it).
   if (keep && keep.mode === over.mode && keep.y === over.y) return keep
-  return { ...over, size: 'full' }
+  return over
 }

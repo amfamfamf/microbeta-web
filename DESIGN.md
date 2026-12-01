@@ -44,7 +44,7 @@ arrow mostly pointed at the wrong place. The code stays.
 `--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles, icon buttons), `--vc-rail` white 40%, `--vc-scrim`
 (Deep 900 gradient, 80% at the bottom edge to 0%), `--vc-scrim-top` (Deep 900, 35% at the top edge to 0%),
 `--vc-focus` `#8EE3FF` (focus ring on the video; the page
-`--accent` is too dark on video). Fall mark on the scrubber = `--ov-fall`, dashed.
+`--accent` is too dark on video). Fall mark on the scrubber = `--ov-fall`, a solid 4×16 px tick.
 
 Rules:
 - Ice 300 is never text on a light background. On light screens it always has a Deep 900 outline or Deep 900 text on it.
@@ -140,8 +140,8 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
 | `.pill.ready` / `.pill.analyzing` / `.pill.failed` | Status chips that differ by shape: dot / pulsing ring / ✕ |
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
 | `.stepper` | Job status (Uploading → Analyzing → Analyzed) |
-| `.vc-center`, `.vc-bar`, `.vc-btn` | Video controls on the video (see below) |
-| `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, dashed fall mark, dashed ghost windows, cue dots (`.ghosted` ring) |
+| `.vc-center`, `.vc-bar` | Video controls on the video (see below) |
+| `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, solid fall tick, tip ticks |
 | `.vc-top`, `.vc-icon` | On-video icon buttons (see Video controls) |
 | `.float-bar`, `.float-btn` | Floating back / share / ⋯ on result pages (see below) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
@@ -164,25 +164,25 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   reasons, not a percent). Text = the same evidence sentence
   as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
   ending inline (like the tip time m:ss) with `.tip-onward` "Swipe to see N tips →" (N = the tips after it; "Swipe to see 1 tip →") (13 px semibold, nowrap, a button to
-  tip 1; its 44 px hit area adds no line height). Same in the pill popover. No count, no m:ss, no
+  tip 1; its 44 px hit area adds no line height). No count, no m:ss, no
   confidence. ‹ is disabled on it; › or a swipe goes to tip 1, ‹ on tip 1 comes back. Tips keep their "(n of N)".
   Every new video opens on it (a feed clip again each time it becomes the current one; a job page on load); without
-  a fall reason or cues it starts at tip 1. It stays up until the viewer leaves it (a swipe, ‹ ›, the onward line, a cue dot). Its pill shows the
-  title only; tapping it opens the popover with the full text. The Details sheet has no "Why you fell" section.
+  a fall reason or cues it starts at tip 1. It stays up until the viewer leaves it (a swipe, ‹ ›, the onward line, a tip
+  tick). The Details sheet has no "Why you fell" section.
 - No auto-advance: playback never changes the card (why card or tip). Only the viewer does: a swipe, ‹ ›, the
-  onward line or a cue dot on the scrubber. The tip's time "m:ss" jumps to its moment and pauses there (never
+  onward line or a tip tick on the scrubber. The tip's time "m:ss" jumps to its moment and pauses there (never
   starts playback; pauses a playing video); the tip stays open.
 - Spacing: one extra space (0.3em margin) between a tip's title and "(n of N)", and between the last word and the time "m:ss"
   (HTML collapses a typed double space). The title row stays centered.
 - Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
   sideways = tip (≥ 40 px), up/down = the page or the feed scrolls (`touch-action: pan-y`). Not on another control
   (scrubber, buttons, chips, the tip card, which keeps its own swipe and arrows). At the first/last tip: a 260 ms,
-  12 px sideways bounce of the tip (card, pill or Tip button), no wrap. A tap on empty video = play/pause.
+  12 px sideways bounce of the tip card, no wrap. A tap on empty video = play/pause.
 - Feedback (job pages only): there is no row under the video. Tips are rated from ⋯ → "Give feedback on AI".
   Demo and share pages are read-only.
 - `.tip-card`: the open cue on the video, full video width minus 10 px each side, `--vc-card` glass (Deep 900 at 74%,
   blur 10 px). Title (14 px semibold) and text (13 px) in `--vc-fg` white: about 8:1 even over a white wall.
-  Title row: [‹] title "(1 of 3)" [›] (card, pill and popover). The count is weight 400. `.tip-step` chevrons sit at
+  Title row: [‹] title "(1 of 3)" [›]. The count is weight 400. `.tip-step` chevrons sit at
   the row's two ends: bare 16 px strokes, no circle, 44x44 hit areas reaching the card's
   edges, centered on the title's first 18 px line. The title is centered on the card (both arrows are 44 px, also
   when one is disabled, so the middle is the card's middle) and each wrapped line is centered; with one tip (no
@@ -195,22 +195,16 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   the card (the card is a focusable group), for the next/previous tip; the swipe stops at the card (no clip change)
   and `touch-action: pan-y` keeps vertical page scroll. A new tip re-anchors at the far edge for its own height.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
-  like the skeleton. The card never covers it, the top buttons, the scrubber bar, or the big play
-  button. Tiers, each tried below the climber first, then above: (1) the full card; (2) else `.tip-pill`, one line
-  [‹] title (n of N) [›] (same glass, 44 px tall, title ellipsized with a dotted underline: tap = open the text with
-  its m:ss in the popover); (3) else the tip hides and `.vc-tip`
-  ("Tip", 13 px semibold, the same 40 px `.vc-icon` circle) shows in the top control row, just left of the
-  ghost/eye/i group (absolutely placed, so they never move). Tapping the pill title or the Tip button opens `.tip-pop` (role dialog,
-  `--vc-sheet-pop`, Deep 900 at 90%): the card layout (‹ title (n of N) ›, text ending in m:ss) (prev/next keep it open on
-  the new tip). From the pill it grows toward the climber; from the Tip button it hangs 8 px under the top controls.
-  It may cover the video. Esc, a tap outside it, a cue change from the scrubber, or the card coming back
-  closes it. A placed full card keeps its tier while it fits; each step up (button → pill → full) needs 8 px of
-  slack (no flicker).
+  like the skeleton. The tip is always the full card (2026-12-01; the one-line pill, its popover and the "Tip"
+  button are gone). It never covers the top buttons, the scrubber bar or the big play button. Below the climber is
+  tried first, then above; a new place needs 8 px of slack (no flicker). With no room clear of the climber it goes to
+  the bottom or the top of the free area, whichever covers less of the climber (bottom on a tie), and stays there
+  while the climber moves under it.
   Anchor (as far from the climber as the band allows): below = at the bottom of its free band, `--space-stack`
   (16 px) above the controls zone (the scrubber, or the play button); above = at the top of its band,
   `--space-stack` under the control row. A band too short for the full gap gives the card all the
   room it has. y is in whole pixels, rounded away from the climber. Re-anchored only when it re-places or the tip changes. No tracked keypoints at the current frame (no
-  climber box, e.g. camera moved): nothing to avoid but the controls, so the card (else the pill) goes to the bottom
+  climber box, e.g. camera moved): nothing to avoid but the controls, so the card goes to the bottom
   of the lowest free band, `--space-stack` above the controls, unless its current place still fits (a short
   untracked gap does not make it jump). It keeps its place while it still fits, moves with a 200 ms
   transform/opacity transition, and re-checks on time, cue and size changes.
@@ -223,8 +217,7 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   44 px hit areas) on one baseline.
   - Left (`.vc-side.start`): ← back. Job page: "Back to My climbs"; demo deep link: "Home"; share link: "What is
     Sendsei?". None in the homepage feed.
-  - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). The Tip button, when used, sits
-    just left of this group. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
+  - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
   - Right (`.vc-side.end`): Share, then ⋯ (job page only). The share toast is portaled to `body`.
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My climbs, ⋯) above the status.
@@ -282,22 +275,22 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   video area has no long-press callout, text selection or context menu. Not on the raw (analyzing/failed) clip,
   which uses the browser's controls.
 - Every player control sits **on** the video. There is no control row under it.
-- Before the first play: only `.vc-center` (64 px circle, middle of the video). After the first play, seek or cue
-  jump: only the `.vc-btn` in the bar (44 px circle, play/pause). The bar button's slot is reserved from the start
-  (`.reserved`: hidden, `inert`, out of the tab order), so the track never moves; it fades in (no fade with reduced motion). The center button never comes back, so it never covers the
-  overlay of a paused moment.
-- `.vc-bar`: along the bottom edge, over `--vc-scrim`: the play/pause button (after the first play), the track, and
-  one time label `current / total` (12 px, `--vc-fg`). The fall is the dashed mark on the track only (no text).
+- Before the first play: only `.vc-center` (64 px circle, middle of the video). After the first play, seek or tip
+  jump it is gone for good, so it never covers the overlay of a paused moment. There is no play button in the bar
+  (2026-12-01): a tap on the video plays/pauses, and Space or K plays/pauses while the timeline has focus.
+- `.vc-bar`: along the bottom edge, over `--vc-scrim`: the track (full width) and one time label `current / total`
+  (12 px, `--vc-fg`). The fall is a solid tick on the track only (no text): 4×16 px `--ov-fall` with a 1 px Deep
+  outline, wider than a tip tick.
 - Track: 28 px visual, 44 px hit area (`::after`).
-- Cue dots `.cue-dot`: one per cue moment, on the track. 10 px white dot with a Deep outline; the dot of the cue
-  open on the video is 14 px `--cog` with a glow. Each has a 44 px hit area and sits above the track, so a tap
-  on a dot opens its cue instead of seeking.
-- Sync both ways: a tap on a dot seeks the video and opens that cue on the video; prev/next on the tip highlights
-  that cue's dot. Playing past a cue's moment does not open it (no auto-advance).
+- Tip ticks `.cue-dot` (2026-12-01, were dots): one per cue moment, on the track. A 2×10 px white tick with a Deep
+  outline; the tick of the tip open on the video is 3×16 px `--cog` with a glow, so the position knob is the only
+  circle. Each has a 44 px hit area and sits above the track, so a tap on a tick opens its tip instead of seeking.
+- Sync both ways: a tap on a tick seeks the video and opens that tip on the video; prev/next on the tip highlights
+  that tip's tick. Playing past a cue's moment does not open it (no auto-advance).
 - `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Ghost (when the
   result has one), Overlay (eye) and Details (i) in the center, fixed in place.
   Overlay off hides everything on the video except the eye: skeleton, scrubber and time, the tip/why card and its
-  arrows, the Tip button, the big play button, back, ghost, i, share and ⋯ (unmounted; ghost and i
+  arrows, the big play button, back, ghost, i, share and ⋯ (unmounted; ghost and i
   keep their slots with `visibility: hidden` (`.vc-gone`) so the eye stays in the same spot), and the row's scrim
   (`.vc-top.bare`). A tap on the video still plays/pauses. Off-video chrome (header, "n of 7", "Swipe up for
   more") stays. Overlay on brings everything back as it was. `.vc-icon` buttons, 40 px circles
@@ -308,13 +301,8 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
     (`mb.ghost`, inside try/catch). v1.12: one ghost per attempt that ends in a fall, from the last moment of
     control to controlling the target hold. The ghost of the attempt on screen is drawn whenever the current frame
     is inside its `start_frame..end_frame`, whatever cue is open. v1.11 ghosts (no `attempt`) keep the old rule: only
-    the open cue's ghost, only inside its window. Overlay off hides the ghost drawing, its track marks and its dot
-    ring. There is no Legend.
-  - Ghost window on the track `.scrubber-ghost`: a thin 2 px dashed `--ov-ghost-tag` segment just under the rail
-    for each ghost in the play window, so the viewer knows when to look. `pointer-events: none`: taps go to the
-    track and the cue dots.
-  - When the visible ghost has a `cue_index`, that cue's dot gets `.ghosted`: a 2 px `--ov-ghost-tag` ring outside
-    its outline, only while the ghost is visible. Tapping the dot or card still plays the cue's moment.
+    the open cue's ghost, only inside its window. Overlay off hides the ghost drawing. There is no Legend. The
+    timeline shows no ghost windows and no ring on a tick (removed 2026-12-01).
 - Demo feed only: under the video, `.clip-nav-row`: "3 of 7" (12 px, `--text-muted`), centered. No clip arrows:
   clips change by swiping the feed.
 - Every one-screen result view (feed, job page, share link): a Details button (`.vc-icon`, "i" in a circle,
@@ -325,7 +313,7 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
 - One-screen views (`ResultView fill`: feed item, job page, share link) are sized in CSS, not measured: `.result.fill`
   `.player` and `.video-stage` take the height left in their host (flex 1), the stage is a size container, and
   `.video-box` is `min(100cqw, 100cqh * --ar)` wide with the video's aspect ratio, so the whole video always fits
-  (late font loads, phone browser bars and full screen included). When the box is under 260 px wide (short phones),
+  (late font loads and phone browser bars included). When the box is under 260 px wide (short phones),
   the control row and bar tighten (6 px padding, 4 px gaps) so back/share and ghost/eye/i stay on one line.
 - Other views: `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
   viewport, as CSS `vh`, but never more than `100svh`, the height with a phone browser's bars shown) below its top
@@ -400,27 +388,21 @@ no sign-in).
     768 px.
   - An old `#/?hero=…` link is ignored (there are no variants any more).
 - Measured (eyebrow, title, subhead and the whole video on screen, no page scroll): 375x667 video 220x391 (the tip
-  shows as the pill); 375x812 302x536; 390x844 319x567; 430x932 367x652; 1440x900 314x558. Under the video, one line: "1 of 4 · ↑ Swipe
+  card covers the climber least); 375x812 302x536; 390x844 319x567; 430x932 367x652; 1440x900 314x558. Under the video, one line: "1 of 4 · ↑ Swipe
   up for more" (`.clip-count`, `.clip-hint.touch`; no hint on the last clip).
 - Desktop and tablet (from 768 px): the feed page is up to 1200 px wide and its head is centered. The video sits at
   the bottom of its space (it is capped at 62vh), so the counter stays directly under it.
 - Mouse/trackpad screens (`(hover: hover) and (pointer: fine)`): the counter reads "1 of 4 · ↓ Scroll for more"
   (`.clip-hint.fine`), and from 640 px wide two `.clip-step` buttons (44 px circles, `--surface` fill, `--border`
   edge, chevron up/down, "Previous clip" / "Next clip") sit 12 px right of the video, centered on it. Disabled at the
-  first and last clip; hidden on touch screens and in full screen.
-- Full screen (homepage and demo feed): `.vc-fs` at the right end of the bar (`.vc-bar.has-fs`, columns 44 px |
-  scrubber | 44 px), the same 44 px `.vc-btn` circle as play/pause, four-corners icon ("Full screen" / "Exit full
-  screen"). Hidden with the eye, like the rest of the bar; above the swipe hint (z-index), so the hint never covers
-  it. It toggles `.feed.fs`: the Fullscreen API on the feed frame where elements can go full screen; on iPhone
-  Safari (video-only full screen, which would lose the overlays) a fixed full-viewport layer (`z-index: 40`) plus a
-  history entry, so the back gesture exits. Esc exits both. In full screen the clips are edge to edge on
-  `--vc-stage-bg` (black), no title, no "n of 7"; the same swipes, wheel and keys move clips and tips.
+  first and last clip; hidden on touch screens.
+- Full screen: removed (2026-12-01; no button, no mode, `lib/fullscreen.ts` deleted).
 - First-visit swipe hint (homepage feed only; `DemoFeed swipeHint`, `SwipeHint`, `lib/swipeHint.ts`): over the
   current clip's video (ResultView `overlay` slot, `.vc-overlay`, inside the video box above the controls), a
   `--vc-hint-scrim` (Deep 900 at 55%, same in both themes) with, centered: a bouncing up chevron, a pointing hand
   (48 px, white) that travels up 72 px with a fading trail under the fingertip, fades and repeats (1.6 s loop), and
-  "Swipe up for more clips" (16 px semibold, white). While it shows, the big play button, the tip/why card and the
-  Tip button are hidden (`visibility`, layout kept). It stays until the first interaction anywhere: pointer down
+  "Swipe up for more clips" (16 px semibold, white). While it shows, the big play button and the tip/why card are
+  hidden (`visibility`, layout kept). It stays until the first interaction anywhere: pointer down
   (on the hint, the video, a control or the top bar), wheel, or a key. Then it fades out (200 ms) and never shows
   again in this browser (`localStorage` `mb.swipe_hint_seen`, try/catch; blocked storage = once per page load). A
   tap on the hint only dismisses it (no play, no tip change); a swipe up that starts on it dismisses it and goes to
