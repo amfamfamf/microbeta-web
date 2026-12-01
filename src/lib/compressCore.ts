@@ -17,7 +17,7 @@ import {
   type Rotation,
 } from 'mediabunny'
 import { GpuFrames, isHdrTransfer } from './hdrFrames'
-import { bitrateFor, noEncoder, planCompress, SERVER_MAX_BYTES, TARGET_BITRATE, TARGET_FPS, type CompressPlan } from './compressPlan'
+import { AUDIO_BITRATE, bitrateFor, noEncoder, planCompress, SERVER_MAX_BYTES, TARGET_BITRATE, TARGET_FPS, type CompressPlan } from './compressPlan'
 
 export type CompressResult =
   /** Upload this file (the original when `blob` is null). */
@@ -107,7 +107,10 @@ export function compressJob(file: Blob): CompressJob {
                 processedHeight: plan.height,
               }
             : { ...encode, width: plan.width, height: plan.height, fit: 'contain' }
-          conversion = await Conversion.init({ input, output, tracks: 'primary', video, audio: { discard: true } })
+          // Audio is kept (2026-12-01) as AAC at 64 kbps (re-encoded, so its size is known). A browser that cannot
+          // encode AAC drops the audio track only; the video still converts (mediabunny keeps the conversion valid).
+          const audio = { codec: 'aac', quality: new Quality(AUDIO_BITRATE), forceTranscode: true } as const
+          conversion = await Conversion.init({ input, output, tracks: 'primary', video, audio, showWarnings: false })
           if (!conversion.isValid) return fallback(file.size, ms())
           if (onProgress) conversion.onProgress = (p) => onProgress(p)
           try {

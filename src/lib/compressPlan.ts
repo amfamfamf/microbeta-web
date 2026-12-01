@@ -8,23 +8,25 @@ export const MB = 1024 * 1024
 export const SERVER_MAX_BYTES = 50 * MB
 /** Already this small and at most 720p: upload the original as it is. */
 export const KEEP_MAX_BYTES = 45 * MB
-/** Output: short side 720 px (never larger than the source), 30 fps, H.264, no audio, at most 3.5 Mbps. */
+/** Output: short side 720 px (never larger than the source), 30 fps, H.264 at most 3.5 Mbps, AAC audio at 64 kbps. */
 export const TARGET_SHORT_SIDE = 720
 export const TARGET_FPS = 30
 export const TARGET_BITRATE = 3_500_000
+/** Audio (2026-12-01, was dropped): AAC at 64 kbps. The video bitrate leaves room for it inside the budget. */
+export const AUDIO_BITRATE = 64_000
 /** Aim the output at this size (5 MB under the server limit), with 6 % slack for encoder overshoot and the container. */
 export const BUDGET_BYTES = 45 * MB
 const SLACK = 0.94
 const MIN_BITRATE = 1_000_000
 
 /**
- * v1.27 (clips up to 3 minutes, still 50 MB): the bitrate for a clip of `durationS` seconds, so the file fits the
- * budget. 3.5 Mbps up to about 101 s, then less (180 s → about 1.97 Mbps). Unknown length → 3.5 Mbps (the size is
- * checked after the encode).
+ * v1.27 (clips up to 3 minutes, still 50 MB): the video bitrate for a clip of `durationS` seconds, so video plus
+ * audio (`AUDIO_BITRATE`) fit the budget. 3.5 Mbps up to about 99 s, then less (180 s → about 1.91 Mbps). Unknown
+ * length → 3.5 Mbps (the size is checked after the encode).
  */
 export function bitrateFor(durationS: number | null | undefined): number {
   if (!durationS || !(durationS > 0)) return TARGET_BITRATE
-  const fit = Math.floor((BUDGET_BYTES * 8 * SLACK) / durationS)
+  const fit = Math.floor((BUDGET_BYTES * 8 * SLACK) / durationS) - AUDIO_BITRATE
   return Math.max(MIN_BITRATE, Math.min(TARGET_BITRATE, fit))
 }
 

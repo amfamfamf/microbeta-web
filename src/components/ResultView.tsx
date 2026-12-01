@@ -4,6 +4,7 @@ import { HoldSpeed, inHoldZone } from '../lib/holdSpeed'
 import { createPortal } from 'react-dom'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
+import { hasAudio, readSoundOn, writeSoundOn } from '../lib/sound'
 import { alignedOf, alignFor, divergeText, hasAlign, nearMove, scaleText, trailAt } from '../lib/align'
 import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf } from '../lib/fallVsSend'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
@@ -51,6 +52,11 @@ interface Props {
   actions?: ReactNode | ((d: ResultDetails) => ReactNode)
   /** False (signed-out homepage, 2026-12-01): no control row on top of the video at all. Default true. */
   topBar?: boolean
+  /**
+   * Signed-in pages (climb player, job page; 2026-12-01): a sound button in the top row. Videos always start muted;
+   * the viewer's choice is remembered (`mb.sound`). Hidden when the video has no audio track. Default false.
+   */
+  sound?: boolean
   /** False for a feed neighbor: no playing, no overlay drawing, no tip. Default true. */
   active?: boolean
   /** Homepage demo: no attempt/"Full video" row above the video. */
@@ -104,6 +110,13 @@ const SenderIcon = () => (
     <path d="M17 2v6M17 2h4l-1.2 1.5L21 5h-4" />
   </svg>
 )
+/** Sound: a speaker with waves (on) or with a cross (off). */
+const SoundIcon = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    {on ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
+  </svg>
+)
 /** Back (control row): an arrow pointing left. */
 const BackIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
@@ -136,7 +149,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, topBar = true, active = true, overlay, clipSteps, note }: Props) {
+export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, topBar = true, sound = false, active = true, overlay, clipSteps, note }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -184,6 +197,24 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const [videoError, setVideoError] = useState(false)
   const [ghostOn, setGhostOn] = useState(readGhostOn)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  // Sound (signed-in pages only): muted unless the viewer turned it on; a feed neighbor is always muted.
+  const [soundOn, setSoundOn] = useState(readSoundOn)
+  const [audio, setAudio] = useState<{ url: string; has: boolean | null }>({ url: videoUrl, has: null })
+  const hasTrack = audio.url === videoUrl ? audio.has : null
+  const probeAudio = (v: HTMLVideoElement) => {
+    const m = v as HTMLVideoElement & { mozHasAudio?: boolean; audioTracks?: { length: number }; webkitAudioDecodedByteCount?: number }
+    let played = 0
+    for (let i = 0; i < v.played.length; i++) played += v.played.end(i) - v.played.start(i)
+    const has = hasAudio({ mozHasAudio: m.mozHasAudio, audioTracks: m.audioTracks, webkitAudioDecodedByteCount: m.webkitAudioDecodedByteCount, played })
+    if (has !== null && (audio.url !== videoUrl || audio.has !== has)) setAudio({ url: videoUrl, has })
+  }
+  const toggleSound = () => {
+    const next = !soundOn
+    // Set it inside the tap: iPhone Safari only unmutes in a user gesture.
+    if (videoRef.current) videoRef.current.muted = !next
+    setSoundOn(next)
+    writeSoundOn(next)
+  }
   // v1.22 fall vs send: the sender ghost (your send mapped onto this clip). Off until the viewer turns it on.
   const [senderOn, setSenderOn] = useState(false)
   const pairs = useMemo(() => comparisons(result), [result])
@@ -327,6 +358,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   useEffect(() => {
     paint(videoRef.current?.currentTime ?? 0)
   }, [overlayOn, layers, ghostOn, activeCue, active, senderOn, paint])
+  useEffect(() => {
+    const v = videoRef.current
+    if (v) v.muted = !(sound && soundOn && active)
+  }, [sound, soundOn, active, videoUrl])
   // Feed: an item that stops being the active one pauses.
   useEffect(() => {
     if (!active) videoRef.current?.pause()
@@ -758,7 +793,11 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               setStarted(true)
               onPlay?.()
             }}
-            onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
+            onLoadedMetadata={(e) => {
+              if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration)
+              if (sound) probeAudio(e.currentTarget)
+            }}
+            onTimeUpdate={sound && hasTrack === null ? (e) => probeAudio(e.currentTarget) : undefined}
             onError={() => setVideoError(true)}
             onClick={() => !swiped.current && togglePlay()}
           />
@@ -836,6 +875,19 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               >
                 <EyeIcon off={!overlayOn} />
               </button>
+              {sound && hasTrack !== false && (
+                // A playback control, not part of the overlay: it stays when the eye hides everything else.
+                <button
+                  type="button"
+                  className="vc-icon"
+                  aria-pressed={soundOn}
+                  aria-label="Sound"
+                  title={soundOn ? 'Mute' : 'Turn sound on'}
+                  onClick={toggleSound}
+                >
+                  <SoundIcon on={soundOn} />
+                </button>
+              )}
               {fill && typeof actions !== 'function' && (
                 <button
                   type="button"

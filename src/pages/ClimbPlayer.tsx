@@ -200,6 +200,7 @@ function ClimbItem({
         back={BACK}
         clipSteps={steps}
         note={send ? sendNote(attemptsBelow) : undefined}
+        sound
         actions={(d) => (
           <>
             <ShareButton job={job} className="vc-icon" />

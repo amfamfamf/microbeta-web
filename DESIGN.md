@@ -222,6 +222,14 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   - Center (`.vc-top-group`): ghost (when the result has one), eye, and on the share page i
     (Details). Signed-in pages (job page, climb player) have no i: Details is the first item of ⋯. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
+  - Sound (signed-in pages only: climb player and job page; `ResultView sound`, 2026-12-01): a `.vc-icon` after the
+    eye, speaker with waves (on) or a cross (off), `aria-label` "Sound", `aria-pressed`, title "Turn sound on" /
+    "Mute". Videos always start muted; the choice is kept in `localStorage` `mb.sound` (try/catch) and set on the
+    video inside the tap (iPhone unmutes only in a gesture). A feed neighbor is always muted. Hidden when the video
+    has no audio track (`lib/sound.ts`: `mozHasAudio`, `audioTracks`, or Chrome's `webkitAudioDecodedByteCount`
+    still 0 after 1 s played; unknown = shown). It is a playback control, so the eye does not hide it. Not on the
+    share page; the demo pages have no control row. The player loads the worker's copy (`results/…/video.mp4`), so
+    sound needs the backend to keep audio there.
   - Right (`.vc-side.end`): Share, then ⋯ (signed-in pages only). The share page has Share only; the demo pages
     have no Share (removed 2026-12-01). The share toast is portaled to `body`.
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My climbs, ⋯) above the status.
@@ -746,8 +754,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Shrink before upload (v1.26.1, Organize)
 - Storage takes at most 50 MB per video, so each picked video is re-encoded on the device before POST /uploads
   (`lib/compress.ts` → `compress.worker.ts`, WebCodecs + mediabunny 1.66.0, pinned): H.264, short side 720 px (no
-  upscaling), 30 fps, no audio. Bitrate by length (v1.27, `bitrateFor`): 3.5 Mbps up to about 101 s, then 45 MB × 8
-  × 0.94 ÷ length (180 s → about 1.97 Mbps), so a 3-minute clip fits 50 MB with margin; still over 50 MB after the
+  upscaling), 30 fps, audio kept as AAC at 64 kbps (2026-12-01, was dropped; a browser that cannot encode AAC drops
+  only the audio). Video bitrate by length (v1.27, `bitrateFor`): 3.5 Mbps up to about 99 s, then 45 MB × 8 × 0.94 ÷
+  length − 64 kbps (180 s → about 1.91 Mbps), so a 3-minute clip with its audio fits 50 MB with margin; still over 50 MB after the
   encode → one more try at 75 %, then "This video is still over 50 MB after shrinking it. Trim it to the climb." One video shrinks at a time; the uploads
   keep their own two slots, so video 2 shrinks while video 1 uploads. The decision is `planCompress`
   (`lib/compressPlan.ts`): already ≤ 720p and ≤ 45 MB → the original as it is; no WebCodecs/H.264 encoder (or the
