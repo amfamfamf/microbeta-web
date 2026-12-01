@@ -910,9 +910,6 @@ export function GroupUpload() {
                 <span className="route-name">
                   {g.colour && <span className={`swatch-dot hold-${g.colour}`} aria-hidden />}
                   {nameOf(g)}
-                </span>{' '}
-                <span className="muted small">
-                  {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
                 </span>
               </h2>
               {/* Which route this is: its videos' first frames, big enough to see the hold color, in route order. A tap

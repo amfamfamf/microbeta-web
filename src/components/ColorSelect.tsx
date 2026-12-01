@@ -49,32 +49,31 @@ export function ColorSelect({
     setOpen(false)
   }
 
-  // Place the list under the button (or above it), and keep it there while the page scrolls or resizes.
+  // Place the list fully below the button with a 6 px gap, never over it. If there is not room below, first scroll
+  // the page up so there is (as far as the page can scroll, keeping the button under the top bar); only if that is
+  // still not enough does it open above the button. It follows the button while the page scrolls or resizes.
   useLayoutEffect(() => {
     if (!open) return
+    const GAP = 6
+    const EDGE = 8
+    const WANT = 360
+    const r0 = btnRef.current?.getBoundingClientRect()
+    if (r0) {
+      const short = WANT - (window.innerHeight - r0.bottom - GAP - EDGE)
+      const canScroll = document.documentElement.scrollHeight - window.innerHeight - window.scrollY
+      const keepTop = r0.top - 80 // stay clear of the sticky top bar
+      const by = Math.min(short, canScroll, keepTop)
+      if (short > 0 && by > 0) window.scrollBy({ top: by, behavior: 'instant' })
+    }
     const place = () => {
       const r = btnRef.current?.getBoundingClientRect()
       if (!r) return
-      const gap = 6
-      const below = window.innerHeight - r.bottom - gap - 8
-      const above = r.top - gap - 8
-      const want = 360
+      const below = window.innerHeight - r.bottom - GAP - EDGE
+      const above = r.top - GAP - EDGE
       const width = Math.max(r.width, 200)
-      const left = Math.min(Math.max(8, r.right - width), window.innerWidth - width - 8)
-      if (below >= Math.min(want, 240) || below >= above)
-        setPos({
-          left,
-          width,
-          top: r.bottom + gap,
-          maxHeight: Math.min(want, below),
-        })
-      else
-        setPos({
-          left,
-          width,
-          bottom: window.innerHeight - r.top + gap,
-          maxHeight: Math.min(want, above),
-        })
+      const left = Math.min(Math.max(EDGE, r.right - width), window.innerWidth - width - EDGE)
+      if (below >= Math.min(WANT, 200) || below >= above) setPos({ left, width, top: r.bottom + GAP, maxHeight: Math.min(WANT, below) })
+      else setPos({ left, width, bottom: window.innerHeight - r.top + GAP, maxHeight: Math.min(WANT, above) })
     }
     place()
     window.addEventListener('scroll', place, true)
@@ -96,10 +95,17 @@ export function ColorSelect({
     return () => document.removeEventListener('pointerdown', onDown)
   }, [open])
 
-  // Keep the active option in view.
-  useEffect(() => {
-    if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' })
-  }, [open, active, listId])
+  // Keep the active option in view (on open: the chosen value). Scrolls the list only, never the page.
+  const shown = open && !!pos
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const el = list?.children[active] as HTMLElement | undefined
+    if (!shown || !list || !el) return
+    const pad = 6
+    if (el.offsetTop - pad < list.scrollTop) list.scrollTop = el.offsetTop - pad
+    else if (el.offsetTop + el.offsetHeight + pad > list.scrollTop + list.clientHeight)
+      list.scrollTop = el.offsetTop + el.offsetHeight + pad - list.clientHeight
+  }, [shown, active])
 
   const current = value ? HOLD_COLOURS.indexOf(value) : -1
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {

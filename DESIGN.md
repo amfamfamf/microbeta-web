@@ -453,7 +453,7 @@ no sign-in).
 - Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Sendsei uses this for more
   personalized tips", no period: one line at 375 px, wraps to two at 320): one compact `.card.details-card` per
   route: the `.route-head` (the chosen color's 18 px dot, or the Kilter grid, before the live name, aria-hidden and
-  absent until a color is picked; "N videos" right), a `.thumb-strip` of that route's thumbnails, then
+  absent until a color is picked; no video count, as on Organize), a `.thumb-strip` of that route's thumbnails, then
   `.route-fields` (no panel background inside the card).
   - Thumbnails: 96x128 `PlayThumb` buttons (`--r-inner`, ▶ glyph), big enough to see the hold color, in route order.
     A tap opens the full-screen player (VideoViewer; iPhone Safari: the native player); closing returns focus. The
@@ -462,8 +462,10 @@ no sign-in).
     `.field-stack` (label above, control full card width; Color, Grade, Wall angle stacked). **All three are required; nothing is preselected** (2026-11-30;
     the old remembered wall angle is gone):
     - "Color": `ColorSelect`, a custom select-only combobox (button `role="combobox"`, `aria-haspopup="listbox"`,
-      `aria-activedescendant`) with a portalled `.menu.listbox` (fixed under the button, or above it when there is no
-      room). Every option and the chosen value show the 18 px `--hold-*` dot (Kilter board: the dotted grid) beside
+      `aria-activedescendant`) with a portalled `.menu.listbox`, fixed fully below the button with a 6 px gap, never
+      over it. When there is not room below, opening first scrolls the page up so there is; only if the page cannot
+      scroll far enough does it open above the button. On open the active option is the chosen value, scrolled into
+      view inside the list (the page does not move for it); nothing chosen = the first option. Every option and the chosen value show the 18 px `--hold-*` dot (Kilter board: the dotted grid) beside
       the name, never color alone; the chosen option is bold with a ✓. Placeholder "Pick a color". Keys: Enter / Space
       / arrows open; arrows, Home, End move; Enter / Space choose; Escape closes; Tab closes; letters jump
       (type-ahead, 500 ms; one letter repeated cycles). A tap outside closes it. Focus stays on the button.
