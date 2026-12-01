@@ -1,9 +1,26 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
-import { RoutePicker } from '../components/RoutePicker'
+import {
+  closestCenter,
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  pointerWithin,
+  TouchSensor,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { keysOf, moveTo, stepTarget } from '../lib/reorder'
 import { VideoOverlay } from '../components/VideoViewer'
 import { bandFor, GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
 import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError, uploadReady } from '../lib/api'
@@ -219,11 +236,13 @@ export function GroupUpload() {
   const [serverNames, setServerNames] = useState<Record<string, string>>({})
   const [groupErr, setGroupErr] = useState<Record<string, string>>({})
   const [running, setRunning] = useState(false)
+  // Drag to reorder (Organize): the row being dragged (pointer or touch), or picked up with the keyboard; the route it
+  // started in stays shown (empty) until the drop, so routes do not renumber mid-drag; `before` restores on cancel.
   const [dragKey, setDragKey] = useState<string | null>(null)
-  // The route (or 'new') a dragged row is over. Drag to move is for a mouse or trackpad only (pointer: fine);
-  // phones and keyboards use the Move menu.
-  const [overKey, setOverKey] = useState<string | null>(null)
-  const [canDrag] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches)
+  const [overNew, setOverNew] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+  const dragFrom = useRef<{ group: string; before: Clip[] } | null>(null)
+  const [announce, setAnnounce] = useState('')
   // Full-screen player (not iPhone Safari, which uses its native player): the clip's object URL, its label, and
   // the thumbnail to give focus back to.
   const [viewer, setViewer] = useState<{ src: string; label: string; from: HTMLButtonElement } | null>(null)
@@ -363,6 +382,7 @@ export function GroupUpload() {
     const made_ = sets.map(() => newGroup())
     const byKey = new Map(fresh.map((c) => [c.key, c]))
     setGroups((gs) => [...gs, ...made_])
+    // The array order is the order in each route (and group_index); new videos start in capture order.
     setClips((cs) => [...cs, ...sets.flatMap((keys, i) => keys.map((k) => ({ ...byKey.get(k)!, group: made_[i].key })))])
     // Start uploading now, while the user organizes (oldest first, the order they are listed).
     for (const c of [...fresh].sort((a, b) => a.capturedAt - b.capturedAt)) {
@@ -399,16 +419,11 @@ export function GroupUpload() {
     queue.remove(key) // cancels its upload and deletes the server upload
     setClips((cs) => cs.filter((x) => x.key !== key))
   }
-  const moveClip = (key: string, to: string) => {
-    if (to === 'new') {
-      const g = newGroup()
-      setGroups((gs) => [...gs, g])
-      setClip(key, { group: g.key })
-    } else setClip(key, { group: to })
-  }
-  // Groups with at least one video, in order; empty ones disappear.
-  const live = groups.filter((g) => clips.some((c) => c.group === g.key))
-  const clipsOf = (g: string) => clips.filter((c) => c.group === g).sort((a, b) => a.capturedAt - b.capturedAt)
+  // Groups with at least one video, in order; empty ones disappear (except the one a drag started from, until the drop).
+  const keep = dragKey || picked ? dragFrom.current?.group : undefined
+  const live = groups.filter((g) => g.key === keep || clips.some((c) => c.group === g.key))
+  // The clips array order is the order within a route (drag to reorder); it is the order sent to POST /groups.
+  const clipsOf = (g: string) => clips.filter((c) => c.group === g)
   // Names as the server will give them (v1.24): "Blue V4", "Blue", "Kilter V5", "· 2" for a repeat; live from the picks.
   // Before a color is picked (all of Organize): "Route 1", "Route 2", … in order, renumbered when one empties out.
   const names = routeNames(live)
@@ -416,24 +431,126 @@ export function GroupUpload() {
     const i = live.indexOf(g)
     return g.colour ? names[i] : `Route ${i + 1}`
   }
-
-  const onDrop = (e: DragEvent, g: string) => {
-    e.preventDefault()
-    const k = e.dataTransfer.getData('text/plain') || dragKey
-    if (k) moveClip(k, g)
-    setDragKey(null)
-    setOverKey(null)
+  /** "Route 2, position 1", from a clips list (after a move). */
+  const placeOf = (list: Clip[], key: string, gs: Group[] = groups) => {
+    const c = list.find((x) => x.key === key)
+    if (!c) return ''
+    const shown = gs.filter((g) => list.some((x) => x.group === g.key))
+    const g = shown.find((x) => x.key === c.group)
+    const name = g?.colour ? routeNames(shown)[shown.indexOf(g)] : `Route ${shown.findIndex((x) => x.key === c.group) + 1}`
+    return `${name}, position ${keysOf(list, c.group).indexOf(key) + 1}`
   }
-  const dropProps = (g: string) => ({
-    onDragOver: (e: DragEvent) => {
-      e.preventDefault()
-      if (overKey !== g) setOverKey(g)
-    },
-    onDragLeave: (e: DragEvent) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverKey((k) => (k === g ? null : k))
-    },
-    onDrop: (e: DragEvent) => onDrop(e, g),
+  /** Move a clip to route `to` (or a new route, after the others) at `index`; returns where it is now, e.g. "Route 3, position 1". */
+  const place = (key: string, to: string, index: number): string => {
+    let target = to
+    let gs = groups
+    if (to === 'new') {
+      const g = newGroup()
+      gs = [...groups, g]
+      setGroups(gs)
+      target = g.key
+    }
+    const next = moveTo(clips, key, target, index)
+    setClips(next)
+    return placeOf(next, key, gs)
+  }
+
+  // Pointer and touch drag (dnd-kit). Touch: press and hold the handle 250 ms (a normal swipe still scrolls).
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  )
+  const groupOfId = (id: string) => (id.startsWith('route:') ? id.slice(6) : clips.find((c) => c.key === id)?.group)
+  // Prefer the row under the pointer, then the route card under it, then the nearest row.
+  const collide: CollisionDetection = (args) => {
+    const hits = pointerWithin(args)
+    const row = hits.find((h) => !String(h.id).startsWith('route:') && h.id !== 'new')
+    if (row) return [row]
+    return hits.length ? hits : closestCenter(args)
+  }
+  const onDragStart = ({ active }: DragStartEvent) => {
+    const key = String(active.id)
+    dragFrom.current = { group: clips.find((c) => c.key === key)!.group, before: clips }
+    setDragKey(key)
+    setPicked(null)
+  }
+  // Crossing into another route moves the clip there at once (the rows make room); within a route, sortable animates
+  // and the move is made on drop.
+  const onDragOver = ({ active, over }: DragOverEvent) => {
+    setOverNew(over?.id === 'new')
+    if (!over || over.id === 'new') return
+    const key = String(active.id)
+    const to = groupOfId(String(over.id))
+    const from = clips.find((c) => c.key === key)?.group
+    if (!to || to === from) return
+    let index = keysOf(clips, to).length
+    if (!String(over.id).startsWith('route:')) {
+      index = keysOf(clips, to).indexOf(String(over.id))
+      const r = active.rect.current.translated
+      if (r && r.top + r.height / 2 > over.rect.top + over.rect.height / 2) index++
+    }
+    setClips((cs) => moveTo(cs, key, to, index))
+  }
+  const endDrag = () => {
+    setDragKey(null)
+    setOverNew(false)
+    dragFrom.current = null
+  }
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const key = String(active.id)
+    let where = placeOf(clips, key)
+    if (over?.id === 'new') where = place(key, 'new', 0)
+    else if (over && !String(over.id).startsWith('route:') && over.id !== key) {
+      const to = groupOfId(String(over.id))
+      if (to) where = place(key, to, keysOf(clips, to).indexOf(String(over.id)))
+    }
+    setAnnounce(`Moved to ${where}.`)
+    endDrag()
+  }
+  const onDragCancel = () => {
+    if (dragFrom.current) setClips(dragFrom.current.before)
+    setAnnounce('Move cancelled.')
+    endDrag()
+  }
+
+  // Keyboard, on the focused handle: Space picks up, arrows move (crossing routes), Space drops, Escape cancels.
+  const focusHandle = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const k = focusHandle.current
+    if (!k) return
+    focusHandle.current = null
+    document.querySelector<HTMLButtonElement>(`[data-handle="${k}"]`)?.focus()
   })
+  const onHandleKey = (key: string, e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault()
+      if (picked === key) {
+        setPicked(null)
+        dragFrom.current = null
+        setAnnounce(`Dropped in ${placeOf(clips, key)}.`)
+      } else {
+        dragFrom.current = { group: clips.find((c) => c.key === key)!.group, before: clips }
+        setPicked(key)
+        setAnnounce(`Picked up, ${placeOf(clips, key)}. Arrow keys move it, Space drops it, Escape cancels.`)
+      }
+    } else if (picked === key && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault()
+      const order = live.map((g) => g.key).filter((g) => clips.some((c) => c.group === g))
+      const t = stepTarget(clips, order, key, e.key === 'ArrowUp' ? -1 : 1)
+      if (!t) return
+      focusHandle.current = key
+      setAnnounce(`Moved to ${place(key, t.group, t.index)}.`)
+    } else if (picked === key && e.key === 'Escape') {
+      e.preventDefault()
+      const before = dragFrom.current?.before ?? clips
+      setClips(before)
+      setPicked(null)
+      dragFrom.current = null
+      focusHandle.current = key
+      setAnnounce(`Move cancelled. Back in ${placeOf(before, key)}.`)
+    }
+  }
+  const draggedClip = dragKey ? clips.find((c) => c.key === dragKey) : undefined
 
   /**
    * v1.23, per route: wait for its videos to finish uploading (they started at pick time; failed ones retry here),
@@ -653,51 +770,55 @@ export function GroupUpload() {
           <h1>Organize videos</h1>
           <p className="muted">Group your videos by route and mark your sends.</p>
           {rejected.length > 0 && <RejectedList list={rejected} />}
-          {live.map((g) => (
-            <section
-              key={g.key}
-              className={'route-sec' + (dragKey ? ' drop-ok' : '') + (dragKey && overKey === g.key ? ' drop-over' : '')}
-              {...dropProps(g.key)}
-              aria-labelledby={`rt-${g.key}`}
-            >
-              <h2 className="route-head" id={`rt-${g.key}`}>
-                {nameOf(g)}
-              </h2>
-              <ul className="clip-list">
-                {clipsOf(g.key).map((c) => (
-                  <ClipRow
-                    key={c.key}
-                    clip={c}
-                    thumb={thumbs[c.key]}
-                    onPlay={(el) => play(c, el)}
-                    state={stateOf(c)}
-                    canDrag={canDrag}
-                    dragging={dragKey === c.key}
-                    groups={live.map((x) => ({ key: x.key, name: nameOf(x) }))}
-                    onChange={(p) => setClip(c.key, p)}
-                    onAllowDup={() => queue.allowDuplicate(c.key)}
-                    onMove={(to) => moveClip(c.key, to)}
-                    onRemove={() => removeClip(c.key)}
-                    onAskRemove={() => setConfirmRemove(c.key)}
-                    flash={flashKey === c.key}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/plain', c.key)
-                      setDragKey(c.key)
-                    }}
-                    onDragEnd={() => {
-                      setDragKey(null)
-                      setOverKey(null)
-                    }}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-          {dragKey && (
-            <div className={'route-new-drop' + (overKey === 'new' ? ' drop-over' : '')} {...dropProps('new')}>
-              + New route
-            </div>
-          )}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={collide}
+            onDragStart={onDragStart}
+            onDragOver={onDragOver}
+            onDragEnd={onDragEnd}
+            onDragCancel={onDragCancel}
+            accessibility={{ screenReaderInstructions: { draggable: REORDER_HELP } }}
+          >
+            {live.map((g) => (
+              <RouteDrop key={g.key} id={g.key} dragging={!!dragKey} label={`rt-${g.key}`}>
+                <h2 className="route-head" id={`rt-${g.key}`}>
+                  {nameOf(g)}
+                </h2>
+                <SortableContext items={keysOf(clips, g.key)} strategy={verticalListSortingStrategy}>
+                  <ul className="clip-list">
+                    {clipsOf(g.key).map((c) => (
+                      <ClipRow
+                        key={c.key}
+                        clip={c}
+                        thumb={thumbs[c.key]}
+                        onPlay={(el) => play(c, el)}
+                        state={stateOf(c)}
+                        picked={picked === c.key}
+                        onHandleKey={(e) => onHandleKey(c.key, e)}
+                        onChange={(p) => setClip(c.key, p)}
+                        onAllowDup={() => queue.allowDuplicate(c.key)}
+                        onRemove={() => removeClip(c.key)}
+                        onAskRemove={() => setConfirmRemove(c.key)}
+                        flash={flashKey === c.key}
+                      />
+                    ))}
+                    {/* The route the dragged row left: shown until the drop, so it can go back. */}
+                    {!clipsOf(g.key).length && <li className="route-empty">Drop here</li>}
+                  </ul>
+                </SortableContext>
+              </RouteDrop>
+            ))}
+            {dragKey && <NewRouteDrop over={overNew} />}
+            <DragOverlay dropAnimation={null}>
+              {draggedClip && <LiftedRow clip={draggedClip} thumb={thumbs[draggedClip.key]} />}
+            </DragOverlay>
+          </DndContext>
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {announce}
+          </p>
+          <p className="sr-only" id="reorder-help">
+            {REORDER_HELP}
+          </p>
           {tooBig && (
             <p className="err small" role="alert">
               {nameOf(tooBig)} has {clipsOf(tooBig.key).length} videos. A route can have at most {MAX_PER_GROUP}: move or
@@ -994,55 +1115,117 @@ function RowProblem({ msg, onRemove }: { msg: string; onRemove: () => void }) {
   )
 }
 
+const REORDER_HELP = 'To move a video, press Space on its handle, use the arrow keys, then press Space to drop or Escape to cancel. On a touch screen, press and hold the handle, then drag.'
+
+/** 6-dot grip (not arrows: a swap-looking icon read as "switch"). */
+const GripIcon = () => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden focusable="false" fill="currentColor">
+    <circle cx="5.5" cy="3.5" r="1.4" />
+    <circle cx="10.5" cy="3.5" r="1.4" />
+    <circle cx="5.5" cy="8" r="1.4" />
+    <circle cx="10.5" cy="8" r="1.4" />
+    <circle cx="5.5" cy="12.5" r="1.4" />
+    <circle cx="10.5" cy="12.5" r="1.4" />
+  </svg>
+)
+
+/** A route card that also takes drops (on its empty space or when it is empty). */
+function RouteDrop({ id, dragging, label, children }: { id: string; dragging: boolean; label: string; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `route:${id}` })
+  return (
+    <section ref={setNodeRef} className={'route-sec' + (dragging ? ' drop-ok' : '') + (dragging && isOver ? ' drop-over' : '')} aria-labelledby={label}>
+      {children}
+    </section>
+  )
+}
+
+/** While dragging: after the last route, drop here to start a new route. */
+function NewRouteDrop({ over }: { over: boolean }) {
+  const { setNodeRef } = useDroppable({ id: 'new' })
+  return (
+    <div ref={setNodeRef} className={'route-new-drop' + (over ? ' drop-over' : '')}>
+      Drop here for a new route
+    </div>
+  )
+}
+
+/** The row under the finger while dragging (thumbnail, time, Attempt/Send), lifted. */
+function LiftedRow({ clip, thumb }: { clip: Clip; thumb?: string }) {
+  return (
+    <div className="lifted-row" aria-hidden>
+      <span className="drag-handle">
+        <GripIcon />
+      </span>
+      <Thumb url={thumb} />
+      <span className="clip-info">
+        <span className="clip-time">{clipMeta(clip)}</span>
+        <span className="muted small">{clip.outcome === 'send' ? '✓ Send' : 'Attempt'}</span>
+      </span>
+    </div>
+  )
+}
+
 function ClipRow({
   clip,
   thumb,
   onPlay,
   state,
-  canDrag,
-  dragging,
-  groups,
+  picked,
+  onHandleKey,
   onChange,
   onAllowDup,
-  onMove,
   onRemove,
   onAskRemove,
   flash,
-  onDragStart,
-  onDragEnd,
 }: {
   clip: Clip
   thumb?: string
   onPlay: (el: HTMLButtonElement) => void
   state: ClipState
-  canDrag: boolean
-  dragging: boolean
-  groups: { key: string; name: string }[]
+  /** Picked up with the keyboard (arrows move it). */
+  picked: boolean
+  onHandleKey: (e: KeyboardEvent<HTMLButtonElement>) => void
   onChange: (p: Partial<Clip>) => void
   onAllowDup: () => void
-  onMove: (to: string) => void
   /** Remove now (the duplicate notice's Remove: nothing was uploaded, and it is already an explicit choice). */
   onRemove: () => void
   /** × : asks first ("Remove this video?"). */
   onAskRemove: () => void
   /** Briefly highlighted (a tap on the blocked Continue brought the user here). */
   flash?: boolean
-  onDragStart: (e: DragEvent) => void
-  onDragEnd: () => void
 }) {
   // v1.26: already uploaded. Until the user decides, the row shows only the notice and its two buttons.
   const dup = state.s === 'duplicate' ? state.of : null
   const stuck = permanentProblem(state)
+  const { setNodeRef, setActivatorNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: clip.key })
   return (
     <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       id={dup ? `dup-${clip.key}` : undefined}
       className={
-        'clip-row org-row' + (clip.outcome === 'send' && !dup ? ' send' : '') + (dragging ? ' dragging' : '') + (dup ? ' dup' : '') + (flash ? ' flash' : '')
+        'clip-row org-row' +
+        (clip.outcome === 'send' && !dup ? ' send' : '') +
+        (isDragging ? ' placeholder' : '') +
+        (picked ? ' picked' : '') +
+        (dup ? ' dup' : '') +
+        (flash ? ' flash' : '')
       }
-      draggable={canDrag || undefined}
-      onDragStart={canDrag ? onDragStart : undefined}
-      onDragEnd={canDrag ? onDragEnd : undefined}
     >
+      {/* Drag handle: every row, duplicates and rows with a problem too. */}
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        className="drag-handle"
+        data-handle={clip.key}
+        aria-label="Reorder video"
+        aria-describedby="reorder-help"
+        aria-pressed={picked}
+        {...listeners}
+        onKeyDown={onHandleKey}
+      >
+        <GripIcon />
+      </button>
       <span className="thumb-wrap">
         <PlayThumb url={thumb} label={`the video from ${clipMeta(clip)}`} onPlay={onPlay} />
       </span>
@@ -1051,7 +1234,7 @@ function ClipRow({
         {dup ? (
           <DupNotice of={dup} onAllow={onAllowDup} onRemove={onRemove} />
         ) : stuck ? (
-          // A failure the user must act on: the reason and Remove only (no switch, no route actions).
+          // A failure the user must act on: the reason and Remove only (no switch).
           <RowProblem msg={stuck} onRemove={onRemove} />
         ) : (
           // One joined switch. Send gets its own look (✓, --success) so sends stand out in the list.
@@ -1072,14 +1255,13 @@ function ClipRow({
           </div>
         )}
       </div>
-      {/* × on top, "Change route" under it: one row at 375 px next to the Attempt | Send switch. Hidden on an
-          undecided duplicate (its notice has Remove) and on a row with a problem (it has Remove). */}
+      {/* ×, top right. Hidden on an undecided duplicate (its notice has Remove) and on a row with a problem (it has
+          Remove). Moving between routes is by drag (the handle). */}
       {!dup && !stuck && (
         <div className="row-actions">
           <button type="button" className="icon-btn clip-remove" aria-label="Remove video" title="Remove video" onClick={onAskRemove}>
             ✕
           </button>
-          <RoutePicker routes={groups} value={clip.group} onChange={onMove} />
         </div>
       )}
     </li>

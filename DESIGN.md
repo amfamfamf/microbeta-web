@@ -466,11 +466,11 @@ no sign-in).
   Continue (finalize, starts the Upload step). Grade and wall angle can stay blank (blank wall = AI guess).
 - US spelling "Color" in all UI text; API field names (`hold_color`) and code identifiers (`colour`) are unchanged.
 - Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
-  (`routeNames`). Before a color is picked (all of Organize): "Route 1", "Route 2", … in order. Shown live on the route head, in the
-  Change route menu and on the upload step. The server makes the real name at finalize (same rule, " · 2" for a repeat
+  (`routeNames`). Before a color is picked (all of Organize): "Route 1", "Route 2", … in order. Shown live on the route head and on the
+  upload step. The server makes the real name at finalize (same rule, " · 2" for a repeat
   that day in the user's UTC offset), so POST /groups sends `name: null`; the finalize reply's `name` replaces the
   preview on the upload step at once. bad_hold_color / bad_grade / bad_utc_offset get plain messages.
-- Organize row: 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
+- Organize row: a drag handle (see "Drag to reorder"), then a 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
   button that plays the clip full screen from the start, sound off, native controls (scrub, unmute). iPhone
   Safari (no element Fullscreen API): its native player, `webkitEnterFullscreen()` on a playsInline video started
   in the tap; Done stops it. Everywhere else: `VideoOverlay`, a fixed full-viewport `.video-viewer`
@@ -483,16 +483,15 @@ no sign-in).
   aligned with the other rows), so sends stand out. Right column (`.row-actions`, stacked, right-aligned): ✕ on top
   (36 px, `--text-muted`, aria-label and title "Remove video"; it asks first with `ConfirmDialog`: "Remove this
   video?" / "It won't be analyzed. You can add it again later." / Cancel, Remove (destructive); Remove cancels the
-  upload and sends DELETE /uploads/{id}. The duplicate notice's Remove does not ask), "Change route" under it
-  (`.btn.ghost.small.route-move`, 32 px tall = the switch, text only, no icon; aria-label "Change route (now in
-  Route N)"). One row at 375 px. Switch labels never wrap.
+  upload and sends DELETE /uploads/{id}. The duplicate notice's Remove does not ask). No "Change route": moving is
+  by drag. One row at 375 px. Switch labels never wrap.
 - Upload while you organize (contract v1.23; ships when BE deploys it): every picked video starts uploading as soon
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
   Organize rows show NO upload status and no progress bar (the user's call): no "Uploading", no bar, no
   "Analyzing"; uploads and pose run in the background. The only status on a row is a failure the user must act on
   (`permanentProblem`: a final upload failure such as too large (400 too_large / 413) or today's limit, or a
   server analysis failure): `.row-problem` "⚠ <reason>" (`--danger`, wraps to full width) + "Remove" (`.link-btn`,
-  removes at once, like the duplicate notice); that row hides Attempt | Send, ✕ and Change route. A transient upload
+  removes at once, like the duplicate notice); that row hides Attempt | Send and ✕ (it keeps its drag handle). A transient upload
   failure is retried silently, 3 times (2, 5, 15 s apart), then left for the upload step, which retries and shows
   it. After Continue (upload step, route page, job page) the four words stay: "Uploading N%" → "Analyzing N%"
   (`jobs.progress`, with the bar) → "✓ Analyzed" / "⚠ Failed" (+ "Retry" for an upload failure when it can help).
@@ -501,14 +500,26 @@ no sign-in).
   upload and sends
   DELETE /uploads/{id}. Leaving the page cancels uploads not yet attached
   (and deletes them); while any upload runs the browser asks before reload or close.
-- Route menu: "Change route" (`RoutePicker`) opens an anchored `.menu.route-menu` directly below the button (right-aligned, left when
-  there is no room), `menuitemradio` items with ✓ on the current route, "+ New route" last. Escape and outside
-  tap close it; arrow keys, Home and End move; focus returns to the button. Not a native select: its menu cannot
-  be placed (on iOS it opened over the row).
-- Drag to move, mouse or trackpad only (`(pointer: fine)`; phones and keyboards use Change route): the dragged row
-  fades (`.dragging`), every route gets a faint `--border` ring (`.drop-ok`), the route under the pointer a 2 px
-  `--accent` ring on `--surface-2` (`.drop-over`), and a dashed "+ New route" drop zone (`.route-new-drop`)
-  appears after the last route; dropping there starts a new route.
+- Drag to reorder (`@dnd-kit/core` 6.3.1 + `@dnd-kit/sortable` 10.0.0 + `@dnd-kit/utilities` 3.2.2, pinned): each row
+  has a handle left of the thumbnail (`.drag-handle`, a 6-dot grip, not arrows; 44 × 44 px tap target, `--text-muted`;
+  aria-label "Reorder video", described by the instructions), on every row, duplicates and rows with a ⚠ problem
+  too. The order of the clips in a route is the order sent to POST /groups (group_index); new picks start in
+  capture order (`lib/reorder.ts`: `moveTo`, `stepTarget`, tested).
+  - Drag a row within its route, into another route at any position, or onto "Drop here for a new route"
+    (`.route-new-drop`, dashed, shown after the last route only while dragging; `--accent` border when over). A route
+    left empty disappears at the drop (it stays shown, with a dashed "Drop here" slot, until then, so routes do not
+    renumber mid-drag); routes renumber as before.
+  - Touch first: press and hold the handle 250 ms (TouchSensor, tolerance 8 px) starts the drag; a normal swipe still
+    scrolls (`touch-action: manipulation`), and the page stops scrolling once the drag starts. Mouse: 4 px move. The
+    list auto-scrolls near the screen edges. The row under the finger is lifted (`.lifted-row`: `--surface`, the
+    menu's shadow, scale 1.02: handle, small thumbnail, time, Attempt/✓ Send); its own place becomes a 3 px
+    `--accent` line (`.org-row.placeholder`), the drop indicator. Routes get a faint `--border` ring while dragging
+    and a 2 px `--accent` ring when the pointer is over them.
+  - Keyboard, on the focused handle: Space (or Enter) picks up (`aria-pressed`, `--accent` fill, 2 px `--accent`
+    ring on the row), ↑/↓ move one place and cross into the route above/below (down from the last route's last place
+    = a new route), Space drops, Escape puts it back. Focus stays on the handle. A polite live region says
+    "Picked up, Route 1, position 2…", "Moved to Route 2, position 1.", "Dropped in …", "Move cancelled. Back in …";
+    pointer drags announce "Moved to …" too.
 - Organize footer `.org-footer`: sticky at the bottom of the viewport (`--bg`, no top border, safe-area padding,
   full-bleed on phones), in the flow so the last row is never under it. Scroll cue (the only one): while rows are
   under it (the end of the list is below the footer's top edge), a 28 px fade to `--bg` sits above its top edge

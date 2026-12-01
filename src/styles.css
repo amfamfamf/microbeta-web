@@ -630,7 +630,7 @@ a.vc-icon { text-decoration: none; }
 /* Still figure: no animation anywhere it is used with .still (rests in the reduced-motion pose). */
 .climb-fig.still * { animation: none !important; }
 
-/* Anchored menus (RoutePicker, the ⋯ menu) */
+/* Anchored menus (the ⋯ menu, the account menu) */
 .menu {
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 200px;
   display: flex; flex-direction: column; padding: 6px; gap: 2px;
@@ -1010,7 +1010,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .route-sec { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-card); background: var(--surface-2); }
 .route-sec.drop-ok { box-shadow: 0 0 0 1px var(--border); }
 .route-sec.drop-over { box-shadow: 0 0 0 2px var(--accent); }
-.org-row.dragging { opacity: 0.45; }
 /* v1.25 optional tap: a full-width line under the row, aligned with the text column (64 px thumb + 12 px gap). */
 .org-row { flex-wrap: wrap; }
 /* v1.26 duplicate notice: inside the row's text column, in place of the status and the Attempt | Send switch. */
@@ -1082,6 +1081,38 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   display: grid; place-items: center; min-height: 64px; border-radius: var(--r-card);
   border: 1.5px dashed var(--border); color: var(--text-muted); font: 600 15px/20px var(--font-ui);
 }
+/* Drag to reorder (Organize). The handle: a 6-dot grip, 44 px tap target, left of the thumbnail; touch-action
+   manipulation, so a swipe on it still scrolls until a 250 ms press-and-hold starts the drag. */
+.drag-handle {
+  flex: none; display: grid; place-items: center; width: 32px; height: 44px; margin: 0 -8px 0 -10px; padding: 0 6px;
+  box-sizing: content-box; border: 0; border-radius: 10px; background: none; color: var(--text-muted);
+  cursor: grab; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+}
+.drag-handle:hover { color: var(--text); background: var(--surface-hover); }
+.drag-handle[aria-pressed='true'] { color: var(--on-primary); background: var(--accent); }
+/* The dragged row's own place: content hidden, a 3 px --accent line = where it will drop. */
+.org-row.placeholder > * { visibility: hidden; }
+.org-row.placeholder::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px;
+  border-radius: 2px; background: var(--accent);
+}
+.org-row.placeholder.send::before { display: none; }
+/* Picked up with the keyboard: a 2 px --accent ring around the row. */
+.org-row.picked { box-shadow: 0 0 0 2px var(--accent); border-radius: 12px; }
+/* The row under the finger: lifted (the menu's shadow), on --surface. */
+.lifted-row {
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: var(--r-card);
+  background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 12px 30px -12px rgba(6, 40, 58, 0.45);
+  cursor: grabbing; transform: scale(1.02);
+}
+.lifted-row .drag-handle { margin: 0; color: var(--text); }
+.lifted-row .clip-thumb { width: 48px; height: 60px; flex: none; }
+.lifted-row .clip-info { display: flex; flex-direction: column; gap: 2px; }
+/* A route left empty mid-drag: a drop target until the drop (then the route disappears). */
+.route-empty {
+  display: grid; place-items: center; min-height: 56px; border-radius: 12px; border: 1.5px dashed var(--border);
+  color: var(--text-muted); font: 500 14px/20px var(--font-ui); list-style: none;
+}
 .route-new-drop.drop-over { border-style: solid; border-color: var(--accent); color: var(--text); background: var(--surface-2); }
 .route-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
@@ -1117,9 +1148,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .row-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: stretch; justify-content: space-between; flex: none; }
 .row-actions .icon-btn { width: 36px; height: 36px; background: transparent; color: var(--text-muted); }
 .row-actions .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
-/* "Change route": a small ghost button (same height as the Attempt | Send switch), opens the route menu. */
-.route-move.btn.small { min-height: calc(var(--btn-sm) - 4px); padding: 0 12px; white-space: nowrap; }
-.route-move[aria-expanded='true'] { background: var(--surface-2); }
 /* Thumbnail = play button: opens the clip full screen (VideoViewer). */
 .clip-thumb.preview { position: relative; padding: 0; border: 0; cursor: pointer; }
 .thumb-glyph {
@@ -1169,9 +1197,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* Continue blocked by undecided duplicates: looks disabled but stays tappable (it scrolls to the first one). */
 .btn.is-blocked, .btn.is-blocked:hover { opacity: 0.4; cursor: not-allowed; background: var(--primary); }
 label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
-/* Route picker: the Move icon button and an anchored .menu below it. */
-.route-pick { position: relative; }
-.route-menu { min-width: 200px; max-height: 50vh; overflow-y: auto; }
 .route-check { flex: none; width: 16px; text-align: center; color: var(--primary); }
 .upload-row .progress { background: var(--surface-2); }
 .frame-scrub { display: flex; flex-direction: column; gap: 4px; }
