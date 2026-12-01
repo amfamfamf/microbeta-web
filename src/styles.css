@@ -1053,11 +1053,14 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .thumb-strip .clip-thumb { display: block; width: 96px; height: 128px; border-radius: var(--r-inner); }
 .color-pick { display: inline-flex; align-items: center; gap: 8px; }
 .back-link { align-self: flex-start; }
-.field-inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.field-inline .field-label { margin: 0; }
-.field-inline select { width: auto; min-width: 140px; }
 /* Route details: Color, Grade and Wall angle controls share one box (the select's look), so the card reads as one form. */
-.details-card .field-inline select, .field-control { width: 168px; flex: none; }
+.field-control { width: 100%; }
+/* Route details: label above, control full card width (2026-11-30). */
+.field-stack { display: flex; flex-direction: column; gap: 6px; }
+.field-stack .field-label { margin: 0; }
+.field-stack .select-wrap, .field-stack select { width: 100%; }
+.details-card .route-head { align-items: center; }
+.route-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .field-control {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: var(--btn-md); padding: 0 14px 0 18px; border-radius: var(--r-pill);
@@ -1083,8 +1086,8 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .listbox-check { color: var(--accent); }
 /* The field a blocked Continue points to (the Organize row-flash look). */
 /* Rows get 8 px of side room (negative margin, so nothing moves) for the flash's ring. */
-.details-card .field-inline { margin: 0 -8px; padding: 2px 8px; border-radius: var(--r-inner); }
-.field-inline.field-flash { animation: row-flash 1.6s ease-out; }
+.details-card .field-stack { margin: 0 -8px; padding: 4px 8px; border-radius: var(--r-inner); }
+.field-stack.field-flash { animation: row-flash 1.6s ease-out; }
 .org-need { margin: 0; text-align: center; }
 /* Drop here to start a new route (shown only while a row is dragged, desktop). */
 .route-new-drop {

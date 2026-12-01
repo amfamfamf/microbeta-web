@@ -450,14 +450,16 @@ no sign-in).
   videos is the most for one upload." under it (the only time the limit is mentioned).
 - Organize has no route fields; its Continue needs no color (only no undecided duplicates and no route over 20)
   and goes to Route details.
-- Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Pick each route's hold
-  color, grade and wall angle."): one compact `.card.details-card` per route: the `.route-head` (live name, "N
-  videos"), a `.thumb-strip` of that route's thumbnails, then `.route-fields` (no panel background inside the card).
+- Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Sendsei uses this for more
+  personalized tips", no period: one line at 375 px, wraps to two at 320): one compact `.card.details-card` per
+  route: the `.route-head` (the chosen color's 18 px dot, or the Kilter grid, before the live name, aria-hidden and
+  absent until a color is picked; "N videos" right), a `.thumb-strip` of that route's thumbnails, then
+  `.route-fields` (no panel background inside the card).
   - Thumbnails: 96x128 `PlayThumb` buttons (`--r-inner`, ▶ glyph), big enough to see the hold color, in route order.
     A tap opens the full-screen player (VideoViewer; iPhone Safari: the native player); closing returns focus. The
     strip scrolls sideways (bleeds to the card edge, no scrollbar, snap to each thumbnail) when they do not fit.
   - Fields (contract v1.24: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), each a
-    `.field-inline` row (label left, control right). **All three are required; nothing is preselected** (2026-11-30;
+    `.field-stack` (label above, control full card width; Color, Grade, Wall angle stacked). **All three are required; nothing is preselected** (2026-11-30;
     the old remembered wall angle is gone):
     - "Color": `ColorSelect`, a custom select-only combobox (button `role="combobox"`, `aria-haspopup="listbox"`,
       `aria-activedescendant`) with a portalled `.menu.listbox` (fixed under the button, or above it when there is no
@@ -470,7 +472,7 @@ no sign-in).
       15° (15), Overhang, about 30° (30), Steep, about 45° (45), Roof, 60°+ (70), Not sure (sent null; it counts as
       an answer). Color Kilter board: the board's angles instead, 0° … 70° in 5° steps, plus Not sure. Changing the
       color keeps the angle only if the new list has it (Slab → Kilter clears it).
-  - The three controls share one box so the card reads as one form: 168 px wide, 44 px tall (`--btn-md`), pill, 1 px
+  - The three controls share one box so the card reads as one form: full card width, 44 px tall (`--btn-md`), pill, 1 px
     `--border`, `--surface` fill, 400 16px text, the same ▾ at the right (`.select-wrap::after` on the native ones),
     placeholder in `--text-muted`. Lists and option sets live in `lib/groups.ts` (`GRADES`, `WALL_OPTIONS`,
     `KILTER_ANGLES`), so the card is easy to change.

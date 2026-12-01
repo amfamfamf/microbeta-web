@@ -902,11 +902,15 @@ export function GroupUpload() {
             ‹ Back to Organize
           </button>
           <h1>Route details</h1>
-          <p className="muted">Pick each route's hold color, grade and wall angle.</p>
+          <p className="muted">Sendsei uses this for more personalized tips</p>
           {live.map((g) => (
             <section key={g.key} className="card details-card" aria-labelledby={`rd-${g.key}`}>
               <h2 className="route-head" id={`rd-${g.key}`}>
-                {nameOf(g)}{' '}
+                {/* The chosen color's dot before the name (decorative: the name says the color). */}
+                <span className="route-name">
+                  {g.colour && <span className={`swatch-dot hold-${g.colour}`} aria-hidden />}
+                  {nameOf(g)}
+                </span>{' '}
                 <span className="muted small">
                   {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
                 </span>
@@ -1323,12 +1327,13 @@ function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string
 /**
  * v1.24 route card fields, once per route (Route details step). All three are required (2026-11-30): Color (custom
  * listbox with color dots), Grade (VB … V11) and Wall angle (named bands, or the Kilter board's 0° … 70°; "Not sure"
- * is an answer). Nothing is preselected. Grade and Wall angle are native selects in the same box as Color.
+ * is an answer). Nothing is preselected. Grade and Wall angle are native selects in the same box as Color. Each
+ * label sits above its control; controls are full card width.
  * `flash`: the field a blocked Continue points to.
  */
 function RouteFields({ group, flash, onChange }: { group: Group; flash: RouteField | null; onChange: (p: Partial<Group>) => void }) {
   const k = group.key
-  const row = (f: RouteField) => 'field-inline' + (flash === f ? ' field-flash' : '')
+  const row = (f: RouteField) => 'field-stack' + (flash === f ? ' field-flash' : '')
   return (
     <div className="route-fields">
       <div className={row('colour')}>
