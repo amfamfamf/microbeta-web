@@ -874,6 +874,32 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 
 /* Homepage first-visit swipe hint, over the current clip's video (inside .video-box, above the controls). */
 .vc-overlay { position: absolute; inset: 0; z-index: 5; }
+/* Climb player (ClimbPlayer): the status card in the tip card's place, under the control row ("Analyzing 42%",
+   "⚠ reason · Remove", "Sent. No tips on a send."). */
+.tip-card.vc-note { top: 56px; text-align: center; font: 500 14px/19px var(--font-ui); }
+.vc-note .progress-line { gap: 6px; }
+.vc-note .progress-text { color: var(--vc-fg); }
+.vc-note .progress { background: rgb(255 255 255 / 0.25); }
+.vc-note .progress-bar { background: var(--vc-fg); }
+.vc-note-text { margin: 0; }
+.vc-note-btn {
+  position: relative; background: none; border: 0; padding: 0; color: var(--vc-fg); cursor: pointer;
+  font: 600 14px/19px var(--font-ui); text-decoration: underline; text-underline-offset: 2px;
+}
+.vc-note-btn::after { content: ''; position: absolute; inset: -12px -8px; }
+.vc-note-btn:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
+/* ▲ / ▼ and "2 of 5" over the video's right side, vertically centered. A hidden arrow keeps its place. */
+.climb-steps {
+  position: absolute; z-index: 4; right: 8px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+}
+.climb-steps .vc-icon { pointer-events: auto; }
+.climb-steps .vc-icon[hidden] { display: grid; visibility: hidden; }
+.climb-count {
+  font: 600 12px/16px var(--font-ui); color: var(--vc-fg); font-variant-numeric: tabular-nums; white-space: nowrap;
+  padding: 2px 8px; border-radius: var(--r-pill); background: var(--vc-btn);
+}
+
 /* While the hint shows, the big play button, the tip/why card and the Tip button are hidden (they sit in the hand's
    path; they keep their layout, so nothing moves when the hint fades). They come back on dismiss. */
 .video-box:has(> .vc-overlay) :is(.vc-center, .tip-card, .vc-tip) { visibility: hidden; }
@@ -1208,14 +1234,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .upload-row .progress { background: var(--surface-2); }
 .frame-scrub { display: flex; flex-direction: column; gap: 4px; }
 .frame-scrub input[type='range'] { width: 100%; accent-color: var(--text); }
-.group-page h1 { margin-bottom: 4px; }
-.group-videos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.group-video { display: flex; flex-direction: column; gap: 8px; }
-.group-video.send { box-shadow: inset 3px 0 0 var(--success); }
-.group-video-link { display: flex; gap: 12px; align-items: center; color: var(--text); text-decoration: none; }
-.group-video-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.group-video-label { font-weight: 600; }
-.group-tips { margin: 0; padding-left: 20px; font-size: 14px; line-height: 20px; }
 
 /* Full-screen player (VideoViewer): every browser except iPhone Safari, which uses its native player. */
 .video-viewer {
@@ -1268,8 +1286,4 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .compare-plain { margin: 0; }
 .compare-diffs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .compare-diffs li { line-height: 22px; }
-.compared-badge {
-  font: 600 12px/16px var(--font-ui); padding: 3px 8px; border-radius: var(--r-pill);
-  color: var(--text); box-shadow: inset 0 0 0 1px var(--ov-sender-tag);
-}
 .vc-icon.vc-sender[aria-pressed='true'] { color: var(--ov-sender-tag); }

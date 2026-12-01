@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useFeedNav } from '../lib/feedNav'
 import { fetchClip, thumbUrl, DemoNotFound, type DemoClip } from '../lib/demoClips'
 import { trackOnce } from '../lib/track'
 import type { FeaturesJson, ResultJson } from '../lib/types'
@@ -30,18 +31,6 @@ interface Props {
   swipeHint?: boolean
 }
 
-/** One wheel or trackpad gesture moves one clip: after a move, wheel events are ignored until they pause this long. */
-const WHEEL_QUIET_MS = 220
-/** A wheel gesture needs at least this much travel to move. */
-const WHEEL_MIN = 24
-/** The first this-many px of a drag decide its direction (up/down = feed, sideways = tips, handled by the clip). */
-const LOCK_PX = 10
-/** A release moves on when the drag went this share of the frame, or was this fast (px/ms). */
-const DIST_SHARE = 0.2
-const FLICK_SPEED = 0.5
-/** Past the first or last slot the drag only follows the finger this much (rubber band). */
-const EDGE_DRAG = 0.3
-
 /**
  * The demo clips as a TikTok-style feed. The page never scrolls: the app bar and `header` stay put, and the clips sit
  * in a fixed frame (the rest of the screen, svh). A vertical drag moves the current clip with the finger; on release
@@ -54,14 +43,13 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
   const slots = n + (end ? 1 : 0)
-  const [active, setActive] = useState(() => Math.max(0, list.findIndex((c) => c.id === startId)))
-  const [drag, setDrag] = useState<number | null>(null)
+  const { active, activeRef, goTo, dragging, slotStyle, handlers } = useFeedNav(
+    slots,
+    Math.max(0, list.findIndex((c) => c.id === startId)),
+    frameRef,
+  )
   const [entries, setEntries] = useState<Record<string, Entry>>({})
   const hint = useSwipeHint(!!swipeHint && n > 1)
-  const activeRef = useRef(active)
-  useEffect(() => {
-    activeRef.current = active
-  })
 
   // Load the current clip and its neighbors (data only; the neighbors' videos load their metadata).
   const requested = useRef(new Set<string>())
@@ -108,106 +96,6 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
     onActiveRef.current(id)
   }, [active, list])
 
-  const goTo = useCallback(
-    (i: number) => {
-      const to = Math.max(0, Math.min(slots - 1, i))
-      setActive(to)
-    },
-    [slots],
-  )
-
-  // Vertical drag on the frame. Sideways drags are left to the clip (tips); controls keep their own gestures.
-  const g = useRef<{ id: number; y0: number; x0: number; lock: 'v' | 'h' | null; last: { y: number; t: number } } | null>(null)
-  const onDown = (e: ReactPointerEvent) => {
-    if (e.button !== 0 || (e.target as Element).closest('.vc-bar, [role="slider"], .feed-end a, .feed-end button, .clip-steps'))
-      return
-    g.current = { id: e.pointerId, y0: e.clientY, x0: e.clientX, lock: null, last: { y: e.clientY, t: e.timeStamp } }
-  }
-  const onMove = (e: ReactPointerEvent) => {
-    const s = g.current
-    if (!s || s.id !== e.pointerId) return
-    const dy = e.clientY - s.y0
-    if (!s.lock) {
-      if (Math.hypot(dy, e.clientX - s.x0) < LOCK_PX) return
-      s.lock = Math.abs(dy) > Math.abs(e.clientX - s.x0) ? 'v' : 'h'
-      // Vertical: the frame takes the pointer, so the tap under the finger (play, a button) does not fire.
-      if (s.lock === 'v') {
-        try {
-          frameRef.current?.setPointerCapture(e.pointerId)
-        } catch {
-          // Synthetic or already released pointer: dragging still works without capture.
-        }
-      }
-    }
-    if (s.lock !== 'v') return
-    s.last = { y: e.clientY, t: e.timeStamp }
-    const a = activeRef.current
-    const atEdge = (dy > 0 && a === 0) || (dy < 0 && a === slots - 1)
-    setDrag(atEdge ? dy * EDGE_DRAG : dy)
-  }
-  const onUp = (e: ReactPointerEvent) => {
-    const s = g.current
-    g.current = null
-    if (!s || s.id !== e.pointerId || s.lock !== 'v') return
-    const h = frameRef.current?.clientHeight ?? 1
-    const dy = e.clientY - s.y0
-    const speed = (e.clientY - s.last.y) / Math.max(1, e.timeStamp - s.last.t)
-    setDrag(null)
-    const flick = Math.abs(speed) >= FLICK_SPEED ? Math.sign(speed) : 0
-    const far = Math.abs(dy) >= h * DIST_SHARE ? Math.sign(dy) : 0
-    const dir = flick || far
-    if (dir) goTo(activeRef.current - dir) // drag up (negative) = next clip
-  }
-  const onCancel = () => {
-    g.current = null
-    setDrag(null)
-  }
-
-  // Wheel and trackpad: one clip per gesture.
-  useEffect(() => {
-    const frame = frameRef.current
-    if (!frame) return
-    let lockedUntilQuiet = false
-    let quiet = 0
-    let acc = 0
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return // pinch zoom
-      e.preventDefault()
-      window.clearTimeout(quiet)
-      quiet = window.setTimeout(() => {
-        lockedUntilQuiet = false
-        acc = 0
-      }, WHEEL_QUIET_MS)
-      if (lockedUntilQuiet) return
-      acc += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-      if (Math.abs(acc) < WHEEL_MIN) return
-      lockedUntilQuiet = true
-      goTo(activeRef.current + (acc > 0 ? 1 : -1))
-      acc = 0
-    }
-    frame.addEventListener('wheel', onWheel, { passive: false })
-    return () => {
-      frame.removeEventListener('wheel', onWheel)
-      window.clearTimeout(quiet)
-    }
-  }, [goTo])
-
-  // Keys: ↑/↓ and PageUp/PageDown move one clip (not while typing, on the scrubber, or with a sheet open).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
-      const d = e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : 0
-      if (!d) return
-      const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable], [role="slider"], dialog') || document.querySelector('dialog[open]'))
-        return
-      e.preventDefault()
-      goTo(activeRef.current + d)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [goTo])
-
   const slot = (i: number, body: ReactNode, key: string, cls = 'feed-item') => (
     <section
       key={key}
@@ -215,7 +103,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
       data-index={i}
       aria-hidden={i === active ? undefined : true}
       inert={i !== active}
-      style={{ transform: `translate3d(0, calc(${(i - active) * 100}% + ${drag ?? 0}px), 0)` }}
+      style={slotStyle(i)}
     >
       {body}
     </section>
@@ -225,12 +113,9 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
     <div className="feed-shell">
       {header}
       <div
-        className={'feed' + (drag !== null ? ' dragging' : '') + (fs.on ? ' fs' : '')}
+        className={'feed' + (dragging ? ' dragging' : '') + (fs.on ? ' fs' : '')}
         ref={frameRef}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onCancel}
+        {...handlers}
       >
         {list.map((c, i) => {
           if (Math.abs(i - active) > 1) return null // not rendered: no <video>

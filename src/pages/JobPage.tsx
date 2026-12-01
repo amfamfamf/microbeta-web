@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { AiFeedbackSheet } from '../components/AiFeedbackSheet'
@@ -9,13 +9,11 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { MoreMenu } from '../components/MoreMenu'
 import { ResultView } from '../components/ResultView'
 import { ShareButton } from '../components/ShareButton'
-import { forDisplay } from '../lib/groups'
-import { fetchJson } from '../lib/api'
-import { useAuth } from '../lib/auth'
+import { loadJobResult, originalVideoUrl, type LoadedResult } from '../lib/jobResult'
 import { useJob } from '../lib/jobs'
-import { objectPath, requireSupabase } from '../lib/supabase'
+import { useCueFeedback } from '../lib/cueFeedback'
 import { deleteJob } from '../lib/thumbs'
-import type { Cue, CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
+import type { Cue, FeedbackApi, Job, QualityReport } from '../lib/types'
 import { StatusPill } from '../components/Status'
 import { appState, progressPct, timeLeftText } from '../lib/status'
 import { LazyClimb, LazyFallButton } from '../components/sensei/lazy'
@@ -45,15 +43,18 @@ export function JobPage() {
  * ⋯ for a job: Give feedback on AI (every tip, once the result is loaded), Request a feature, then Delete video
  * (destructive, last, with its confirmation).
  */
-function JobMore({
+export function JobMore({
   job,
   buttonClass,
   tips,
+  onDeleted,
 }: {
   job: Job
   buttonClass?: string
   /** The result's tips and their ratings; absent before the result is loaded. */
   tips?: { cues: Cue[]; feedback: FeedbackApi }
+  /** After the delete (default: go to My climbs). */
+  onDeleted?: () => void
 }) {
   const [deleting, setDeleting] = useState(false)
   const [sheet, setSheet] = useState<'ai' | 'feature' | null>(null)
@@ -81,7 +82,7 @@ function JobMore({
           },
         ]}
       />
-      <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} />
+      <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} onDeleted={onDeleted} />
       {sheet === 'ai' && tips && <AiFeedbackSheet cues={tips.cues} feedback={tips.feedback} onClose={() => setSheet(null)} />}
       {sheet === 'feature' && <FeatureRequestSheet jobId={job.id} onClose={() => setSheet(null)} />}
     </>
@@ -104,7 +105,7 @@ function JobHeader({ job }: { job: Job }) {
 }
 
 /** The delete confirmation, opened from the ⋯ menu. */
-function DeleteVideo({ job, open, onClose }: { job: Job; open: boolean; onClose: () => void }) {
+export function DeleteVideo({ job, open, onClose, onDeleted }: { job: Job; open: boolean; onClose: () => void; onDeleted?: () => void }) {
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -114,7 +115,11 @@ function DeleteVideo({ job, open, onClose }: { job: Job; open: boolean; onClose:
     setErr(null)
     try {
       await deleteJob(job)
-      nav('/jobs', { replace: true })
+      if (onDeleted) {
+        setBusy(false)
+        onClose()
+        onDeleted()
+      } else nav('/jobs', { replace: true })
     } catch (e) {
       setErr((e as Error).message)
       setBusy(false)
@@ -147,18 +152,13 @@ function OriginalVideo({ job }: { job: Job }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     let cancelled = false
-    const sb = requireSupabase().storage
-    ;(job.original_deleted_at
-      ? sb.from('results').createSignedUrl(`${job.user_id}/${job.id}/video.mp4`, 3600)
-      : sb.from('videos').createSignedUrl(objectPath(job.video_path, 'videos'), 3600)
-    )
-      .then(({ data }) => {
-        if (!cancelled && data?.signedUrl) setUrl(data.signedUrl)
-      })
+    originalVideoUrl(job).then((u) => {
+      if (!cancelled && u) setUrl(u)
+    })
     return () => {
       cancelled = true
     }
-  }, [job.video_path, job.original_deleted_at, job.user_id, job.id])
+  }, [job])
   if (!url) return null
   return <video className="original-video" src={url} controls muted playsInline preload="metadata" aria-label="Your uploaded video" />
 }
@@ -283,11 +283,7 @@ function QualityFailed({ report }: { report: QualityReport }) {
   )
 }
 
-interface Loaded {
-  result: ResultJson
-  features: FeaturesJson
-  videoUrl: string
-}
+type Loaded = LoadedResult
 
 function ReadyResult({ job }: { job: Job }) {
   const [data, setData] = useState<Loaded | null>(null)
@@ -297,29 +293,13 @@ function ReadyResult({ job }: { job: Job }) {
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      const sb = requireSupabase()
-      const { data: row, error: e } = await sb.from('results').select('*').eq('job_id', job.id).maybeSingle()
-      if (e) throw new Error('We could not load the result. Check your connection, then tap “Try again”.')
-      if (!row) throw new Error('The result is not saved yet. Wait a few seconds, then tap “Try again”.')
-      const r = row as ResultsRow
-      const base = `${job.user_id}/${job.id}`
-      const videoPath = r.video_path ? objectPath(r.video_path, 'results') : `${base}/video.mp4`
-      const featuresPath = r.features_path ? objectPath(r.features_path, 'results') : `${base}/features.json`
-      const { data: signed, error: se } = await sb.storage.from('results').createSignedUrls([videoPath, featuresPath], 3600)
-      const videoUrl = signed?.[0]?.signedUrl
-      const featuresUrl = signed?.[1]?.signedUrl
-      if (se || !videoUrl || !featuresUrl) {
-        throw new Error('We could not open the result files. Reload the page; if it keeps failing, upload the video again.')
-      }
-      const features = await fetchJson<FeaturesJson>(featuresUrl, 'overlay data')
-      // A send shows as "Sent": no fall reason, ghost or tips. Coaching is for attempts only.
-      if (!cancelled) setData({ result: forDisplay(r.result, job.outcome), features, videoUrl })
-    })().catch((e: Error) => !cancelled && setError(e.message))
+    loadJobResult(job)
+      .then((d) => !cancelled && setData(d))
+      .catch((e: Error) => !cancelled && setError(e.message))
     return () => {
       cancelled = true
     }
-  }, [job.id, job.user_id, job.outcome, nonce])
+  }, [job, nonce])
 
   if (error || !data) {
     const retry = () => {
@@ -342,7 +322,7 @@ function ReadyResult({ job }: { job: Job }) {
         features={data.features}
         videoUrl={data.videoUrl}
         fill
-        back={job.group_id ? { to: `/groups/${job.group_id}`, label: 'Back to the route' } : { to: '/jobs', label: 'Back to My climbs' }}
+        back={job.group_id ? { to: `/climbs/${job.group_id}?v=${job.id}`, label: 'Back to the climb' } : { to: '/jobs', label: 'Back to My climbs' }}
         actions={
           <>
             <ShareButton job={job} className="vc-icon" />
@@ -354,50 +334,3 @@ function ReadyResult({ job }: { job: Job }) {
   )
 }
 
-/** Read and write `cue_feedback` (one row per cue per user). */
-function useCueFeedback(job: Job): FeedbackApi {
-  const { session } = useAuth()
-  const [rows, setRows] = useState<Record<number, CueFeedbackRow>>({})
-  const rowsRef = useRef(rows)
-  const inflight = useRef<Record<number, Promise<void> | undefined>>({})
-
-  useEffect(() => {
-    requireSupabase()
-      .from('cue_feedback')
-      .select('*')
-      .eq('job_id', job.id)
-      .order('created_at', { ascending: true })
-      .then(({ data }) => {
-        const map: Record<number, CueFeedbackRow> = {}
-        for (const r of (data ?? []) as CueFeedbackRow[]) map[r.cue_index] = r
-        rowsRef.current = map
-        setRows(map)
-      })
-  }, [job.id])
-
-  const save = useCallback<FeedbackApi['save']>(
-    async (cueIndex, patch) => {
-      await inflight.current[cueIndex]
-      const run = (async () => {
-        const sb = requireSupabase()
-        const existing = rowsRef.current[cueIndex]
-        const q = existing
-          ? sb.from('cue_feedback').update(patch).eq('id', existing.id).select().single()
-          : sb
-              .from('cue_feedback')
-              .insert({ job_id: job.id, user_id: session!.user.id, cue_index: cueIndex, ...patch })
-              .select()
-              .single()
-        const { data, error } = await q
-        if (error || !data) throw new Error('save failed')
-        setRows((prev) => ({ ...prev, [cueIndex]: data as CueFeedbackRow }))
-        rowsRef.current = { ...rowsRef.current, [cueIndex]: data as CueFeedbackRow }
-      })()
-      inflight.current[cueIndex] = run.catch(() => undefined)
-      await run
-    },
-    [job.id, session],
-  )
-
-  return useMemo(() => ({ get: (i: number) => rows[i], save }), [rows, save])
-}

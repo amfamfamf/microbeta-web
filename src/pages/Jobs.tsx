@@ -47,7 +47,7 @@ export function tileItems(jobs: Job[], groups: ClimbGroup[]): Item[] {
     const sorted = [...list].sort(byCapture)
     items.push({
       key: gid,
-      to: `/groups/${gid}`,
+      to: `/climbs/${gid}`,
       name: named.get(gid)?.name ?? 'Route',
       cover: sorted[0],
       count: list.length,

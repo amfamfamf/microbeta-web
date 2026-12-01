@@ -613,13 +613,24 @@ no sign-in).
   routes, "Go to My climbs" (no per-route "Open results"), enabled once every video is started (route finalized) or
   failed, so the finalize and its retries finish on this page; under it the muted line "Sendsei analyzes your videos
   in the background. They show up in My climbs."
-- Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", then each video as a `.card.group-video`
-  (sends: `--success` left edge and ✓), status pill and its top 3 tip titles. An attempt with an aligned fall-vs-send
-  pair gets a `.compared-badge` "Compared with send" (pill, 1 px `--ov-sender-tag` ring; found with a jsonb
-  containment query, so no ghost data is fetched). Sends: "Sent. No tips on a send." Coaching is for attempts only:
+- Climb player `/climbs/:groupId?v=:jobId` (2026-11-30; replaces the route list page; old `/groups/:id` links
+  redirect here). A route tile on My climbs opens it. Every video of the climb is one item (a video is never split
+  into "Attempt 1, Attempt 2"; with `compact` the player has no attempt chips or Full video, and still starts at the
+  climb's trim start). Order: `climbOrder` in `lib/climbOrder.ts`, sends first, then attempts, newest first in each
+  (one function, so a change is one line); it opens on the first, or on `?v=`. A vertical feed (the demo feed's
+  movement, shared as `useFeedNav`): one video per screen; swipe up/down, wheel and ↑/↓ move one video. ▲/▼ (40 px
+  `.vc-icon` circles) and "2 of 5" sit over the video's right side, vertically centered (`.climb-steps`); ▲ hides
+  on the first video, ▼ on the last (each keeps its place), both on a one-video climb. `?v=` follows the video on
+  screen (replace), so reload and back keep the place; back (←) goes to My climbs. No pills on the player. In the
+  tip card's place (`.tip-card.vc-note`, under the control row): not analyzed yet = the raw video with the browser's
+  controls and "Analyzing 42%" (the same words and bar as elsewhere); Failed = "⚠ reason" and Remove (the delete
+  confirmation); a send = "Sent. No tips on a send." Only the current video and its neighbors are mounted
+  (neighbors `preload="metadata"`); a video that leaves the screen pauses; each video's result loads when it comes
+  near. ⋯ (feedback, delete) is per video; deleting moves to the next video, or back to My climbs when none is left.
+  Coaching is for attempts only:
   on the job page a send (job `outcome = 'send'`, or `result.outcome = 'send'`) keeps its video and pose but has no
-  fall reason, ghost, tips or comparison: the empty-tips card reads "Sent ✓ You sent it. No tips on a send: open an
-  attempt from this route to compare it with this send." Every video has Share.
+  fall reason, ghost, tips or comparison. Every analyzed video has Share. A job page of a grouped video goes back
+  to its place in the player.
 - Fall vs send (v1.22) on an attempt's job page. Missing `fall_vs_send` (older or single uploads) or `[]`: nothing.
   Otherwise Details opens with `.compare` (`--surface-2` card) "Compared with your send", its title led by a dashed
   `--ov-sender-tag` swatch (the legend for the sender colour). One block per fall and send (eyebrow "Attempt N" when

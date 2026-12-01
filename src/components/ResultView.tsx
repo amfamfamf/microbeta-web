@@ -23,6 +23,8 @@ interface Props {
   videoNav?: { label: string; hint?: string; hintFine?: string }
   /** Demo feed, mouse/trackpad screens: prev/next clip buttons beside the video (hidden on touch in CSS). */
   clipSteps?: ReactNode
+  /** A status card in the tip card's place (climb player: "Sent. No tips on a send."). */
+  note?: ReactNode
   /**
    * One-screen view (demo feed item, job page, share page): the video fills its host (`.feed-item` or
    * `.result-screen`) and everything that sat under it (why you fell, safety note, practice ideas, analysis details)
@@ -135,7 +137,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen, clipSteps }: Props) {
+export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen, clipSteps, note }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -834,6 +836,11 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
               </button>
             )}
           </div>
+          )}
+          {note && overlayOn && (
+            <div className="tip-card on vc-note" role="status">
+              {note}
+            </div>
           )}
           {overlay && <div className="vc-overlay">{overlay}</div>}
           </div>

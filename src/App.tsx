@@ -11,7 +11,7 @@ import { Landing } from './pages/Landing'
 import { Login, Waitlisted } from './pages/Login'
 import { NotFound } from './pages/NotFound'
 import { SharePage } from './pages/SharePage'
-import { GroupPage } from './pages/GroupPage'
+import { ClimbPlayer, GroupRedirect } from './pages/ClimbPlayer'
 import { GroupUpload } from './pages/GroupUpload'
 
 export default function App() {
@@ -32,7 +32,8 @@ export default function App() {
             <Route path="/guide" element={<Navigate to="/groups/new" replace />} />
             <Route path="/upload" element={<Navigate to="/groups/new" replace />} />
             <Route path="/groups/new" element={<RequireInvite><GroupUpload /></RequireInvite>} />
-            <Route path="/groups/:id" element={<RequireInvite><GroupPage /></RequireInvite>} />
+            <Route path="/groups/:id" element={<GroupRedirect />} />
+            <Route path="/climbs/:id" element={<RequireInvite><ClimbPlayer /></RequireInvite>} />
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />
             <Route path="/jobs/:id" element={<RequireInvite><JobPage /></RequireInvite>} />
             <Route path="*" element={<NotFound />} />

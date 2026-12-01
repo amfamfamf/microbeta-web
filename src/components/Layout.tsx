@@ -9,9 +9,9 @@ import { GoogleButton } from './GoogleButton'
 import { JoinWaitlistButton } from './WaitlistSheet'
 
 /** Result pages with floating controls (job, share link, demo clip): no app bar; room at the top for the controls. */
-const FLOAT_PAGES = /^\/(jobs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
+const FLOAT_PAGES = /^\/(jobs\/[^/]+|climbs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
 /** The demo feed (signed-out homepage, demo clip): the page is one screen tall and the feed scrolls inside it. */
-const DEMO_CLIP = /^\/demo\/(?!tap$)[^/]+$/
+const DEMO_CLIP = /^\/(demo\/(?!tap$)[^/]+|climbs\/[^/]+)$/
 
 export function Layout({ children }: { children: ReactNode }) {
   const { session } = useAuth()
