@@ -749,7 +749,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ### My climbs (2026-11-30)
 - One tile per route (`.route-grid`: 3 across on every width, 8 px gap), newest first: the route's first video's
-  frame (by capture time), with the route name as a badge on it (2026-12-01, `.tile-badge`): bottom-left, 5 px in, a
+  frame (by capture time), with the route name as a badge on it (2026-12-01, `.tile-badge`): top centre, 5 px down, a
   pill in `--vc-card` with `--vc-fg` 12/16 semibold text, one line, ellipsis at the tile width. No name row under the
   image and no status symbol. The tile's aria-label keeps the name, count and the route's worst state (Failed >
   Uploading > Analyzing > Analyzed): "Blue V7, 3 videos, Analyzing". A route opens its route page; an old ungrouped video is
