@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { isAdmin } from '../lib/admin'
 import { useAuth } from '../lib/auth'
 import { MoreMenu, type MoreItem } from './MoreMenu'
 
@@ -47,6 +48,7 @@ export function AccountMenu() {
   const items: MoreItem[] = [
     { label: 'Climber profile', onSelect: () => nav('/profile') },
     { label: 'Training plan', onSelect: () => nav('/plan') },
+    ...(isAdmin(session?.user) ? [{ label: 'Admin', onSelect: () => nav('/admin') }] : []),
     { label: 'Sign out', onSelect: () => void signOut() },
   ]
   return (

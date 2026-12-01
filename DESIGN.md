@@ -846,3 +846,18 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   Rest days are outlined (`--border`), not filled. Footer: "Changed your profile or climbed more? Make a new plan.
   You can make 5 a day." + "Edit profile" link + ghost "Make a new plan".
 - Events: `plan_made` {status, days, source}, `plan_view` {status} once per plan.
+
+### Admin dashboard (2026-12-01, `/admin`, contract v1.29 §4)
+- Only for `app_metadata.role = "admin"` (the RPCs refuse others with 42501 → "Your account is not an admin. Admin
+  data stays hidden."). Others see an "Admins only" card. Account menu shows "Admin" only to admins.
+- H1 "Admin", tab chips Overview / Failed jobs / Users (`?tab=`).
+- Overview: newest 5 alerts in a `.banner.warn` ("GPU budget on 2026-11-30: $12.40 (limit $10.00)"); card "GPU, last
+  14 days": three stats (Cost, GPU time, Jobs; 20/26 tabular) and one row per UTC day, newest first (MM-DD, a
+  `--primary` bar scaled to the top day, cost, jobs; no bar on $0 days); card "Usage, last 30 days": table User /
+  Jobs / Failed (red when > 0) / GPU; the email column ellipsizes so it fits at 320.
+- Failed jobs (7 days): a card each: email + time, the error (wraps anywhere), short id, run time, "in a group";
+  ghost "Re-run" (POST /admin/jobs/{id}/rerun) → "Queued. It does not count toward the user's limits." or the
+  error ("The original video is gone…", "already uploading or being analyzed").
+- Users: email box + "Look up" (lower-cased); no match → "No account with that email address."; else a two-column
+  list (one under 360 px): Email, Joined, Last sign-in, Invited, Admin, Jobs, Jobs 30 days, Last job, Free videos
+  used "N of 60", User id.
