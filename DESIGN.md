@@ -815,3 +815,19 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   `%SITE_URL%` = `SITE_ORIGIN` (vite.config.ts, or `VITE_SITE_ORIGIN`) + `VITE_BASE`, because iMessage needs them.
   og:title "Sendsei: climbing tips from your videos". iMessage caches a preview per URL: after a change, test with a
   fresh URL (`?v=2`).
+
+### Climber profile (2026-12-01, `/profile`, contract v1.29 §1)
+- Account menu → "Climber profile". H1 "Climber profile", muted "Sendsei uses this to make your training plan. Every
+  field is optional." Cards (`.card.profile-section`, h2 18/24): Body (units chips "cm, kg" / "ft, lb" on the right;
+  Height, Weight, Wingspan with "Fingertip to fingertip, arms out"; imperial lengths are ft + in boxes), Climbing
+  ("Hardest grade sent" VB–V17, "Days a week you train" 1–7), Injuries (up to 10; each a `--surface` box: Where,
+  Side, "Now or before", "How bad" (Mild / Moderate / Severe / Not sure), "Note (only you see it)", "Remove this
+  injury"; "Add an injury" ghost button), and a `<details>` "Strength tests (optional)" (Hang 20 mm 10 s added
+  weight, most pull-ups, lock-off at 90°, tested on).
+- Fields two to a row (one under 360 px), 40 px pills like the select boxes, unit inside the box on the right. Units
+  default to ft/lb for US English, else cm/kg; the last choice is remembered; switching converts the values.
+- Checks before saving (`lib/profile.ts`): each bad field gets its own `.err` line and a `--danger` border; the line
+  by Save says "Fix the fields marked above, then tap Save again." Saved: "Saved." (`.ok`).
+- Privacy line (muted): "Only you can see your profile. Sendsei uses it for your training plan and never shows it
+  to anyone. You can delete it at any time." "Delete profile" (danger link, only when saved) asks first ("Your
+  videos and plans stay.").
