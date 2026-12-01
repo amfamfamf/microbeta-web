@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ResultJson } from './types'
-import { cleanGroupName, clipLabel, fileKey, fitToLimit, forDisplay, GRADES, MAX_AT_ONCE, newFiles, pickTargetClip, poseShare, routeList, routeNames, suggestGroups } from './groups.ts'
+import { cleanGroupName, clipLabel, fileKey, fitToLimit, forDisplay, GRADES, keepWall, KILTER_ANGLES, MAX_AT_ONCE, missingField, missingHint, WALL_OPTIONS, newFiles, pickTargetClip, poseShare, routeList, routeNames, suggestGroups } from './groups.ts'
 
 const min = 60 * 1000
 
@@ -120,11 +120,11 @@ test('routeNames: colour and optional grade, Kilter, repeats get · N', () => {
   )
 })
 
-test('GRADES runs VB, V0 … V17', () => {
+test('GRADES runs VB, V0 … V11', () => {
   assert.equal(GRADES[0], 'VB')
   assert.equal(GRADES[1], 'V0')
-  assert.equal(GRADES.at(-1), 'V17')
-  assert.equal(GRADES.length, 19)
+  assert.equal(GRADES.at(-1), 'V11')
+  assert.equal(GRADES.length, 13)
 })
 
 test('routeList collapses "Route N" names and lists real names in full', () => {
@@ -140,4 +140,29 @@ test('poseShare puts the pose run on the job scale (0–60); 0 means no number',
   assert.equal(poseShare(null), null)
   assert.equal(poseShare(50), 30)
   assert.equal(poseShare(100), 60)
+})
+
+test('wall options: gym bands and Kilter angles, both end with Not sure', () => {
+  assert.deepEqual(WALL_OPTIONS.map((o) => o.value), [-10, 0, 15, 30, 45, 70, 'guess'])
+  assert.equal(WALL_OPTIONS.at(-1)!.label, 'Not sure')
+  assert.equal(KILTER_ANGLES.length, 16)
+  assert.deepEqual([KILTER_ANGLES[0].label, KILTER_ANGLES[14].label, KILTER_ANGLES[15].label], ['0°', '70°', 'Not sure'])
+})
+
+test('keepWall: a colour change keeps answers that exist on the new wall type', () => {
+  assert.equal(keepWall(30, 'kilter'), 30)
+  assert.equal(keepWall(-10, 'kilter'), null)
+  assert.equal(keepWall(5, 'blue'), null)
+  assert.equal(keepWall('guess', 'kilter'), 'guess')
+  assert.equal(keepWall(null, 'blue'), null)
+})
+
+test('missingField / missingHint: Color, then Grade, then Wall angle; Not sure counts as an answer', () => {
+  assert.equal(missingField({ colour: null, grade: null, wall: null }), 'colour')
+  assert.equal(missingField({ colour: 'blue', grade: null, wall: 30 }), 'grade')
+  assert.equal(missingField({ colour: 'blue', grade: 'V4', wall: null }), 'wall')
+  assert.equal(missingField({ colour: 'blue', grade: 'V4', wall: 'guess' }), null)
+  assert.equal(missingHint('grade', 'Route 2'), 'Pick a grade for Route 2.')
+  assert.equal(missingHint('colour', 'Route 1'), 'Pick a hold color for Route 1.')
+  assert.equal(missingHint('wall', 'Blue V4'), 'Pick a wall angle for Blue V4.')
 })

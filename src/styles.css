@@ -716,53 +716,6 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .analysis-progress { display: flex; flex-direction: column; gap: 8px; }
 .analysis-progress .progress-bar { transition: width 500ms linear; }
 
-/* Required tag + "Let AI guess" chip */
-.req { font: 500 11px/14px var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text); }
-.cta-pair { display: flex; flex-direction: column; gap: 8px; }
-.guess-btn .guess-cost { font-weight: 400; }
-.guess-cost { font-weight: 400; opacity: 0.75; }
-
-/* Wall angle picker (5° steps) */
-.wall-angle { display: flex; flex-direction: column; gap: 6px; }
-.wall-angle p { margin: 0; }
-.wall-pic { width: 100%; max-width: 260px; height: auto; align-self: center; margin-top: 4px; }
-.wall-floor { stroke: var(--text); stroke-width: 5; stroke-linecap: round; }
-.wall-line { fill: none; stroke: var(--text); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.wall-ref { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 5; }
-.wall-angle.unset .wall-line { stroke: var(--text-muted); stroke-dasharray: 8 8; }
-.wall-deg-big { text-align: center; font: 600 44px/48px var(--font-ui); font-variant-numeric: tabular-nums; }
-.wall-name { text-align: center; font: 600 17px/22px var(--font-ui); }
-.wall-angle.unset .wall-deg-big, .wall-angle.unset .wall-name { color: var(--text-muted); }
-
-.range-dots {
-  -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 8px 0 0; background: transparent; cursor: pointer;
-  --track: 8px;
-}
-.range-dots:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-pill); }
-/* Track: filled part in the brand ice, then one dot per 5°. */
-.range-dots::-webkit-slider-runnable-track {
-  height: var(--track); border-radius: var(--r-pill);
-  background:
-    radial-gradient(circle, var(--text-muted) 0 1.5px, transparent 2px) 0 50% / calc((100% - 8px) / (var(--ticks) - 1)) 100% repeat-x,
-    linear-gradient(var(--cog), var(--cog)) 0 0 / var(--pct) 100% no-repeat;
-  background-origin: content-box; padding: 0 4px; box-sizing: border-box;
-}
-.range-dots::-moz-range-track {
-  height: var(--track); border-radius: var(--r-pill);
-  background: radial-gradient(circle, var(--text-muted) 0 1.5px, transparent 2px) 0 50% / calc(100% / (var(--ticks) - 1)) 100% repeat-x;
-}
-.range-dots::-moz-range-progress { height: var(--track); border-radius: var(--r-pill); background: var(--cog); }
-.range-dots::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 30px; height: 30px; margin-top: calc((var(--track) - 30px) / 2);
-  border-radius: 50%; background: var(--cog); box-shadow: 0 0 0 2px var(--ov-outline), 0 0 10px rgba(142, 227, 255, 0.8);
-}
-.range-dots::-moz-range-thumb {
-  width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--cog);
-  box-shadow: 0 0 0 2px var(--ov-outline), 0 0 10px rgba(142, 227, 255, 0.8);
-}
-.wall-angle.unset .range-dots::-webkit-slider-thumb { background: var(--surface); }
-.wall-angle.unset .range-dots::-moz-range-thumb { background: var(--surface); }
-.range-ends { display: flex; justify-content: space-between; }
 
 /* Upload steps */
 .upload-flow h1 { margin-bottom: 0; font-size: 30px; line-height: 34px; }
@@ -1091,8 +1044,13 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .details-card { display: flex; flex-direction: column; gap: 10px; }
 .details-card .route-head { margin: 0; }
 .details-card .route-fields { margin: 0; padding: 0; background: none; }
-.thumb-strip { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; overflow-x: auto; }
-.thumb-strip .clip-thumb { display: block; width: 40px; height: 52px; border-radius: 8px; flex: none; }
+.thumb-strip {
+  display: flex; gap: 8px; margin: 0 calc(-1 * var(--card-pad, 16px)); padding: 2px var(--card-pad, 16px); list-style: none;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.thumb-strip::-webkit-scrollbar { display: none; }
+.thumb-strip li { flex: none; scroll-snap-align: start; }
+.thumb-strip .clip-thumb { display: block; width: 96px; height: 128px; border-radius: var(--r-inner); }
 .color-pick { display: inline-flex; align-items: center; gap: 8px; }
 .back-link { align-self: flex-start; }
 .field-inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -1109,7 +1067,24 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .field-control:hover { background: var(--surface-hover); }
 .field-control-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field-chev { flex: none; font-size: 12px; color: var(--text-muted); }
-.wall-panel { padding-top: 4px; }
+.field-control.is-empty, .details-card select.is-empty { color: var(--text-muted); }
+/* Grade and Wall angle: native selects drawn like the Color button (same ▾ at the right). */
+.select-wrap { position: relative; flex: none; display: inline-flex; }
+.select-wrap select { -webkit-appearance: none; appearance: none; padding: 0 36px 0 18px; cursor: pointer; }
+.select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); pointer-events: none; }
+.details-card select option { color: var(--text); }
+.color-value { display: inline-flex; align-items: center; gap: 8px; }
+/* Color listbox: the anchored menu's look; the list is portalled and fixed (ColorSelect places it). */
+.menu.listbox { z-index: 40; margin: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.listbox-option { font-weight: 400; }
+.listbox-option.is-active { background: var(--surface-2); }
+.listbox-option[aria-selected='true'] { font-weight: 600; }
+.listbox-label { flex: 1; }
+.listbox-check { color: var(--accent); }
+/* The field a blocked Continue points to (the Organize row-flash look). */
+/* Rows get 8 px of side room (negative margin, so nothing moves) for the flash's ring. */
+.details-card .field-inline { margin: 0 -8px; padding: 2px 8px; border-radius: var(--r-inner); }
+.field-inline.field-flash { animation: row-flash 1.6s ease-out; }
 .org-need { margin: 0; text-align: center; }
 /* Drop here to start a new route (shown only while a row is dragged, desktop). */
 .route-new-drop {

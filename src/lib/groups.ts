@@ -134,8 +134,54 @@ export function colourLabel(c: HoldColour): string {
   return c === 'kilter' ? 'Kilter' : c[0].toUpperCase() + c.slice(1)
 }
 
-/** V-scale, easiest first: VB, V0 … V17. Optional on a route. */
-export const GRADES = ['VB', ...Array.from({ length: 18 }, (_, i) => `V${i}`)] as const
+/** Route details grade choices, easiest first: VB, V0 … V11. Required on a route. */
+export const GRADES = ['VB', ...Array.from({ length: 12 }, (_, i) => `V${i}`)] as const
+
+/**
+ * Wall angle answer: degrees from vertical (sent as `wall_angle_deg`), 'guess' = "Not sure" (sent as null; an
+ * answer), null = not answered yet (Continue is blocked).
+ */
+export type WallAnswer = number | 'guess' | null
+
+export interface WallOption {
+  value: number | 'guess'
+  label: string
+}
+/** Gym walls: named bands, each sent as one representative angle. */
+export const WALL_OPTIONS: WallOption[] = [
+  { value: -10, label: 'Slab' },
+  { value: 0, label: 'Vertical' },
+  { value: 15, label: 'Slight overhang, about 15°' },
+  { value: 30, label: 'Overhang, about 30°' },
+  { value: 45, label: 'Steep, about 45°' },
+  { value: 70, label: 'Roof, 60°+' },
+  { value: 'guess', label: 'Not sure' },
+]
+/** Kilter board: the board's own angle setting, 0° … 70° in 5° steps. */
+export const KILTER_ANGLES: WallOption[] = [
+  ...Array.from({ length: 15 }, (_, i) => ({ value: i * 5, label: `${i * 5}°` })),
+  { value: 'guess', label: 'Not sure' },
+]
+export const wallOptions = (colour: HoldColour | null): WallOption[] => (colour === 'kilter' ? KILTER_ANGLES : WALL_OPTIONS)
+
+/** The wall answer still valid after the colour changes (a Slab answer does not exist on a Kilter board): else null. */
+export function keepWall(wall: WallAnswer, colour: HoldColour | null): WallAnswer {
+  if (wall === null || wall === 'guess') return wall
+  return wallOptions(colour).some((o) => o.value === wall) ? wall : null
+}
+
+export type RouteField = 'colour' | 'grade' | 'wall'
+/** The first field a route still needs, in the card's order (Color, Grade, Wall angle); null = complete. */
+export function missingField(r: { colour: HoldColour | null; grade: string | null; wall: WallAnswer }): RouteField | null {
+  if (!r.colour) return 'colour'
+  if (!r.grade) return 'grade'
+  if (r.wall === null) return 'wall'
+  return null
+}
+/** "Pick a grade for Route 2." */
+export function missingHint(field: RouteField, route: string): string {
+  return `Pick ${field === 'colour' ? 'a hold color' : field === 'grade' ? 'a grade' : 'a wall angle'} for ${route}.`
+}
 
 /**
  * The route name the server will give (v1.24): "Blue V4", "Blue" with no grade, "Kilter V5". Repeats of the same

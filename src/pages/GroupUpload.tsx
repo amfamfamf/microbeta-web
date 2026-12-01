@@ -22,17 +22,21 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import { keysOf, moveTo, stepTarget } from '../lib/reorder'
 import { VideoOverlay } from '../components/VideoViewer'
-import { bandFor, GuessButton, readLastWallDeg, saveLastWallDeg, WallAngle, type WallAnswer } from '../components/WallAngle'
+import { ColorSelect } from '../components/ColorSelect'
 import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError, uploadReady } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
 import {
   clipLabel,
-  colourLabel,
   fileKey,
   fitToLimit,
   GRADES,
-  HOLD_COLOURS,
+  keepWall,
+  missingField,
+  missingHint,
+  wallOptions,
+  type RouteField,
+  type WallAnswer,
   MAX_AT_ONCE,
   newFiles,
   poseShare,
@@ -289,8 +293,15 @@ export function GroupUpload() {
     const t = window.setTimeout(() => setFlashKey(null), 1600)
     return () => window.clearTimeout(t)
   }, [flashKey])
-  const [lastWall] = useState(() => readLastWallDeg())
-  const newGroup = (): Group => ({ key: newKey('g'), wall: lastWall, colour: null, grade: null })
+  // Route details: every field is asked; nothing is preselected (2026-11-30).
+  const newGroup = (): Group => ({ key: newKey('g'), wall: null, colour: null, grade: null })
+  // The field a blocked Continue points to (`${route key}:${field}`), highlighted for 1.6 s.
+  const [fieldFlash, setFieldFlash] = useState<string | null>(null)
+  useEffect(() => {
+    if (!fieldFlash) return
+    const t = window.setTimeout(() => setFieldFlash(null), 1600)
+    return () => window.clearTimeout(t)
+  }, [fieldFlash])
   // Server rows created so far (a retry reuses them): route key → group id, clip key → job id.
   const made = useRef<{ groups: Record<string, string>; jobs: Record<string, string> }>({ groups: {}, jobs: {} })
 
@@ -582,8 +593,6 @@ export function GroupUpload() {
         // 2. Attach them to the route (once).
         let gid = made.current.groups[g.key]
         if (!gid) {
-          const deg = typeof g.wall === 'number' ? g.wall : null
-          if (deg != null) saveLastWallDeg(deg)
           const res = await createGroup(
             null, // v1.24: the server names the route from colour + grade at finalize
             // No target_hint: the hold tap was removed (2026-11-30); the analysis finds the hold.
@@ -690,7 +699,24 @@ export function GroupUpload() {
   // Started, then failed on the server (e.g. frame rate): not "All uploaded", and no Try again (uploading again
   // would not help); the reason shows under the status line.
   const serverFailed = clips.filter((c) => stateOf(c).s === 'analysis_failed').length
-  const noColour = live.filter((g) => !g.colour).length
+  // Route details: the first route (in order) still missing a field, and which field (Color, Grade, Wall angle).
+  const firstMissing = (() => {
+    for (const g of live) {
+      const f = missingField(g)
+      if (f) return { g, f }
+    }
+    return null
+  })()
+  // A tap on the blocked Continue: scroll to that field, highlight it, focus it.
+  const showFirstMissing = () => {
+    if (!firstMissing) return
+    const el = document.getElementById(`${firstMissing.f}-${firstMissing.g.key}`)
+    if (!el) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+    el.focus({ preventScroll: true })
+    setFieldFlash(`${firstMissing.g.key}:${firstMissing.f}`)
+  }
   // v1.26: videos the server already has, waiting for "Upload anyway" or Remove. Not counted until confirmed.
   const undecided = clips.filter((c) => up[c.key]?.s === 'duplicate').length
   // Routes with no video marked Send (a hint, not a block).
@@ -876,7 +902,7 @@ export function GroupUpload() {
             ‹ Back to Organize
           </button>
           <h1>Route details</h1>
-          <p className="muted">Pick each route's hold color. A grade and the wall angle help the analysis.</p>
+          <p className="muted">Pick each route's hold color, grade and wall angle.</p>
           {live.map((g) => (
             <section key={g.key} className="card details-card" aria-labelledby={`rd-${g.key}`}>
               <h2 className="route-head" id={`rd-${g.key}`}>
@@ -885,15 +911,20 @@ export function GroupUpload() {
                   {clipsOf(g.key).length} {clipsOf(g.key).length === 1 ? 'video' : 'videos'}
                 </span>
               </h2>
-              {/* Which route this is: its videos' first frames, in capture order. */}
-              <ul className="thumb-strip" aria-hidden>
+              {/* Which route this is: its videos' first frames, big enough to see the hold color, in route order. A tap
+                  plays the video full screen. Scrolls sideways when the videos do not fit. */}
+              <ul className="thumb-strip" aria-label={`Videos of ${nameOf(g)}`}>
                 {clipsOf(g.key).map((c) => (
                   <li key={c.key}>
-                    <Thumb url={thumbs[c.key]} />
+                    <PlayThumb url={thumbs[c.key]} label={`the video from ${clipMeta(c)}`} onPlay={(el) => play(c, el)} />
                   </li>
                 ))}
               </ul>
-              <RouteFields group={g} remembered={lastWall != null && g.wall === lastWall} onChange={(p) => setGroup(g.key, p)} />
+              <RouteFields
+                group={g}
+                flash={fieldFlash?.startsWith(`${g.key}:`) ? (fieldFlash.slice(g.key.length + 1) as RouteField) : null}
+                onChange={(p) => setGroup(g.key, p.colour !== undefined ? { ...p, wall: keepWall(g.wall, p.colour) } : p)}
+              />
             </section>
           ))}
           {failMsgs.length > 0 && (
@@ -911,16 +942,15 @@ export function GroupUpload() {
                 {uploading} uploading
               </p>
             )}
-            {noColour > 0 && (
-              <p className="muted small org-need">
-                {noColour === 1 && live.length === 1 ? 'Pick the hold color to continue.' : 'Pick a hold color for every route to continue.'}
-              </p>
-            )}
+            {firstMissing && <p className="muted small org-need">{missingHint(firstMissing.f, nameOf(firstMissing.g))}</p>}
+            {/* Missing a field: aria-disabled (still focusable and tappable), and a tap shows the field. */}
             <button
               type="button"
-              className="btn wide"
-              disabled={!clips.length || noColour > 0 || undecided > 0}
+              className={'btn wide' + (firstMissing ? ' is-blocked' : '')}
+              disabled={!clips.length || undecided > 0}
+              aria-disabled={!!firstMissing || undefined}
               onClick={() => {
+                if (firstMissing) return showFirstMissing()
                 go('upload')
                 void run()
               }}
@@ -1290,78 +1320,73 @@ function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string
   )
 }
 
-/** v1.24 route card fields, once per route (Route details step): hold color (required), grade (optional), wall angle (or AI guess). */
-function RouteFields({ group, remembered, onChange }: { group: Group; remembered: boolean; onChange: (p: Partial<Group>) => void }) {
-  const [wallOpen, setWallOpen] = useState(false)
-  const wallText =
-    typeof group.wall === 'number' ? `${group.wall}° · ${bandFor(group.wall).name}` : group.wall === 'guess' ? 'AI will guess' : 'Not set'
+/**
+ * v1.24 route card fields, once per route (Route details step). All three are required (2026-11-30): Color (custom
+ * listbox with color dots), Grade (VB … V11) and Wall angle (named bands, or the Kilter board's 0° … 70°; "Not sure"
+ * is an answer). Nothing is preselected. Grade and Wall angle are native selects in the same box as Color.
+ * `flash`: the field a blocked Continue points to.
+ */
+function RouteFields({ group, flash, onChange }: { group: Group; flash: RouteField | null; onChange: (p: Partial<Group>) => void }) {
+  const k = group.key
+  const row = (f: RouteField) => 'field-inline' + (flash === f ? ' field-flash' : '')
   return (
     <div className="route-fields">
-      <div className="field-inline">
-        <label className="field-label" htmlFor={`color-${group.key}`}>
-          Color {!group.colour && <span className="req small">Required</span>}
+      <div className={row('colour')}>
+        <span className="field-label" id={`colour-l-${k}`}>
+          Color
+        </span>
+        <ColorSelect id={`colour-${k}`} labelledBy={`colour-l-${k}`} value={group.colour} onChange={(c) => onChange({ colour: c })} />
+      </div>
+      <div className={row('grade')}>
+        <label className="field-label" htmlFor={`grade-${k}`}>
+          Grade
         </label>
-        {/* Native select (every option labelled); the chosen color's swatch beside it, never color alone. */}
-        <span className="color-pick">
-          {group.colour && <span className={`swatch-dot hold-${group.colour}`} aria-hidden />}
+        <span className="select-wrap">
           <select
-            id={`color-${group.key}`}
-            value={group.colour ?? ''}
+            id={`grade-${k}`}
+            className={group.grade ? '' : 'is-empty'}
+            value={group.grade ?? ''}
             required
-            onChange={(e) => onChange({ colour: (e.target.value || null) as HoldColour | null })}
+            onChange={(e) => onChange({ grade: e.target.value || null })}
           >
             <option value="" disabled>
-              Pick a color
+              Pick a grade
             </option>
-            {HOLD_COLOURS.map((c) => (
-              <option key={c} value={c}>
-                {c === 'kilter' ? 'Kilter board' : colourLabel(c)}
+            {GRADES.map((g) => (
+              <option key={g} value={g}>
+                {g}
               </option>
             ))}
           </select>
         </span>
       </div>
-      <div className="field-inline">
-        <label className="field-label" htmlFor={`grade-${group.key}`}>
-          Grade <span className="muted small">optional</span>
-        </label>
-        <select id={`grade-${group.key}`} value={group.grade ?? ''} onChange={(e) => onChange({ grade: e.target.value || null })}>
-          <option value="">No grade</option>
-          {GRADES.map((g) => (
-            <option key={g} value={g}>
-              {g}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="field-inline">
-        <span className="field-label" id={`wall-l-${group.key}`}>
+      <div className={row('wall')}>
+        <label className="field-label" htmlFor={`wall-${k}`}>
           Wall angle
-        </span>
-        <button
-          type="button"
-          className="field-control wall-toggle"
-          aria-expanded={wallOpen}
-          aria-describedby={`wall-l-${group.key}`}
-          onClick={() => setWallOpen((o) => !o)}
-        >
-          <span className="field-control-text">{wallText}</span>
-          <span className="field-chev" aria-hidden>
-            {wallOpen ? '▴' : '▾'}
-          </span>
-        </button>
-      </div>
-      {wallOpen && (
-        <div className="wall-panel stack-tight">
-          <WallAngle id={`wall-${group.key}`} value={group.wall} onChange={(v) => onChange({ wall: v })} remembered={remembered} hideLabel />
-          <GuessButton
-            onClick={() => {
-              onChange({ wall: 'guess' })
-              setWallOpen(false)
+        </label>
+        {/* DOM values are strings: the angle in degrees, or "guess" (Not sure). */}
+        <span className="select-wrap">
+          <select
+            id={`wall-${k}`}
+            className={group.wall === null ? 'is-empty' : ''}
+            value={group.wall === null ? '' : String(group.wall)}
+            required
+            onChange={(e) => {
+              const v = e.target.value
+              onChange({ wall: (v === '' ? null : v === 'guess' ? 'guess' : Number(v)) as WallAnswer })
             }}
-          />
-        </div>
-      )}
+          >
+            <option value="" disabled>
+              Pick an angle
+            </option>
+            {wallOptions(group.colour).map((o) => (
+              <option key={String(o.value)} value={String(o.value)}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </span>
+      </div>
     </div>
   )
 }

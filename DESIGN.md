@@ -451,19 +451,35 @@ no sign-in).
 - Organize has no route fields; its Continue needs no color (only no undecided duplicates and no route over 20)
   and goes to Route details.
 - Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Pick each route's hold
-  color. A grade and the wall angle help the analysis."): one compact `.card.details-card` per route: the
-  `.route-head` (live name, "N videos"), a `.thumb-strip` of that route's 40x52 thumbnails (capture order, so the
-  user knows which route it is), then `.route-fields` (no panel background inside the card). Fields (contract
-  v1.24: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), each a `.field-inline` row:
-  "Color" (native select, placeholder "Pick a color", options Red, Orange, Yellow, Green, Blue, Purple, Pink, Black,
-  White, Grey, Kilter board; "Required" until picked; the chosen color's 18 px `--hold-*` dot beside the select, a
-  dotted grid for Kilter, never color alone), "Grade optional" (native select: No grade, VB, V0 … V17), "Wall angle"
-  (a `.field-control.wall-toggle` button showing "25° · Overhang", "AI will guess" or "Not set", ▾/▴ on the right;
-  it opens WallAngle with its own id plus "Let AI guess"). The three controls share one box so the card reads as one
-  form: 168 px wide, 44 px tall (`--btn-md`), pill, 1 px `--border`, `--surface` fill, 400 16px text, right-aligned in
-  their rows (the select's own arrow vs the button's ▾ is the only difference). Footer (`.org-footer`): "N uploading" while uploads run, "Pick a hold color for every
-  route to continue." (or "Pick the hold color to continue." for one route) until every route has a color, then
-  Continue (finalize, starts the Upload step). Grade and wall angle can stay blank (blank wall = AI guess).
+  color, grade and wall angle."): one compact `.card.details-card` per route: the `.route-head` (live name, "N
+  videos"), a `.thumb-strip` of that route's thumbnails, then `.route-fields` (no panel background inside the card).
+  - Thumbnails: 96x128 `PlayThumb` buttons (`--r-inner`, ▶ glyph), big enough to see the hold color, in route order.
+    A tap opens the full-screen player (VideoViewer; iPhone Safari: the native player); closing returns focus. The
+    strip scrolls sideways (bleeds to the card edge, no scrollbar, snap to each thumbnail) when they do not fit.
+  - Fields (contract v1.24: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), each a
+    `.field-inline` row (label left, control right). **All three are required; nothing is preselected** (2026-11-30;
+    the old remembered wall angle is gone):
+    - "Color": `ColorSelect`, a custom select-only combobox (button `role="combobox"`, `aria-haspopup="listbox"`,
+      `aria-activedescendant`) with a portalled `.menu.listbox` (fixed under the button, or above it when there is no
+      room). Every option and the chosen value show the 18 px `--hold-*` dot (Kilter board: the dotted grid) beside
+      the name, never color alone; the chosen option is bold with a ✓. Placeholder "Pick a color". Keys: Enter / Space
+      / arrows open; arrows, Home, End move; Enter / Space choose; Escape closes; Tab closes; letters jump
+      (type-ahead, 500 ms; one letter repeated cycles). A tap outside closes it. Focus stays on the button.
+    - "Grade": native select, placeholder "Pick a grade", VB, V0 … V11.
+    - "Wall angle": native select, placeholder "Pick an angle": Slab (sent −10), Vertical (0), Slight overhang, about
+      15° (15), Overhang, about 30° (30), Steep, about 45° (45), Roof, 60°+ (70), Not sure (sent null; it counts as
+      an answer). Color Kilter board: the board's angles instead, 0° … 70° in 5° steps, plus Not sure. Changing the
+      color keeps the angle only if the new list has it (Slab → Kilter clears it).
+  - The three controls share one box so the card reads as one form: 168 px wide, 44 px tall (`--btn-md`), pill, 1 px
+    `--border`, `--surface` fill, 400 16px text, the same ▾ at the right (`.select-wrap::after` on the native ones),
+    placeholder in `--text-muted`. Lists and option sets live in `lib/groups.ts` (`GRADES`, `WALL_OPTIONS`,
+    `KILTER_ANGLES`), so the card is easy to change.
+  - Footer (`.org-footer`): "N uploading" while uploads run; while anything is missing, one hint naming the first
+    missing field in route order and card order, e.g. "Pick a grade for Route 2." / "Pick a hold color for Route 1."
+    / "Pick a wall angle for Blue V4." (`missingHint`, with the route's live name). Continue is then `.is-blocked` +
+    `aria-disabled` (focusable, tappable): a tap scrolls that field to the middle, focuses it and flashes its row
+    (`.field-flash`, the Organize `row-flash` ring, 1.6 s). When all is answered, Continue finalizes and starts the
+    Upload step.
 - US spelling "Color" in all UI text; API field names (`hold_color`) and code identifiers (`colour`) are unchanged.
 - Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
   (`routeNames`). Before a color is picked (all of Organize): "Route 1", "Route 2", … in order. Shown live on the route head and on the
