@@ -27,7 +27,7 @@ export function PlanCard({ active }: { active: boolean }) {
     <div className="plan-card">
       <div className="plan-card-head">
         <h2 id="plan-card-h">From your climbs to your week</h2>
-        <p className="muted">Feet came up in your cues → 3 sessions with footwork this week.</p>
+        <p className="muted">Feet came up in your cues → 2 footwork sessions this week.</p>
       </div>
       <ol className="plan-days plan-card-week" aria-label="Example week">
         {WEEK.map((d) => (
