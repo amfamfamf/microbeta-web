@@ -45,6 +45,7 @@ import {
 import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
 import { makeThumb } from '../lib/thumbs'
+import { THUMB_RETRY_MS, thumbTry } from '../lib/thumbFrame'
 import { extensionFor, readDuration } from '../lib/upload'
 import type { ReactNode } from 'react'
 import { type DuplicateOf, type UploadState } from '../lib/uploadQueue'
@@ -125,25 +126,58 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
   return { clips, rejected }
 }
 
-/** First-frame thumbnails, made one at a time so 20 videos do not decode at once. */
-function useThumbs(clips: Clip[]): Record<string, string> {
-  const [urls, setUrls] = useState<Record<string, string>>({})
+/** An Organize thumbnail: a JPEG we drew, or (last resort) the browser's own frame of the video. */
+type ThumbSrc = { img: string } | { video: string }
+
+/**
+ * Thumbnails, made one at a time so 20 videos do not decode at once. A failed or black frame (iPhone Safari with
+ * HEVC/HDR from the photo picker) tries again near the start, then shows the browser's own frame (a muted <video> at
+ * #t=0.1), so the box never stays empty. While waiting, the box pulses (CSS).
+ */
+function useThumbs(clips: Clip[]): Record<string, ThumbSrc> {
+  const [urls, setUrls] = useState<Record<string, ThumbSrc>>({})
+  const [tries, setTries] = useState<Record<string, number>>({})
   const busy = useRef(false)
   useEffect(() => {
     if (busy.current) return
     const next = clips.find((c) => !(c.key in urls))
     if (!next) return
     busy.current = true
-    // Mid-clip (45 %): the first frame is often the climber walking up or the floor.
-    makeThumb(next.file, 0.45)
-      .then((b) => URL.createObjectURL(b))
-      .catch(() => '')
-      .then((u) => {
-        busy.current = false
-        setUrls((m) => ({ ...m, [next.key]: u }))
-      })
-  }, [clips, urls])
+    const n = tries[next.key] ?? 0
+    const plan = thumbTry(n)
+    const t = window.setTimeout(
+      () => {
+        if (plan.kind === 'video') {
+          busy.current = false
+          setUrls((m) => ({ ...m, [next.key]: { video: `${URL.createObjectURL(next.file)}#t=${plan.t}` } }))
+          return
+        }
+        makeThumb(next.file, plan.at)
+          .then((b) => {
+            busy.current = false
+            setUrls((m) => ({ ...m, [next.key]: { img: URL.createObjectURL(b) } }))
+          })
+          .catch(() => {
+            busy.current = false
+            setTries((m) => ({ ...m, [next.key]: n + 1 }))
+          })
+      },
+      n > 0 ? THUMB_RETRY_MS : 0,
+    )
+    return () => {
+      // Clips changed before the try started: start over with the new list.
+      window.clearTimeout(t)
+      busy.current = false
+    }
+  }, [clips, urls, tries])
   return urls
+}
+
+/** The picture inside a thumbnail box; nothing while it is still being made (the box pulses). */
+function ThumbMedia({ src }: { src?: ThumbSrc }) {
+  if (!src) return null
+  if ('img' in src) return <img src={src.img} alt="" />
+  return <video src={src.video} muted playsInline preload="metadata" tabIndex={-1} aria-hidden />
 }
 
 /**
@@ -845,15 +879,19 @@ function clipMeta(c: Clip): string {
   return clipLabel(c.capturedAt, c.duration)
 }
 
-function Thumb({ url }: { url?: string }) {
-  return <span className="clip-thumb">{url ? <img src={url} alt="" /> : null}</span>
+function Thumb({ url }: { url?: ThumbSrc }) {
+  return (
+    <span className="clip-thumb">
+      <ThumbMedia src={url} />
+    </span>
+  )
 }
 
 /**
  * Route details: the route's first video as a 96x128 play button. More videos: a "+N" badge in its corner, and the
  * player opens on the first with previous / next (iPhone Safari's native player: the first only).
  */
-function RouteThumb({ clips, thumbs, name, onPlay }: { clips: Clip[]; thumbs: Record<string, string>; name: string; onPlay: (el: HTMLButtonElement) => void }) {
+function RouteThumb({ clips, thumbs, name, onPlay }: { clips: Clip[]; thumbs: Record<string, ThumbSrc>; name: string; onPlay: (el: HTMLButtonElement) => void }) {
   const first = clips[0]
   if (!first) return null
   const more = clips.length - 1
@@ -864,7 +902,7 @@ function RouteThumb({ clips, thumbs, name, onPlay }: { clips: Clip[]; thumbs: Re
       aria-label={more ? `Play the ${clips.length} videos of ${name} full screen` : `Play the video of ${name} full screen`}
       onClick={(e) => onPlay(e.currentTarget)}
     >
-      {thumbs[first.key] ? <img src={thumbs[first.key]} alt="" /> : null}
+      <ThumbMedia src={thumbs[first.key]} />
       {more > 0 && (
         <span className="thumb-more" aria-hidden>
           +{more}
@@ -878,10 +916,10 @@ function RouteThumb({ clips, thumbs, name, onPlay }: { clips: Clip[]; thumbs: Re
 }
 
 /** The thumbnail is a play button: it opens the clip full screen (see VideoViewer). */
-function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay: (el: HTMLButtonElement) => void }) {
+function PlayThumb({ url, label, onPlay }: { url?: ThumbSrc; label: string; onPlay: (el: HTMLButtonElement) => void }) {
   return (
     <button type="button" className="clip-thumb preview" aria-label={`Play ${label} full screen`} onClick={(e) => onPlay(e.currentTarget)}>
-      {url ? <img src={url} alt="" /> : null}
+      <ThumbMedia src={url} />
       <span className="thumb-glyph" aria-hidden>
         ▶
       </span>
@@ -949,7 +987,7 @@ function NewRouteDrop({ over }: { over: boolean }) {
 }
 
 /** The row under the finger while dragging (thumbnail, time, Attempt/Send), lifted. */
-function LiftedRow({ clip, thumb }: { clip: Clip; thumb?: string }) {
+function LiftedRow({ clip, thumb }: { clip: Clip; thumb?: ThumbSrc }) {
   return (
     <div className="lifted-row" aria-hidden>
       <span className="drag-handle">
@@ -978,7 +1016,7 @@ function ClipRow({
   flash,
 }: {
   clip: Clip
-  thumb?: string
+  thumb?: ThumbSrc
   onPlay: (el: HTMLButtonElement) => void
   state: ClipState
   /** Picked up with the keyboard (arrows move it). */

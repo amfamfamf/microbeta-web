@@ -1421,3 +1421,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
   .plan-card { gap: 8px; }
   .plan-card-head p { font-size: 14px; line-height: 20px; }
 }
+/* A thumbnail still being made (Organize, route details): the empty box pulses gently instead of looking broken. */
+.clip-thumb:not(:has(> img, > video)) { animation: thumb-wait 1.4s ease-in-out infinite; }
+@keyframes thumb-wait { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .clip-thumb:not(:has(> img, > video)) { animation: none; } }

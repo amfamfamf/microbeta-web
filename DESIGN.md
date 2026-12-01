@@ -547,6 +547,12 @@ no sign-in).
   is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
 - Organize (h1 "Organize videos", one line at 375 px in the 30 px hero face): intro "Group your videos by route and mark your sends." (no tip in the header). Routes are suggested by capture time
+- Organize and route details thumbnails (2026-12-01, `makeThumb`, `lib/thumbFrame.ts`): drawn from a frame at 45 %
+  of the clip. iPhone Safari gave empty or black frames (HEVC/HDR from the photo picker), so: the decoding <video>
+  sits in the page off screen with muted/playsinline attributes, the frame is drawn only once painted, a muted play
+  stands in when no seek event comes, and a black frame counts as a failure. A failure tries again near the start
+  (after 1.2 s), then shows the browser's own frame (a muted <video> at #t=0.1). While a thumbnail is being made the
+  box pulses (no animation with reduced motion), so it never looks broken.
   (file lastModified, new route at a 10 min gap). No divider lines: each route is a soft card (`.route-sec`:
   `--surface-2`, `--r-card`, 12 px padding, the same surface as the Route details cards) with its `.route-head` (the
   live route name only: no count, no per-route note) inside; its `.org-row`s are separated by 12 px of space, and
@@ -783,7 +789,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - One tile per route (`.route-grid`: 3 across on every width, 8 px gap), newest first: the route's first video's
   frame (by capture time), with the route name as a badge on it (2026-12-01, `.tile-badge`): top centre, 5 px down, a
   pill in `--vc-card` with `--vc-fg` 12/16 semibold text, one line, ellipsis at the tile width. No name row under the
-  image and no status symbol. The tile's aria-label keeps the name, count and the route's worst state (Failed >
+  image and no status symbol. The badge drops the number the server adds to make a name unique ("Blue V5 2" shows
+  "Blue V5", `badgeName`); the route page title keeps the full name. The tile's aria-label keeps the full name, count and the route's worst state (Failed >
   Uploading > Analyzing > Analyzed): "Blue V7, 3 videos, Analyzing". A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
 - With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one

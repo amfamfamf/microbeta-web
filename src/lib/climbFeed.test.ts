@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { feedItemKeys, feedStart, feedVideos, tileItems } from './climbFeed.ts'
+import { badgeName, feedItemKeys, feedStart, feedVideos, tileItems } from './climbFeed.ts'
 import type { Job } from './types'
 
 const job = (id: string, created: string, extra: Partial<Job> = {}): Job =>
@@ -50,4 +50,13 @@ test('feedStart: the ?v= video of the opened route, else its first video', () =>
   assert.equal(feedStart(v, 's2', null), 3)
   assert.equal(feedStart(v, 'R', 's3'), 0) // ?v= of another tile is ignored
   assert.equal(feedStart(v, 'zzz', null), 0)
+})
+
+test('badgeName: drops only the server suffix " 2"', () => {
+  assert.equal(badgeName('Blue V5 2'), 'Blue V5')
+  assert.equal(badgeName('Blue V10 12'), 'Blue V10')
+  assert.equal(badgeName('Blue V5'), 'Blue V5')
+  assert.equal(badgeName('Route'), 'Route')
+  assert.equal(badgeName('42'), '42')
+  assert.equal(badgeName('Dec 1, 3:23 PM'), 'Dec 1, 3:23 PM')
 })
