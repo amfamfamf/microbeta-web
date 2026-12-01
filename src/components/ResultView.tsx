@@ -45,8 +45,6 @@ interface Props {
   compact?: boolean
   /** Drawn on top of everything inside the video box (homepage swipe hint). Not part of the tip swipe or play tap. */
   overlay?: ReactNode
-  /** Demo feed: the full-screen button at the right end of the bar (hidden with the overlay, like the bar). */
-  fullscreen?: { on: boolean; toggle: () => void }
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -100,16 +98,6 @@ const BackIcon = () => (
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 )
-/** Full screen: four corners pointing out. Exit: four corners pointing in. */
-const FullscreenIcon = ({ exit }: { exit?: boolean }) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
-    {exit ? (
-      <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-    ) : (
-      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-    )}
-  </svg>
-)
 /** Details: an "i" in a circle. */
 const InfoIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false" {...line}>
@@ -136,7 +124,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen, clipSteps, note }: Props) {
+export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, clipSteps, note }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -846,7 +834,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             <div className="vc-side end">{overlayOn && actions}</div>
           </div>
           {overlayOn && (
-          <div className={'vc-bar' + (fullscreen ? ' has-fs' : '')}>
+          <div className="vc-bar">
             <Scrubber
               time={time}
               start={lo}
@@ -861,17 +849,6 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               onCue={showCue}
               onToggle={togglePlay}
             />
-            {fullscreen && (
-              <button
-                type="button"
-                className="vc-btn vc-fs"
-                onClick={fullscreen.toggle}
-                aria-label={fullscreen.on ? 'Exit full screen' : 'Full screen'}
-                title={fullscreen.on ? 'Exit full screen' : 'Full screen'}
-              >
-                <FullscreenIcon exit={fullscreen.on} />
-              </button>
-            )}
           </div>
           )}
           {note && overlayOn && (

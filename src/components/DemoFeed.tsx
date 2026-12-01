@@ -7,7 +7,6 @@ import { ErrorBox, Spinner } from './Layout'
 import { ResultView } from './ResultView'
 import { useSwipeHint } from '../lib/swipeHint'
 import { SwipeHint } from './SwipeHint'
-import { useFullscreen } from '../lib/fullscreen'
 
 type Loaded = { result: ResultJson; features: FeaturesJson; videoUrl: string }
 type Entry = { state: 'ok'; data: Loaded } | { state: 'error'; message: string; gone: boolean }
@@ -43,7 +42,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
   const slots = n + (end ? 1 : 0)
-  const { active, activeRef, goTo, dragging, slotStyle, handlers } = useFeedNav(
+  const { active, goTo, dragging, slotStyle, handlers } = useFeedNav(
     slots,
     Math.max(0, list.findIndex((c) => c.id === startId)),
     frameRef,
@@ -83,12 +82,6 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
   useEffect(() => {
     onActiveRef.current = onActive
   })
-  // Full screen (button on each clip's bar): the frame, with the same swipes. Leaving the iPhone fallback goes back
-  // one history entry, which can carry an older ?clip=, so the page is told the current clip again.
-  const fs = useFullscreen(frameRef, () => {
-    const id = list[activeRef.current]?.id
-    if (id) onActiveRef.current(id)
-  })
   useEffect(() => {
     const id = list[active]?.id
     if (!id) return
@@ -113,7 +106,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
     <div className="feed-shell">
       {header}
       <div
-        className={'feed' + (dragging ? ' dragging' : '') + (fs.on ? ' fs' : '')}
+        className={'feed' + (dragging ? ' dragging' : '') }
         ref={frameRef}
         {...handlers}
       >
@@ -150,7 +143,6 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
                   back={back}
                   actions={actions?.(c.id)}
                   overlay={i === active && hint !== 'off' ? <SwipeHint fading={hint === 'fading'} /> : undefined}
-                  fullscreen={fs}
                 />
               )}
             </>,

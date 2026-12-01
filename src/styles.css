@@ -362,9 +362,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
   transition: background var(--motion-fast) ease, transform var(--motion-fast) ease, opacity var(--motion-base) ease;
 }
 .vc-btn:hover { background: var(--vc-btn-press); }
-/* Demo feed: full-screen button at the right end of the bar (same 44 px circle as play). Above the swipe hint. */
-.vc-bar.has-fs { grid-template-columns: 1fr 44px; }
-.vc-fs { position: relative; z-index: 6; }
 @media (prefers-reduced-motion: reduce) { .vc-btn { transition: none; } }
 
 /* The one control row, inside the top of the video: back | ghost, eye, i | share, ⋯ (all .vc-icon circles). The middle
@@ -446,9 +443,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-title, .tip-pill-title { font-size: 15px; line-height: 19px; }
 .tip-text, .tip-onward, .tip-time { font-size: 14px; line-height: 19px; }
 .tip-head .tip-step { margin-top: -12.5px; margin-bottom: -12.5px; }
-.feed.fs .tip-title, .feed.fs .tip-pill-title { font-size: 17px; line-height: 21px; }
-.feed.fs .tip-text, .feed.fs .tip-onward, .feed.fs .tip-time { font-size: 16px; line-height: 21px; }
-.feed.fs .tip-head .tip-step { margin-top: -11.5px; margin-bottom: -11.5px; }
 /* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 /* Hold for 2×: the pill at the top center, in the control row over the centered buttons (they cannot be tapped
@@ -488,7 +482,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .clip-step:hover:not(:disabled) { background: var(--surface-2); }
 .clip-step:disabled { opacity: 0.4; cursor: default; }
-.feed.fs .clip-steps { display: none; }
 .clip-nav-row .float-btn { position: absolute; right: 0; }
 .vc-icon {
   width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
@@ -974,16 +967,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   .vc-bar { padding-left: 8px; padding-right: 8px; column-gap: 6px; }
 }
 
-/* Demo feed in full screen: the frame (Fullscreen API, or on iPhone a fixed full-viewport layer) shows only the clips,
-   on black, edge to edge; swipes, keys and wheel work as before. */
-.feed.fs { position: fixed; inset: 0; z-index: 40; margin: 0; background: var(--vc-stage-bg); }
-.feed.fs .feed-item { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); gap: 0; }
-.feed.fs .feed-item:not(.feed-end) { background: var(--vc-stage-bg); }
-.feed.fs .feed-end { padding: var(--space-stack) var(--gutter); }
-.feed.fs .player { max-width: none; }
-.feed.fs .player .video-stage { width: 100%; margin: 0; }
-.feed.fs .video-box { border-radius: 0; }
-.feed.fs .clip-nav-row { display: none; }
 
 /* ---- Homepage "Night ice" (signed-out homepage, always dark): the dark theme tokens come from data-theme="dark",
    set with data-home="dark" by useDarkHome while the homepage is shown. Slate → ink gradient behind everything
