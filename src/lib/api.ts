@@ -117,7 +117,19 @@ export interface GroupVideoIn {
 export interface GroupCreated {
   group_id: string
   /** One job per video, in the order sent. v1.23: job_id = upload_id; upload_token and upload_url are null. */
-  videos: { job_id: string; upload_path: string; upload_token: string | null; upload_url: string | null }[]
+  videos: { job_id: string; upload_path: string; upload_token: string | null; upload_url: string | null; state?: string }[]
+  /** v1.33 one-call mode (`route` sent): set when the server took the answers and will start the route itself. */
+  submitted_at?: string | null
+  started?: boolean
+  name?: string | null
+}
+
+/** v1.33 route answers sent with POST /groups (one-call mode). Omitted fields = skipped. `{}` when all skipped. */
+export interface GroupRoute {
+  hold_color?: string
+  grade?: string
+  wall_angle_deg?: number
+  utc_offset_min?: number
 }
 export type GroupErrorCode =
   | 'daily_limit'
@@ -208,8 +220,8 @@ async function groupCall<T>(path: string, body: unknown, accessToken: string, me
                 ? 'You have 40 videos waiting to be added to a route. Remove some, or finish this upload first.'
                 : code === 'bad_upload'
                   ? 'A video in this route was removed from the server (videos left for 24 hours are removed). Remove it, add it again, then tap “Try again”.'
-            : code === 'bad_hold_color' || code === 'bad_grade'
-              ? 'The server did not accept this route’s color or grade. Pick them again, then tap “Try again”.'
+            : code === 'bad_hold_color' || code === 'bad_grade' || code === 'bad_wall_angle'
+              ? 'The server did not accept this route’s color, grade or wall angle. Add the videos again.'
               : code === 'bad_fp'
                 ? 'We could not check this video. Remove it and add it again.'
               : code === 'bad_utc_offset'
@@ -245,8 +257,12 @@ export function uploadReady(uploadId: string, accessToken: string): Promise<{ st
 }
 
 /** Step 1 (v1.23): create the route and one job per uploaded video (in this order). */
-export function createGroup(name: string | null, videos: GroupVideoIn[], accessToken: string): Promise<GroupCreated> {
-  return groupCall('/groups', { name, videos }, accessToken)
+/**
+ * POST /groups. With `route` (v1.33): one call at Continue; the server names the route and starts it when the last
+ * upload is ready (no finalize). Without it: the v1.23 attach, then finalizeGroup.
+ */
+export function createGroup(name: string | null, videos: GroupVideoIn[], accessToken: string, route?: GroupRoute): Promise<GroupCreated> {
+  return groupCall('/groups', route ? { name, videos, route } : { name, videos }, accessToken)
 }
 
 /** v1.24 route answers, sent once at finalize. null = let AI guess. The server names the route from colour + grade. */

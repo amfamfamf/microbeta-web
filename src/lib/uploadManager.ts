@@ -26,6 +26,8 @@ export interface RouteRun extends RouteJob {
   status: 'running' | 'done' | 'error'
   error?: string
   groupId?: string
+  /** v1.33: POST /groups took the answers (`submitted_at`); the server starts the route, no finalize. */
+  submitted?: boolean
 }
 
 /** What a reload leaves: the files are gone, only the label survives. */

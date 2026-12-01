@@ -638,15 +638,18 @@ no sign-in).
 - Upload manager (2026-12-01; `lib/uploadRunner.ts`, pure state in `lib/uploadManager.ts`): one per signed-in user,
   mounted above the router (`UploadsProvider`), so uploads survive navigation inside the app. Picked videos start
   uploading at once (as before); leaving the flow without Continue cancels them and deletes their server uploads.
-  Continue on Route details hands the routes over and goes to `#/jobs`. Per route (contract v1.23/v1.24 until v1.33):
-  wait for its uploads (failed ones get one more try), POST /groups with the `upload_id`s and outcomes (once; a retry
-  reuses the group), then POST /groups/{id}/finalize with the answers (missing_uploads: wait, finalize again, 3 tries
-  2 s apart). v1.33 (BE draft) replaces those two calls with one POST /groups at hand-off; only `attach()` changes.
-  - My climbs, above the grid: one `.pending-card` per handed-over route until it is started, then the normal tile
+  Continue on Route details hands the routes over and goes to `#/jobs`. Per route (contract v1.33, live): once every
+  video has a server upload id (POST /uploads answered; the file may still be sending), one POST /groups with the
+  ids, outcomes and `route` {hold_color, grade, wall_angle_deg, utc_offset_min; skipped ones left out}, `name` null.
+  The server starts the route when the last `/ready` arrives; the manager only finishes sending the files (failed
+  ones get one more try; tus resumes, so the job id stays). A 4xx makes nothing, so Retry calls it again. Fallback
+  for one release: a reply without `submitted_at` (older backend) → finalize once every file is in
+  (missing_uploads: wait, finalize again, 3 tries 2 s apart).
+  - My climbs, full width above the 3-column grid: one `.pending-card` per handed-over route until it is started, then the normal tile
     (its tile stays hidden while the card shows). Name (one line, ellipsis) and "N videos"; "Uploading 2 of 3…" with
     a bar (share of bytes sent); "Analyzing" with the sliding bar once every byte is sent; "Upload interrupted ·
     Retry" (`.err`) when an upload failed and the file is still in memory (no Retry for a final failure: its reason
-    instead); the server's message + Retry when attaching or starting failed. NotifyOptIn under the cards after a
+    instead); the server's message + Retry when POST /groups failed (e.g. today's limit). NotifyOptIn under the cards after a
     hand-off. After a reload (files gone; routes kept in localStorage `mb.pendingUploads.<user>` for 2 days): "Upload
     interrupted. Add the video(s) again." with a 44 px ✕ (Dismiss).
   - While a route still has videos sending: `.upload-line` "Uploading N videos · keep this tab open", frosted, fixed

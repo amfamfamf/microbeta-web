@@ -165,6 +165,34 @@ export class UploadQueue<F> {
     return it?.state.s === 'uploaded' ? it.uploadId : undefined
   }
 
+  /** The server upload id once POST /uploads answered, in any later state (v1.33: POST /groups takes it mid-upload). */
+  serverId(key: string): string | undefined {
+    return this.items.get(key)?.uploadId
+  }
+
+  /** Resolves when every listed video has a server upload id, or failed, or waits on a duplicate (removed: skipped). */
+  registered(keys: string[]): Promise<void> {
+    return this.until(() =>
+      keys.every((k) => {
+        const it = this.items.get(k)
+        return !it || !!it.uploadId || it.state.s === 'failed' || it.state.s === 'duplicate'
+      }),
+    )
+  }
+
+  private until(done: () => boolean): Promise<void> {
+    if (done()) return Promise.resolve()
+    return new Promise((resolve) => {
+      const check = () => {
+        if (done()) {
+          this.waiters.delete(check)
+          resolve()
+        }
+      }
+      this.waiters.add(check)
+    })
+  }
+
   /** Resolves when every listed video is uploaded or failed (removed ones are skipped). */
   settled(keys: string[]): Promise<void> {
     const done = () =>

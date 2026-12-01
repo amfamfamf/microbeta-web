@@ -355,3 +355,22 @@ test('prepare: removing a shrinking video aborts it and starts the next', async 
   assert.equal(preps.get('A')!.aborted, true)
   assert.deepEqual(log, ['prep A', 'prep B'])
 })
+
+test('v1.33: serverId is known mid-upload; registered waits for every id (or a failure)', async () => {
+  const { q, sends } = fake(1)
+  q.add('a', 'A', meta)
+  q.add('b', 'B', meta)
+  let done = false
+  void q.registered(['a', 'b']).then(() => (done = true))
+  await tick()
+  assert.equal(q.serverId('a'), 'u1') // uploading, not uploaded
+  assert.equal(q.uploadId('a'), undefined)
+  assert.equal(q.serverId('b'), undefined) // still queued (concurrency 1)
+  assert.equal(done, false)
+  sends.get('A')!.ok()
+  await tick()
+  await tick()
+  await tick()
+  assert.equal(q.serverId('b'), 'u2')
+  assert.equal(done, true)
+})
