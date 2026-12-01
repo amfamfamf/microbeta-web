@@ -615,8 +615,14 @@ no sign-in).
   in the background. They show up in My climbs."
 - Climb player `/climbs/:groupId?v=:jobId` (2026-11-30; replaces the route list page; old `/groups/:id` links
   redirect here). A route tile on My climbs opens it. Every video of the climb is one item (a video is never split
-  into "Attempt 1, Attempt 2"; with `compact` the player has no attempt chips or Full video, and still starts at the
-  climb's trim start). Order: `climbOrder` in `lib/climbOrder.ts`, sends first, then attempts, newest first in each
+  into "Attempt 1, Attempt 2"; with `compact` the player has no attempt chips or Full video, and an attempt still
+  starts at its trim start). A send plays its whole video (2026-12-01): its trim window comes from fall detection and
+  can be a few seconds of a long send, so ResultView ignores it when `result.outcome = 'send'`. Every player does
+  one tiny seek (0.001 s) on load when it starts at 0, so Safari paints the first frame instead of black. Full
+  screen (2026-12-01): no app bar; the feed fills `100dvh` with the safe areas as padding, on `--vc-stage-bg`, so a
+  9:16 video on a taller phone has dark bands above and below (no light page bands, no gap above the feed). The
+  video is letterboxed (contain), not cropped; the control row, ▲/▼ and the scrubber sit on the video, inside the
+  safe areas. Order: `climbOrder` in `lib/climbOrder.ts`, sends first, then attempts, newest first in each
   (one function, so a change is one line); it opens on the first, or on `?v=`. A vertical feed (the demo feed's
   movement, shared as `useFeedNav`): one video per screen; swipe up/down, wheel and ↑/↓ move one video. ▲/▼ (40 px
   `.vc-icon` circles) and "2 of 5" sit over the video's right side, vertically centered (`.climb-steps`); ▲ hides

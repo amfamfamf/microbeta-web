@@ -256,6 +256,7 @@ function RawClip({ url, active, steps, actions, note }: { url: string | null; ac
                 onLoadedMetadata={(e) => {
                   const v = e.currentTarget
                   if (v.videoWidth && v.videoHeight) setAr(v.videoWidth / v.videoHeight)
+                  if (v.currentTime === 0) v.currentTime = 0.001 // paint the first frame (see ResultView)
                 }}
               />
             ) : (

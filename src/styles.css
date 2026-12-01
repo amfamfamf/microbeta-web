@@ -831,6 +831,13 @@ dialog.modal h2 { margin: 0 0 8px; }
 @media (prefers-reduced-motion: reduce) { .feed-item { transition: none; } }
 .feed-head { display: flex; flex-direction: column; gap: 10px; }
 .feed-item > .result { flex: 1; min-height: 0; gap: 0; }
+/* Climb player: the feed fills the screen (100dvh, no app bar, no top gap) on the video stage's dark, so a 9:16 video
+   on a taller phone has dark bands, not light page bands. Controls sit on the video, inside the safe areas. */
+.app.feed-app:has(.climb-player) { height: 100dvh; background: var(--vc-stage-bg); }
+.climb-player { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.climb-player .feed { margin-top: 0; }
+.climb-player .feed-item { background: var(--vc-stage-bg); padding-bottom: 0; }
+.climb-player .video-box { border-radius: 0; }
 .feed-item .clip-nav-row { margin-top: 2px; }
 .feed-placeholder {
   flex: 1; min-height: 0; display: grid; place-items: center; border-radius: var(--r-card);

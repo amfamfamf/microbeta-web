@@ -208,7 +208,10 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
   const [att, setAtt] = useState(() => Math.max(0, attemptPos(atts, result.cues[0]?.attempt)))
   const cur = atts[Math.min(att, atts.length - 1)]
   const [full, setFull] = useState(false)
-  const trimmed = multi || cur.start > 0.05 || cur.end < duration - 0.05
+  // A send plays its whole video (2026-12-01): its attempt window comes from fall detection, which can be a few
+  // seconds of a long send (0–2.8 s of 52 s on a real one). Coaching windows are for attempts only.
+  const isSend = result.outcome === 'send'
+  const trimmed = !isSend && (multi || cur.start > 0.05 || cur.end < duration - 0.05)
   const lo = trimmed && !full ? cur.start : 0
   const hi = trimmed && !full ? Math.min(cur.end, duration) : duration
 
@@ -703,7 +706,13 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
-            onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
+            onLoadedMetadata={(e) => {
+              const v = e.currentTarget
+              if (Number.isFinite(v.duration)) setDuration(v.duration)
+              // Paint the first frame: Safari (and some embedded views) show black until the video seeks once, and a
+              // clip that starts at 0 is never sought. A tiny seek costs nothing.
+              if (v.currentTime === 0) v.currentTime = Math.max(lo, 0.001)
+            }}
             onError={() => setVideoError(true)}
             onClick={() => !swiped.current && togglePlay()}
           />
