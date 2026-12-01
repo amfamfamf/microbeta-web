@@ -1,30 +1,37 @@
 [
  {
-  "id": "IMG_1767",
-  "duration_s": 29.9,
-  "fall_kind": "short_reach",
-  "top_cue_title": "Quiet feet",
-  "thumb": "IMG_1767/thumb.jpg"
+  "id": "blue-v6-vertcity_1",
+  "duration_s": 11.93,
+  "fall_kind": "foot_cut_then_off",
+  "top_cue_title": "Weight the toe on the edge",
+  "thumb": "blue-v6-vertcity_1/thumb.jpg"
  },
  {
-  "id": "IMG_1794",
-  "duration_s": 8.2,
-  "fall_kind": "short_reach",
-  "top_cue_title": "More legs",
-  "thumb": "IMG_1794/thumb.jpg"
+  "id": "black-v7-wave_3",
+  "duration_s": 3.83,
+  "fall_kind": "dyno",
+  "top_cue_title": "Hips to the hold",
+  "thumb": "black-v7-wave_3/thumb.jpg"
  },
  {
-  "id": "IMG_1815",
-  "duration_s": 22.03,
+  "id": "white-v5-greenhouse_2",
+  "duration_s": 3.6,
   "fall_kind": "short_reach",
-  "top_cue_title": "Legs then arms",
-  "thumb": "IMG_1815/thumb.jpg"
+  "top_cue_title": "Turn the hip in",
+  "thumb": "white-v5-greenhouse_2/thumb.jpg"
  },
  {
-  "id": "IMG_1828",
-  "duration_s": 17.37,
+  "id": "IMG_1804",
+  "duration_s": 8.43,
   "fall_kind": "foot_cut_then_off",
   "top_cue_title": "Straight arms",
-  "thumb": "IMG_1828/thumb.jpg"
+  "thumb": "IMG_1804/thumb.jpg"
+ },
+ {
+  "id": "white-v5-greenhouse_1",
+  "duration_s": 1.83,
+  "fall_kind": "foot_cut_then_off",
+  "top_cue_title": "Toes pull, not stand",
+  "thumb": "white-v5-greenhouse_1/thumb.jpg"
  }
 ]
