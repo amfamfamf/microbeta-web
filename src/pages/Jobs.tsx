@@ -3,12 +3,15 @@ import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { FALL_END, SenseiFall } from '../components/sensei/SenseiFall'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { PendingUploads } from '../components/PendingUploads'
 import { useAuth } from '../lib/auth'
 import { useFallReplay } from '../lib/useFallReplay'
 import { useGroups } from '../lib/groupsData'
 import { useJobs } from '../lib/jobs'
 import { APP_WORD, appState, worstState, type AppState } from '../lib/status'
 import { useTiles, type Tile } from '../lib/thumbs'
+import { pendingGroupIds } from '../lib/uploadManager'
+import { useUploads } from '../lib/uploads'
 import type { ClimbGroup } from '../lib/groups'
 import type { Job } from '../lib/types'
 
@@ -61,11 +64,16 @@ export function tileItems(jobs: Job[], groups: ClimbGroup[]): Item[] {
 export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
-  const groups = useGroups()
-  const items = jobs ? tileItems(jobs, groups) : []
+  const { state: up } = useUploads()
+  // Routes the upload manager finished: read the names again (the server names a route at start).
+  const groups = useGroups(up.routes.filter((r) => r.status === 'done').length)
+  // A route still starting shows as its upload card, not as a tile (its jobs exist once POST /groups answered).
+  const pending = pendingGroupIds(up.routes)
+  const items = jobs ? tileItems(jobs, groups).filter((i) => !pending.has(i.key)) : []
   const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
   // Zero state: only the empty card's buttons (no second set at the top). Hidden while loading, so it never flashes.
-  const empty = jobs?.length === 0
+  const handedOver = up.routes.some((r) => r.status !== 'done') || up.lost.length > 0
+  const empty = jobs?.length === 0 && !handedOver
   const fall = useFallReplay(FALL_END * 1000)
   useEffect(() => {
     document.title = 'My climbs · Sendsei'
@@ -81,6 +89,7 @@ export function Jobs() {
         {(error || (jobs && !empty)) && <AddVideo size="small" />}
       </div>
       {error && <ErrorBox message={error} onRetry={retry} />}
+      <PendingUploads />
       {!jobs && !error && <Spinner />}
       {empty && (
         // The figure falls once when the card appears. Hovering (mouse), tapping or focusing the figure itself replays it.

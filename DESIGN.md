@@ -279,8 +279,8 @@ is at the bottom of Profile; Admin left the website (a separate artifact; no adm
   analyzing finishes, the toast says "Your video is ready." / "3 videos are ready." / "A video could not be analyzed."
   (failed only: `.error`) with View (one video: its place in the climb player or its job page; several: My climbs),
   for 8 s. None when the page already shows that video. When the tab is hidden and the user allowed notifications,
-  a system notification says the same (sensei icon; a tap focuses the tab and opens it). Upload step 4 offers
-  "Notify me when they are ready" (asks permission from the tap; hidden when unsupported, allowed or blocked;
+  a system notification says the same (sensei icon; a tap focuses the tab and opens it). My climbs offers, after a
+  hand-off, "Notify me when they are ready" (asks permission from the tap; hidden when unsupported, allowed or blocked;
   "We will notify you when your videos are ready." once allowed).
 
 ### Video controls
@@ -505,10 +505,10 @@ no sign-in).
 
 ### Climb groups (several videos, one route each)
 - Entry: Add videos with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
-  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps ("Step N of 4", 4 dots): Add, Organize, Route details, Upload. Uploads keep running across all of them; Back keeps everything.
+  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 3 steps ("Step N of 3", 3 dots; 2026-12-01, no Upload step): Add, Organize, Route details. Uploads keep running across all of them (in the app-level upload manager); Back keeps everything.
   - Step header (`.step-head`, one 28 px row on every step): "‹ Back" (`.link-btn.step-back`, 44 px tap target
-    via negative margins; aria-label "Back to Add" on Organize, "Back to Organize" on Route details; none on Add and
-    Upload) left; "Step N of 4" + the 4 dots (`.step-where`) right-aligned on every step. Tight spacing: 8 px from
+    via negative margins; aria-label "Back to Add" on Organize, "Back to Organize" on Route details; none on Add) left;
+    "Step N of 3" + the 3 dots (`.step-where`) right-aligned on every step. Tight spacing: 8 px from
     the row to the h1 (30/34 px, unchanged), 6 px h1 to intro, 14 px intro to the first card. At 375 the first card
     starts 70 px higher on Route details (191 vs 261) and 20 px higher on Organize (191 vs 211).
 - Pick: "Add videos" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
@@ -562,14 +562,14 @@ no sign-in).
     missing field in route order and card order, e.g. "Pick a grade for Route 2." / "Pick a hold color for Route 1."
     / "Pick a wall angle for Blue V4." (`missingHint`, with the route's live name). Continue is then `.is-blocked` +
     `aria-disabled` (focusable, tappable): a tap scrolls that field to the middle, focuses it and flashes its row
-    (`.field-flash`, the Organize `row-flash` ring, 1.6 s). When all is answered, Continue finalizes and starts the
-    Upload step.
+    (`.field-flash`, the Organize `row-flash` ring, 1.6 s). When all is answered, Continue hands the routes to the
+    upload manager and goes to My climbs.
 - US spelling "Color" in all UI text; API field names (`hold_color`) and code identifiers (`colour`) are unchanged.
 - Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
   (`routeNames`). Before a color is picked (all of Organize): "Route 1", "Route 2", … in order. Shown live on the route head and on the
-  upload step. The server makes the real name at finalize (same rule, " · 2" for a repeat
-  that day in the user's UTC offset), so POST /groups sends `name: null`; the finalize reply's `name` replaces the
-  preview on the upload step at once. bad_hold_color / bad_grade / bad_utc_offset get plain messages.
+  My climbs upload card. The server makes the real name at finalize (same rule, " · 2" for a repeat
+  that day in the user's UTC offset), so POST /groups sends `name: null`; the route's tile shows the server's name once
+  it is started. bad_hold_color / bad_grade / bad_utc_offset get plain messages.
 - Organize row: a drag handle (see "Drag to reorder"), then a 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
   button that plays the clip full screen from the start, sound off, native controls (scrub, unmute). iPhone
   Safari (no element Fullscreen API): its native player, `webkitEnterFullscreen()` on a playsInline video started
@@ -593,8 +593,8 @@ no sign-in).
   limit, or a
   server analysis failure): `.row-problem` "⚠ <reason>" (`--danger`, wraps to full width) + "Remove" (`.link-btn`,
   removes at once, like the duplicate notice); that row hides Attempt | Send and ✕ (it keeps its drag handle). A transient upload
-  failure is retried silently, 3 times (2, 5, 15 s apart), then left for the upload step, which retries and shows
-  it. After Continue (upload step, route page, job page) the four words stay: "Uploading N%" → "Analyzing N%"
+  failure is retried silently, 3 times (2, 5, 15 s apart), then left for the hand-off: the manager retries and the
+  My climbs card shows it. After that (route page, job page) the four words stay: "Uploading N%" → "Analyzing N%"
   (`jobs.progress`, with the bar) → "✓ Analyzed" / "⚠ Failed" (+ "Retry" for an upload failure when it can help).
   No pulsing ring anywhere a bar or % shows (the bar is the indicator); the My climbs tile keeps a static ring for
   Analyzing (no %). Status rows are read at once when the set of videos changes, then every 1.5 s. ✕ cancels the
@@ -633,26 +633,26 @@ no sign-in).
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
   100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in
-  the next upload". Step buttons in both upload flows say "Continue", not "Next"; Continue on Route details starts the
-  upload step. `target_hint` is always null.
-- Upload (contract v1.23), per route: wait for its videos' uploads (failed ones get one more try), POST
-  /groups with their `upload_id`s and outcomes, then POST /groups/{id}/finalize. A route whose videos are all
-  uploaded is attached at once; while others finish, an overall bar (share of bytes uploaded) and "Finishing N
-  uploads…" show under the status line. Finalize missing_uploads: wait for those uploads, then finalize again (3
-  tries, 2 s apart). bad_upload (an upload removed after 24 h) and too_many_uploads (40 unattached) get plain
-  messages. Rows: progress bar and the same four words. v1.24 status table, polled every 4 s until Analyzed or
-  Failed: before POST /groups the `uploads` row (analyzing or ready = Analyzing, failed = Failed with its `error`),
-  after it the `jobs` row with the same id (uploaded or analyzing = Analyzing, ready = Analyzed, failed = Failed).
-  A server Failed has no Retry (the reason shows in the banner, on Organize and on the upload step, whose headline
-  then says "Some videos need another try", not "All uploaded", and whose count includes it); a failed upload or a failed `ready` (today's
-  limit) has Retry, which calls `ready` again without sending the file again. A route that
-  fails shows an error banner on its card; the other routes still go. "Try again" redoes only what is missing.
-  Upload step rows (step 4 of 4, 2026-11-30) show the upload only, never the analysis: "Waiting to upload" (queued,
-  shrinking, preparing), "Uploading N%" with its bar, "Uploaded ✓" (bytes sent; /ready, pose and the analysis count as
-  uploaded), "⚠ reason" (+ Retry when it can retry). The status line counts "N of M uploaded". One CTA under the
-  routes, "Go to My climbs" (no per-route "Open results"), enabled once every video is started (route finalized) or
-  failed, so the finalize and its retries finish on this page; under it the muted line "Sendsei analyzes your videos
-  in the background. They show up in My climbs."
+  the next upload". Step buttons in both upload flows say "Continue", not "Next"; Continue on Route details hands the routes to
+  the upload manager and goes to My climbs. `target_hint` is always null.
+- Upload manager (2026-12-01; `lib/uploadRunner.ts`, pure state in `lib/uploadManager.ts`): one per signed-in user,
+  mounted above the router (`UploadsProvider`), so uploads survive navigation inside the app. Picked videos start
+  uploading at once (as before); leaving the flow without Continue cancels them and deletes their server uploads.
+  Continue on Route details hands the routes over and goes to `#/jobs`. Per route (contract v1.23/v1.24 until v1.33):
+  wait for its uploads (failed ones get one more try), POST /groups with the `upload_id`s and outcomes (once; a retry
+  reuses the group), then POST /groups/{id}/finalize with the answers (missing_uploads: wait, finalize again, 3 tries
+  2 s apart). v1.33 (BE draft) replaces those two calls with one POST /groups at hand-off; only `attach()` changes.
+  - My climbs, above the grid: one `.pending-card` per handed-over route until it is started, then the normal tile
+    (its tile stays hidden while the card shows). Name (one line, ellipsis) and "N videos"; "Uploading 2 of 3…" with
+    a bar (share of bytes sent); "Analyzing" with the sliding bar once every byte is sent; "Upload interrupted ·
+    Retry" (`.err`) when an upload failed and the file is still in memory (no Retry for a final failure: its reason
+    instead); the server's message + Retry when attaching or starting failed. NotifyOptIn under the cards after a
+    hand-off. After a reload (files gone; routes kept in localStorage `mb.pendingUploads.<user>` for 2 days): "Upload
+    interrupted. Add the video(s) again." with a 44 px ✕ (Dismiss).
+  - While a route still has videos sending: `.upload-line` "Uploading N videos · keep this tab open", frosted, fixed
+    just above the bottom nav on pages that show it (not on the full-screen players); the browser asks before a
+    reload or close while any route runs.
+- Organize and Route details rows still read the `uploads` row (polled) so a pose failure shows before Continue.
 - Climb player `/climbs/:groupId?v=:jobId` (2026-11-30; replaces the route list page; old `/groups/:id` links
   redirect here). A route tile on My climbs opens it. Every video of the climb is one item (a video is never split
   into "Attempt 1, Attempt 2"; with `compact` the player has no attempt chips or Full video, and an attempt still
@@ -730,7 +730,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   they never disagree. `StatusPill` (route page, job page): no ring (the progress bar beside it is the indicator), ✓ in `--success` for
   Analyzed, ✕ in `--danger` for Failed.
 - Progress bar + percent wherever a video shows Uploading or Analyzing (`ProgressLine`, or the row's own bar):
-  upload step rows, route page cards, job page. Upload % from
+  the My climbs upload card (share of bytes), route page cards, job page. Upload % from
   tus; analysis % from v1.25 `uploads.progress` / `jobs.progress` (0–100; read with `select('*')` so an older backend
   does not fail). No number yet: an indeterminate sliding bar (static at reduced motion) and the word alone; the job
   page keeps its time estimate until the server reports progress. The estimate's "time left" (`timeLeftText`) is in

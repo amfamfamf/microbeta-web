@@ -1,10 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { logEvent } from '../lib/analytics'
-import { NotifyOptIn } from '../components/ReadyNotice'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ErrorBox } from '../components/Layout'
 import {
   closestCenter,
   DndContext,
@@ -25,8 +22,6 @@ import { CSS } from '@dnd-kit/utilities'
 import { keysOf, moveTo, stepTarget } from '../lib/reorder'
 import { VideoOverlay, type ViewerItem } from '../components/VideoViewer'
 import { ColorSelect } from '../components/ColorSelect'
-import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError, uploadReady } from '../lib/api'
-import { useAuth } from '../lib/auth'
 import { MAX_BYTES, MAX_SECONDS } from '../lib/env'
 import {
   clipLabel,
@@ -41,7 +36,6 @@ import {
   type WallAnswer,
   MAX_AT_ONCE,
   newFiles,
-  poseShare,
   routeList,
   routeNames,
   suggestGroups,
@@ -50,14 +44,12 @@ import {
 } from '../lib/groups'
 import { isIPhoneSafari, playNativeIOS } from '../lib/nativeVideo'
 import { requireSupabase } from '../lib/supabase'
-import { makeThumb, uploadThumb } from '../lib/thumbs'
-import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
-import { fingerprint } from '../lib/fingerprint'
-import { compressVideo } from '../lib/compress'
-import { noEncoder } from '../lib/compressPlan'
-import { progressPct } from '../lib/status'
+import { makeThumb } from '../lib/thumbs'
+import { extensionFor, readDuration } from '../lib/upload'
 import type { ReactNode } from 'react'
-import { FinalUploadError, UploadQueue, uploadedShare, type DuplicateOf, type UploadState } from '../lib/uploadQueue'
+import { type DuplicateOf, type UploadState } from '../lib/uploadQueue'
+import type { RouteJob } from '../lib/uploadManager'
+import { useUploads } from '../lib/uploads'
 
 interface Clip {
   key: string
@@ -76,109 +68,16 @@ interface Group {
   grade: string | null
 }
 
-/** Upload step row: the file upload (from the queue), then "started" once its route is finalized. */
-/** `started` = Analyzing; `ap` = v1.25 analysis percent (uploads/jobs `progress`), null until the server reports it. */
-type ClipState =
-  | UploadState
-  | { s: 'started'; ap?: number | null }
-  /** Pose done on the upload (uploads.status ready), route not finalized: shown as "Analyzing 60%", held. */
-  | { s: 'pose_ready' }
-  | { s: 'analyzed' }
-  | { s: 'analysis_failed'; msg: string }
+/** A row's state: the file upload (from the queue), or a pose failure the server reported on the upload. */
+type ClipState = UploadState | { s: 'analysis_failed'; msg: string }
 
-/** v1.24 server status of one video: the `uploads` row before its route is attached, then the `jobs` row (same id). */
+/** v1.24 server status of one video's `uploads` row (before its route is attached). */
 interface ServerState {
   from: 'upload' | 'job'
   status: string
   error: string | null
   /** v1.25: analysis progress 0–100. */
   progress: number | null
-}
-
-/** The signed-in user's access token, read fresh for each call (it refreshes in the background). */
-async function accessToken(): Promise<string> {
-  const { data } = await requireSupabase().auth.getSession()
-  const t = data.session?.access_token
-  if (!t) throw new Error('Your sign-in expired. Sign out, sign in again, then tap “Try again”.')
-  return t
-}
-
-/** v1.23: one queue per page. Two videos upload at a time, so the first ones finish early on a phone connection. */
-function makeQueue() {
-  return new UploadQueue<File>({
-    concurrency: 2,
-    // v1.26.1: storage takes at most 50 MB, so shrink on the device first (720p, 30 fps, H.264, no audio), in a
-    // worker. Small 720p files and browsers without an encoder send the original (if it is 50 MB or less).
-    prepare: (file) => {
-      const job = compressVideo(file)
-      return {
-        abort: job.abort,
-        promise: job.promise.then(
-          (r) => {
-            if (!r.ok) throw new FinalUploadError(r.msg)
-            if (!r.blob) return { file, size: file.size }
-            const name = file.name.replace(/\.[^.]*$/, '') + '.mp4'
-            const out = new File([r.blob], name, { type: 'video/mp4', lastModified: file.lastModified })
-            return { file: out, size: out.size, ext: 'mp4' }
-          },
-          (e) => {
-            if ((e as Error)?.message === 'aborted') throw e
-            // The worker crashed (e.g. out of memory): treat it as no encoder.
-            const p = noEncoder(file.size)
-            if (p.do === 'fail') throw new FinalUploadError(p.msg)
-            return { file, size: file.size }
-          },
-        ),
-      }
-    },
-    // v1.26: the fingerprint (first + last 2 MB) lets the server spot a video already uploaded.
-    create: async (meta, { file, allowDuplicate }) =>
-      createUpload({ ...meta, fp: await fingerprint(file), ...(allowDuplicate ? { allow_duplicate: true } : {}) }, await accessToken()),
-    send: (file, path, onProgress) => {
-      let inner: { abort: () => void } | null = null
-      let stopped = false
-      const t0 = performance.now()
-      const mb = Math.round(file.size / 1e5) / 10
-      logEvent('upload_start', { mb })
-      const promise = accessToken()
-        .then((t) => {
-          if (stopped) throw new UploadAborted()
-          const up = uploadResumable({ file, bucket: 'videos', objectName: path, accessToken: t, onProgress })
-          inner = up
-          return up.promise
-        })
-        .then((r) => {
-          logEvent('upload_finish', { mb, seconds: Math.round((performance.now() - t0) / 1000) })
-          return r
-        })
-      return {
-        promise,
-        abort: () => {
-          stopped = true
-          inner?.abort()
-        },
-      }
-    },
-    remove: async (id) => deleteUpload(id, await accessToken()),
-    // v1.24: start pose now. Today's limit fails the video (it counts here); storage not caught up yet: try again
-    // (3 times, 2 s apart); anything else is ignored, because finalize runs pose anyway.
-    ready: async (id) => {
-      for (let i = 0; ; i++) {
-        try {
-          await uploadReady(id, await accessToken())
-          return
-        } catch (e) {
-          if (e instanceof GroupApiError && e.code === 'daily_limit')
-            throw new FinalUploadError('You reached today’s limit of 100 videos. Remove this video, or add it tomorrow.', { cause: e })
-          if (e instanceof GroupApiError && e.code === 'not_uploaded' && i < 3) {
-            await new Promise((r) => setTimeout(r, 2000))
-            continue
-          }
-          return
-        }
-      }
-    },
-  })
 }
 
 interface Rejected {
@@ -249,11 +148,11 @@ function useThumbs(clips: Clip[]): Record<string, string> {
 
 /**
  * Upload many videos at once, organized into climb groups (one group = one route). Steps: 1 pick, 2 organize (route,
- * send or attempt, the optional hold tap), 3 route details (per route its hold color, grade and wall angle), 4 upload.
- * Uploads run across every step; Back from route details keeps everything.
+ * send or attempt), 3 route details (per route its hold color, grade and wall angle). Uploads start at pick time in
+ * the app-level upload manager; Continue on route details hands the routes over and goes to My climbs, where each
+ * route shows as a card until it is started (2026-12-01: no upload step). Back from route details keeps everything.
  */
 export function GroupUpload() {
-  const { session } = useAuth()
   const location = useLocation()
   const nav = useNavigate()
   const inputId = useId()
@@ -261,26 +160,20 @@ export function GroupUpload() {
   const [groups, setGroups] = useState<Group[]>([])
   const [rejected, setRejected] = useState<Rejected[]>([])
   const [reading, setReading] = useState(false)
-  const [step, setStep] = useState<'pick' | 'organize' | 'details' | 'upload'>('pick')
-  // Uploads run from the moment a video is picked (v1.23); `up` is the queue's per-video state.
-  const [queue] = useState(makeQueue)
-  const up = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
-  // Videos whose route is finalized (queued for analysis).
-  const [started, setStarted] = useState<Record<string, true>>({})
-  // v1.24 server status per video id (upload id = job id), polled every 4 s until Analyzed or Failed.
+  const [step, setStep] = useState<'pick' | 'organize' | 'details'>('pick')
+  // Uploads run from the moment a video is picked (v1.23), in the app-level manager; `up` is the per-video state.
+  const { manager, snap: up } = useUploads()
+  const queue = manager!.queue
+  // v1.24 server status per upload id, polled until ready or failed (a pose failure shows on Organize).
   const [server, setServer] = useState<Record<string, ServerState>>({})
-  // Routes waiting for their last uploads before they are attached: the share uploaded so far.
-  const [attaching, setAttaching] = useState(false)
-  // v1.24: the server-made name from the finalize reply ("Blue V4 · 2"), shown at once in place of the preview.
-  const [serverNames, setServerNames] = useState<Record<string, string>>({})
-  const [groupErr, setGroupErr] = useState<Record<string, string>>({})
-  const [running, setRunning] = useState(false)
   // Drag to reorder (Organize): the row being dragged (pointer or touch), or picked up with the keyboard; the route it
   // started in stays shown (empty) until the drop, so routes do not renumber mid-drag; `before` restores on cancel.
   const [dragKey, setDragKey] = useState<string | null>(null)
   const [overNew, setOverNew] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
   const dragFrom = useRef<{ group: string; before: Clip[] } | null>(null)
+  // The route the drag started in, as state (render reads it; the ref is for handlers).
+  const [dragGroup, setDragGroup] = useState<string | null>(null)
   const [announce, setAnnounce] = useState('')
   // Full-screen player (not iPhone Safari, which uses its native player): the clip's object URL, its label, and
   // the thumbnail to give focus back to.
@@ -339,18 +232,14 @@ export function GroupUpload() {
     const t = window.setTimeout(() => setFieldFlash(null), 1600)
     return () => window.clearTimeout(t)
   }, [fieldFlash])
-  // Server rows created so far (a retry reuses them): route key → group id, clip key → job id.
-  const made = useRef<{ groups: Record<string, string>; jobs: Record<string, string> }>({ groups: {}, jobs: {} })
 
-  // Which rows to read: uploaded videos that are not Analyzed or Failed yet. Before its route is attached a video
-  // has an `uploads` row; after POST /groups, a `jobs` row with the same id (the contract's status table).
+  // Which rows to read: uploaded videos whose `uploads` row is not ready or failed yet (pose on the upload).
   const watch = clips
     .flatMap((c) => {
-      const job = made.current.jobs[c.key]
-      const id = job ?? queue.uploadId(c.key)
+      const id = queue.uploadId(c.key)
       const sv = id ? server[id] : undefined
-      if (!id || sv?.status === 'failed' || (sv?.status === 'ready' && (sv.from === 'job' || !job))) return []
-      return [(job ? 'j:' : 'u:') + id]
+      if (!id || sv?.status === 'failed' || sv?.status === 'ready') return []
+      return ['u:' + id]
     })
     .sort()
     .join(',')
@@ -388,19 +277,13 @@ export function GroupUpload() {
     return () => window.clearInterval(t)
   }, [watch])
 
-  // Leaving the page: stop uploads and delete the server uploads not attached to a route yet. While anything is
-  // uploading, the browser asks before a reload or close.
+  // Leaving the flow without Continue: stop its uploads and delete their server uploads. Handed-over videos keep
+  // going in the manager (it also asks before a reload or close while anything uploads).
+  const clipKeys = useRef<string[]>([])
   useEffect(() => {
-    const m = made.current
-    const warn = (e: BeforeUnloadEvent) => {
-      if (queue.busy > 0) e.preventDefault()
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => {
-      window.removeEventListener('beforeunload', warn)
-      queue.cancelAll(new Set(Object.keys(m.jobs)))
-    }
-  }, [queue])
+    clipKeys.current = clips.map((c) => c.key)
+  })
+  useEffect(() => () => manager?.discard(clipKeys.current), [manager])
 
   const go = (s: typeof step) => {
     setStep(s)
@@ -434,7 +317,7 @@ export function GroupUpload() {
     setClips((cs) => [...cs, ...sets.flatMap((keys, i) => keys.map((k) => ({ ...byKey.get(k)!, group: made_[i].key })))])
     // Start uploading now, while the user organizes (oldest first, the order they are listed).
     for (const c of [...fresh].sort((a, b) => a.capturedAt - b.capturedAt)) {
-      queue.add(c.key, c.file, {
+      manager!.addFile(c.key, c.file, {
         ext: extensionFor(c.file),
         size_bytes: c.file.size,
         duration_s: Math.round((c.duration ?? 0) * 10) / 10,
@@ -468,7 +351,7 @@ export function GroupUpload() {
     setClips((cs) => cs.filter((x) => x.key !== key))
   }
   // Groups with at least one video, in order; empty ones disappear (except the one a drag started from, until the drop).
-  const keep = dragKey || picked ? dragFrom.current?.group : undefined
+  const keep = dragKey || picked ? (dragGroup ?? undefined) : undefined
   const live = groups.filter((g) => g.key === keep || clips.some((c) => c.group === g.key))
   // The clips array order is the order within a route (drag to reorder); it is the order sent to POST /groups.
   const clipsOf = (g: string) => clips.filter((c) => c.group === g)
@@ -503,6 +386,20 @@ export function GroupUpload() {
     return placeOf(next, key, gs)
   }
 
+  /** Continue on Route details: hand the routes to the upload manager and go to My climbs (no upload step). */
+  const handOff = () => {
+    const jobs: Omit<RouteJob, 'at'>[] = live.map((g) => ({
+      key: g.key,
+      name: nameOf(g),
+      colour: g.colour,
+      grade: g.grade,
+      wall: g.wall,
+      clips: clipsOf(g.key).map((c) => ({ key: c.key, outcome: c.outcome, size: c.file.size })),
+    }))
+    manager!.start(jobs)
+    nav('/jobs', { state: { handedOff: true } })
+  }
+
   // Pointer and touch drag (dnd-kit). Touch: press and hold the handle 250 ms (a normal swipe still scrolls).
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -519,6 +416,7 @@ export function GroupUpload() {
   const onDragStart = ({ active }: DragStartEvent) => {
     const key = String(active.id)
     dragFrom.current = { group: clips.find((c) => c.key === key)!.group, before: clips }
+    setDragGroup(dragFrom.current.group)
     setDragKey(key)
     setPicked(null)
   }
@@ -543,6 +441,7 @@ export function GroupUpload() {
     setDragKey(null)
     setOverNew(false)
     dragFrom.current = null
+    setDragGroup(null)
   }
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     const key = String(active.id)
@@ -575,9 +474,11 @@ export function GroupUpload() {
       if (picked === key) {
         setPicked(null)
         dragFrom.current = null
+        setDragGroup(null)
         setAnnounce(`Dropped in ${placeOf(clips, key)}.`)
       } else {
         dragFrom.current = { group: clips.find((c) => c.key === key)!.group, before: clips }
+        setDragGroup(dragFrom.current.group)
         setPicked(key)
         setAnnounce(`Picked up, ${placeOf(clips, key)}. Arrow keys move it, Space drops it, Escape cancels.`)
       }
@@ -594,92 +495,20 @@ export function GroupUpload() {
       setClips(before)
       setPicked(null)
       dragFrom.current = null
+      setDragGroup(null)
       focusHandle.current = key
       setAnnounce(`Move cancelled. Back in ${placeOf(before, key)}.`)
     }
   }
   const draggedClip = dragKey ? clips.find((c) => c.key === dragKey) : undefined
 
-  /**
-   * v1.23, per route: wait for its videos to finish uploading (they started at pick time; failed ones retry here),
-   * POST /groups with their upload ids (once; a retry reuses the group), then POST /groups/{id}/finalize with the wall
-   * angle and the hold (the backend queues every video). One route's failure (e.g. the daily limit) does not stop the
-   * next.
-   */
-  const run = async () => {
-    if (!session) return
-    setRunning(true)
-    setGroupErr({})
-    for (const g of live) {
-      const list = clipsOf(g.key)
-      const keys = list.map((c) => c.key)
-      if (keys.every((k) => started[k])) continue
-      try {
-        // 1. Every video of the route uploaded (failed ones get one more try).
-        for (const k of keys) queue.retry(k)
-        setAttaching(true)
-        await queue.settled(keys)
-        const missing = keys.filter((k) => !queue.uploadId(k))
-        if (missing.length) {
-          throw new Error(
-            missing.length === 1
-              ? 'One video did not upload. Check your connection, then tap “Try again”.'
-              : `${missing.length} videos did not upload. Check your connection, then tap “Try again”.`,
-          )
-        }
-        // 2. Attach them to the route (once).
-        let gid = made.current.groups[g.key]
-        if (!gid) {
-          const res = await createGroup(
-            null, // v1.24: the server names the route from colour + grade at finalize
-            // No target_hint: the hold tap was removed (2026-11-30); the analysis finds the hold.
-            list.map((c) => ({ upload_id: queue.uploadId(c.key)!, outcome: c.outcome })),
-            await accessToken(),
-          )
-          gid = res.group_id
-          made.current.groups[g.key] = gid
-          res.videos.forEach((v, i) => {
-            made.current.jobs[list[i].key] = v.job_id
-            void uploadThumb({ id: v.job_id, user_id: session.user.id }, list[i].file)
-          })
-        }
-        // 3. Route answers once (v1.24), then every video is queued. No target_hint. The offset sets the name's day.
-        const body = {
-          hold_color: g.colour,
-          grade: g.grade,
-          wall_angle_deg: typeof g.wall === 'number' ? g.wall : null,
-          utc_offset_min: -new Date().getTimezoneOffset(),
-        }
-        // missing_uploads (v1.23): the server does not see some files yet (job ids = upload ids). Wait for those
-        // uploads, then finalize again (3 tries, 2 s apart).
-        for (let tries = 0; ; tries++) {
-          try {
-            const fin = await finalizeGroup(gid, body, await accessToken())
-            if (fin?.name) setServerNames((m) => ({ ...m, [g.key]: fin.name! }))
-            break
-          } catch (e) {
-            if (e instanceof GroupApiError && e.code === 'already_finalized') break
-            if (!(e instanceof GroupApiError && e.code === 'missing_uploads') || tries >= 2) throw e
-            await queue.settled(keys)
-            await new Promise((r) => setTimeout(r, 2000))
-          }
-        }
-        setStarted((m) => ({ ...m, ...Object.fromEntries(keys.map((k) => [k, true as const])) }))
-      } catch (e) {
-        setGroupErr((m) => ({ ...m, [g.key]: (e as Error).message }))
-      }
-    }
-    setAttaching(false)
-    setRunning(false)
-  }
 
   // Organize shows no upload status, so a transient upload failure is retried silently: 3 times (2, 5, 15 s apart).
-  // After that it waits for the upload step, which retries and shows the failure. Final failures are not retried.
+  // After that it waits for the hand-off: the manager retries and My climbs shows the failure. Final failures are not retried.
   const autoRetries = useRef<Record<string, number>>({})
   useEffect(() => {
-    if (step === 'upload') return
     const timers: number[] = []
-    for (const [k, st] of Object.entries(up)) {
+    for (const [k, st] of Object.entries(up) as [string, UploadState][]) {
       if (st.s !== 'failed' || st.final) continue
       const n = autoRetries.current[k] ?? 0
       if (n >= 3) continue
@@ -693,29 +522,12 @@ export function GroupUpload() {
     return () => timers.forEach((t) => clearTimeout(t))
   }, [up, step, queue])
 
-  /**
-   * One video's row, on Organize and the upload step. Four words only (the user's rule): Uploading (no number while
-   * queued or preparing, then tus N%), Analyzing (no number while /ready runs; then the pose run as uploads.progress ×
-   * 0.6, the job's scale; held at 60% once pose is done and the route is not finalized; after finalize jobs.progress),
-   * Analyzed, Failed. After finalize the upload's own 100 is never shown: 60 until the job row reports.
-   */
+  /** One video's state on Organize and Route details: its upload, or a pose failure on the server upload. */
   const stateOf = (c: Clip): ClipState => {
-    const job = made.current.jobs[c.key]
-    const id = job ?? queue.uploadId(c.key)
+    const id = queue.uploadId(c.key)
     const sv = id ? server[id] : undefined
     if (sv?.status === 'failed') return { s: 'analysis_failed', msg: sv.error || 'The analysis failed. Remove this video, or try another one.' }
-    if (sv?.from === 'job' && sv.status === 'ready') return { s: 'analyzed' }
-    const q = up[c.key]
-    const fromJob = sv?.from === 'job'
-    const poseDone = sv?.from === 'upload' && sv.status === 'ready'
-    if (started[c.key] || (!q && job)) return { s: 'started', ap: fromJob ? progressPct(sv?.progress) : poseDone ? 60 : null }
-    if (q?.s === 'uploaded') {
-      if (poseDone) return { s: 'pose_ready' }
-      return { s: 'started', ap: sv?.from === 'upload' ? poseShare(sv.progress) : null }
-    }
-    // Bytes sent, /ready in flight: already "Analyzing" (no number yet), not a lingering "Uploading 100%".
-    if (q?.s === 'starting') return { s: 'started', ap: null }
-    return q ?? { s: 'queued' }
+    return up[c.key] ?? { s: 'queued' }
   }
 
   const failMsgs = [
@@ -728,14 +540,6 @@ export function GroupUpload() {
   ]
   const uploading = clips.filter((c) => ['queued', 'compressing', 'preparing', 'uploading'].includes(up[c.key]?.s ?? '')).length
 
-  const total = clips.length
-  const done = clips.filter((c) => started[c.key]).length
-  const failed = clips.filter((c) => !started[c.key] && (up[c.key]?.s === 'failed' || groupErr[c.group])).length
-  const finished = step === 'upload' && !running && done + failed === total && total > 0
-  // Started, then failed on the server (e.g. frame rate): not "All uploaded", and no Try again (uploading again
-  // would not help); the reason shows under the status line.
-  const serverFailed = clips.filter((c) => stateOf(c).s === 'analysis_failed').length
-  const uploadedCount = clips.filter((c) => uploadPhase(stateOf(c)) === 'uploaded').length
   // Route details: the first route (in order) still missing a field, and which field (Color, Grade, Wall angle).
   const firstMissing = (() => {
     for (const g of live) {
@@ -798,7 +602,7 @@ export function GroupUpload() {
     </>
   )
 
-  const STEPS = ['pick', 'organize', 'details', 'upload'] as const
+  const STEPS = ['pick', 'organize', 'details'] as const
   const stepNo = STEPS.indexOf(step) + 1
   // The previous step, where going back is possible (Upload has started the analysis: no way back).
   const back =
@@ -992,8 +796,7 @@ export function GroupUpload() {
               aria-disabled={!!firstMissing || undefined}
               onClick={() => {
                 if (firstMissing) return showFirstMissing()
-                go('upload')
-                void run()
+                handOff()
               }}
             >
               Continue
@@ -1002,54 +805,6 @@ export function GroupUpload() {
         </>
       )}
 
-      {step === 'upload' && (
-        <>
-          <h1>{finished ? (failed || serverFailed ? 'Some videos need another try' : 'All uploaded') : 'Uploading'}</h1>
-          <p className="muted" role="status" aria-live="polite">
-            {uploadedCount} of {total} uploaded{failed + serverFailed ? ` · ${failed + serverFailed} failed` : ''}
-            {running ? '. Keep this page open.' : '.'}
-          </p>
-          {attaching && uploading > 0 && (
-            // The last uploads (they began while you organized); routes are attached as soon as theirs finish.
-            <div className="progress-wrap">
-              <div className="progress">
-                <div
-                  className="progress-bar"
-                  style={{ width: `${Math.round(uploadedShare(up, clips.map((c) => c.key), (k) => clips.find((c) => c.key === k)?.file.size ?? 0) * 100)}%` }}
-                />
-              </div>
-              <p className="muted small">
-                Finishing {uploading} {uploading === 1 ? 'upload' : 'uploads'}…
-              </p>
-            </div>
-          )}
-          {live.map((g) => (
-            <section key={g.key} className="card group-card">
-              <h2 className="group-title">{serverNames[g.key] ?? nameOf(g)}</h2>
-              {groupErr[g.key] && <ErrorBox message={groupErr[g.key]} />}
-              <ul className="clip-list">
-                {clipsOf(g.key).map((c) => (
-                  <UploadRow key={c.key} clip={c} thumb={thumbs[c.key]} state={stateOf(c)} onRetry={() => queue.retry(c.key)} />
-                ))}
-              </ul>
-            </section>
-          ))}
-          {finished && failed > 0 && (
-            <button type="button" className="btn ghost wide" onClick={() => void run()}>
-              Try again
-            </button>
-          )}
-          {/* Enabled once every video is started (its route finalized) or failed: leaving earlier would drop the
-              finalize (and its retries), which runs on this page. */}
-          <div className="upload-done">
-            <button type="button" className="btn wide" disabled={!finished} onClick={() => nav('/jobs')}>
-              Go to My climbs
-            </button>
-            <p className="muted small">Sendsei analyzes your videos in the background. They show up in My climbs.</p>
-            <NotifyOptIn />
-          </div>
-        </>
-      )}
       <ConfirmDialog
         open={confirmRemove != null}
         title="Remove this video?"
@@ -1135,51 +890,9 @@ function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay
 }
 
 /**
- * Upload step rows show the upload only (2026-11-30): the user needs the upload to finish before leaving; the analysis
- * runs in the background and shows on My climbs. Waiting to upload (queued, shrinking, preparing), Uploading N% (tus),
- * Uploaded ✓ (bytes sent; /ready, pose and the analysis all count as uploaded), ⚠ reason (+ Retry for a failed
- * upload that can retry). Danger is never colour alone.
- */
-type UploadPhase = 'waiting' | 'uploading' | 'uploaded' | 'failed' | 'none'
-function uploadPhase(state: ClipState): UploadPhase {
-  if (state.s === 'failed' || state.s === 'analysis_failed') return 'failed'
-  if (state.s === 'duplicate') return 'none'
-  if (state.s === 'uploading') return 'uploading'
-  if (state.s === 'queued' || state.s === 'compressing' || state.s === 'preparing') return 'waiting'
-  return 'uploaded'
-}
-
-function RowStatus({ state, onRetry }: { state: ClipState; onRetry?: () => void }) {
-  const phase = uploadPhase(state)
-  if (phase === 'none') return null // an undecided duplicate: its notice says it, once
-  if (state.s === 'failed' || state.s === 'analysis_failed') {
-    const msg = state.msg
-    return (
-      <span className="clip-status failed">
-        <span aria-hidden>⚠ </span>
-        <span>{msg}</span>
-        {state.s === 'failed' && !state.final && onRetry && (
-          <button type="button" className="link-btn small" onClick={onRetry} aria-label={`Retry upload. ${msg}`}>
-            Retry
-          </button>
-        )}
-      </span>
-    )
-  }
-  if (phase === 'uploaded')
-    return (
-      <span className="clip-status done">
-        Uploaded<span aria-hidden> ✓</span>
-      </span>
-    )
-  if (phase === 'waiting') return <span className="clip-status">Waiting to upload</span>
-  return <span className="clip-status">Uploading {state.s === 'uploading' ? Math.round(state.p * 100) : 0}%</span>
-}
-
-/**
  * Organize shows no upload status (uploads run in the background). Only a failure the user must act on shows on the
  * row: too large / cannot shrink / today's limit (final upload failures) and a server analysis failure. Transient
- * upload failures retry silently and surface on the upload step.
+ * upload failures retry silently and surface on the My climbs card.
  */
 function permanentProblem(state: ClipState): string | null {
   if (state.s === 'failed' && state.final) return state.msg
@@ -1354,28 +1067,6 @@ function ClipRow({
   )
 }
 
-function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string; state: ClipState; onRetry: () => void }) {
-  // The bar only while uploading (tus %); none while waiting, once uploaded, or failed.
-  const pct = state.s === 'uploading' ? state.p * 100 : null
-  return (
-    <li className="clip-row upload-row">
-      <div className="clip-top">
-        <Thumb url={thumb} />
-        <div className="clip-info">
-          <span className="clip-time">
-            {clipMeta(clip)} · {clip.outcome === 'send' ? 'Send' : 'Attempt'}
-          </span>
-          {pct != null && (
-            <div className="progress" aria-hidden>
-              <div className="progress-bar" style={{ width: `${Math.round(pct)}%` }} />
-            </div>
-          )}
-          <RowStatus state={state} onRetry={onRetry} />
-        </div>
-      </div>
-    </li>
-  )
-}
 
 /**
  * v1.24 route card fields, once per route (Route details step). All three are required (2026-11-30): Color (custom

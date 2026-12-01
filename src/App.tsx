@@ -15,10 +15,12 @@ import { NotFound } from './pages/NotFound'
 import { SharePage } from './pages/SharePage'
 import { ClimbPlayer, GroupRedirect } from './pages/ClimbPlayer'
 import { GroupUpload } from './pages/GroupUpload'
+import { UploadsProvider } from './components/UploadsProvider'
 
 export default function App() {
   return (
     <AuthProvider>
+      <UploadsProvider>
       <HashRouter>
         <Layout>
           <ErrorBoundary>
@@ -45,6 +47,7 @@ export default function App() {
           </ErrorBoundary>
         </Layout>
       </HashRouter>
+      </UploadsProvider>
     </AuthProvider>
   )
 }

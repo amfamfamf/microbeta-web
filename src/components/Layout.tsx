@@ -8,6 +8,8 @@ import { SenseiClimb } from './sensei/SenseiClimb'
 import { GoogleButton } from './GoogleButton'
 import { JoinWaitlistButton } from './WaitlistSheet'
 import { ReadyNotice } from './ReadyNotice'
+import { sendingCount } from '../lib/uploadManager'
+import { useUploads } from '../lib/uploads'
 
 /** Result pages with floating controls (job, share link, demo clip): no app bar; room at the top for the controls. */
 const FLOAT_PAGES = /^\/(jobs\/[^/]+|climbs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
@@ -22,8 +24,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const float = FLOAT_PAGES.test(pathname)
   const feed = (pathname === '/' && !session) || DEMO_CLIP.test(pathname)
   const nav = !!session && invite === 'invited' && !float && !NO_NAV.test(pathname)
+  const { state: up, snap } = useUploads()
+  const sending = nav ? sendingCount(up.routes, snap) : 0
   return (
-    <div className={'app' + (feed ? ' feed-app' : '') + (nav ? ' has-nav' : '')}>
+    <div className={'app' + (feed ? ' feed-app' : '') + (nav ? ' has-nav' : '') + (sending ? ' has-upload-line' : '')}>
       {!float && !session && (
       <header className="topbar">
         <Link to="/" className="brand" aria-label="Sendsei, home">
@@ -38,6 +42,11 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
       )}
       <main className={'page' + (feed ? ' feed-page' : float ? ' has-float' : '')}>{children}</main>
+      {sending > 0 && (
+        <p className="upload-line" role="status">
+          Uploading {sending === 1 ? '1 video' : `${sending} videos`} · keep this tab open
+        </p>
+      )}
       {nav && <BottomNav />}
       {session && isConfigured && <ReadyNotice userId={session.user.id} />}
     </div>

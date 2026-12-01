@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 import type { ClimbGroup } from './groups'
 import { requireSupabase } from './supabase'
 
-/** The user's climb groups, newest first. Empty on any error (e.g. before the backend has the table). */
-export function useGroups(): ClimbGroup[] {
+/**
+ * The user's climb groups, newest first. Empty on any error (e.g. before the backend has the table). `refresh`: read
+ * again when it changes (My climbs passes the number of routes the upload manager finished, so new names show).
+ */
+export function useGroups(refresh = 0): ClimbGroup[] {
   const [groups, setGroups] = useState<ClimbGroup[]>([])
   useEffect(() => {
     let cancelled = false
@@ -17,6 +20,6 @@ export function useGroups(): ClimbGroup[] {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [refresh])
   return groups
 }
