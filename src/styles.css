@@ -355,14 +355,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
   display: grid; grid-template-columns: 1fr; column-gap: 8px; align-items: end;
   padding: 28px 12px 2px; background: var(--vc-scrim); color: var(--vc-fg);
 }
-.vc-btn {
-  width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
-  display: grid; place-items: center; align-self: end; margin-bottom: 10px;
-  background: var(--vc-btn); color: var(--vc-fg);
-  transition: background var(--motion-fast) ease, transform var(--motion-fast) ease, opacity var(--motion-base) ease;
-}
-.vc-btn:hover { background: var(--vc-btn-press); }
-@media (prefers-reduced-motion: reduce) { .vc-btn { transition: none; } }
 
 /* The one control row, inside the top of the video: back | ghost, eye, i | share, ⋯ (all .vc-icon circles). The middle
    column is centered on the video whatever the sides hold. */
@@ -426,21 +418,11 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-time::after { content: ''; position: absolute; inset: -14px -8px; }
 .tip-card[role="group"]:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 .tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
-/* Tier 2: one-line pill [‹] title (n of N) [›]. Tapping the title opens the text (with m:ss) in a popover. */
-.tip-pill { display: flex; align-items: center; gap: 2px; padding: 4px 10px; border-radius: var(--r-pill); }
-.tip-pill .tip-step { margin-top: -4px; margin-bottom: -4px; }
-.tip-pill-title {
-  flex: 1; min-width: 0; text-align: center; background: none; border: 0; padding: 0; min-height: 36px; cursor: pointer;
-  color: var(--vc-fg); font: 600 14px/18px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  text-decoration: underline dotted rgb(255 255 255 / 0.6); text-underline-offset: 3px;
-}
-.tip-pill-title:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
-.tip-pop { z-index: 3; top: auto; transform: none; background: var(--vc-sheet-pop); }
 .tip-debug { position: absolute; z-index: 1; pointer-events: none; outline: 2px dashed #ff4fd8; }
 @media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
 /* Tip text sizes for reading over video at arm's length. Normal: title 15, body 14 (19 px lines). Full screen has the
    room: title 17, body 16 (21 px lines). The prev/next 44 px hit areas stay centered on the first line. */
-.tip-title, .tip-pill-title { font-size: 15px; line-height: 19px; }
+.tip-title { font-size: 15px; line-height: 19px; }
 .tip-text, .tip-onward, .tip-time { font-size: 14px; line-height: 19px; }
 .tip-head .tip-step { margin-top: -12.5px; margin-bottom: -12.5px; }
 /* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
@@ -482,8 +464,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 /* 40 px circle, 44 px hit area. */
 .vc-icon::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; }
-/* "Tip" (no room for the tip next to the climber): same circle, right of eye/ghost so they never move. */
-.vc-tip { position: absolute; right: calc(100% + 6px); top: 0; font: 600 13px/1 var(--font-ui); }
 a.vc-icon { text-decoration: none; }
 .vc-icon:hover { background: var(--vc-btn-press); }
 .vc-icon:active { transform: scale(0.98); }
@@ -900,7 +880,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 
 /* While the hint shows, the big play button, the tip/why card and the Tip button are hidden (they sit in the hand's
    path; they keep their layout, so nothing moves when the hint fades). They come back on dismiss. */
-.video-box:has(> .vc-overlay) :is(.vc-center, .tip-card, .vc-tip) { visibility: hidden; }
+.video-box:has(> .vc-overlay) :is(.vc-center, .tip-card) { visibility: hidden; }
 .swipe-hint {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 8px; background: var(--vc-hint-scrim); color: var(--vc-fg); cursor: pointer;
