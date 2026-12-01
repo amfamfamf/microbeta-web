@@ -1,7 +1,15 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasAudio } from './sound.ts'
+import { hasAudio, mutedFor } from './sound.ts'
+
+test('mutedFor: only a signed-in page with sound turned on plays sound, and only the current clip', () => {
+  assert.equal(mutedFor(true, true, true), false)
+  // Share page and demo (no sound button): muted even when the viewer turned sound on elsewhere.
+  assert.equal(mutedFor(false, true, true), true)
+  assert.equal(mutedFor(true, false, true), true)
+  assert.equal(mutedFor(true, true, false), true)
+})
 
 test('hasAudio: each browser signal; unknown shows the button', () => {
   assert.equal(hasAudio({ mozHasAudio: false, played: 0 }), false)

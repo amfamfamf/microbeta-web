@@ -4,7 +4,7 @@ import { HoldSpeed, inHoldZone } from '../lib/holdSpeed'
 import { createPortal } from 'react-dom'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
-import { hasAudio, readSoundOn, writeSoundOn } from '../lib/sound'
+import { hasAudio, mutedFor, readSoundOn, writeSoundOn } from '../lib/sound'
 import { alignedOf, alignFor, divergeText, hasAlign, nearMove, scaleText, trailAt } from '../lib/align'
 import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf } from '../lib/fallVsSend'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
@@ -209,6 +209,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     if (has !== null && (audio.url !== videoUrl || audio.has !== has)) setAudio({ url: videoUrl, has })
   }
   const toggleSound = () => {
+    if (!sound) return // never on the share page or the demo
     const next = !soundOn
     // Set it inside the tap: iPhone Safari only unmutes in a user gesture.
     if (videoRef.current) videoRef.current.muted = !next
@@ -360,7 +361,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   }, [overlayOn, layers, ghostOn, activeCue, active, senderOn, paint])
   useEffect(() => {
     const v = videoRef.current
-    if (v) v.muted = !(sound && soundOn && active)
+    if (v) v.muted = mutedFor(sound, soundOn, active)
   }, [sound, soundOn, active, videoUrl])
   // Feed: an item that stops being the active one pauses.
   useEffect(() => {

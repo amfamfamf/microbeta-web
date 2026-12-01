@@ -21,6 +21,13 @@ export function writeSoundOn(on: boolean): void {
   }
 }
 
+/**
+ * Whether the video must be muted. Sound plays only on a page that offers the sound button (`sound`: signed-in
+ * climb player and job page), when the viewer turned it on, on the current clip. The share page and the demo never
+ * pass `sound`, so the choice remembered on signed-in pages never reaches them (the files themselves carry audio).
+ */
+export const mutedFor = (sound: boolean, soundOn: boolean, active: boolean) => !(sound && soundOn && active)
+
 /** The parts of a media element the check reads (non-standard fields are optional). */
 export interface AudioProbe {
   mozHasAudio?: boolean

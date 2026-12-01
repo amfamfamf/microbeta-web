@@ -228,7 +228,8 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
     video inside the tap (iPhone unmutes only in a gesture). A feed neighbor is always muted. Hidden when the video
     has no audio track (`lib/sound.ts`: `mozHasAudio`, `audioTracks`, or Chrome's `webkitAudioDecodedByteCount`
     still 0 after 1 s played; unknown = shown). It is a playback control, so the eye does not hide it. Not on the
-    share page; the demo pages have no control row. The player loads the worker's copy (`results/…/video.mp4`), so
+    share page; the demo pages have no control row. Those pages are always muted (`mutedFor`), even when the viewer
+    turned sound on in a signed-in page (the files carry audio since BE 030b7eb); no native controls there either. The player loads the worker's copy (`results/…/video.mp4`), so
     sound needs the backend to keep audio there.
   - Right (`.vc-side.end`): Share, then ⋯ (signed-in pages only). The share page has Share only; the demo pages
     have no Share (removed 2026-12-01). The share toast is portaled to `body`.
