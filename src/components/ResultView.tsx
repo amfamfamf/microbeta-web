@@ -898,6 +898,8 @@ function reasonText(f: Fall, wall: WallClass | undefined): string {
   const r = fallReason(f, wall)
   if (!r.v18) return r.label
   const pct = `${Math.round((r.confidence ?? 0) * 100)}%`
+  // v1.28: a "Probably …" reason gets no percent (on a close call kind_confidence is the gap between two reasons).
+  if (r.hedged) return `${r.label} (close call)`
   return r.shown ? `${r.label} (${pct} sure)` : `${r.label} (best guess ${pct})`
 }
 
@@ -929,7 +931,8 @@ function FallReasonLine({
       {r.shown ? (
         <>
           <p className="fall-reason-label">
-            <strong>{r.label}</strong> <span className="muted small">{Math.round((r.confidence ?? 0) * 100)}% sure</span>
+            <strong>{r.label}</strong>{' '}
+            <span className="muted small">{r.hedged ? 'close call' : `${Math.round((r.confidence ?? 0) * 100)}% sure`}</span>
           </p>
           {line && <p className="small">{line}</p>}
           {first != null && Number.isFinite(first) && (

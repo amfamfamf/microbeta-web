@@ -1,8 +1,11 @@
 import type { DynoCause, Fall, FallEvidence, FallKind, LimbName, WallClass } from './types'
 import { fmtClock } from './time.ts'
 
-/** Contract v1.8: show the reason only at or above this kind_confidence. */
-export const SHOW_REASON_AT = 0.5
+/**
+ * Contract v1.28: at or above this kind_confidence the reason shows as is; below it (a close call between two
+ * reasons, or an older 0.5–0.6 reason) it shows as "Probably …". Replaces the v1.8 rule (hidden below 0.5).
+ */
+export const FIRM_REASON_AT = 0.6
 
 export const FALL_KIND: Record<FallKind, string> = {
   hand_off: 'Hand came off',
@@ -27,6 +30,19 @@ export function kindName(k: FallKind, wall?: WallClass): string {
   return (wall === 'slab' ? SLAB_KIND[k] : undefined) ?? FALL_KIND[k] ?? k
 }
 
+/** After "Probably": a noun label that reads wrong as a verb phrase gets its verb form. */
+const HEDGED_KIND: Partial<Record<FallKind, string>> = {
+  barn_door: 'barn-doored',
+}
+
+/** "Probably " + the label with its first letter lowercased ("Probably swung off"). */
+function hedge(f: Pick<Fall, 'kind' | 'dyno'>, wall?: WallClass): string {
+  const label = kindLabel(f, wall)
+  const verb = HEDGED_KIND[f.kind]
+  const rest = verb ? verb + label.slice(kindName(f.kind, wall).length) : label[0].toLowerCase() + label.slice(1)
+  return `Probably ${rest}`
+}
+
 const DYNO_CAUSE: Record<DynoCause, string | null> = {
   undercommit: "didn't commit to the jump",
   short: 'came up short',
@@ -46,8 +62,10 @@ export function kindLabel(f: Pick<Fall, 'kind' | 'dyno'>, wall?: WallClass): str
 export interface Reason {
   /** v1.8 data present (kind_confidence). Older results: false, keep the old display. */
   v18: boolean
-  /** The reason is reliable enough to show. */
+  /** A reason is shown (not "Reason unclear"). */
   shown: boolean
+  /** v1.28: shown as "Probably …" (kind_confidence under 0.6). */
+  hedged: boolean
   label: string
   /** Confidence in the reason (v1.8 only). */
   confidence: number | null
@@ -55,9 +73,11 @@ export interface Reason {
 
 /** `wall`: `result.wall.class` (slab changes the foot-cut wording). */
 export function fallReason(f: Fall, wall?: WallClass): Reason {
-  if (f.kind_confidence == null) return { v18: false, shown: true, label: kindLabel(f, wall), confidence: null }
-  const shown = f.kind !== 'unclear' && f.kind_confidence >= SHOW_REASON_AT
-  return { v18: true, shown, label: shown ? kindLabel(f, wall) : FALL_KIND.unclear, confidence: f.kind_confidence }
+  const c = f.kind_confidence
+  if (c == null) return { v18: false, shown: true, hedged: false, label: kindLabel(f, wall), confidence: null }
+  if (f.kind === 'unclear') return { v18: true, shown: false, hedged: false, label: FALL_KIND.unclear, confidence: c }
+  const hedged = c < FIRM_REASON_AT
+  return { v18: true, shown: true, hedged, label: hedged ? hedge(f, wall) : kindLabel(f, wall), confidence: c }
 }
 
 const LIMB: Record<LimbName, string> = { l_hand: 'left hand', r_hand: 'right hand', l_foot: 'left foot', r_foot: 'right foot' }

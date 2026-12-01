@@ -155,7 +155,13 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
 - Card 0 is "Why you fell" (when the attempt has a v1.8 fall reason and the result has cues): title = the reason
   label ("Came up short on the reach"; "Why you fell" when the reason is unclear; on slab (`result.wall.class`) a
   foot cut reads "Feet slipped, then hands came off", and feet_slide evidence reads "your feet slipped", else "slid
-  down"; never the drop number), text = the same evidence sentence
+  down"; never the drop number). v1.28 (2026-12-01), `fallReason` in `lib/fall.ts`, used by every place a reason
+  shows (tip card, "Why you fell" line, Details list, share and job pages): `kind = unclear` → "Reason unclear";
+  `kind_confidence` ≥ 0.6 → the label; under 0.6 → "Probably " + the label with its first letter lowercased
+  ("Probably swung off", "Probably feet slipped, then hands came off"; barn_door reads "Probably barn-doored"; a
+  hedged dyno has no sub-cause unless the 0.5–0.6 result carries one); no `kind_confidence` → the label as before. A
+  "Probably" reason shows "close call" in place of "N% sure" (on a close call the number is the gap between two
+  reasons, not a percent). Text = the same evidence sentence
   as the "Why you fell" section without the "at m:ss" parts (or "This video does not show clearly why you fell."),
   ending inline (like the tip time m:ss) with `.tip-onward` "Swipe to see N tips →" (N = the tips after it; "Swipe to see 1 tip →") (13 px semibold, nowrap, a button to
   tip 1; its 44 px hit area adds no line height). Same in the pill popover. No count, no m:ss, no
