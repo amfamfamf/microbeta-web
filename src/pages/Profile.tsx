@@ -1,13 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { useAuth } from '../lib/auth'
 import {
   AREAS,
   cap,
-  emptyForm,
   formFromRow,
   GRADES,
   MAX_INJURIES,
@@ -45,23 +43,19 @@ function startUnits(): Units {
 
 /**
  * Climber profile `/profile` (contract v1.29 §1, 2026-12-01): body, climbing, injuries and optional strength tests,
- * in metric or imperial. Every field is optional. Save upserts the user's `profiles` row; Delete removes it (with a
- * confirmation). The training plan reads it.
+ * in metric or imperial. Every field is optional. Save upserts the user's `profiles` row. No delete here (2026-12-01):
+ * deleting the account removes the profile. The training plan reads it.
  */
 export function Profile() {
   const { session } = useAuth()
   const uid = session!.user.id
   const [form, setForm] = useState<ProfileForm | null>(null)
-  const [exists, setExists] = useState(false)
   // The tests as last saved: tested_at moves to today only when a value changes.
   const [savedTests, setSavedTests] = useState<StrengthTests | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
   const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'saved' | 'error'; text?: string }>({ kind: 'idle' })
-  const [confirm, setConfirm] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
@@ -74,7 +68,6 @@ export function Profile() {
         if (!live) return
         if (error) setLoadError('We could not load your profile. Check your connection, then tap “Try again”.')
         else {
-          setExists(!!data)
           setSavedTests((data as ProfileRow | null)?.strength_tests ?? null)
           setForm(formFromRow((data as ProfileRow | null) ?? null, startUnits()))
         }
@@ -125,28 +118,10 @@ export function Profile() {
       setStatus({ kind: 'error', text: 'We could not save your profile. Check your connection, then tap Save again.' })
       return
     }
-    setExists(true)
     setSavedTests(row.strength_tests)
     setStatus({ kind: 'saved' })
     const filled = [row.height_cm, row.weight_kg, row.wingspan_cm, row.max_grade, row.days_per_week].filter((v) => v != null).length
     logEvent('profile_saved', { fields: filled, injuries: row.injuries.length, tests: !!row.strength_tests })
-  }
-
-  const remove = async () => {
-    setDeleting(true)
-    setDeleteError(null)
-    const { error } = await requireSupabase().from('profiles').delete().eq('user_id', uid)
-    setDeleting(false)
-    if (error) {
-      setDeleteError('We could not delete your profile. Check your connection, then try again.')
-      return
-    }
-    setConfirm(false)
-    setExists(false)
-    setSavedTests(null)
-    setErrors({})
-    setForm(emptyForm(form.units))
-    setStatus({ kind: 'idle' })
   }
 
   const setInjury = (i: number, patch: Partial<ProfileForm['injuries'][number]>) =>
@@ -255,14 +230,6 @@ export function Profile() {
         )}
       </section>
 
-      {exists && (
-        <p className="profile-delete">
-          <button type="button" className="link-btn small" onClick={() => setConfirm(true)}>
-            Delete profile
-          </button>
-        </p>
-      )}
-
       <div className="profile-savebar">
         <p className="small" role="status" aria-live="polite">
           {status.kind === 'saved' && (
@@ -277,17 +244,6 @@ export function Profile() {
         </button>
       </div>
 
-      <ConfirmDialog
-        open={confirm}
-        title="Delete your profile?"
-        confirmLabel="Delete profile"
-        busy={deleting}
-        error={deleteError}
-        onConfirm={remove}
-        onCancel={() => setConfirm(false)}
-      >
-        <p>This removes your body details, grade, injuries and strength tests. Your videos and plans stay.</p>
-      </ConfirmDialog>
     </div>
   )
 }

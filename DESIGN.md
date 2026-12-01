@@ -856,8 +856,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   fields marked above, then tap Save again."
 - `.profile-savebar` sticks to the bottom of the screen (`position: sticky`, page background, top border, safe area):
   the status line ("Saved." + "See your training plan", or the error) over the wide "Save" button.
-- "Delete profile": a quiet muted text link above the save bar (only when saved); the confirm dialog says "Your
-  videos and plans stay."
+- No "Delete profile" (removed 2026-12-01): deleting the account removes the profile.
 
 ### Training plan (2026-12-01, `/plan`, contract v1.29 §2)
 - Account menu → "Training plan". Shows the newest `training_plans` row. No profile: a card "Save your climber
