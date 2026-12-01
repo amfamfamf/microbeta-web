@@ -558,8 +558,8 @@ no sign-in).
   (`.org-footer.under::before`). Tight (8 px top padding, 6 px gaps): only the line(s) above Continue, then
   "Continue" (`.btn.wide`, primary). The footer holds only Continue, plus "Decide on the videos you already
   uploaded." while a duplicate is undecided (it blocks Continue). The tip is in the scrolling content, right under
-  "+ Add more videos": routes with no Send → `.org-hint` with the lightbulb (`--accent`), muted: "**Tip:** Add a
-  video of someone sending Route 1 for more accurate coaching!" ("Route 1 and 2", "Route 1, 2 and 3"; real route
+  "+ Add more videos": routes with no Send → `.org-hint` with the lightbulb (`--accent`), muted: "**Tip:** For better
+  coaching, upload a video of someone sending Route 1!" ("Route 1 and 2", "Route 1, 2 and 3"; real route
   names in full when any route has one: "Blue V4 and Green V3"; `routeList`; does not block).
 - No "This is me" choice: private tool, every video is the user's own (v1.21: `is_me`, `source` and
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
