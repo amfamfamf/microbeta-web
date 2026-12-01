@@ -766,9 +766,13 @@ dialog.modal h2 { margin: 0 0 8px; }
 
 /* Homepage = the demo: title, subhead, then the player. Title shrinks before the video would. */
 .home { gap: 10px; }
-/* Big uppercase title: 34 px on phones, up to 76 px on desktop. */
+/* The head is the title's size container (its content box = the title's line). */
+.feed-head:has(> .home-title) { container-type: inline-size; }
+/* Big uppercase title, always one line (2026-12-01): sized to the column (the text is ~10.9 em wide, so 8.8cqi leaves
+   room for a wider fallback font), up to 76 px on desktop. */
 .home-title {
-  margin: 0; font: 400 clamp(34px, calc(19px + 4vw), 76px) / 1 var(--font-hero); letter-spacing: 0.03em; text-transform: uppercase;
+  margin: 0; font: 400 min(8.8cqi, 76px) / 1 var(--font-hero); letter-spacing: 0.03em; text-transform: uppercase;
+  white-space: nowrap;
 }
 /* Between the title and the video: 15/21, 3 lines at 375 px. */
 .home-sub { margin: 0; font-size: 15px; line-height: 21px; color: var(--text-muted); }

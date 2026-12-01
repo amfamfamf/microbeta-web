@@ -20,8 +20,7 @@ export function HomeHead() {
       <p className="home-eyebrow">Free AI coaching</p>
       <h1 className="home-title">Send your project</h1>
       <p className="home-sub">
-        Built with V13 coaches. Upload your attempt and get feedback on your beta, body position, footwork, and
-        coordination timing.
+        Built with V13 coaches. Get feedback on your beta, body position, footwork, and coordination.
       </p>
     </div>
   )
