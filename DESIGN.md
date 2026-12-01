@@ -457,7 +457,8 @@ no sign-in).
   - Checked in the browser with the server's rules (email: one @, a dot in the domain, no spaces, ≤ 254
     characters; phone: E.164 via `toE164`, 10 digits = +1). Errors show under their field (`.err`, field border
     `--danger`, focus moves to it): "Enter an email like name@example.com." / "Enter a phone number: 10 digits, or
-    + and the country code." Server `invalid_email` / `invalid_phone` show the same way; any other failure is one
+    + and the country code." Server `invalid_email` / `invalid_phone` show the same way, and v1.34 `invalid_name` (over 80 characters; the
+    browser's maxlength normally stops it) as "Use 80 characters or fewer for your name." under Name; any other failure is one
     `.err` line above the button: `rate_limited` (PT429, HTTP 429) = "Too many signups right now. Try again in a
     minute.", else a connection message.
   - `join_waitlist(p_email, p_phone, p_source[, p_name])` (anon). `joined`: "You're on the list." + "We'll text or email you

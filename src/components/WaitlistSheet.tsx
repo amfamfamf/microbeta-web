@@ -8,6 +8,7 @@ import { Sheet } from './Sheet'
 
 const EMAIL_ERR = 'Enter an email like name@example.com.'
 const PHONE_ERR = 'Enter a phone number: 10 digits, or + and the country code.'
+const NAME_ERR = 'Use 80 characters or fewer for your name.'
 const NETWORK_ERR = 'We could not reach the waitlist just now. Check your connection, then try again.'
 const RATE_ERR = 'Too many signups right now. Try again in a minute.'
 
@@ -65,9 +66,10 @@ function WaitlistSheet({
   const [name, setName] = useState('')
   const [email, setEmail] = useState(initialEmail)
   const [phone, setPhone] = useState('')
-  const [errs, setErrs] = useState<{ email?: string; phone?: string; form?: string }>({})
+  const [errs, setErrs] = useState<{ name?: string; email?: string; phone?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<'joined' | 'already' | null>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
   const kb = useKeyboardInset()
@@ -86,7 +88,10 @@ function WaitlistSheet({
       setDone(r.status)
     } catch (e) {
       const kind = e instanceof JoinError ? e.kind : 'network'
-      if (kind === 'invalid_email') {
+      if (kind === 'invalid_name') {
+        setErrs({ name: NAME_ERR })
+        nameRef.current?.focus()
+      } else if (kind === 'invalid_email') {
         setErrs({ email: EMAIL_ERR })
         emailRef.current?.focus()
       } else if (kind === 'invalid_phone') {
@@ -127,6 +132,7 @@ function WaitlistSheet({
               Name <span className="muted field-opt">(optional)</span>
             </label>
             <input
+              ref={nameRef}
               id="wl-name"
               type="text"
               autoComplete="name"
@@ -134,7 +140,14 @@ function WaitlistSheet({
               maxLength={NAME_MAX}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              aria-invalid={errs.name ? true : undefined}
+              aria-describedby={errs.name ? 'wl-name-err' : undefined}
             />
+            {errs.name && (
+              <p id="wl-name-err" className="err small field-err">
+                {errs.name}
+              </p>
+            )}
           </div>
           <div className="field">
             <label className="field-label" htmlFor="wl-email">
