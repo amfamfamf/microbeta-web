@@ -854,7 +854,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 - `public/og.png` (1200×630, about 120 KB): `--bg`, the real SenseiClimb still frame (its reduced-motion frame) on
   the left, on the right the SENDSEI wordmark (`--font-glyph`, as in the header), a `--cog` rule, "Send your project."
-  (Barlow 600) and "Upload a climb. Get tips on why you fell." (Barlow 500, `--text-muted`). Text stays 60 px inside
+  (Barlow 600) and "Get feedback on your climbing technique." (Barlow 500, `--text-muted`). Text stays 60 px inside
   every edge (iMessage and Slack crop). Always light.
 - Icons: the sensei head (`public/favicon.svg`, SenseiHead's paths; its outline turns light in a dark browser theme),
   `favicon-32.png`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (head at 64 % on `--bg`, room for
@@ -864,7 +864,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   the icons with `sips` (macOS). Regenerate after changing the sensei art, the wordmark or the copy.
 - index.html: description, og:* and twitter:* (summary_large_image), apple-touch-icon use absolute URLs from
   `%SITE_URL%` = `SITE_ORIGIN` (vite.config.ts, or `VITE_SITE_ORIGIN`) + `VITE_BASE`, because iMessage needs them.
-  og:title "Sendsei: climbing tips from your videos". iMessage caches a preview per URL: after a change, test with a
+  og:title "Sendsei: free V13 AI coach". iMessage caches a preview per URL: after a change, test with a
   fresh URL (`?v=2`).
 
 ### Climber profile (2026-12-01, `/profile`, contract v1.29 §1, strength v1.31; redesign 2026-12-01)
