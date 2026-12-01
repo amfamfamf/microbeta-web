@@ -739,10 +739,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ### My climbs (2026-11-30)
 - One tile per route (`.route-grid`: 2 across on phones, 3 from 600 px), newest first: the route's first video's
-  frame (by capture time; no badge or length on the image), then the route name ("Blue V7", `.tile-name`, ellipsis)
-  with a `StatusMark` for the route's worst state (Failed > Uploading > Analyzing > Analyzed): ↑, static ring (no %, so no animation), ✓
-  (`--success`), ⚠ (`--danger`): a shape per state, so colour is never the only cue, plus the word for screen readers
-  (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
+  frame (by capture time), with the route name as a badge on it (2026-12-01, `.tile-badge`): bottom-left, 6 px in, a
+  pill in `--vc-card` with `--vc-fg` 13/18 semibold text, one line, ellipsis at the tile width. No name row under the
+  image and no status symbol. The tile's aria-label keeps the name, count and the route's worst state (Failed >
+  Uploading > Analyzing > Analyzed): "Blue V7, 3 videos, Analyzing". A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
 - With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one
   `.empty-card` (centred): `SenseiFall` as its focal point, the user's sensei fall (sendsei-fall.html), 144 px wide

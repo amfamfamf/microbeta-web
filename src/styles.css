@@ -231,11 +231,6 @@ input[type='email'], input[type='tel'], select, .share-url {
 .pill.analyzed { color: var(--success); }
 .pill.failed { color: var(--danger); }
 .pill.failed::before { content: '✕'; font-weight: 700; }
-.pulse {
-  /* A static ring (My climbs tile, Analyzing): no animation. Wherever a bar or % shows, the bar is the indicator. */
-  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
 
 .stepper { display: flex; list-style: none; padding: 0; margin: 0 0 12px; gap: 6px; }
 .stepper li {
@@ -703,19 +698,18 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 }
 .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* One tile per route: the first video's frame (no badges on it), then the name and its status symbol. 2 across on
-   phones (room for "Purple V12 · 2"), 3 from 600 px. */
+/* One tile per route: the first video's frame with the route name as a badge, bottom-left (2026-12-01; no name row,
+   no status symbol). 2 across on phones, 3 from 600 px. */
 .route-grid { grid-template-columns: repeat(2, 1fr); gap: 16px 10px; }
 @media (min-width: 600px) { .route-grid { grid-template-columns: repeat(3, 1fr); } }
-.route-tile { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; border-radius: var(--r-inner); }
+.route-tile { display: block; color: var(--text); text-decoration: none; border-radius: var(--r-inner); }
 .route-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.tile-cap { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/20px var(--font-ui); }
-/* Status symbol: a different shape per state (↑, static ring, ✓, ⚠), so colour is never the only cue. */
-.status-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; font: 700 14px/16px var(--font-ui); color: var(--text-muted); }
-.status-mark.analyzed { color: var(--success); }
-.status-mark.failed { color: var(--danger); }
-.status-mark .pulse { width: 10px; height: 10px; }
+/* Name badge: the on-video card color (white text stays AA over a white wall), one line, ellipsis. */
+.tile-badge {
+  position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px);
+  padding: 3px 8px; border-radius: var(--r-pill); background: var(--vc-card); color: var(--vc-fg);
+  font: 600 13px/18px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 /* ---------------------------------------------------------------- delete + confirm modal */
 .btn.destructive { background: transparent; color: var(--danger); border-color: var(--danger); }
