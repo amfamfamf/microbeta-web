@@ -704,12 +704,12 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* One tile per route: the first video's frame (no badges on it), then the name and its status symbol. 2 across on
    phones (room for "Purple V12 · 2"), 3 from 600 px. */
-.route-grid { grid-template-columns: repeat(2, 1fr); gap: 16px 10px; }
-@media (min-width: 600px) { .route-grid { grid-template-columns: repeat(3, 1fr); } }
+/* Three per row on every width (2026-12-01: phones too). */
+.route-grid { grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
 .route-tile { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; border-radius: var(--r-inner); }
 .route-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tile-cap { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/20px var(--font-ui); }
+.tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/18px var(--font-ui); }
 /* Status symbol: a different shape per state (↑, static ring, ✓, ⚠), so colour is never the only cue. */
 .status-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; font: 700 14px/16px var(--font-ui); color: var(--text-muted); }
 .status-mark.analyzed { color: var(--success); }

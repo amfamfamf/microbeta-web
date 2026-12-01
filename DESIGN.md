@@ -739,7 +739,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   native controls, muted), above the stepper; hidden after the 30-day cleanup.
 
 ### My climbs (2026-11-30)
-- One tile per route (`.route-grid`: 2 across on phones, 3 from 600 px), newest first: the route's first video's
+- One tile per route (`.route-grid`: 3 across on every width, 12/8 px gap), newest first: the route's first video's
   frame (by capture time; no badge or length on the image), then the route name ("Blue V7", `.tile-name`, ellipsis)
   with a `StatusMark` for the route's worst state (Failed > Uploading > Analyzing > Analyzed): ↑, static ring (no %, so no animation), ✓
   (`--success`), ⚠ (`--danger`): a shape per state, so colour is never the only cue, plus the word for screen readers
