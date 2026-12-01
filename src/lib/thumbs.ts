@@ -128,6 +128,6 @@ export async function deleteJob(job: Job): Promise<void> {
   const base = jobBase(job)
   await Promise.allSettled([
     sb.storage.from('videos').remove([objectPath(job.video_path, 'videos'), `${base}/thumb.jpg`]),
-    sb.storage.from('results').remove([`${base}/video.mp4`, `${base}/features.json`, `${base}/result.json`]),
+    sb.storage.from('results').remove([`${base}/video.mp4`, `${base}/features.json`, `${base}/result.json`, `${base}/card.jpg`]), // v1.29: + the share card
   ])
 }

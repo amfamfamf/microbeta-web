@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ShareImageSheet } from '../components/ShareImageSheet'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { AiFeedbackSheet } from '../components/AiFeedbackSheet'
@@ -48,6 +49,7 @@ export function JobMore({
   buttonClass,
   tips,
   onDeleted,
+  card,
 }: {
   job: Job
   buttonClass?: string
@@ -55,9 +57,11 @@ export function JobMore({
   tips?: { cues: Cue[]; feedback: FeedbackApi }
   /** After the delete (default: go to My climbs). */
   onDeleted?: () => void
+  /** The loaded result, for "Share as image"; absent before the result is loaded. */
+  card?: LoadedResult
 }) {
   const [deleting, setDeleting] = useState(false)
-  const [sheet, setSheet] = useState<'ai' | 'feature' | null>(null)
+  const [sheet, setSheet] = useState<'ai' | 'feature' | 'image' | null>(null)
   const analyzing = job.status === 'analyzing'
   const noTips = !tips || tips.cues.length === 0
   return (
@@ -66,6 +70,12 @@ export function JobMore({
         label="More actions"
         buttonClass={buttonClass}
         items={[
+          {
+            label: 'Share as image',
+            disabled: !card,
+            hint: card ? undefined : 'After the analysis finishes',
+            onSelect: () => setSheet('image'),
+          },
           {
             label: 'Give feedback on AI',
             disabled: noTips,
@@ -85,6 +95,7 @@ export function JobMore({
       <DeleteVideo job={job} open={deleting} onClose={() => setDeleting(false)} onDeleted={onDeleted} />
       {sheet === 'ai' && tips && <AiFeedbackSheet cues={tips.cues} feedback={tips.feedback} onClose={() => setSheet(null)} />}
       {sheet === 'feature' && <FeatureRequestSheet jobId={job.id} onClose={() => setSheet(null)} />}
+      {sheet === 'image' && card && <ShareImageSheet data={card} onClose={() => setSheet(null)} />}
     </>
   )
 }
@@ -327,7 +338,7 @@ function ReadyResult({ job }: { job: Job }) {
         actions={
           <>
             <ShareButton job={job} className="vc-icon" />
-            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: data.result.cues, feedback }} />
+            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: data.result.cues, feedback }} card={data} />
           </>
         }
       />

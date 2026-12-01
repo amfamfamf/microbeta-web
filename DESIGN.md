@@ -343,6 +343,17 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   `cue_feedback` row per cue (`rating`, `flag`, `note`). Tapping thumbs-down again clears the rating.
 - `.cue-card.hero` is only the "No cue this time" card (a result with no cues).
 
+### Share as image (2026-12-01)
+- ⋯ → "Share as image" (climb player and job page; disabled until the result is loaded). `ShareImageSheet` renders
+  the card with `lib/shareCard.ts`: 1080 px wide, the video's shape (portrait 1080×1920), the frame at the top tip's
+  moment (a send: the middle, "Sent."; no tips: the fall reason at the fall) with the player's skeleton, a
+  `--vc-card` fade at the bottom with the tip title (Barlow 600 54) and text (500 38, up to 4 lines, "…" when cut),
+  and the mark: sensei head, SENDSEI (`--font-glyph`) and the app's address (`og:url`, `--cog`). Colors and fonts
+  come from the tokens. The frame is read from a separate `crossOrigin` video, so the player is untouched.
+- The sheet shows the image, then Share (system sheet with the PNG and the app link; only where the browser can
+  share files; its own tap), Save image (download `sendsei-climb.png`; primary when there is no Share) and
+  "Copy link to Sendsei" ("Link copied").
+
 ### Bottom sheet
 - `dialog.sheet` (modal; `Sheet` in `src/components/Sheet.tsx`: title row with Close): a `--surface` panel at the bottom, top corners `--r-card`, `--scrim` backdrop, up to
   480 px wide. Closes on Escape, a tap on the backdrop, Close or Done. Slides up 16 px (no motion with reduced motion).
