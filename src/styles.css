@@ -1386,3 +1386,36 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .compare-hint { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-inner); background: var(--surface); border-left: 3px dashed var(--ov-sender-tag); }
 .compare-hint p { margin: 0; }
 .compare-hint-tag { font: 600 12px/16px var(--font-ui); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+/* Homepage training-plan card (2026-12-01): one feed item after the 4th clip, Plan page day cards, compact so the
+   whole card fits the frame with no inner scroll (375×812 and 1280). Centred, max 480 px wide. */
+.feed-card { align-items: center; overflow-y: auto; } /* scroll only as a fallback on very short screens */
+.plan-card { margin-block: auto; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+.plan-card-head { display: flex; flex-direction: column; gap: 6px; }
+.plan-card-head h2 { margin: 0; font: 600 22px/28px var(--font-ui); color: var(--text); }
+.plan-card-head p { margin: 0; }
+.plan-card-week { gap: 6px; }
+.plan-card-week .plan-day { padding: 9px 14px; }
+.plan-card-week .plan-day.rest { padding-block: 6px; }
+.plan-card-week .plan-day-head { justify-content: flex-start; }
+.plan-card-week .plan-day-n { flex: none; width: 52px; }
+.plan-card-title { flex: 1; font: 600 15px/20px var(--font-ui); color: var(--text); }
+.plan-day.rest .plan-card-title { font-weight: 400; color: var(--text-muted); }
+.plan-card-proof { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.plan-card-proof li::before { content: '✓'; margin-right: 8px; color: var(--primary); }
+.plan-card-foot { display: flex; flex-direction: column; gap: 8px; }
+.plan-card-foot p { margin: 0; text-align: center; }
+@media (max-height: 760px) {
+  .plan-card { gap: 10px; }
+  .plan-card-week .plan-day { padding-block: 6px; }
+  .plan-card-week .plan-day.rest { padding-block: 3px; }
+}
+@media (max-height: 740px) {
+  .plan-card-head h2 { font-size: 20px; line-height: 24px; }
+  .plan-card-week { gap: 4px; }
+  .plan-card-proof { gap: 2px; }
+  .plan-card-foot .btn.wide { min-height: 44px; }
+}
+@media (max-height: 680px) {
+  .plan-card { gap: 8px; }
+  .plan-card-head p { font-size: 14px; line-height: 20px; }
+}

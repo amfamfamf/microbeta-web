@@ -9,6 +9,7 @@ import { useSwipeHint } from '../lib/swipeHint'
 import { SwipeHint } from './SwipeHint'
 import { HomeIntro } from './HomeIntro'
 import { playIntro } from '../lib/homeIntro'
+import { feedSlots, startSlot } from '../lib/feedSlots'
 import { reducedMotion } from './sensei/runtime'
 
 type Loaded = { result: ResultJson; features: FeaturesJson; videoUrl: string }
@@ -31,6 +32,11 @@ interface Props {
   swipeHint?: boolean
   /** Homepage only: the sensei intro over the frame first (every load; the clips load underneath). */
   intro?: boolean
+  /**
+   * Homepage only: one non-clip item after clip `after` (or after the last clip): the training-plan card. Its `id`
+   * works like a clip id for `?clip=` and `onActive`. `render(active)` draws it; it must have an h2 with `labelId`.
+   */
+  card?: { id: string; after: number; labelId: string; render: (active: boolean) => ReactNode }
 }
 
 /**
@@ -41,17 +47,15 @@ interface Props {
  * slot. Sideways drags belong to the clip (next/previous tip). Only the current clip plays and draws its overlay;
  * its neighbors mount their video with preload="metadata"; other clips are not rendered.
  */
-export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint, intro = false }: Props) {
+export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint, intro = false, card }: Props) {
   // Decided once on mount: every load, refresh included, except reduced motion or a ?clip= deep link.
   const [showIntro, setShowIntro] = useState(() => intro && playIntro(reducedMotion(), !!startId))
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
-  const slots = n + (end ? 1 : 0)
-  const { active, goTo, dragging, slotStyle, handlers } = useFeedNav(
-    slots,
-    Math.max(0, list.findIndex((c) => c.id === startId)),
-    frameRef,
-  )
+  // Read on mount only (like startId): the card's place does not change while the feed is open.
+  const [order] = useState(() => feedSlots(list.map((c) => c.id), card && { id: card.id, after: card.after }))
+  const last = order.length // the end item's slot
+  const { active, goTo, dragging, slotStyle, handlers } = useFeedNav(last + (end ? 1 : 0), startSlot(order, startId), frameRef)
   const [entries, setEntries] = useState<Record<string, Entry>>({})
   const hint = useSwipeHint(!!swipeHint && n > 1)
 
@@ -66,13 +70,14 @@ export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint
   }, [])
   useEffect(() => {
     for (const i of [active, active + 1, active - 1]) {
-      const id = list[i]?.id
+      const s = order[i]
+      const id = s?.kind === 'clip' ? s.id : null
       if (id && !requested.current.has(id)) {
         requested.current.add(id)
         fetchOne(id)
       }
     }
-  }, [active, list, fetchOne])
+  }, [active, order, fetchOne])
   const retry = (id: string) => {
     setEntries((x) => {
       const rest = { ...x }
@@ -82,22 +87,24 @@ export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint
     fetchOne(id)
   }
 
-  // The current clip changed: count it and tell the page (it updates the URL). The end slot is not a clip.
+  // The current item changed: count a clip and tell the page (it updates the URL; the card has its own id). The end
+  // slot is not one.
   const onActiveRef = useRef(onActive)
   useEffect(() => {
     onActiveRef.current = onActive
   })
   useEffect(() => {
-    const id = list[active]?.id
-    if (!id) return
-    trackOnce('demo_open', id)
-    onActiveRef.current(id)
-  }, [active, list])
+    const s = order[active]
+    if (!s) return
+    if (s.kind === 'clip') trackOnce('demo_open', s.id)
+    onActiveRef.current(s.id)
+  }, [active, order])
 
-  const slot = (i: number, body: ReactNode, key: string, cls = 'feed-item') => (
+  const slot = (i: number, body: ReactNode, key: string, cls = 'feed-item', labelledBy?: string) => (
     <section
       key={key}
       className={cls}
+      aria-labelledby={labelledBy}
       data-index={i}
       aria-hidden={i === active ? undefined : true}
       inert={i !== active}
@@ -115,8 +122,11 @@ export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint
         ref={frameRef}
         {...handlers}
       >
-        {list.map((c, i) => {
+        {order.map((s, i) => {
           if (Math.abs(i - active) > 1) return null // not rendered: no <video>
+          if (s.kind === 'card') return card && slot(i, card.render(i === active), s.id, 'feed-item feed-card', card.labelId)
+          const c = list[s.clip]
+          const ci = s.clip
           const entry = entries[c.id]
           return slot(
             i,
@@ -141,11 +151,11 @@ export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint
                   topBar={false}
                   active={i === active}
                   videoNav={{
-                    label: `${i + 1} of ${n}`,
-                    hint: i < n - 1 ? 'Swipe up for more' : undefined,
-                    hintFine: i < n - 1 ? 'Scroll for more' : undefined,
+                    label: `${ci + 1} of ${n}`,
+                    hint: i < last - 1 ? 'Swipe up for more' : undefined,
+                    hintFine: i < last - 1 ? 'Scroll for more' : undefined,
                   }}
-                  clipSteps={<ClipSteps first={i === 0} last={i === n - 1} onStep={(d) => goTo(i + d)} />}
+                  clipSteps={<ClipSteps first={i === 0} last={i === last - 1} onStep={(d) => goTo(i + d)} />}
                   back={back}
                   overlay={i === active && hint !== 'off' ? <SwipeHint fading={hint === 'fading'} /> : undefined}
                 />
@@ -154,7 +164,7 @@ export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint
             c.id,
           )
         })}
-        {end && Math.abs(n - active) <= 1 && slot(n, end, 'end', 'feed-item feed-end')}
+        {end && Math.abs(last - active) <= 1 && slot(last, end, 'end', 'feed-item feed-end')}
         {showIntro && <HomeIntro onDone={() => setShowIntro(false)} />}
       </div>
     </div>
