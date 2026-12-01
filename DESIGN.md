@@ -437,7 +437,12 @@ no sign-in).
 
 ### Climb groups (several videos, one route each)
 - Entry: Add videos with 2 or more videos picked opens the group upload with them (no separate "Several videos" link).
-  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps ("Step N of 4", 4 dots): Add, Organize, Route details, Upload. Uploads keep running across all of them; Back from Route details keeps everything.
+  Route `/groups/new`, invite-gated. Same `.upload-flow` frame, 4 steps ("Step N of 4", 4 dots): Add, Organize, Route details, Upload. Uploads keep running across all of them; Back keeps everything.
+  - Step header (`.step-head`, one 28 px row on every step): "‹ Back" (`.link-btn.step-back`, 44 px tap target
+    via negative margins; aria-label "Back to Add" on Organize, "Back to Organize" on Route details; none on Add and
+    Upload) left; "Step N of 4" + the 4 dots (`.step-where`) right-aligned on every step. Tight spacing: 8 px from
+    the row to the h1 (30/34 px, unchanged), 6 px h1 to intro, 14 px intro to the first card. At 375 the first card
+    starts 70 px higher on Route details (191 vs 261) and 20 px higher on Organize (191 vs 211).
 - Pick: "Add videos" = `<input type=file accept="video/*" multiple>` (no `capture`). The same file (name + size + lastModified)
   is added once; files handed over from Add videos are added once and `location.state` is cleared. Too big, too long or not a
   video → left out, listed in a `.banner.warn`.
@@ -450,16 +455,18 @@ no sign-in).
   videos is the most for one upload." under it (the only time the limit is mentioned).
 - Organize has no route fields; its Continue needs no color (only no undecided duplicates and no route over 20)
   and goes to Route details.
-- Route details (h1 "Route details", a `‹ Back to Organize` `.link-btn` above it; intro "Sendsei uses this for more
+- Route details (h1 "Route details"; intro "Sendsei uses this for more
   personalized tips", no period: one line at 375 px, wraps to two at 320): one compact `.card.details-card` per
   route: the `.route-head` (the chosen color's 18 px dot, or the Kilter grid, before the live name, aria-hidden and
-  absent until a color is picked; no video count, as on Organize), a `.thumb-strip` of that route's thumbnails, then
-  `.route-fields` (no panel background inside the card).
-  - Thumbnails: 96x128 `PlayThumb` buttons (`--r-inner`, ▶ glyph), big enough to see the hold color, in route order.
-    A tap opens the full-screen player (VideoViewer; iPhone Safari: the native player); closing returns focus. The
-    strip scrolls sideways (bleeds to the card edge, no scrollbar, snap to each thumbnail) when they do not fit.
+  absent until a color is picked; no video count, as on Organize), then `.details-body`: two columns (96 px, then
+  the rest, 12 px gap): the route's thumbnail left, `.route-fields` right (no panel background; card padding 12 px).
+  - Thumbnail (`RouteThumb`): the first video only, 96x128 (`--r-inner`, ▶ glyph bottom right), big enough to see
+    the hold color. More videos: a "+N" pill top left (`--vc-btn` / `--vc-fg`). A tap opens the full-screen player
+    (VideoViewer) on the route's videos from the first: ‹ › buttons at the sides, ArrowLeft / ArrowRight, or a
+    sideways swipe; "N of M" under the ✕; no wrap-around. iPhone Safari's native player plays the first video only.
+    Closing returns focus to the thumbnail.
   - Fields (contract v1.24: sent at finalize as `hold_color`, `grade`, `wall_angle_deg`, `utc_offset_min`), each a
-    `.field-stack` (label above, control full card width; Color, Grade, Wall angle stacked). **All three are required; nothing is preselected** (2026-11-30;
+    `.field-stack` (small 600 13/16 label above, control filling the right column; Color, Grade, Wall angle stacked, 8 px apart). **All three are required; nothing is preselected** (2026-11-30;
     the old remembered wall angle is gone):
     - "Color": `ColorSelect`, a custom select-only combobox (button `role="combobox"`, `aria-haspopup="listbox"`,
       `aria-activedescendant`) with a portalled `.menu.listbox`, fixed fully below the button with a 6 px gap, never
@@ -469,14 +476,17 @@ no sign-in).
       the name, never color alone; the chosen option is bold with a ✓. Placeholder "Pick a color". Keys: Enter / Space
       / arrows open; arrows, Home, End move; Enter / Space choose; Escape closes; Tab closes; letters jump
       (type-ahead, 500 ms; one letter repeated cycles). A tap outside closes it. Focus stays on the button.
-    - "Grade": native select, placeholder "Pick a grade", VB, V0 … V11.
+    - "Grade": native select (transparent, over a box that shows the value), placeholder "Pick a grade", VB, V0 … V11.
     - "Wall angle": native select, placeholder "Pick an angle": Slab (sent −10), Vertical (0), Slight overhang, about
       15° (15), Overhang, about 30° (30), Steep, about 45° (45), Roof, 60°+ (70), Not sure (sent null; it counts as
       an answer). Color Kilter board: the board's angles instead, 0° … 70° in 5° steps, plus Not sure. Changing the
       color keeps the angle only if the new list has it (Slab → Kilter clears it).
-  - The three controls share one box so the card reads as one form: full card width, 44 px tall (`--btn-md`), pill, 1 px
-    `--border`, `--surface` fill, 400 16px text, the same ▾ at the right (`.select-wrap::after` on the native ones),
-    placeholder in `--text-muted`. Lists and option sets live in `lib/groups.ts` (`GRADES`, `WALL_OPTIONS`,
+  - The three controls share one box so the card reads as one form: the column's width, 40 px tall, pill, 1 px
+    `--border`, `--surface` fill, 400 14/20 text with an ellipsis when long, the same ▾ at the right, placeholder in
+    `--text-muted`. Grade and Wall angle: `.select-wrap` draws the box and the value (`.select-text`); the native
+    select lies over it at opacity 0 (16 px font, so iOS does not zoom), so a tap or the keyboard opens the system
+    list, which shows the full text; focus ring via `:has(select:focus-visible)`. "Slight overhang, about 15°" fits
+    at 375 and shows "Slight overhang, …" at 320. Lists and option sets live in `lib/groups.ts` (`GRADES`, `WALL_OPTIONS`,
     `KILTER_ANGLES`), so the card is easy to change.
   - Footer (`.org-footer`): "N uploading" while uploads run; while anything is missing, one hint naming the first
     missing field in route order and card order, e.g. "Pick a grade for Route 2." / "Pick a hold color for Route 1."

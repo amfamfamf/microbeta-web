@@ -719,13 +719,17 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 
 /* Upload steps */
 .upload-flow h1 { margin-bottom: 0; font-size: 30px; line-height: 34px; }
-.step-head { margin-bottom: -6px; }
+/* One row: ‹ Back left (steps 2-3), "Step N of 4" + dots right (every step). Tight to the h1 and the intro. */
+.step-head { display: flex; align-items: center; gap: 12px; height: 28px; margin: -8px 0 calc(8px - var(--space-stack)); }
 .step-head .eyebrow { margin: 0; }
+/* 44 px tap target inside the 28 px row (negative margins). */
+.step-back { min-height: 44px; margin: -8px 0 -8px -8px; padding: 0 8px; }
+.step-where { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.group-flow > h1 + p { margin-top: calc(6px - var(--space-stack)); margin-bottom: calc(14px - var(--space-stack)); }
 .step-dots { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .step-dots li { width: 24px; height: 4px; border-radius: var(--r-pill); background: var(--border); }
 .step-dots li.done { background: var(--text-muted); }
 .step-dots li.on { background: var(--text); }
-.upload-flow > .link-btn { align-self: flex-start; margin-bottom: -10px; }
 
 /* ---------------------------------------------------------------- My climbs grid (3 across, like a profile grid) */
 .video-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
@@ -1040,43 +1044,45 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   border-radius: 4px; background-color: var(--surface);
   background-image: radial-gradient(circle, var(--text) 1.6px, transparent 1.8px); background-size: 6px 6px;
 }
-/* Route details step: one compact card per route (name, thumbnail strip, fields). */
-.details-card { display: flex; flex-direction: column; gap: 10px; }
-.details-card .route-head { margin: 0; }
-.details-card .route-fields { margin: 0; padding: 0; background: none; }
-.thumb-strip {
-  display: flex; gap: 8px; margin: 0 calc(-1 * var(--card-pad, 16px)); padding: 2px var(--card-pad, 16px); list-style: none;
-  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
-}
-.thumb-strip::-webkit-scrollbar { display: none; }
-.thumb-strip li { flex: none; scroll-snap-align: start; }
-.thumb-strip .clip-thumb { display: block; width: 96px; height: 128px; border-radius: var(--r-inner); }
-.color-pick { display: inline-flex; align-items: center; gap: 8px; }
-.back-link { align-self: flex-start; }
-/* Route details: Color, Grade and Wall angle controls share one box (the select's look), so the card reads as one form. */
-.field-control { width: 100%; }
-/* Route details: label above, control full card width (2026-11-30). */
-.field-stack { display: flex; flex-direction: column; gap: 6px; }
-.field-stack .field-label { margin: 0; }
-.field-stack .select-wrap, .field-stack select { width: 100%; }
-.details-card .route-head { align-items: center; }
+/* Route details step: one compact card per route: the heading row, then two columns (the first video left, the
+   three fields stacked right). */
+.details-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.details-card .route-head { margin: 0; align-items: center; justify-content: flex-start; }
 .route-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.field-control {
-  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-height: var(--btn-md); padding: 0 14px 0 18px; border-radius: var(--r-pill);
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  font: 400 16px/20px var(--font-ui); text-align: left; cursor: pointer;
+.details-body { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; }
+.details-card .route-thumb { display: block; width: 96px; height: 128px; border-radius: var(--r-inner); overflow: hidden; }
+/* "+N": more videos of this route. Top left, clear of the ▶ (bottom right). */
+.thumb-more {
+  position: absolute; top: 6px; left: 6px; min-width: 28px; padding: 2px 7px; border-radius: var(--r-pill);
+  background: var(--vc-btn); color: var(--vc-fg); font: 600 13px/18px var(--font-ui); text-align: center;
 }
-.field-control:hover { background: var(--surface-hover); }
-.field-control-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.details-card .route-fields { margin: 0; padding: 0; background: none; gap: 8px; min-width: 0; }
+/* Small label above, compact control filling the column. */
+.field-stack { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field-stack .field-label { margin: 0; font: 600 13px/16px var(--font-ui); }
+/* The three controls share one box (40 px pill, 1 px border, surface fill, ▾ right), so the card reads as one form. */
+.field-control, .select-wrap {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  min-width: 0; height: 40px; padding: 0 28px 0 12px; border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: 400 14px/20px var(--font-ui); text-align: left; cursor: pointer;
+}
+.field-control { padding-right: 12px; }
+.field-control:hover, .select-wrap:hover { background: var(--surface-hover); }
+.field-control-text, .select-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field-chev { flex: none; font-size: 12px; color: var(--text-muted); }
-.field-control.is-empty, .details-card select.is-empty { color: var(--text-muted); }
-/* Grade and Wall angle: native selects drawn like the Color button (same ▾ at the right). */
-.select-wrap { position: relative; flex: none; display: inline-flex; }
-.select-wrap select { -webkit-appearance: none; appearance: none; padding: 0 36px 0 18px; cursor: pointer; }
-.select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); pointer-events: none; }
-.details-card select option { color: var(--text); }
+.field-control.is-empty, .select-wrap.is-empty { color: var(--text-muted); }
 .color-value { display: inline-flex; align-items: center; gap: 8px; }
+.color-value .swatch-dot { width: 16px; height: 16px; }
+/* Grade and Wall angle: the native select lies over the box, transparent (the box shows the value with an
+   ellipsis); a tap or the keyboard opens the system list, which shows the full text. */
+.select-wrap::after { content: '▾'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); pointer-events: none; }
+.select-wrap select {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0;
+  opacity: 0; cursor: pointer; font-size: 16px;
+}
+.select-wrap:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.select-wrap select option { color: var(--text); }
 /* Color listbox: the anchored menu's look; the list is portalled and fixed (ColorSelect places it). */
 .menu.listbox { z-index: 40; margin: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .listbox-option { font-weight: 400; }
@@ -1084,9 +1090,9 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .listbox-option[aria-selected='true'] { font-weight: 600; }
 .listbox-label { flex: 1; }
 .listbox-check { color: var(--accent); }
-/* The field a blocked Continue points to (the Organize row-flash look). */
-/* Rows get 8 px of side room (negative margin, so nothing moves) for the flash's ring. */
-.details-card .field-stack { margin: 0 -8px; padding: 4px 8px; border-radius: var(--r-inner); }
+/* The field a blocked Continue points to (the Organize row-flash look). 6 px of side room (negative margin, so
+   nothing moves) for the ring. */
+.details-card .field-stack { margin: 0 -6px; padding: 3px 6px; border-radius: var(--r-inner); }
 .field-stack.field-flash { animation: row-flash 1.6s ease-out; }
 .org-need { margin: 0; text-align: center; }
 /* Drop here to start a new route (shown only while a row is dragged, desktop). */
@@ -1240,6 +1246,20 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 }
 .video-viewer-close:hover { background: var(--vc-btn-press); }
 .video-viewer-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+.video-viewer-count {
+  position: absolute; top: calc(66px + env(safe-area-inset-top)); right: 12px; width: 44px; margin: 0; text-align: center;
+  font: 600 12px/16px var(--font-ui); color: var(--vc-fg);
+}
+/* Previous / next (a route's videos): at the sides, halfway down, clear of the video's own controls. */
+.video-viewer-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: var(--r-pill); background: var(--vc-btn); color: var(--vc-fg); font-size: 28px; line-height: 1; cursor: pointer;
+}
+.video-viewer-nav.prev { left: 12px; }
+.video-viewer-nav.next { right: 12px; }
+.video-viewer-nav:hover { background: var(--vc-btn-press); }
+.video-viewer-nav:disabled { opacity: 0.3; cursor: default; }
+.video-viewer-nav:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 
 /* Organize step tip: a lightbulb beside the text, tucked under the intro */
 

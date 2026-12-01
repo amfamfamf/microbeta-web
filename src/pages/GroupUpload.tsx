@@ -21,7 +21,7 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { keysOf, moveTo, stepTarget } from '../lib/reorder'
-import { VideoOverlay } from '../components/VideoViewer'
+import { VideoOverlay, type ViewerItem } from '../components/VideoViewer'
 import { ColorSelect } from '../components/ColorSelect'
 import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError, uploadReady } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -249,16 +249,18 @@ export function GroupUpload() {
   const [announce, setAnnounce] = useState('')
   // Full-screen player (not iPhone Safari, which uses its native player): the clip's object URL, its label, and
   // the thumbnail to give focus back to.
-  const [viewer, setViewer] = useState<{ src: string; label: string; from: HTMLButtonElement } | null>(null)
-  const play = (c: Clip, el: HTMLButtonElement) => {
-    const label = `the video from ${clipMeta(c)}`
-    // iPhone: native player, started inside this tap (iOS needs the gesture).
-    if (isIPhoneSafari()) return playNativeIOS(c.file, () => el.focus())
-    setViewer({ src: URL.createObjectURL(c.file), label, from: el })
+  // Several clips (Route details: a route's videos) open on the first, with previous / next.
+  const [viewer, setViewer] = useState<{ items: ViewerItem[]; from: HTMLButtonElement } | null>(null)
+  const playAll = (list: Clip[], el: HTMLButtonElement) => {
+    if (!list.length) return
+    // iPhone: native player, started inside this tap (iOS needs the gesture). It plays one video: the first.
+    if (isIPhoneSafari()) return playNativeIOS(list[0].file, () => el.focus())
+    setViewer({ items: list.map((c) => ({ src: URL.createObjectURL(c.file), label: `the video from ${clipMeta(c)}` })), from: el })
   }
+  const play = (c: Clip, el: HTMLButtonElement) => playAll([c], el)
   const closeViewer = () => {
     if (!viewer) return
-    URL.revokeObjectURL(viewer.src)
+    for (const it of viewer.items) URL.revokeObjectURL(it.src)
     viewer.from.focus()
     setViewer(null)
   }
@@ -763,18 +765,29 @@ export function GroupUpload() {
 
   const STEPS = ['pick', 'organize', 'details', 'upload'] as const
   const stepNo = STEPS.indexOf(step) + 1
+  // The previous step, where going back is possible (Upload has started the analysis: no way back).
+  const back =
+    step === 'organize' ? { to: 'pick' as const, name: 'Add' } : step === 'details' ? { to: 'organize' as const, name: 'Organize' } : null
 
   return (
     <div className="stack narrow upload-flow group-flow">
-      <div className="row between step-head">
-        <span className="eyebrow">
-          Step {stepNo} of {STEPS.length}
+      {/* One row: Back (steps 2 and 3) left; "Step N of 4" and the dots right, on every step. */}
+      <div className="step-head">
+        {back && (
+          <button type="button" className="link-btn step-back" aria-label={`Back to ${back.name}`} onClick={() => go(back.to)}>
+            ‹ Back
+          </button>
+        )}
+        <span className="step-where">
+          <span className="eyebrow">
+            Step {stepNo} of {STEPS.length}
+          </span>
+          <ol className="step-dots" aria-hidden>
+            {STEPS.map((_, i) => i + 1).map((n) => (
+              <li key={n} className={n === stepNo ? 'on' : n < stepNo ? 'done' : ''} />
+            ))}
+          </ol>
         </span>
-        <ol className="step-dots" aria-hidden>
-          {STEPS.map((_, i) => i + 1).map((n) => (
-            <li key={n} className={n === stepNo ? 'on' : n < stepNo ? 'done' : ''} />
-          ))}
-        </ol>
       </div>
 
       {step === 'pick' && (
@@ -898,9 +911,6 @@ export function GroupUpload() {
 
       {step === 'details' && (
         <>
-          <button type="button" className="link-btn back-link" onClick={() => go('organize')}>
-            ‹ Back to Organize
-          </button>
           <h1>Route details</h1>
           <p className="muted">Sendsei uses this for more personalized tips</p>
           {live.map((g) => (
@@ -912,20 +922,16 @@ export function GroupUpload() {
                   {nameOf(g)}
                 </span>
               </h2>
-              {/* Which route this is: its videos' first frames, big enough to see the hold color, in route order. A tap
-                  plays the video full screen. Scrolls sideways when the videos do not fit. */}
-              <ul className="thumb-strip" aria-label={`Videos of ${nameOf(g)}`}>
-                {clipsOf(g.key).map((c) => (
-                  <li key={c.key}>
-                    <PlayThumb url={thumbs[c.key]} label={`the video from ${clipMeta(c)}`} onPlay={(el) => play(c, el)} />
-                  </li>
-                ))}
-              </ul>
-              <RouteFields
-                group={g}
-                flash={fieldFlash?.startsWith(`${g.key}:`) ? (fieldFlash.slice(g.key.length + 1) as RouteField) : null}
-                onChange={(p) => setGroup(g.key, p.colour !== undefined ? { ...p, wall: keepWall(g.wall, p.colour) } : p)}
-              />
+              {/* Two columns: the route's first video (big enough to see the hold color; "+N" when there are more,
+                  and a tap plays them all, from the first), then the three fields. */}
+              <div className="details-body">
+                <RouteThumb clips={clipsOf(g.key)} thumbs={thumbs} name={nameOf(g)} onPlay={(el) => playAll(clipsOf(g.key), el)} />
+                <RouteFields
+                  group={g}
+                  flash={fieldFlash?.startsWith(`${g.key}:`) ? (fieldFlash.slice(g.key.length + 1) as RouteField) : null}
+                  onChange={(p) => setGroup(g.key, p.colour !== undefined ? { ...p, wall: keepWall(g.wall, p.colour) } : p)}
+                />
+              </div>
             </section>
           ))}
           {failMsgs.length > 0 && (
@@ -1029,7 +1035,7 @@ export function GroupUpload() {
       </ConfirmDialog>
       {viewer &&
         // In <body>: above the sticky header and footer.
-        createPortal(<VideoOverlay src={viewer.src} label={`Playing ${viewer.label}`} onClose={closeViewer} />, document.body)}
+        createPortal(<VideoOverlay items={viewer.items} onClose={closeViewer} />, document.body)}
     </div>
   )
 }
@@ -1057,6 +1063,34 @@ function clipMeta(c: Clip): string {
 
 function Thumb({ url }: { url?: string }) {
   return <span className="clip-thumb">{url ? <img src={url} alt="" /> : null}</span>
+}
+
+/**
+ * Route details: the route's first video as a 96x128 play button. More videos: a "+N" badge in its corner, and the
+ * player opens on the first with previous / next (iPhone Safari's native player: the first only).
+ */
+function RouteThumb({ clips, thumbs, name, onPlay }: { clips: Clip[]; thumbs: Record<string, string>; name: string; onPlay: (el: HTMLButtonElement) => void }) {
+  const first = clips[0]
+  if (!first) return null
+  const more = clips.length - 1
+  return (
+    <button
+      type="button"
+      className="clip-thumb preview route-thumb"
+      aria-label={more ? `Play the ${clips.length} videos of ${name} full screen` : `Play the video of ${name} full screen`}
+      onClick={(e) => onPlay(e.currentTarget)}
+    >
+      {thumbs[first.key] ? <img src={thumbs[first.key]} alt="" /> : null}
+      {more > 0 && (
+        <span className="thumb-more" aria-hidden>
+          +{more}
+        </span>
+      )}
+      <span className="thumb-glyph" aria-hidden>
+        ▶
+      </span>
+    </button>
+  )
 }
 
 /** The thumbnail is a play button: it opens the clip full screen (see VideoViewer). */
@@ -1325,12 +1359,13 @@ function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string
  * v1.24 route card fields, once per route (Route details step). All three are required (2026-11-30): Color (custom
  * listbox with color dots), Grade (VB … V11) and Wall angle (named bands, or the Kilter board's 0° … 70°; "Not sure"
  * is an answer). Nothing is preselected. Grade and Wall angle are native selects in the same box as Color. Each
- * label sits above its control; controls are full card width.
+ * small label sits above its control; the controls fill the card's right column.
  * `flash`: the field a blocked Continue points to.
  */
 function RouteFields({ group, flash, onChange }: { group: Group; flash: RouteField | null; onChange: (p: Partial<Group>) => void }) {
   const k = group.key
   const row = (f: RouteField) => 'field-stack' + (flash === f ? ' field-flash' : '')
+  const wallLabel = group.wall === null ? null : wallOptions(group.colour).find((o) => o.value === group.wall)?.label
   return (
     <div className="route-fields">
       <div className={row('colour')}>
@@ -1343,10 +1378,14 @@ function RouteFields({ group, flash, onChange }: { group: Group; flash: RouteFie
         <label className="field-label" htmlFor={`grade-${k}`}>
           Grade
         </label>
-        <span className="select-wrap">
+        {/* The box shows the value (ellipsis when long); the native select lies over it, transparent, for the tap,
+            the keyboard and the system list (which shows the full text). */}
+        <span className={'select-wrap' + (group.grade ? '' : ' is-empty')}>
+          <span className="select-text" aria-hidden>
+            {group.grade ?? 'Pick a grade'}
+          </span>
           <select
             id={`grade-${k}`}
-            className={group.grade ? '' : 'is-empty'}
             value={group.grade ?? ''}
             required
             onChange={(e) => onChange({ grade: e.target.value || null })}
@@ -1367,10 +1406,12 @@ function RouteFields({ group, flash, onChange }: { group: Group; flash: RouteFie
           Wall angle
         </label>
         {/* DOM values are strings: the angle in degrees, or "guess" (Not sure). */}
-        <span className="select-wrap">
+        <span className={'select-wrap' + (wallLabel ? '' : ' is-empty')}>
+          <span className="select-text" aria-hidden>
+            {wallLabel ?? 'Pick an angle'}
+          </span>
           <select
             id={`wall-${k}`}
-            className={group.wall === null ? 'is-empty' : ''}
             value={group.wall === null ? '' : String(group.wall)}
             required
             onChange={(e) => {
