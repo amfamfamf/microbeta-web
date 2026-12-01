@@ -536,7 +536,8 @@ no sign-in).
   as the picker closes (POST /uploads, then tus), two at a time, oldest first (`UploadQueue`, `lib/uploadQueue.ts`).
   Organize rows show NO upload status and no progress bar (the user's call): no "Uploading", no bar, no
   "Analyzing"; uploads and pose run in the background. The only status on a row is a failure the user must act on
-  (`permanentProblem`: a final upload failure such as too large (400 too_large / 413) or today's limit, or a
+  (`permanentProblem`: a final upload failure such as too large (400 too_large / 413), this browser can't shrink it, or today's
+  limit, or a
   server analysis failure): `.row-problem` "⚠ <reason>" (`--danger`, wraps to full width) + "Remove" (`.link-btn`,
   removes at once, like the duplicate notice); that row hides Attempt | Send and ✕ (it keeps its drag handle). A transient upload
   failure is retried silently, 3 times (2, 5, 15 s apart), then left for the upload step, which retries and shows
@@ -638,7 +639,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   upload step rows, route page cards, job page. Upload % from
   tus; analysis % from v1.25 `uploads.progress` / `jobs.progress` (0–100; read with `select('*')` so an older backend
   does not fail). No number yet: an indeterminate sliding bar (static at reduced motion) and the word alone; the job
-  page keeps its time estimate until the server reports progress.
+  page keeps its time estimate until the server reports progress. The estimate's "time left" (`timeLeftText`) is in
+  seconds under 90 s and in whole minutes after (a 3-minute clip: "About 4 min left").
 - Job page before the result: the uploaded original plays (`.original-video`, signed URL to the `videos` bucket,
   native controls, muted), above the stepper; hidden after the 30-day cleanup.
 
@@ -660,6 +662,45 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   "No climbs yet" (h2), the muted line "Add videos for Sendsei to watch you climb and give tips", then primary Add
   videos (+ Record on touch only). The top buttons stay hidden while the list loads; they
   show on a load error.
+
+### Shrink before upload (v1.26.1, Organize)
+- Storage takes at most 50 MB per video, so each picked video is re-encoded on the device before POST /uploads
+  (`lib/compress.ts` → `compress.worker.ts`, WebCodecs + mediabunny 1.66.0, pinned): H.264, short side 720 px (no
+  upscaling), 30 fps, no audio. Bitrate by length (v1.27, `bitrateFor`): 3.5 Mbps up to about 101 s, then 45 MB × 8
+  × 0.94 ÷ length (180 s → about 1.97 Mbps), so a 3-minute clip fits 50 MB with margin; still over 50 MB after the
+  encode → one more try at 75 %, then "This video is still over 50 MB after shrinking it. Trim it to the climb." One video shrinks at a time; the uploads
+  keep their own two slots, so video 2 shrinks while video 1 uploads. The decision is `planCompress`
+  (`lib/compressPlan.ts`): already ≤ 720p and ≤ 45 MB → the original as it is; no WebCodecs/H.264 encoder (or the
+  encode fails) → the original if it is ≤ 50 MB, else "Failed" with "This video is 87 MB and this browser can't
+  shrink it. Trim it, or film at 1080p." (decimal MB, as the phone shows it; no Retry). An output that is not smaller
+  than the original sends the original.
+- The row says "Uploading" (indeterminate bar) while it shrinks, then "Uploading N%" for tus: no new word.
+- The fingerprint is on the ORIGINAL file (so a duplicate matches however it was shrunk); `duration_s` and
+  `captured_at` come from the original; `size_bytes` and `ext` (`mp4`) describe the file sent. Retry after a send
+  error reuses the shrunk file.
+- Size errors have no Retry: POST /uploads `400 too_large` shows the server's `message`; a 413 (API or storage) shows
+  "This video is too large to upload".
+- Measured (desktop Chromium, HEVC 1080p60 iPhone clips): 41.6 MB / 30 s → 12.8 MB in 2.2 s; 86.7 MB / 52 s → 22.9 MB
+  in 3.9 s; 280 MB / 168 s → 73.5 MB in 11.9 s at 3.5 Mbps (before v1.27); with the length bitrate → 2.12 Mbps, 42.4 MB. The page
+  thread never stalled over 7 ms. Not yet timed on a phone.
+- Resize and color, every source (`GpuFrames`, `lib/hdrFrames.ts`): mediabunny's canvas path would resize with one
+  bilinear sample (soft), tone-map HDR (crushed shadows) and re-encode the canvas as BT.709 / sRGB. The backend
+  never tone-maps (its ingest is ffmpeg scale + libx264 yuv420p), so pose runs on the source's code values. On the
+  GPU instead: WebGL `texImage2D` of the decoded VideoFrame gives the source's R'G'B' (half-float, no banding);
+  a two-pass Lanczos-3 resize (ffmpeg `lanczos` sharpness) and the rotation; then a pass packs I420 with the
+  source's own matrix (BT.2020 for phone HLG, BT.709 / 601 for SDR; limited range, 4:2:0 left siting), handed to the
+  encoder as a VideoSample tagged with the source color space. Output tags: BT.2020 primaries + matrix + HLG (or PQ)
+  for HDR input, the source's tags for SDR (untagged → BT.709). `rotate` cancels the track rotation so mediabunny
+  hands over the decoded frames untouched. IMG_1767 (HLG) vs a lanczos reference of the source at 3 / 10 / 20 s:
+  luma error 0.94 / 0.92 / 0.79 (was 1.09 / 1.09 / 0.97 with the bilinear canvas-style resize), luma gradient
+  2.17 / 1.99 / 2.00 (was 1.98 / 1.82 / 1.83; ffmpeg lanczos + libx264 2.27 / 2.22 / 2.21; the same lanczos through
+  the Mac's hardware H.264 2.06 / 1.96 / 1.90, so the rest of the gap is the encoder). SDR demo frame: Y/U/V equal
+  to ffmpeg's lanczos. Encode time (desktop Chrome): IMG_1767 30 s 2.0 → 3.6–4.6 s, vertcity 52 s 4 → 5.2 s,
+  greenray 168 s 13 → 17.2 s. No WebGL2 or float render target: the canvas path, still uploads.
+- Pick-time size guard: 2 GB (`MAX_BYTES`, decimal; a 3-minute 4K60 iPhone clip is about 1.2–1.5 GB), only a sanity check; over it: "<N> MB is too large to
+  process. Trim it to the climb." mediabunny reads the File in ranges (Chromium `slice().stream()`, WebKit
+  `slice(a, b).arrayBuffer()`, 8 MiB cache), never the whole file. Length limit 180 s (v1.27, `MAX_SECONDS`); longer
+  is left out ("N s long, the limit is 3 minutes"). The pick page says "Up to 3 minutes each."
 
 ### Duplicate warning (v1.26, Organize)
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB

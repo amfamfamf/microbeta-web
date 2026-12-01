@@ -19,6 +19,8 @@ export type UploadState =
   | { s: 'queued' }
   /** Waiting for the user: "Upload anyway" (allowDuplicate) or Remove. Nothing was created or sent. */
   | { s: 'duplicate'; of: DuplicateOf }
+  /** v1.26.1: shrinking the video on the device (one at a time); no bytes sent yet. */
+  | { s: 'compressing' }
   /** Fingerprint + POST /uploads: no bytes sent yet (not "Uploading 0%"). */
   | { s: 'preparing' }
   /** tus sending; p 0..0.99 (it reaches 1 only when the server has the whole file). */
@@ -26,7 +28,7 @@ export type UploadState =
   /** Every byte sent; POST /uploads/{id}/ready (starts pose) in flight. */
   | { s: 'starting' }
   | { s: 'uploaded' }
-  /** `final`: Retry cannot help (too large, today's limit), so the page shows no Retry. */
+  /** `final`: Retry cannot help (too large, cannot shrink, today's limit), so the page shows no Retry. */
   | { s: 'failed'; msg: string; final?: boolean }
 
 /** Throw this from a dep to fail the video with no Retry. */
@@ -44,8 +46,15 @@ export interface UploadMeta {
 
 export interface UploadDeps<F> {
   /**
+   * v1.26.1, before POST /uploads: shrink the video (one at a time). Resolves with the file to send and its size
+   * (`ext` when it changed, e.g. a MOV re-encoded to MP4). Throw FinalUploadError when it cannot be uploaded. The
+   * returned abort stops it. Without it, the original is sent.
+   */
+  prepare?: (file: F) => { promise: Promise<{ file: F; size: number; ext?: string }>; abort: () => void }
+  /**
    * POST /uploads: register one video. v1.26: may answer `duplicate_of` instead (nothing created); called again with
-   * `allowDuplicate` once the user chooses "Upload anyway".
+   * `allowDuplicate` once the user chooses "Upload anyway". `file` is the original (the fingerprint is on it); `meta`
+   * has the size and ext of the file that will be sent.
    */
   create: (
     meta: UploadMeta,
@@ -72,6 +81,8 @@ interface Item<F> {
   uploadId?: string
   path?: string
   abort?: () => void
+  /** v1.26.1: what `prepare` gave (kept across Retry, so a video is shrunk once). */
+  prepared?: { file: F; size: number; ext?: string }
   /** The file reached storage (tus finished); a retry only calls `ready` again. */
   sent?: boolean
   /** v1.26: the user chose "Upload anyway". */
@@ -130,7 +141,7 @@ export class UploadQueue<F> {
   /** Start a failed upload again. A server upload that exists is reused (tus resumes). */
   retry(key: string): void {
     const it = this.items.get(key)
-    // A final failure (too large, today's limit) would fail the same way again.
+    // A final failure (too large, cannot shrink, today's limit) would fail the same way again.
     if (!it || it.state.s !== 'failed' || it.state.final) return
     it.run++
     it.state = { s: 'queued' }
@@ -181,7 +192,7 @@ export class UploadQueue<F> {
   /** Videos still waiting or uploading. */
   get busy(): number {
     let n = 0
-    for (const it of this.items.values()) if (it.state.s === 'queued' || inFlight(it.state)) n++
+    for (const it of this.items.values()) if (it.state.s === 'queued' || it.state.s === 'compressing' || inFlight(it.state)) n++
     return n
   }
 
@@ -199,23 +210,61 @@ export class UploadQueue<F> {
     for (const fn of [...this.waiters]) fn()
   }
 
+  /** v1.26.1: needs `prepare` before it can upload. */
+  private needsPrep(it: Item<F>) {
+    return !!this.deps.prepare && !it.prepared
+  }
+
   private pump() {
+    // One video shrinks at a time (it is heavy on a phone), next to the uploads (their own `limit`).
+    let compressing = false
+    for (const it of this.items.values()) if (it.state.s === 'compressing') compressing = true
+    if (!compressing) {
+      for (const it of this.items.values()) {
+        if (it.state.s === 'queued' && this.needsPrep(it)) {
+          void this.prep(it)
+          break
+        }
+      }
+    }
     let active = 0
     for (const it of this.items.values()) if (inFlight(it.state)) active++
     for (const it of this.items.values()) {
       if (active >= this.limit) break
-      if (it.state.s !== 'queued') continue
+      if (it.state.s !== 'queued' || this.needsPrep(it)) continue
       active++
       void this.start(it)
+    }
+  }
+
+  private async prep(it: Item<F>) {
+    const run = it.run
+    this.set(it, run, { s: 'compressing' })
+    const job = this.deps.prepare!(it.file)
+    it.abort = job.abort
+    try {
+      const out = await job.promise
+      if (it.run !== run) return
+      it.prepared = out
+      it.abort = undefined
+      this.set(it, run, { s: 'queued' })
+    } catch (e) {
+      if (it.run !== run) return
+      it.abort = undefined
+      this.set(it, run, { s: 'failed', msg: (e as Error)?.message || FAIL_CREATE, ...(isFinal(e) ? { final: true } : {}) })
+    } finally {
+      this.pump()
     }
   }
 
   private async start(it: Item<F>) {
     const run = it.run
     this.set(it, run, { s: 'preparing' })
+    const p = it.prepared
     try {
       if (!it.uploadId) {
-        const made = await this.deps.create(it.meta, { file: it.file, allowDuplicate: !!it.allowDuplicate })
+        const meta = p ? { ...it.meta, size_bytes: p.size, ...(p.ext ? { ext: p.ext } : {}) } : it.meta
+        const made = await this.deps.create(meta, { file: it.file, allowDuplicate: !!it.allowDuplicate })
         if ('duplicate_of' in made) {
           // Nothing was created: wait for the user (Upload anyway or Remove).
           this.set(it, run, { s: 'duplicate', of: made.duplicate_of })
@@ -239,7 +288,7 @@ export class UploadQueue<F> {
     if (!it.sent) {
       this.set(it, run, { s: 'uploading', p: 0 })
       // The browser counts bytes handed to the network, so it can say 100% before the server has them: hold at 99%.
-      const up = this.deps.send(it.file, it.path!, (p) => this.set(it, run, { s: 'uploading', p: Math.min(0.99, p) }))
+      const up = this.deps.send(p ? p.file : it.file, it.path!, (f) => this.set(it, run, { s: 'uploading', p: Math.min(0.99, f) }))
       it.abort = up.abort
       try {
         await up.promise

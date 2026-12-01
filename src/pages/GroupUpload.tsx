@@ -51,6 +51,8 @@ import { requireSupabase } from '../lib/supabase'
 import { makeThumb, uploadThumb } from '../lib/thumbs'
 import { extensionFor, readDuration, UploadAborted, uploadResumable } from '../lib/upload'
 import { fingerprint } from '../lib/fingerprint'
+import { compressVideo } from '../lib/compress'
+import { noEncoder } from '../lib/compressPlan'
 import { progressPct } from '../lib/status'
 import type { ReactNode } from 'react'
 import { FinalUploadError, UploadQueue, uploadedShare, type DuplicateOf, type UploadState } from '../lib/uploadQueue'
@@ -103,6 +105,30 @@ async function accessToken(): Promise<string> {
 function makeQueue() {
   return new UploadQueue<File>({
     concurrency: 2,
+    // v1.26.1: storage takes at most 50 MB, so shrink on the device first (720p, 30 fps, H.264, no audio), in a
+    // worker. Small 720p files and browsers without an encoder send the original (if it is 50 MB or less).
+    prepare: (file) => {
+      const job = compressVideo(file)
+      return {
+        abort: job.abort,
+        promise: job.promise.then(
+          (r) => {
+            if (!r.ok) throw new FinalUploadError(r.msg)
+            if (!r.blob) return { file, size: file.size }
+            const name = file.name.replace(/\.[^.]*$/, '') + '.mp4'
+            const out = new File([r.blob], name, { type: 'video/mp4', lastModified: file.lastModified })
+            return { file: out, size: out.size, ext: 'mp4' }
+          },
+          (e) => {
+            if ((e as Error)?.message === 'aborted') throw e
+            // The worker crashed (e.g. out of memory): treat it as no encoder.
+            const p = noEncoder(file.size)
+            if (p.do === 'fail') throw new FinalUploadError(p.msg)
+            return { file, size: file.size }
+          },
+        ),
+      }
+    },
     // v1.26: the fingerprint (first + last 2 MB) lets the server spot a video already uploaded.
     create: async (meta, { file, allowDuplicate }) =>
       createUpload({ ...meta, fp: await fingerprint(file), ...(allowDuplicate ? { allow_duplicate: true } : {}) }, await accessToken()),
@@ -168,7 +194,7 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
       continue
     }
     if (f.size > MAX_BYTES) {
-      rejected.push({ name: f.name, why: `${(f.size / 1048576).toFixed(0)} MB, the limit is 200 MB` })
+      rejected.push({ name: f.name, why: `${Math.round(f.size / 1e6)} MB is too large to process. Trim it to the climb.` })
       continue
     }
     if (!GROUP_EXTS.includes(extensionFor(f))) {
@@ -182,7 +208,7 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
       continue
     }
     if (duration > MAX_SECONDS + 0.5) {
-      rejected.push({ name: f.name, why: `${Math.round(duration)} s long, the limit is 60 s` })
+      rejected.push({ name: f.name, why: `${Math.round(duration)} s long, the limit is 3 minutes` })
       continue
     }
     clips.push({ key: newKey('c'), file: f, duration, capturedAt: f.lastModified || Date.now(), outcome: 'attempt' })
@@ -692,7 +718,7 @@ export function GroupUpload() {
       }),
     ),
   ]
-  const uploading = clips.filter((c) => ['queued', 'preparing', 'uploading'].includes(up[c.key]?.s ?? '')).length
+  const uploading = clips.filter((c) => ['queued', 'compressing', 'preparing', 'uploading'].includes(up[c.key]?.s ?? '')).length
 
   const total = clips.length
   const done = clips.filter((c) => started[c.key]).length
@@ -795,7 +821,7 @@ export function GroupUpload() {
           <h1>Add your climbs</h1>
           <p className="muted">
             Pick every video of your session at once: your attempts, your send, and other climbers on the same route.
-            Up to 60 seconds and 200 MB each.
+            Up to 3 minutes each.
           </p>
           <div className="card stack-tight">
             {picker('Add videos', false)}
@@ -1113,7 +1139,7 @@ function thumbPct(state: ClipState): number | null | undefined {
   if (state.s === 'uploading') return state.p * 100
   if (state.s === 'started') return state.ap ?? null
   if (state.s === 'pose_ready') return 60
-  if (state.s === 'queued' || state.s === 'preparing' || state.s === 'starting') return null
+  if (state.s === 'queued' || state.s === 'compressing' || state.s === 'preparing' || state.s === 'starting') return null
   return undefined
 }
 
@@ -1125,7 +1151,7 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
       <span className="clip-status failed">
         <span aria-hidden>⚠ </span>
         <span title={msg}>Failed</span>
-        {state.s === 'failed' && onRetry && (
+        {state.s === 'failed' && !state.final && onRetry && (
           <button type="button" className="link-btn small" onClick={onRetry} aria-label={`Retry upload. ${msg}`}>
             Retry
           </button>
@@ -1143,8 +1169,9 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
     )
   // Pose done, route not finalized: the analysis is 60% along and waits for the route to be finalized.
   if (state.s === 'pose_ready') return <span className="clip-status">Analyzing 60%</span>
-  // Queued, or fingerprint + POST /uploads: no bytes yet, so no number (the bar is indeterminate).
-  if (state.s === 'preparing' || state.s === 'queued') return <span className="clip-status">Uploading</span>
+  // Queued, shrinking on the device (v1.26.1), or fingerprint + POST /uploads: no bytes yet, so no number (the bar is
+  // indeterminate).
+  if (state.s === 'preparing' || state.s === 'compressing' || state.s === 'queued') return <span className="clip-status">Uploading</span>
   if (state.s === 'uploaded' || state.s === 'started')
     return (
       <span className="clip-status">

@@ -17,7 +17,7 @@ import { objectPath, requireSupabase } from '../lib/supabase'
 import { deleteJob } from '../lib/thumbs'
 import type { Cue, CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
 import { StatusPill } from '../components/Status'
-import { appState, progressPct } from '../lib/status'
+import { appState, progressPct, timeLeftText } from '../lib/status'
 import { when } from './Jobs'
 
 const STEPS = ['Uploading', 'Analyzing', 'Analyzed'] as const
@@ -231,7 +231,7 @@ function AnalysisProgress({ since, durationS, actual }: { since: string; duratio
   const pct = Math.round(p * 100)
   const stage = STAGES.findIndex((s) => p < s.until)
   const step = stage === -1 ? STAGES.length - 1 : stage
-  const left = Math.round(est - elapsed)
+  const left = est - elapsed
   return (
     <div className="analysis-progress" role="status" aria-live="polite">
       <div className="row between small">
@@ -252,7 +252,7 @@ function AnalysisProgress({ since, durationS, actual }: { since: string; duratio
         <div className="progress-bar" style={{ width: `${pct}%` }} />
       </div>
       <p className="muted small">
-        {actual != null ? '' : left > 5 ? `About ${left} s left. ` : 'Almost done — a long clip can take a bit more. '}You can leave this page; the
+        {actual != null ? '' : timeLeftText(left) ? `${timeLeftText(left)}. ` : 'Almost done — a long clip can take a bit more. '}You can leave this page; the
         result shows up in “My climbs”.
       </p>
     </div>
