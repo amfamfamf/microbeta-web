@@ -58,10 +58,17 @@ const EVIDENCE_LAYERS: [string, Layer][] = [
   ['hip_angle', 'hip'],
 ]
 
+/**
+ * The reach arrow (hand → result.target_hold near the fall) is off by default (2026-11-30). With the hold tap gone the
+ * target hold comes from color only, which was right on 2 of 23 falls, so the arrow mostly pointed at the wrong
+ * place. The drawing code stays; set this to true to bring it back.
+ */
+export const REACH_LAYER_ON = false
+
 export function layersFor(cue: Cue | undefined): Set<Layer> {
-  if (!cue) return new Set<Layer>(['plumb', 'reach'])
-  const out = new Set<Layer>(CATEGORY_LAYERS[cue.category] ?? ['reach'])
-  for (const [key, layer] of EVIDENCE_LAYERS) if (cue.evidence?.[key] != null) out.add(layer)
+  const out = cue ? new Set<Layer>(CATEGORY_LAYERS[cue.category] ?? ['reach']) : new Set<Layer>(['plumb', 'reach'])
+  if (cue) for (const [key, layer] of EVIDENCE_LAYERS) if (cue.evidence?.[key] != null) out.add(layer)
+  if (!REACH_LAYER_ON) out.delete('reach')
   return out
 }
 
@@ -245,7 +252,7 @@ export function drawOverlay(
   r: ResultJson,
   i: number,
   unit: number,
-  layers: Set<Layer> = new Set(['plumb', 'reach']),
+  layers: Set<Layer> = new Set(REACH_LAYER_ON ? ['plumb', 'reach'] : ['plumb']),
   ghost: Ghost | null = null,
   /** v1.22: the sender ghost (your send mapped onto this clip), amber, labelled "Sender". */
   sender: Ghost | null = null,

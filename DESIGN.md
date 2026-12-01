@@ -36,7 +36,9 @@ face points, no outline, drawn under the real skeleton so it never reads as the 
 Sender ghost (v1.22, your send mapped onto this attempt): the same drawing in `--ov-sender` (warm amber at 60%), tag
 "Sender" in `--ov-sender-tag` (`#FFB547`), also under the real skeleton; it can show together with the ice ghost.
 Overlay layers: skeleton (no face points) and COG always; plumb line, reach arrow and joint angles only for the
-selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn.
+selected cue (`layersFor` in `src/lib/overlay.ts`). Base of support is never drawn. The reach arrow is off by default
+(`REACH_LAYER_ON = false`, 2026-11-30): the target hold now comes from color only (right on 2 of 23 falls), so the
+arrow mostly pointed at the wrong place. The code stays.
 
 **Video controls (on the video, same in both themes):** `--vc-fg` `#FFF` (icons, scrubber fill, times),
 `--vc-btn` / `--vc-btn-press` Deep 900 at 62% / 82% (play circles, icon buttons), `--vc-rail` white 40%, `--vc-scrim`
