@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { installReporting } from './lib/analytics'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
@@ -9,6 +10,8 @@ if (url.searchParams.get('demo') === '1') {
   url.searchParams.delete('demo')
   window.history.replaceState(null, '', url.pathname + url.search + '#/demo')
 }
+
+installReporting()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

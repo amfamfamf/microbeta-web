@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { logEvent } from '../lib/analytics'
 import { createPortal } from 'react-dom'
 import { siteRoot } from '../lib/env'
 import { requireSupabase } from '../lib/supabase'
@@ -87,6 +88,7 @@ export function ShareLink({ getLink, title, note, failText, className = 'float-b
   const copy = async (link: string) => {
     try {
       await navigator.clipboard.writeText(link)
+      logEvent('share', { kind: 'link', method: 'copy' })
       show({ text: `Link copied.${note ? ` ${note}` : ''}` })
     } catch {
       show({ text: `Copy this link.${note ? ` ${note}` : ''}`, link })
@@ -100,6 +102,7 @@ export function ShareLink({ getLink, title, note, failText, className = 'float-b
       if (navigator.share) {
         try {
           await navigator.share({ title, url: link })
+          logEvent('share', { kind: 'link', method: 'native' })
           show({ text: `Shared.${note ? ` ${note}` : ''}` })
           return
         } catch {

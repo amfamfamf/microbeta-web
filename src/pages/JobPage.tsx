@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useResultView } from '../lib/analytics'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
 import { AiFeedbackSheet } from '../components/AiFeedbackSheet'
@@ -301,6 +302,7 @@ function ReadyResult({ job }: { job: Job }) {
     }
   }, [job, nonce])
 
+  useResultView(job.id, data?.result)
   if (error || !data) {
     const retry = () => {
       setError(null)
