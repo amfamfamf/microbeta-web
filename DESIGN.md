@@ -215,11 +215,15 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   page never scrolls under it. No app bar, no `FloatBar`, no dark strip on job, share and `#/demo/:clip` pages.
   Grid `1fr auto 1fr`, 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
   44 px hit areas) on one baseline.
+  - Homepage feed (signed out): no control row at all (`ResultView topBar={false}`, 2026-12-01): no back, ghost,
+    eye, Details or Share on the video. A tap still plays/pauses; tips, timeline and the swipe hint are unchanged.
   - Left (`.vc-side.start`): ← back. Job page: "Back to My climbs"; demo deep link: "Home"; share link: "What is
-    Sendsei?". None in the homepage feed.
-  - Center (`.vc-top-group`): ghost (when the result has one), eye, i (Details). No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
+    Sendsei?".
+  - Center (`.vc-top-group`): ghost (when the result has one), eye, and on the share and demo deep-link pages i
+    (Details). Signed-in pages (job page, climb player) have no i: Details is the first item of ⋯. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
-  - Right (`.vc-side.end`): Share, then ⋯ (job page only). The share toast is portaled to `body`.
+  - Right (`.vc-side.end`): Share, then ⋯ (signed-in pages only). The share page has Share only; the demo pages
+    have no Share (removed 2026-12-01). The share toast is portaled to `body`.
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My climbs, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.
@@ -230,7 +234,10 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   in `.menu-item-hint`.
 - Keyboard: ArrowDown on the button opens it and focuses the first item; arrows, Home and End move; Escape closes
   and returns focus to the button; Tab or a tap outside closes it.
-- The job page's ⋯ menu (job page only; share and demo pages have no ⋯), in this order:
+- The job page's ⋯ menu (job page and climb player; share and demo pages have no ⋯), in this order:
+  0. "Details" ("Details and safety note" when the result has a safety note): opens the Details sheet (safety note,
+     practice ideas, analysis details, compare). Moved here from the (i) button (2026-12-01). ResultView passes it
+     through `actions={(d) => …}` (`ResultDetails { openDetails, safetyNote }`); a static `actions` keeps the i.
   1. "Give feedback on AI": a bottom sheet (`.list-sheet`, up to 85svh, scrolls) with every tip of the video, one
      `.fb-row` each: the title (15 px semibold) and the first line of its text (13 px muted, ellipsized), then
      `CueThumbs` (👍 / 👎, 44 px hit areas). The current rating shows and can be changed; 👎 opens "What was wrong?"
@@ -270,8 +277,8 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   state (a paused video plays for the hold, then pauses again). A shorter press is a tap (play/pause as before);
   moving 10 px first cancels it, so the tip swipe and the feed swipe work as before; once 2× runs, moves stop at the
   video (the feed does not move). Release outside the video, pointercancel, a hidden tab or leaving the slide end it.
-  While held: `.vc-speed-pill` "2× ▶▶" (40 px, `--vc-card`, `--vc-fg`) at the top center in the control row, which
-  hides the centered buttons (eye, i) for the hold; screen readers hear "Playing at 2 times speed" (aria-live). The
+  While held: no visible pill (removed 2026-12-01: the faster video says it); an sr-only live region says "Playing
+  at 2 times speed". The
   video area has no long-press callout, text selection or context menu. Not on the raw (analyzing/failed) clip,
   which uses the browser's controls.
 - Every player control sits **on** the video. There is no control row under it.
@@ -288,7 +295,8 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
 - Sync both ways: a tap on a tick seeks the video and opens that tip on the video; prev/next on the tip highlights
   that tip's tick. Playing past a cue's moment does not open it (no auto-advance).
 - `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Ghost (when the
-  result has one), Overlay (eye) and Details (i) in the center, fixed in place.
+  result has one), Overlay (eye) and, where the page has it, Details (i) in the center, fixed in place. None of
+  this on the homepage feed (no control row).
   Overlay off hides everything on the video except the eye: skeleton, scrubber and time, the tip/why card and its
   arrows, the big play button, back, ghost, i, share and ⋯ (unmounted; ghost and i
   keep their slots with `visibility: hidden` (`.vc-gone`) so the eye stays in the same spot), and the row's scrim
@@ -305,8 +313,8 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
     timeline shows no ghost windows and no ring on a tick (removed 2026-12-01).
 - Demo feed only: under the video, `.clip-nav-row`: "3 of 7" (12 px, `--text-muted`), centered. No clip arrows:
   clips change by swiping the feed.
-- Every one-screen result view (feed, job page, share link): a Details button (`.vc-icon`, "i" in a circle,
-  `aria-label` "Details") sits in the control row after the eye; with a safety note it carries an 8 px
+- Share link and demo deep link: a Details button (`.vc-icon`, "i" in a circle, `aria-label` "Details") sits in
+  the control row after the eye (signed-in pages use ⋯ → Details; the homepage feed has no control row); with a safety note it carries an 8 px
   `--vc-alert` dot and its label says "includes a safety note". It opens the Details sheet.
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
@@ -314,7 +322,7 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   `.player` and `.video-stage` take the height left in their host (flex 1), the stage is a size container, and
   `.video-box` is `min(100cqw, 100cqh * --ar)` wide with the video's aspect ratio, so the whole video always fits
   (late font loads and phone browser bars included). When the box is under 260 px wide (short phones),
-  the control row and bar tighten (6 px padding, 4 px gaps) so back/share and ghost/eye/i stay on one line.
+  the control row and bar tighten (6 px padding, 4 px gaps) so back/share and ghost/eye(/i) stay on one line.
 - Other views: `.video-stage` holds the video and its controls. Its height is capped on load to the screen height (layout
   viewport, as CSS `vh`, but never more than `100svh`, the height with a phone browser's bars shown) below its top
   minus 8 px (measured, so a filming tip above it is counted), so the whole
