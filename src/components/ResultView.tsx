@@ -4,9 +4,10 @@ import { HoldSpeed, inHoldZone } from '../lib/holdSpeed'
 import { createPortal } from 'react-dom'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
+import { alignedOf, alignFor, divergeText, hasAlign, nearMove, scaleText, trailAt } from '../lib/align'
 import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf } from '../lib/fallVsSend'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
-import type { Fall, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
+import type { Fall, FallAlign, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
@@ -193,7 +194,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   // v1.22 fall vs send: the sender ghost (your send mapped onto this clip). Off until the viewer turns it on.
   const [senderOn, setSenderOn] = useState(false)
   const pairs = useMemo(() => comparisons(result), [result])
-  const hasSender = useMemo(() => hasSenderGhost(result), [result])
+  const hasSender = useMemo(() => hasSenderGhost(result) || hasAlign(result), [result])
   const toggleGhost = () => {
     const next = !ghostOn
     setGhostOn(next)
@@ -253,6 +254,11 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     const frame = frameAt(t, f)
     const gh = gOn ? ghostAt(ghostsFor(res, a?.index ?? 0, oc), frame) : null
     const sg = sOn ? senderGhostFor(res, a?.index ?? 0) : null
+    // v1.30 (experimental): the sender's COG line and, near where you part, both holds.
+    const al = sOn ? alignFor(res, a?.index ?? 0) : null
+    const sa = al
+      ? { trail: trailAt(al.cog.send, t), move: nearMove(al.diverge, t) && al.diverge?.move ? { fall: al.diverge.move.fall_xy, send: al.diverge.move.send_xy } : null }
+      : null
     const dpr = window.devicePixelRatio || 1
     const cssW = box.clientWidth
     const cssH = box.clientHeight
@@ -268,7 +274,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     ctx.clearRect(0, 0, w, h)
     if (!on || !cssW) return
     ctx.setTransform((w / f.width), 0, 0, (h / f.height), 0, 0)
-    drawOverlay(ctx, f, r, frame, f.width / cssW, ls, gh, sg)
+    drawOverlay(ctx, f, r, frame, f.width / cssW, ls, gh, sg, sa)
   }, [])
 
   // Frame-accurate sync: repaint once per video frame (see the two clocks below).
@@ -1071,6 +1077,7 @@ function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
       </h3>
       {pairs.map((p, i) => {
         const muted = notComparedText(p)
+        const al = alignedOf(p)
         const heading = [multi ? `Attempt ${p.attempt + 1}` : null, sendIds.length > 1 ? `Send ${sendIds.indexOf(p.send_job_id) + 1}` : null]
           .filter(Boolean)
           .join(' · ')
@@ -1079,11 +1086,16 @@ function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
             {heading && <p className="eyebrow">{heading}</p>}
             {muted ? (
               // no_overlap is a normal outcome (different parts of the route): plain text. The others are muted.
-              <p className={statusOf(p) === 'no_overlap' ? 'compare-plain' : 'muted small'}>{muted}</p>
+              <>
+                <p className={statusOf(p) === 'no_overlap' && !al ? 'compare-plain' : 'muted small'}>
+                  {al ? 'We couldn’t compare single moves with your send, but we could line up the two climbs.' : muted}
+                </p>
+                {al && <AlignHint al={al} senderOn={senderOn} onToggle={onToggle} onJump={onJump} showToggle />}
+              </>
             ) : (
               <>
                 <div className="compare-actions">
-                  {p.ghost && (
+                  {(p.ghost || al) && (
                     <button type="button" className={'chip compare-toggle' + (senderOn ? ' on' : '')} aria-pressed={senderOn} onClick={onToggle}>
                       {senderOn ? 'Hide sender' : 'Show sender'}
                     </button>
@@ -1107,7 +1119,8 @@ function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
                 ) : (
                   <p className="muted small">No clear difference at this moment.</p>
                 )}
-                {!p.ghost && <p className="muted small">No sender figure for this moment.</p>}
+                {al && <AlignHint al={al} senderOn={senderOn} onToggle={onToggle} onJump={onJump} />}
+                {!p.ghost && !al && <p className="muted small">No sender figure for this moment.</p>}
                 <Link to={`/jobs/${p.send_job_id}`} className="small">
                   Open the send
                 </Link>
@@ -1117,5 +1130,41 @@ function CompareSection({ pairs, multi, senderOn, onToggle, onJump }: {
         )
       })}
     </section>
+  )
+}
+
+/**
+ * v1.30 (experimental): where you and the sender part, as a hint with a jump, and the size note. Never a verdict;
+ * `cost` is never shown. The line on the video is the sender's centre (amber) next to yours.
+ */
+function AlignHint({ al, senderOn, onToggle, onJump, showToggle }: {
+  al: FallAlign
+  senderOn: boolean
+  onToggle: () => void
+  onJump: (t: number) => void
+  showToggle?: boolean
+}) {
+  const scale = scaleText(al.scale?.ratio)
+  return (
+    <div className="compare-hint">
+      <p className="compare-hint-tag">Hint · experimental</p>
+      {al.diverge ? <p className="compare-plain">{divergeText(al.diverge)}</p> : <p className="compare-plain">The amber line on the video is the sender’s centre of gravity.</p>}
+      <div className="compare-actions">
+        {showToggle && (
+          <button type="button" className={'chip compare-toggle' + (senderOn ? ' on' : '')} aria-pressed={senderOn} onClick={onToggle}>
+            {senderOn ? 'Hide sender' : 'Show sender'}
+          </button>
+        )}
+        {al.diverge && al.diverge.kind !== 'fall' && (
+          <button type="button" className="chip" onClick={() => onJump(al.diverge!.move?.t ?? al.diverge!.fall_t)}>
+            Show where you part
+          </button>
+        )}
+      </div>
+      {al.diverge?.move && (al.diverge.move.fall_xy || al.diverge.move.send_xy) && (
+        <p className="muted small">On the video: a solid ring marks your hold, a dashed amber ring the sender’s.</p>
+      )}
+      {scale && <p className="muted small">{scale}</p>}
+    </div>
   )
 }

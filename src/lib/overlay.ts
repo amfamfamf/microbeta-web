@@ -256,6 +256,8 @@ export function drawOverlay(
   ghost: Ghost | null = null,
   /** v1.22: the sender ghost (your send mapped onto this clip), amber, labelled "Sender". */
   sender: Ghost | null = null,
+  /** v1.30 (experimental): the sender's COG line (this frame's pixels) and, near the parting touch, both holds. */
+  align: SenderAlign | null = null,
 ) {
   const lw = (px: number) => px * unit
   ctx.lineCap = 'round'
@@ -368,8 +370,67 @@ export function drawOverlay(
     ctx.stroke()
   }
 
+  if (align) drawSenderAlign(ctx, align, W, lw)
+
   if (ghost && ghostAt) drawGhostTag(ctx, f, ghostAt, ghost.label, lw)
   if (sender && senderAt) drawGhostTag(ctx, f, senderAt, 'Sender', lw, COLORS.senderTag)
+}
+
+/** v1.30: what to draw for the aligned send at this frame. */
+export interface SenderAlign {
+  /** The sender's COG line, oldest first; the last point is "now". This clip's pixels (camera shift included). */
+  trail: Point[]
+  /** Near the parting touch: the hold centres in FRAME-0 pixels (moved with the camera here); null = smear. */
+  move: { fall: Point | null; send: Point | null } | null
+}
+
+/** Amber line (outlined, fading) and dot for the sender's centre; rings on the two holds where you part. */
+function drawSenderAlign(ctx: CanvasRenderingContext2D, al: SenderAlign, W: ReturnType<typeof wallAt>, lw: (px: number) => number) {
+  const n = al.trail.length
+  for (let j = 1; j < n; j++) {
+    const a = al.trail[j - 1]
+    const b = al.trail[j]
+    const alpha = 0.25 + 0.75 * (j / (n - 1))
+    ctx.globalAlpha = alpha
+    ctx.strokeStyle = COLORS.outline
+    ctx.lineWidth = lw(5)
+    ctx.beginPath()
+    ctx.moveTo(a[0], a[1])
+    ctx.lineTo(b[0], b[1])
+    ctx.stroke()
+    ctx.strokeStyle = COLORS.senderTag
+    ctx.lineWidth = lw(3)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+  const end = al.trail[n - 1]
+  if (end) {
+    ctx.fillStyle = COLORS.senderTag
+    ctx.strokeStyle = COLORS.outline
+    ctx.lineWidth = lw(2)
+    ctx.beginPath()
+    ctx.arc(end[0], end[1], lw(6), 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+  }
+  const ring = (p: Point | null, color: string, dashed: boolean) => {
+    if (!p) return
+    const c = apply(W, p)
+    ctx.setLineDash(dashed ? [lw(4), lw(4)] : [])
+    ctx.strokeStyle = COLORS.outline
+    ctx.lineWidth = lw(5)
+    ctx.beginPath()
+    ctx.arc(c[0], c[1], lw(16), 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.strokeStyle = color
+    ctx.lineWidth = lw(2.5)
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+  if (al.move) {
+    ring(al.move.send, COLORS.senderTag, true)
+    ring(al.move.fall, COLORS.cog, false)
+  }
 }
 
 type Kp = NonNullable<FeaturesJson['keypoints'][number]>
