@@ -1,4 +1,5 @@
 import { API_URL } from './env'
+import { planError, type Plan } from './plan'
 import type { ResultJson } from './types'
 
 export class ApiError extends Error {
@@ -243,4 +244,20 @@ export interface FinalizeBody {
 /** Step 3: route answers once for the group, then every video is queued. Do not call /jobs/{id}/start. No target_hint. */
 export function finalizeGroup(groupId: string, body: FinalizeBody, accessToken: string): Promise<{ name?: string | null }> {
   return groupCall(`/groups/${groupId}/finalize`, body, accessToken)
+}
+
+/** v1.29 §2: make a training plan from the saved profile (5 a day). Errors carry a user-facing message. */
+export async function makePlan(accessToken: string): Promise<{ plan_id: string; plan: Plan }> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/plans`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+  } catch {
+    throw new ApiError(0, planError(0, undefined))
+  }
+  if (res.ok) return (await res.json()) as { plan_id: string; plan: Plan }
+  throw new ApiError(res.status, planError(res.status, await readDetail(res)))
 }

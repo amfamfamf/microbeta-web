@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
@@ -246,7 +247,11 @@ export function Profile() {
           {status.kind === 'saving' ? 'Saving…' : 'Save profile'}
         </button>
         <p className="small" role="status" aria-live="polite">
-          {status.kind === 'saved' && <span className="ok">Saved.</span>}
+          {status.kind === 'saved' && (
+            <>
+              <span className="ok">Saved.</span> <Link to="/plan">Make or see your training plan</Link>
+            </>
+          )}
           {status.kind === 'error' && <span className="err">{status.text}</span>}
         </p>
         {exists && (
