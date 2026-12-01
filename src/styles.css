@@ -1303,3 +1303,11 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .compare-diffs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .compare-diffs li { line-height: 22px; }
 .vc-icon.vc-sender[aria-pressed='true'] { color: var(--ov-sender-tag); }
+
+/* Share as image (2026-12-01): the rendered card, then Share / Save image / Copy link. */
+.share-image-preview {
+  display: block; width: auto; max-width: 100%; max-height: min(52vh, 480px); margin: 0 auto 16px;
+  border-radius: var(--r-inner); border: 1px solid var(--border);
+}
+.share-image-actions { display: flex; flex-direction: column; gap: 10px; }
+.share-image-actions a.btn { text-decoration: none; text-align: center; }

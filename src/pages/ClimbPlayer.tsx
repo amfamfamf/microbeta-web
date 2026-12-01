@@ -201,7 +201,7 @@ function ClimbItem({
         actions={
           <>
             <ShareButton job={job} className="vc-icon" />
-            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: entry.data.result.cues, feedback }} onDeleted={onDeleted} />
+            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: entry.data.result.cues, feedback }} card={entry.data} onDeleted={onDeleted} />
           </>
         }
       />
