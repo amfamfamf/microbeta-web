@@ -408,6 +408,15 @@ no sign-in).
   Log in and Join waitlist stay usable. A tap, click, wheel or key skips it at once and does not also move the feed.
   Not shown with reduced motion or on a `?clip=` deep link. A wall-clock backstop (3.3 s) ends it if animation
   frames are throttled.
+- Plan card (2026-12-01, `PlanCard`, `lib/feedSlots.ts`): one full feed item right after the 4th demo clip (or after
+  the last clip when there are fewer, so just before FeedEnd), same swipe/wheel/key behaviour, one gesture = one item.
+  Its id is `plan`: `?clip=plan` opens on it and the URL follows it like a clip. Centred, max 480 px wide: h2 "From your
+  climbs to your week", one muted line "Feet came up in your cues → 3 sessions with footwork this week.", a static
+  example week in the Plan page's day cards (compact: one row per day, rest days as outline rows), three ✓ proof lines,
+  "Join waitlist" (wide, same action as the top bar, counted with clip `plan`) and the fine print "General training
+  information, not medical advice." under it. No inner scroll at 375×812, 375×667, 1280×800 and 1280×720 (compact
+  steps at max-height 760/740/680 px; scroll only as a fallback below that). Counted once per page load as
+  `plan_card_view` when it becomes the current item.
 - "Night ice": the signed-out homepage is always dark, whatever the viewer's setting (`useDarkHome` in
   `lib/homeTheme.ts` sets `data-theme="dark"` and `data-home="dark"` on <html> while it is shown and restores the
   viewer's theme on leave; job, share and login pages are unchanged). A `--home-slate` (#1A3344) → `--home-ink`

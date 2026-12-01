@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { DemoFeed } from '../components/DemoFeed'
 import { FeedEnd } from '../components/FeedEnd'
+import { PlanCard } from '../components/PlanCard'
 import { Spinner } from '../components/Layout'
 import { useAuth } from '../lib/auth'
 import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
+import { PLAN_CARD_AFTER, PLAN_CARD_ID } from '../lib/feedSlots'
 import { useDarkHome } from '../lib/homeTheme'
 import { trackOnce } from '../lib/track'
 
@@ -26,7 +28,8 @@ export function HomeHead() {
 
 /**
  * The homepage is the demo, already open, as a vertical feed: one clip per screen, the title and subhead above the
- * first one. `?clip=` follows the clip on screen (replace) so it can be shared. Calls to action: "Log in" and
+ * first one, and the training-plan card after the 4th clip. `?clip=` follows the item on screen (replace; the card is
+ * `plan`) so it can be shared. Calls to action: "Log in" and
  * "Join waitlist" in the top bar (Layout); "Join waitlist" with "Already invited? Log in" on the feed's last item.
  */
 export function Landing() {
@@ -69,6 +72,8 @@ export function Landing() {
         )
       }}
       end={<FeedEnd />}
+      // The training-plan card after the 4th clip (or before the end item); ?clip=plan opens on it.
+      card={{ id: PLAN_CARD_ID, after: PLAN_CARD_AFTER, labelId: 'plan-card-h', render: (active) => <PlanCard active={active} /> }}
       swipeHint
       intro
     />
