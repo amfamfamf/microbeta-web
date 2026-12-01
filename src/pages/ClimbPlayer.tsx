@@ -145,6 +145,7 @@ function ClimbFeed({
                 entry={entries[`${j.id}:${needs(j)}`]}
                 active={i === active}
                 steps={steps}
+                attemptsBelow={list.slice(i + 1).some((x) => x.outcome !== 'send')}
                 onRetry={() => retryOne(j)}
                 onDeleted={() => onDeleted(j.id)}
               />
@@ -156,11 +157,17 @@ function ClimbFeed({
   )
 }
 
+/** The tip card's text on a send. "Scroll down" only when an attempt video is actually below it. */
+function sendNote(attemptsBelow: boolean): string {
+  return attemptsBelow ? 'This video contains a send. Scroll down to see your attempts.' : 'This video contains a send.'
+}
+
 function ClimbItem({
   job,
   entry,
   active,
   steps,
+  attemptsBelow,
   onRetry,
   onDeleted,
 }: {
@@ -168,6 +175,8 @@ function ClimbItem({
   entry: Entry | undefined
   active: boolean
   steps?: ReactNode
+  /** An attempt video comes after this one in the climb (sends are first, so attempts are always below). */
+  attemptsBelow: boolean
   onRetry: () => void
   onDeleted: () => void
 }) {
@@ -188,7 +197,7 @@ function ClimbItem({
         active={active}
         back={BACK}
         clipSteps={steps}
-        note={send ? 'Sent. No tips on a send.' : undefined}
+        note={send ? sendNote(attemptsBelow) : undefined}
         actions={
           <>
             <ShareButton job={job} className="vc-icon" />

@@ -642,7 +642,7 @@ no sign-in).
   screen (replace), so reload and back keep the place; back (←) goes to My climbs. No pills on the player. In the
   tip card's place (`.tip-card.vc-note`, under the control row): not analyzed yet = the raw video with the browser's
   controls and "Analyzing 42%" (the same words and bar as elsewhere); Failed = "⚠ reason" and Remove (the delete
-  confirmation); a send = "Sent. No tips on a send." Only the current video and its neighbors are mounted
+  confirmation); a send = "This video contains a send. Scroll down to see your attempts." (the second sentence only when an attempt video is below it) Only the current video and its neighbors are mounted
   (neighbors `preload="metadata"`); a video that leaves the screen pauses; each video's result loads when it comes
   near. ⋯ (feedback, delete) is per video; deleting moves to the next video, or back to My climbs when none is left.
   Coaching is for attempts only:

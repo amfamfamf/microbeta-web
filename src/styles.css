@@ -882,7 +882,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* Homepage first-visit swipe hint, over the current clip's video (inside .video-box, above the controls). */
 .vc-overlay { position: absolute; inset: 0; z-index: 5; }
 /* Climb player (ClimbPlayer): the status card in the tip card's place, under the control row ("Analyzing 42%",
-   "⚠ reason · Remove", "Sent. No tips on a send."). */
+   "⚠ reason · Remove", the send note). */
 .tip-card.vc-note { top: 56px; text-align: center; font: 500 14px/19px var(--font-ui); }
 .vc-note .progress-line { gap: 6px; }
 .vc-note .progress-text { color: var(--vc-fg); }

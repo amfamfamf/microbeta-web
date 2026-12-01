@@ -26,7 +26,7 @@ interface Props {
   videoNav?: { label: string; hint?: string; hintFine?: string }
   /** Demo feed, mouse/trackpad screens: prev/next clip buttons beside the video (hidden on touch in CSS). */
   clipSteps?: ReactNode
-  /** A status card in the tip card's place (climb player: "Sent. No tips on a send."). */
+  /** A status card in the tip card's place (climb player: the send note). */
   note?: ReactNode
   /**
    * One-screen view (demo feed item, job page, share page): the video fills its host (`.feed-item` or
