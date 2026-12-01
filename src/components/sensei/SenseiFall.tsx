@@ -267,20 +267,22 @@ function buildFall(svg: SVGSVGElement, p: string, intro = false) {
  */
 const JITTER: Record<string, number[]> = { AL: [0, -6, 18, 23], AR: [0, 6, -18, -23], LL: [0, 5, -6, 3], LR: [0, -5, 6, -3] }
 const S = CLIMB_STEP
-/** The lower holds (the fall's own five stay): one more hand hold and three foot holds per side. */
-const INTRO_HOLDS: [string, number, number, number][] = [
-  ['jug', 146, 198 + S, 40],
-  ['jug', 175, 279 + S, 5],
-  ['chip', 164, 279 + 2 * S, -35],
-  ['chip', 173, 279 + 3 * S, 15],
-  ['jug', 254, 188 + S, 5],
-  ['jug', 225, 271 + S, -30],
-  ['chip', 236, 271 + 2 * S, 45],
-  ['chip', 227, 271 + 3 * S, -5],
+/** The lower holds (the fall's own five stay): one more hand hold and up to three foot holds per side. */
+const INTRO_HOLDS: [string, number, number, number, number][] = [
+  // [shape, x, y, rotation, row (steps below the hang)]
+  ['jug', 146, 198 + S, 40, 1],
+  ['jug', 175, 279 + S, 5, 1],
+  ['chip', 164, 279 + 2 * S, -35, 2],
+  ['chip', 173, 279 + 3 * S, 15, 3],
+  ['jug', 254, 188 + S, 5, 1],
+  ['jug', 225, 271 + S, -30, 1],
+  ['chip', 236, 271 + 2 * S, 45, 2],
+  ['chip', 227, 271 + 3 * S, -5, 3],
 ]
 /** The fall scene plus the lower holds the intro climbs on (same art, same size). */
 const introSvg = (p: string) => {
-  const extra = INTRO_HOLDS.map(([id, x, y, r]) => `<use href="#${p}${id}" transform="translate(${x},${y}) rotate(${r})"/>`).join('')
+  // Only the rows a limb uses (feet start CLIMB_MOVES rows down; deeper holds would float unused under them).
+  const extra = INTRO_HOLDS.filter((h) => h[4] <= CLIMB_MOVES).map(([id, x, y, r]) => `<use href="#${p}${id}" transform="translate(${x},${y}) rotate(${r})"/>`).join('')
   const anchor = 'translate(196,120) rotate(5)"/>'
   return fallSvg(p).replace(anchor, anchor + extra)
 }
