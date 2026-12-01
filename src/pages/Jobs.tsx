@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
-import { ClimbFigure } from '../components/ClimbFigure'
+import { FallFigure } from '../components/FallFigure'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { StatusMark } from '../components/Status'
 import { useAuth } from '../lib/auth'
+import { useFallReplay } from '../lib/useFallReplay'
 import { useGroups } from '../lib/groupsData'
 import { useJobs } from '../lib/jobs'
 import { APP_WORD, appState, worstState, type AppState } from '../lib/status'
@@ -66,6 +67,7 @@ export function Jobs() {
   const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
   // Zero state: only the empty card's buttons (no second set at the top). Hidden while loading, so it never flashes.
   const empty = jobs?.length === 0
+  const fall = useFallReplay()
   useEffect(() => {
     document.title = 'My climbs · Sendsei'
     return () => {
@@ -82,8 +84,11 @@ export function Jobs() {
       {error && <ErrorBox message={error} onRetry={retry} />}
       {!jobs && !error && <Spinner />}
       {empty && (
-        <div className="card center-text empty-card">
-          <ClimbFigure size={48} still />
+        // The figure falls once when the card appears; hovering the card (mouse) or tapping the figure replays it.
+        <div className="card center-text empty-card" onPointerEnter={(e) => e.pointerType === 'mouse' && fall.replay()}>
+          <span className="fall-tap" onClick={fall.replay}>
+            <FallFigure size={52} replayKey={fall.key} />
+          </span>
           <h2>No climbs yet</h2>
           <p className="muted">Add videos for Sendsei to watch you climb and give tips</p>
           {/* Primary "Add videos"; "Record" shows on touch devices only (AddVideo's CSS). */}

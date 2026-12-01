@@ -603,7 +603,13 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
 - With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one
-  `.empty-card` (centred): the still `ClimbFigure` (48 px, holds on, `still` prop: no animation and only the holds fully inside the box, so none is cut at an edge) as its focal point,
+  `.empty-card` (centred): `FallFigure` (52 px) as its focal point: ClimbFigure's look (`--accent` figure, 2.4
+  stroke; `--text-muted` holds at 60 % and a ground line, all whole inside the 48 box). Once when the card appears,
+  1.4 s: on the holds → the right hand slips (a small sag and tilt) → it drops past the holds, speeding up → lands in a
+  crouch on the ground line with a little bounce → rests in the landed pose (arms out, knees wide). Light, not
+  dramatic. It replays from frame 0 (a remount) on mouse hover of the card and on a tap of the figure; a replay
+  during the play is ignored. Reduced motion: the landed pose, no animation. The loader and logo are unchanged.
+  Then
   "No climbs yet" (h2), the muted line "Add videos for Sendsei to watch you climb and give tips", then primary Add
   videos (+ Record on touch only). The top buttons stay hidden while the list loads; they
   show on a load error.
