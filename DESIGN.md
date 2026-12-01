@@ -457,17 +457,17 @@ no sign-in).
   (`homepage`), the feed end (`feed_end`) and `/waitlisted` (`not_invited`). Counts `waitlist_click` on tap and opens
   the waitlist sheet (`dialog.sheet.waitlist-sheet`, the video stays behind it). No sign-in.
   - Title "Join the waitlist", Close; a muted line "Sendsei is invite-only for now. We invite new climbers each
-    week."; then an optional "Name (optional)" field (v1.34, first; `autocomplete=name`, `maxlength` 80; trimmed,
-    inner spaces collapsed; sent as `p_name` only when not empty; never to track()), then two required fields with
-    visible labels: Email (`type=email`, `inputmode=email`,
+    week."; then three required fields with visible labels: Name (v1.34, required since 2026-12-01;
+    `autocomplete=name`, `maxlength` 80, `aria-required`; trimmed, inner spaces collapsed; always sent as `p_name`;
+    never to track()), Email (`type=email`, `inputmode=email`,
     `autocomplete=email`) and Phone (`type=tel`, `inputmode=tel`, `autocomplete=tel`) with the helper "We'll text
     you once when your invite is ready. Msg & data rates may apply. Reply STOP to opt out."; a full-width filled
     "Join waitlist" (44 px; busy: "Joining…", `aria-busy`, repeat taps ignored).
   - Checked in the browser with the server's rules (email: one @, a dot in the domain, no spaces, ≤ 254
     characters; phone: E.164 via `toE164`, 10 digits = +1). Errors show under their field (`.err`, field border
-    `--danger`, focus moves to it): "Enter an email like name@example.com." / "Enter a phone number: 10 digits, or
-    + and the country code." Server `invalid_email` / `invalid_phone` show the same way, and v1.34 `invalid_name` (over 80 characters; the
-    browser's maxlength normally stops it) as "Use 80 characters or fewer for your name." under Name; any other failure is one
+    `--danger`, focus moves to it): "Enter your name." / "Enter an email like name@example.com." / "Enter a phone number: 10 digits, or
+    + and the country code." Server `invalid_email` / `invalid_phone` show the same way, and v1.34 `invalid_name` under Name: "Use 80 characters
+    or fewer for your name." (over 80; maxlength normally stops it) or "Enter your name." (empty); any other failure is one
     `.err` line above the button: `rate_limited` (PT429, HTTP 429) = "Too many signups right now. Try again in a
     minute.", else a connection message.
   - `join_waitlist(p_email, p_phone, p_source[, p_name])` (anon). `joined`: "You're on the list." + "We'll text or email you

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cleanName, joinArgs, NAME_MAX } from './waitlistArgs.ts'
+import { cleanName, joinArgs, NAME_MAX, nameOk } from './waitlistArgs.ts'
 
 test('cleanName: trimmed, spaces collapsed, at most 80 characters, empty = null', () => {
   assert.equal(cleanName('  Alex   Fong '), 'Alex Fong')
@@ -11,8 +11,14 @@ test('cleanName: trimmed, spaces collapsed, at most 80 characters, empty = null'
   assert.equal(cleanName('Jo' + ' '.repeat(10) + 'Ann'), 'Jo Ann')
 })
 
-test('joinArgs: p_name only when there is a name', () => {
-  assert.deepEqual(joinArgs('a@b.co', '+14155550100', 'homepage', null), { p_email: 'a@b.co', p_phone: '+14155550100', p_source: 'homepage' })
+test('nameOk: required after trimming', () => {
+  assert.equal(nameOk('Sam'), true)
+  assert.equal(nameOk('   '), false)
+  assert.equal(nameOk(''), false)
+})
+
+test('joinArgs: p_name is always sent', () => {
+  assert.deepEqual(joinArgs('a@b.co', '+14155550100', 'homepage', null), { p_email: 'a@b.co', p_phone: '+14155550100', p_source: 'homepage', p_name: null })
   assert.deepEqual(joinArgs('a@b.co', '+14155550100', 'feed_end', 'Sam'), {
     p_email: 'a@b.co',
     p_phone: '+14155550100',

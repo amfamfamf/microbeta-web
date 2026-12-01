@@ -3,12 +3,13 @@ import { isConfigured } from '../lib/env'
 import { toE164 } from '../lib/phone'
 import { track } from '../lib/track'
 import { emailOk, joinWaitlist, JoinError, phoneOk, type WaitlistSource } from '../lib/waitlist'
-import { cleanName, NAME_MAX } from '../lib/waitlistArgs'
+import { cleanName, NAME_MAX, nameOk } from '../lib/waitlistArgs'
 import { Sheet } from './Sheet'
 
 const EMAIL_ERR = 'Enter an email like name@example.com.'
 const PHONE_ERR = 'Enter a phone number: 10 digits, or + and the country code.'
 const NAME_ERR = 'Use 80 characters or fewer for your name.'
+const NAME_EMPTY = 'Enter your name.'
 const NETWORK_ERR = 'We could not reach the waitlist just now. Check your connection, then try again.'
 const RATE_ERR = 'Too many signups right now. Try again in a minute.'
 
@@ -76,9 +77,11 @@ function WaitlistSheet({
 
   const submit = async () => {
     const next: typeof errs = {}
+    if (!nameOk(name)) next.name = NAME_EMPTY
     if (!emailOk(email)) next.email = EMAIL_ERR
     if (!phoneOk(phone)) next.phone = PHONE_ERR
     setErrs(next)
+    if (next.name) return nameRef.current?.focus()
     if (next.email) return emailRef.current?.focus()
     if (next.phone) return phoneRef.current?.focus()
     setBusy(true)
@@ -89,7 +92,8 @@ function WaitlistSheet({
     } catch (e) {
       const kind = e instanceof JoinError ? e.kind : 'network'
       if (kind === 'invalid_name') {
-        setErrs({ name: NAME_ERR })
+        // Over 80 characters, or empty (the server refuses both with invalid_name).
+        setErrs({ name: nameOk(name) ? NAME_ERR : NAME_EMPTY })
         nameRef.current?.focus()
       } else if (kind === 'invalid_email') {
         setErrs({ email: EMAIL_ERR })
@@ -129,7 +133,7 @@ function WaitlistSheet({
           <p className="muted small sheet-lead">Sendsei is invite-only for now. We invite new climbers each week.</p>
           <div className="field">
             <label className="field-label" htmlFor="wl-name">
-              Name <span className="muted field-opt">(optional)</span>
+              Name
             </label>
             <input
               ref={nameRef}
@@ -138,6 +142,8 @@ function WaitlistSheet({
               autoComplete="name"
               autoCapitalize="words"
               maxLength={NAME_MAX}
+              required
+              aria-required="true"
               value={name}
               onChange={(e) => setName(e.target.value)}
               aria-invalid={errs.name ? true : undefined}
