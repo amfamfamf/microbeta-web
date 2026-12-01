@@ -44,14 +44,26 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
   display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
   font: 400 17px/20px var(--font-glyph); text-transform: uppercase; letter-spacing: 0.08em;
 }
-/* Logo: the climbing figure (ClimbFigure, no holds), 26 px tall: a little over the wordmark's cap height. Out of the
-   flow's height (negative margins), so the header height and the nav baseline stay as they were. */
-.brand .brand-fig { flex: none; margin: -3px 0; }
-.brand .brand-fig .cl-fig { stroke-width: 2.8; }
-/* The header figure stands still; it climbs only while the logo link is hovered or keyboard-focused (no hover on
-   touch, so it stays still there). Reduced motion has no animation at all (rules above). */
-.brand .brand-fig .cl-limb { animation-play-state: paused; }
-.brand:hover .brand-fig .cl-limb, .brand:focus-visible .brand-fig .cl-limb { animation-play-state: running; }
+/* Logo: the sensei head (SenseiHead), 26 px tall: a little over the wordmark's cap height. Out of the flow's height
+   (negative margins), so the header height and the nav baseline stay as they were. */
+.brand .brand-head { flex: none; margin: -3px 0; overflow: visible; }
+.sh-rim { stroke: var(--ss-head-line); }
+/* Still by default. While the logo link is hovered or keyboard-focused (no hover on touch): the beard sways twice, the
+   eyes blink once, the hat tilts and settles. Reduced motion: none. */
+@media (prefers-reduced-motion: no-preference) {
+  .brand:hover .sh-beard, .brand:focus-visible .sh-beard {
+    animation: sh-beard 0.8s ease-in-out 2; transform-box: view-box; transform-origin: 80px 90px;
+  }
+  .brand:hover .sh-eyes, .brand:focus-visible .sh-eyes {
+    animation: sh-blink 0.5s ease-in-out 0.35s 1; transform-box: fill-box; transform-origin: center;
+  }
+  .brand:hover .sh-hat, .brand:focus-visible .sh-hat {
+    animation: sh-hat 1s ease-in-out 1; transform-box: view-box; transform-origin: 80px 52px;
+  }
+}
+@keyframes sh-beard { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(7deg); } 75% { transform: rotate(-7deg); } }
+@keyframes sh-blink { 0%, 30%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
+@keyframes sh-hat { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-8deg); } 65% { transform: rotate(3deg); } }
 .nav { display: flex; align-items: center; gap: 16px; font: 500 15px/20px var(--font-ui); }
 /* Account button: a 32 px avatar in a 44 px tap target. The -6 px margin puts the avatar's edge on the page gutter. */
 .account-btn {
@@ -143,93 +155,25 @@ input[type='email'], input[type='tel'], select, .share-url {
 .banner.error > p:first-child::before { content: '⚠ '; color: var(--danger); }
 .banner.info { border-left-color: var(--accent); font-size: 14px; line-height: 20px; }
 
-/* Loader: a stick figure climbing (Spinner in Layout.tsx). Hand, foot, hand, foot in 1.8 s; the wall scrolls one
-   24 px band per loop, so it repeats with no jump. */
+/* Loader: the sensei climbing (Spinner in Layout.tsx, SenseiClimb), 112 px wide (viewBox 320:480, so 168 tall). */
 .center-block { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 0; }
-.climb-fig { display: block; overflow: hidden; }
-.cl-wall circle { fill: var(--text-muted); opacity: 0.6; }
-.cl-fig { stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; fill: none; }
-.cl-fig > circle { fill: var(--accent); stroke: none; }
-.cl-limb { transform-box: view-box; }
-.cl-lh, .cl-rh { transform-origin: 24px 19px; }
-.cl-lf, .cl-rf { transform-origin: 24px 29px; }
-/* Resting angles (also the reduced-motion pose): hands up and out to the holds, feet down and out. */
-.cl-lh { transform: rotate(-45deg); }
-.cl-rh { transform: rotate(45deg); }
-.cl-lf { transform: rotate(32deg); }
-.cl-rf { transform: rotate(-32deg); }
-@media (prefers-reduced-motion: no-preference) {
-  .cl-wall { animation: cl-wall 1.8s var(--ease-standard) infinite; }
-  .cl-lh { animation: cl-lh 1.8s ease-in-out infinite; }
-  .cl-rf { animation: cl-rf 1.8s ease-in-out infinite; }
-  .cl-rh { animation: cl-rh 1.8s ease-in-out infinite; }
-  .cl-lf { animation: cl-lf 1.8s ease-in-out infinite; }
-}
-/* The wall moves down 4.5 px after each limb's move (one 18 px band per loop): the climber rises. */
-@keyframes cl-wall {
-  0%, 15% { transform: translateY(0); }
-  25%, 40% { transform: translateY(4.5px); }
-  50%, 65% { transform: translateY(9px); }
-  75%, 90% { transform: translateY(13.5px); }
-  100% { transform: translateY(18px); }
-}
-/* Each limb reaches high in its quarter (left hand, right foot, right hand, left foot), then sinks as the body rises. */
-@keyframes cl-lh { 0% { transform: rotate(-70deg); } 12%, 25% { transform: rotate(-30deg); } 100% { transform: rotate(-70deg); } }
-@keyframes cl-rf { 0%, 25% { transform: rotate(-22deg); } 37%, 50% { transform: rotate(-58deg); } 100% { transform: rotate(-22deg); } }
-@keyframes cl-rh { 0%, 50% { transform: rotate(70deg); } 62%, 75% { transform: rotate(30deg); } 100% { transform: rotate(70deg); } }
-@keyframes cl-lf { 0% { transform: rotate(58deg); } 12%, 75% { transform: rotate(22deg); } 87%, 100% { transform: rotate(58deg); } }
+.sensei-loader { display: block; width: 112px; aspect-ratio: 320 / 480; height: auto; }
 
-/* My climbs empty card: a boulder fall (FallFigure). Same look as the loader figure. The end state (also the
-   reduced-motion pose): lying on its back on the pad line, head left, arms out, legs up a little; holds above. */
-.fall-fig { display: block; overflow: hidden; }
-.fl-wall circle { fill: var(--text-muted); opacity: 0.6; }
-.fl-wall line { stroke: var(--text-muted); stroke-width: 1.5; stroke-linecap: round; opacity: 0.6; }
-.fl-fig { stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; fill: none; }
-.fl-fig > circle { fill: var(--accent); stroke: none; }
-.fl-limb, .fl-body { transform-box: view-box; }
-.fl-lh, .fl-rh { transform-origin: 24px 19px; }
-.fl-lf, .fl-rf { transform-origin: 24px 29px; }
-.fl-body { transform-origin: 24px 29px; transform: translate(6px, 14.3px) rotate(-90deg); }
-.fl-lh { transform: rotate(15deg); }
-.fl-rh { transform: rotate(70deg); }
-.fl-lf { transform: rotate(-30deg); }
-.fl-rf { transform: rotate(-55deg); }
+/* Sendsei scenes (SenseiFall, SenseiClimb): the beard sways, the eyes blink, the sparks twinkle. Motion only. */
 @media (prefers-reduced-motion: no-preference) {
-  .fl-body { animation: fl-body 1.8s both; }
-  .fl-lh { animation: fl-lh 1.8s ease-in-out both; }
-  .fl-rh { animation: fl-rh 1.8s ease-in-out both; }
-  .fl-lf { animation: fl-lf 1.8s ease-in-out both; }
-  .fl-rf { animation: fl-rf 1.8s ease-in-out both; }
+  .ss-beard { animation: ss-beard 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0%; }
+  .ss-eyes { animation: ss-blink 3s infinite; transform-box: fill-box; transform-origin: center; }
+  .sensei-loader .ss-eyes { animation: ss-blink-climb 4s infinite; }
+  .ss-spark { animation: ss-spark 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .ss-spark:nth-of-type(2) { animation-delay: -0.8s; }
+  .ss-spark:nth-of-type(3) { animation-delay: -1.6s; }
 }
-/* 0–18% on the holds; 18–28% the right hand slips (a small sag); 28–50% the drop, speeding up (gravity), feet first;
-   50–58% it lands on its feet and the knees bend to absorb it; 58–70% it sits back onto the pad; 70–86% it rolls
-   onto its back (arms out, legs up a little); 86–93% the legs settle; then it rests. */
-@keyframes fl-body {
-  0%, 18% { transform: translate(0, 0) rotate(0); animation-timing-function: ease-out; }
-  28% { transform: translate(0, 1.5px) rotate(-6deg); animation-timing-function: cubic-bezier(0.5, 0, 1, 1); }
-  50% { transform: translate(0, 7.5px) rotate(0); animation-timing-function: ease-out; }
-  58% { transform: translate(0, 12.5px) rotate(0); animation-timing-function: ease-in-out; }
-  70% { transform: translate(3px, 16px) rotate(-35deg); animation-timing-function: ease-in-out; }
-  86%, 100% { transform: translate(6px, 14.3px) rotate(-90deg); }
-}
-@keyframes fl-lh {
-  0%, 28% { transform: rotate(-40deg); } 50% { transform: rotate(-20deg); } 58% { transform: rotate(-100deg); }
-  70% { transform: rotate(-120deg); } 86%, 100% { transform: rotate(15deg); }
-}
-@keyframes fl-rh {
-  0%, 18% { transform: rotate(40deg); } 28% { transform: rotate(105deg); } 50% { transform: rotate(30deg); }
-  58% { transform: rotate(100deg); } 70% { transform: rotate(60deg); } 86%, 100% { transform: rotate(70deg); }
-}
-@keyframes fl-lf {
-  0%, 18% { transform: rotate(22deg); } 34% { transform: rotate(12deg); } 50% { transform: rotate(25deg); }
-  58% { transform: rotate(62deg); } 70% { transform: rotate(-45deg); } 86% { transform: rotate(-30deg); }
-  93% { transform: rotate(-24deg); } 100% { transform: rotate(-30deg); }
-}
-@keyframes fl-rf {
-  0%, 18% { transform: rotate(-22deg); } 34% { transform: rotate(-12deg); } 50% { transform: rotate(-25deg); }
-  58% { transform: rotate(-62deg); } 70% { transform: rotate(-60deg); } 86% { transform: rotate(-55deg); }
-  93% { transform: rotate(-49deg); } 100% { transform: rotate(-55deg); }
-}
+.ss-spark { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ss-spark { opacity: 1; } }
+@keyframes ss-beard { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-5deg); } }
+@keyframes ss-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
+@keyframes ss-blink-climb { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes ss-spark { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 
 /* Landing */
 .hero-block { padding: 16px 0 4px; }
@@ -678,11 +622,13 @@ a.vc-icon { text-decoration: none; }
 /* Add videos / Record: same box, font and icon; the icon sits a little tighter than the base 8 px gap. */
 .add-video .btn { gap: 6px; }
 .add-video .btn svg { flex: none; }
+/* The sensei fall (SenseiFall), 144 px wide (viewBox 320:480, so 216 tall); its own button replays it. */
 .empty-card .fall-tap {
-  display: block; width: 52px; margin: 0 auto 12px; padding: 0; border: 0; background: none; border-radius: var(--r-inner);
+  display: block; width: 144px; aspect-ratio: 320 / 480; margin: 0 auto 12px; padding: 0; border: 0; background: none; border-radius: var(--r-inner);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .empty-card .fall-tap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.empty-card .fall-tap svg { display: block; width: 100%; height: 100%; }
 
 /* Anchored menus (the ⋯ menu, the account menu) */
 .menu {

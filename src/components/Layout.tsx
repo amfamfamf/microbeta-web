@@ -3,7 +3,8 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
 import { AccountMenu } from './AccountMenu'
-import { ClimbFigure } from './ClimbFigure'
+import { SenseiHead } from './sensei/SenseiHead'
+import { SenseiClimb } from './sensei/SenseiClimb'
 import { GoogleButton } from './GoogleButton'
 import { JoinWaitlistButton } from './WaitlistSheet'
 
@@ -22,7 +23,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {!float && (
       <header className="topbar">
         <Link to={session ? '/jobs' : '/'} className="brand" aria-label="Sendsei, home">
-          <ClimbFigure size={26} holds={false} className="brand-fig" /> Sendsei
+          <SenseiHead size={26} className="brand-head" /> Sendsei
         </Link>
         {!session && pathname === '/' && (
           <div className="topbar-auth">
@@ -43,13 +44,12 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 /**
- * Page and data loading: the climbing stick figure (ClimbFigure) on its scrolling wall, 56 px. The label is the
- * accessible status text.
+ * Page and data loading: the sensei climbing (SenseiClimb), 120 px wide. The label is the accessible status text.
  */
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="center-block" role="status">
-      <ClimbFigure size={56} className="climb-loader" />
+      <SenseiClimb className="sensei-loader" />
       <p className="muted">{label}</p>
     </div>
   )

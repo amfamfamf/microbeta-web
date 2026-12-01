@@ -87,6 +87,19 @@
   --motion-fast: 120ms;
   --motion-base: 200ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Sendsei scenes (SenseiFall, SenseiClimb): no wall panel, the scene is transparent. Decor holds follow --text at low
+     opacity (both themes). --ss-line: hold and pad outlines (they draw on the page). --ss-figure-line: the sensei's
+     own outlines. Skin, beard and hat stay fixed. */
+  --ss-decor: color-mix(in srgb, var(--text) 8%, transparent);
+  --ss-decor-2: color-mix(in srgb, var(--text) 12%, transparent);
+  --ss-decor-line: color-mix(in srgb, var(--text) 22%, transparent);
+  --ss-dust: #FFFFFF;
+  --ss-line: #06283A;
+  --ss-figure-line: #06283A;
+  --ss-pad: #0A3E58;
+  --ss-shadow: #06283A;
+  --ss-head-line: #06283A; /* logo outer silhouette */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -108,6 +121,12 @@
     --danger: #FF8A80;
     --frost: rgba(11, 31, 43, 0.72);
     --frost-edge: inset 0 1px 0 rgba(142, 227, 255, 0.18);
+    --ss-dust: #9FC7D9;
+    --ss-line: #EAF8FF;
+    --ss-figure-line: #06283A;
+    --ss-pad: #164C68;
+    --ss-shadow: #000000;
+    --ss-head-line: #EAF8FF;
   }
 }
 :root[data-theme="dark"] {
@@ -128,6 +147,12 @@
   --danger: #FF8A80;
   --frost: rgba(11, 31, 43, 0.72);
   --frost-edge: inset 0 1px 0 rgba(142, 227, 255, 0.18);
+  --ss-dust: #9FC7D9;
+  --ss-line: #EAF8FF;
+  --ss-figure-line: #06283A;
+  --ss-pad: #164C68;
+  --ss-shadow: #000000;
+  --ss-head-line: #EAF8FF;
 }
 
 /* Homepage "Night ice" (signed-out homepage, always dark; see homeTheme.ts). */

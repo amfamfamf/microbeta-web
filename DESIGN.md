@@ -78,20 +78,35 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Cards: filled `--surface-2`, no outline, no shadow. Alerts: same fill plus a 3 px colored left edge.
 - Top bar: frosted (`--frost`, blur 14 px).
 - Motion: fast 120 ms, base 200 ms. Respect `prefers-reduced-motion`.
-- Logo: the climbing figure (`ClimbFigure` without holds, 26 px tall, figure in `--accent`, 2.8 stroke) left of the
-  SENDSEI wordmark, same 10 px gap. It stands still; it climbs (limbs only, `animation-play-state`) only while the link is hovered
-  or keyboard-focused (`:focus-visible`), so it stays still on touch. Always still at reduced motion. The loader
-  always climbs. Negative vertical
-  margins keep it out of the header height: header 65 px and the nav text box (23–41 px at 375) are unchanged. The
-  link's accessible name is "Sendsei, home". Favicon: a still frame of the same figure (inline SVG, accent).
+- Logo: the sensei head (`SenseiHead`, 26 px tall, about 32 wide) left of the SENDSEI wordmark, same 10 px gap. The
+  head from the user's art (rice hat, face, brows, eyes, mustache, beard), simplified for 26 px: no hat weave, highlight
+  dots or cheek blush; outlines about 1.5 px on screen. Still by default; while the link is hovered or keyboard-focused
+  (`:focus-visible`), the beard sways twice, the eyes blink once and the hat tilts, then it settles (no hover on touch,
+  so it stays still there). No motion at reduced motion. The outer silhouette (hat, face) uses `--ss-head-line`
+  (`#06283A` light, `#EAF8FF` dark) so it does not vanish on the dark header. Negative vertical margins keep it out of
+  the header height. The link's accessible name is "Sendsei, home". Favicon: unchanged (a still frame of the old
+  stick figure, inline SVG, accent).
 - Share and install metadata (index.html): `og:title` and `og:site_name` "Sendsei", `og:description` (the page
   description), `og:type` website; `public/manifest.webmanifest` with name and short_name "Sendsei" (minimal: no
   icons yet).
-- Loader (`Spinner` in Layout.tsx, every page and data load): `ClimbFigure` (shared with the logo) at 56 px, a stick figure climbing a short wall, inline SVG and CSS
-  keyframes, 56 px. Figure in `--accent`, holds in `--text-muted` at 60 %. Left hand, right foot, right hand, left foot
-  each reach high in turn over a 1.8 s loop while the wall scrolls down one 18 px band, so it loops with no jump.
-  `role="status"` with the visible label ("Loading…", "Checking your invite…"). Reduced motion: a still figure, no
-  climbing. The small static status ring on My climbs tiles is separate.
+- Loader (`Spinner` in Layout.tsx, every page and data load): `SenseiClimb`, the user's sensei animation
+  (sendsei-climb.html) ported as is: inline SVG + JS (`src/components/sensei/`), 112 px wide (viewBox 320:480, so
+  168 tall, `.sensei-loader`). The sensei climbs an endless route (one hand + the opposite foot per 0.85 s move), looping while
+  the loader shows. `role="status"` with the visible label ("Loading…", "Checking your invite…"). Reduced motion: one
+  still frame. The small static status ring on My climbs tiles is separate.
+- Sendsei scenes (`SenseiFall`, `SenseiClimb`): the SVG and `frame()` of the user's two HTML files, unchanged except:
+  ids prefixed per instance (two scenes on one page never share `<defs>` ids); a rAF clock that runs only while the
+  scene is on screen (IntersectionObserver) and the tab is visible, stops on unmount, and does not jump ahead after a
+  pause; attribute writes skipped when the value is unchanged; climb route slots get their `href` once. Beard sway,
+  blink and sparks are CSS (`.ss-beard`, `.ss-eyes`, `.ss-spark`) inside `prefers-reduced-motion: no-preference`.
+  No wall panel: the scene is transparent, so it sits on any surface (card, page, dark mode) without a box. The holds
+  and decor fade out over the outer 15 % (two SVG masks, vertical and horizontal), so the climb's scrolling holds fade
+  in and out at the top and bottom; the crash pad is in front and stays solid. The viewBox is trimmed to the content
+  (fall `40 20 320 480`; the climb is cropped tighter, `98 115 204 306`, around the sensei and the nearby route, so
+  in the 112 px loader the sensei is about 85 px tall). Colors: decor holds `--ss-decor*` (`--text` at 8–22 %, both themes); route holds keep the accent;
+  hold and pad outlines `--ss-line` (light outline in dark mode); dust `--ss-dust` (white, light blue in dark); the
+  sensei keeps its own outlines (`--ss-figure-line`, `#06283A` in both themes); skin, beard and hat stay fixed.
+  Measured JS per frame (unthrottled, desktop): fall ≤0.4 ms; climb median 0.2 ms, p99 0.5 ms.
 
 ## Components (class → spec)
 
@@ -635,14 +650,12 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (the tile's aria-label is "Blue V7, 3 videos, Analyzing"). A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
 - With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one
-  `.empty-card` (centred): `FallFigure` (52 px) as its focal point: ClimbFigure's look (`--accent` figure, 2.4
-  stroke; `--text-muted` holds at 60 % and a ground line, all whole inside the 48 box). Once when the card appears,
-  1.8 s, like a real boulder fall: on the holds → the right hand slips (a small sag and tilt) → it drops past the
-  holds, speeding up, feet first → lands on its feet on the pad line, knees bending to absorb it → sits back → rolls
-  onto its back → rests lying on the pad line (head left, one arm over the head, one up, legs up a little). Same 48
-  box, so no layout shift. Light, not dramatic. The figure is its own button (`.fall-tap`, aria-label "Play the
-  animation again", focus ring): mouse hover, tap/click or keyboard focus on it replays from frame 0 (a remount);
-  the rest of the card does not; a replay during the play is ignored. Reduced motion: the lying pose, no animation. The loader and logo are unchanged.
+  `.empty-card` (centred): `SenseiFall` as its focal point, the user's sensei fall (sendsei-fall.html), 144 px wide
+  (viewBox 320:480, so 216 tall; fixed box, no layout shift; transparent, no wall panel). It plays once when the card appears: the sensei strains, slips
+  off the wall, lands on the crash pad (squash, dust), sees stars, waves with a heart, fixes his hat, and stops on a
+  rest frame at 4.9 s (landed, eyes open); no loop, no rAF after that. The figure is its own button (`.fall-tap`,
+  aria-label "Play the animation again", focus ring): mouse hover, tap/click or keyboard focus on it replays from
+  t=0; the rest of the card does not; a replay during the play is ignored. Reduced motion: the rest frame only.
   Then
   "No climbs yet" (h2), the muted line "Add videos for Sendsei to watch you climb and give tips", then primary Add
   videos (+ Record on touch only). The top buttons stay hidden while the list loads; they

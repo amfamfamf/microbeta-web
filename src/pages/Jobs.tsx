@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
-import { FallFigure } from '../components/FallFigure'
+import { FALL_END, SenseiFall } from '../components/sensei/SenseiFall'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { StatusMark } from '../components/Status'
 import { useAuth } from '../lib/auth'
@@ -67,7 +67,7 @@ export function Jobs() {
   const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
   // Zero state: only the empty card's buttons (no second set at the top). Hidden while loading, so it never flashes.
   const empty = jobs?.length === 0
-  const fall = useFallReplay()
+  const fall = useFallReplay(FALL_END * 1000)
   useEffect(() => {
     document.title = 'My climbs · Sendsei'
     return () => {
@@ -94,7 +94,7 @@ export function Jobs() {
             onFocus={fall.replay}
             onClick={fall.replay}
           >
-            <FallFigure size={52} replayKey={fall.key} />
+            <SenseiFall replayKey={fall.key} />
           </button>
           <h2>No climbs yet</h2>
           <p className="muted">Add videos for Sendsei to watch you climb and give tips</p>
