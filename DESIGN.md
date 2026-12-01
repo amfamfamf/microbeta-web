@@ -128,8 +128,9 @@ Signed in (2026-12-01): no top bar (no logo, no account button or Account menu).
 is at the bottom of Profile; Admin left the website (a separate artifact; no admin code in the bundle).
 - Bottom nav (`BottomNav`, `.bottom-nav`): fixed to the screen bottom, frosted like the old top bar (`--frost`,
   blur 14 px, `--border` top hairline), safe-area inset below. Three equal tabs (max 200 px each, centered): "My
-  climbs" (/jobs), "Training plan" (/plan), "Profile" (/profile); 24 px line icon over a 12/14 label, 56 px tall
-  (`--nav-h`). Idle `--text-muted` (hover `--text`); active `--accent`, semibold, a 32×2 px `--accent` line at the top
+  climbs" (/jobs), "Training plan" (/plan), "Profile" (/profile); 24 px line icon only, no visible label (2026-12-01;
+  the name is the tab's `aria-label` and tooltip), 56 px tall (`--nav-h`). Idle `--text-muted` (hover `--text`); active
+  `--accent`, a 32×2 px `--accent` line at the top
   edge, `aria-current="page"`. My climbs is also active on upload (/groups/new). Focus ring inset.
 - Where: signed in and invited, on every page except the full-screen players (`/jobs/:id`, `/climbs/:id`, plus the
   share and demo clips), /login and /waitlisted. The players have a bottom scrubber and their own back control.

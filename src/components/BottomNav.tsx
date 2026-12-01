@@ -40,8 +40,9 @@ const TABS: { to: string; also?: RegExp; label: string; Icon: () => React.JSX.El
 ]
 
 /**
- * Signed-in navigation (2026-12-01): fixed to the bottom of the screen, three tabs with icon and label. Replaces the
- * signed-in top bar and its Account menu. The active tab gets aria-current="page".
+ * Signed-in navigation (2026-12-01): fixed to the bottom of the screen, three icon-only tabs (2026-12-01: no visible
+ * labels; each tab's name is its aria-label and tooltip). Replaces the signed-in top bar and its Account menu. The
+ * active tab gets aria-current="page".
  */
 export function BottomNav() {
   const { pathname } = useLocation()
@@ -52,10 +53,11 @@ export function BottomNav() {
           key={to}
           to={to}
           className="bottom-nav-tab"
+          aria-label={label}
+          title={label}
           aria-current={pathname === to || also?.test(pathname) ? 'page' : undefined}
         >
           <Icon />
-          <span>{label}</span>
         </Link>
       ))}
     </nav>
