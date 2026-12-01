@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { makePlan } from '../lib/api'
@@ -21,6 +22,7 @@ export function Plan() {
   const [nonce, setNonce] = useState(0)
   const [making, setMaking] = useState(false)
   const [makeError, setMakeError] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState(false)
   const viewed = useRef<string | null>(null)
 
   useEffect(() => {
@@ -187,6 +189,20 @@ export function Plan() {
         </p>
         {makeButton('Make a new plan', true)}
       </div>
+
+      <div className="plan-feedback">
+        <button type="button" className="btn ghost wide" onClick={() => setFeedback(true)}>
+          Give feedback
+        </button>
+      </div>
+      {feedback && (
+        <FeatureRequestSheet
+          kind="plan"
+          onClose={() => setFeedback(false)}
+          // No text in the event: only that feedback was sent, and on which kind of plan.
+          onSent={() => logEvent('plan_feedback', { status: plan.status })}
+        />
+      )}
     </div>
   )
 }

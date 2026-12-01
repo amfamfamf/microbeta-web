@@ -64,24 +64,41 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 @keyframes sh-beard { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(7deg); } 75% { transform: rotate(-7deg); } }
 @keyframes sh-blink { 0%, 30%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
 @keyframes sh-hat { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-8deg); } 65% { transform: rotate(3deg); } }
-.nav { display: flex; align-items: center; gap: 16px; font: 500 15px/20px var(--font-ui); }
-/* Account button: a 32 px avatar in a 44 px tap target. The -6 px margin puts the avatar's edge on the page gutter. */
-.account-btn {
-  width: 44px; height: 44px; margin-right: -6px; padding: 0; border: 0; border-radius: 50%; flex: none;
-  display: inline-grid; place-items: center; background: none; color: var(--text); cursor: pointer;
-}
-.avatar {
-  width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
-  background: var(--primary); color: var(--on-primary); font: 600 15px/1 var(--font-ui);
-  box-shadow: 0 0 0 1px var(--border);
-}
-.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.account-btn:hover .avatar { box-shadow: 0 0 0 2px var(--accent); }
-
 .page {
   max-width: 640px; margin: 0 auto;
   padding: 16px var(--gutter) calc(48px + env(safe-area-inset-bottom));
 }
+/* Bottom nav (signed in): fixed, frosted like the old top bar. Three equal tabs, each at least 44 px tall; icon over
+   label. Active tab: accent color and a 2 px accent line at the top. Pages under it get its height as extra padding,
+   and sticky bottom bars (Save, upload footer) sit on top of it. */
+.app { --nav-h: 0px; }
+.app.has-nav { --nav-h: 56px; }
+.app.has-nav .page { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: calc(48px + var(--nav-h) + env(safe-area-inset-bottom)); }
+.bottom-nav {
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
+  display: flex; justify-content: center;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--frost); box-shadow: var(--frost-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  border-top: 1px solid var(--border);
+}
+.bottom-nav-tab {
+  position: relative; flex: 1 1 0; max-width: 200px; min-width: 0; min-height: var(--nav-h);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px;
+  color: var(--text-muted); text-decoration: none; font: 500 12px/14px var(--font-ui); text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.bottom-nav-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bottom-nav-tab:hover { color: var(--text); }
+.bottom-nav-tab[aria-current='page'] { color: var(--accent); font-weight: 600; }
+.bottom-nav-tab[aria-current='page']::before {
+  content: ''; position: absolute; top: -1px; left: 50%; width: 32px; height: 2px; margin-left: -16px;
+  border-radius: 0 0 2px 2px; background: var(--accent);
+}
+/* The nav covers the safe area, so sticky bars above it need no inset of their own. */
+.app.has-nav .org-footer { padding-bottom: 12px; }
+.app.has-nav .profile-savebar { padding-bottom: 10px; }
+.bottom-nav-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-inner); }
 .stack { display: flex; flex-direction: column; gap: var(--space-stack); }
 .narrow { max-width: 460px; margin: 0 auto; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -765,7 +782,7 @@ dialog.modal h2 { margin: 0 0 8px; }
 /* Toast: short status at the bottom of the screen (e.g. after Share). Frosted like the top bar. */
 .toast {
   position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(420px, calc(100vw - 32px));
+  bottom: calc(16px + var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px)); width: min(420px, calc(100vw - 32px));
   display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;
   background: var(--frost); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: var(--frost-edge), 0 4px 16px rgb(6 19 28 / 0.18), inset 0 0 0 1px var(--border);
@@ -1169,7 +1186,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .outcome-opt.send.on { background: var(--surface); color: var(--success); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--success); }
 /* Sticky footer: count + Add more videos, then Continue. Full-bleed on phones, flush with the page bottom. */
 .org-footer {
-  position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 6px;
+  position: sticky; bottom: var(--nav-h, 0px); z-index: 5; display: flex; flex-direction: column; gap: 6px;
   /* Top: cancel the stack gap after "Add more videos"; the footer padding and the fade separate them. */
   margin: calc(-1 * var(--space-stack)) calc(-1 * var(--gutter)) calc(-48px - env(safe-area-inset-bottom));
   padding: 8px var(--gutter) calc(12px + env(safe-area-inset-bottom));
@@ -1315,12 +1332,14 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .injury .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
 /* Save: sticks to the bottom of the screen while the form scrolls. */
 .profile-savebar {
-  position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 6px;
+  position: sticky; bottom: var(--nav-h, 0px); z-index: 5; display: flex; flex-direction: column; gap: 6px;
   margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
   background: var(--bg); border-top: 1px solid var(--border);
 }
 .profile-savebar p { margin: 0; text-align: center; }
 .profile-savebar p:empty { display: none; }
+/* Sign out: below the Save bar's resting place, centered, ghost. */
+.profile-signout { display: flex; justify-content: center; padding-top: 24px; }
 
 /* Training plan (2026-12-01). Disclaimer always shown as an info banner; sections are cards; the week is a list of
    day cards (rest days quieter). */
@@ -1342,45 +1361,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .plan-make { display: flex; flex-direction: column; gap: 8px; }
 .plan-make p { margin: 0; min-height: 0; }
 .plan-footer p { margin: 0; }
+/* Give feedback: last on the plan page, after a gap so it reads apart from "Make a new plan". */
+.plan-feedback { padding-top: 16px; border-top: 1px solid var(--border); }
 
-/* Admin dashboard (2026-12-01, /admin). Tabs are chips; cards like the profile; tables shrink the email column
-   (ellipsis) so four columns fit at 320 px. Bars use --primary. Ids use tabular figures, no mono font. */
-.admin-page h2 { margin: 0; font: 600 18px/24px var(--font-ui); }
-.admin-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-.admin-tabs .chip { min-height: var(--btn-md); box-shadow: inset 0 0 0 1px var(--border); }
-.admin-tabs .chip.on { box-shadow: none; }
-.admin-section { display: flex; flex-direction: column; gap: 12px; }
-.admin-section > p { margin: 0; }
-.admin-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.admin-stat { display: flex; flex-direction: column; gap: 2px; }
-.admin-stat strong { font: 600 20px/26px var(--font-ui); font-variant-numeric: tabular-nums; }
-.admin-days { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.admin-days li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 64px 56px; align-items: center; gap: 8px; font-size: 14px; }
-.admin-day, .admin-num { font-variant-numeric: tabular-nums; }
-.admin-num { text-align: right; white-space: nowrap; }
-.admin-bar { height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden; }
-.admin-bar > span { display: block; height: 100%; min-width: 2px; background: var(--primary); border-radius: 4px; }
-.admin-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; font-variant-numeric: tabular-nums; }
-.admin-table th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 13px; padding: 0 6px 6px 0; }
-.admin-table td { padding: 8px 6px 8px 0; border-top: 1px solid var(--border); }
-.admin-table th:not(:first-child), .admin-table td:not(:first-child) { width: 56px; text-align: right; }
-.admin-table th:last-child, .admin-table td:last-child { width: 64px; padding-right: 0; }
-.admin-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.err-text { color: var(--danger); }
-.admin-jobs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.admin-job { display: flex; flex-direction: column; gap: 6px; }
-.admin-job p { margin: 0; }
-.admin-job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 600; }
-.admin-error { overflow-wrap: anywhere; }
-.admin-mono { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.admin-job-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.admin-search { display: flex; flex-direction: column; gap: 6px; }
-.admin-search-row { display: flex; gap: 8px; }
-.admin-search-row .profile-input { flex: 1; min-width: 0; }
-.admin-user { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.admin-user dd { margin: 2px 0 0; overflow-wrap: anywhere; }
-@media (max-width: 359px) { .admin-user { grid-template-columns: minmax(0, 1fr); } }
-.admin-job-head .muted { white-space: nowrap; font-weight: 400; }
 
 /* v1.30 align hint (experimental): an amber-edged note inside the compare pair; never a verdict. */
 .compare-hint { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-inner); background: var(--surface); border-left: 3px dashed var(--ov-sender-tag); }

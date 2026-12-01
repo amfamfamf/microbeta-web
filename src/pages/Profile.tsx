@@ -47,7 +47,7 @@ function startUnits(): Units {
  * deleting the account removes the profile. The training plan reads it.
  */
 export function Profile() {
-  const { session } = useAuth()
+  const { session, signOut } = useAuth()
   const uid = session!.user.id
   const [form, setForm] = useState<ProfileForm | null>(null)
   // The tests as last saved: tested_at moves to today only when a value changes.
@@ -241,6 +241,13 @@ export function Profile() {
         </p>
         <button type="button" className="btn wide" onClick={save} disabled={status.kind === 'saving'}>
           {status.kind === 'saving' ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+
+      {/* Moved here from the old Account menu (2026-12-01). Under the Save bar, quiet, so it is not taken for Save. */}
+      <div className="profile-signout">
+        <button type="button" className="btn ghost small" onClick={() => void signOut()}>
+          Sign out
         </button>
       </div>
 

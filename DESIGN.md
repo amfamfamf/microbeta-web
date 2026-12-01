@@ -123,15 +123,19 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 
 ## Components (class → spec)
 
-Header right side (signed in only): the account button alone. No "My climbs" header link: the logo (links to
-`/jobs` when signed in) is the way back; in-page back links (the route page's "‹ My climbs") stay. Header 65 px.
-- Account button (`AccountMenu`, the `MoreMenu` pattern: keyboard, Escape, outside tap; aria-label "Account",
-  aria-haspopup="menu"): a 32 px circle (`.avatar`) in a 44 px tap target (`.account-btn`), its right edge on the
-  page gutter (−6 px margin). Shows the Google avatar (`user_metadata.avatar_url`, else `picture`), else the first
-  initial of the name (`--primary` circle, `--on-primary` letter), else a person icon. A 1 px `--border` ring; 2 px
-  `--accent` ring on hover; the global focus ring on keyboard focus.
-- Its menu (`.menu.right`) has one item, "Sign out" (goes to "/"). Settings and Help go above it later, as more
-  items in the same list.
+Signed in (2026-12-01): no top bar (no logo, no account button or Account menu). The signed-out top bar (logo,
+"Log in", "Join waitlist") is unchanged. Its old items moved: Climber profile and Training plan are nav tabs; Sign out
+is at the bottom of Profile; Admin left the website (a separate artifact; no admin code in the bundle).
+- Bottom nav (`BottomNav`, `.bottom-nav`): fixed to the screen bottom, frosted like the old top bar (`--frost`,
+  blur 14 px, `--border` top hairline), safe-area inset below. Three equal tabs (max 200 px each, centered): "My
+  climbs" (/jobs), "Training plan" (/plan), "Profile" (/profile); 24 px line icon over a 12/14 label, 56 px tall
+  (`--nav-h`). Idle `--text-muted` (hover `--text`); active `--accent`, semibold, a 32×2 px `--accent` line at the top
+  edge, `aria-current="page"`. My climbs is also active on upload (/groups/new). Focus ring inset.
+- Where: signed in and invited, on every page except the full-screen players (`/jobs/:id`, `/climbs/:id`, plus the
+  share and demo clips), /login and /waitlisted. The players have a bottom scrubber and their own back control.
+- With the nav (`.app.has-nav`): the page gets `--nav-h` extra bottom padding; sticky bottom bars (`.profile-savebar`,
+  `.org-footer`) stick at `bottom: var(--nav-h)` and drop their own safe-area padding; toasts sit above it. Sheets
+  cover it.
 
 | Class | Spec component |
 |---|---|
@@ -831,7 +835,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   fresh URL (`?v=2`).
 
 ### Climber profile (2026-12-01, `/profile`, contract v1.29 §1, strength v1.31; redesign 2026-12-01)
-- Account menu → "Climber profile". H1 "Climber profile", muted "Sendsei uses this to make your training plan."
+- Nav tab "Profile". H1 "Climber profile", muted "Sendsei uses this to make your training plan."
   Cards (`.card.profile-section`, h2 18/24), in order:
   - Body: units chips "cm, kg" / "ft, lb" in the header (right). Height, Wingspan ("Fingertip to fingertip") and
     Weight on one row (`.profile-body-row`, flex-wrap, 84 px base; imperial ft + in fields 150 px, so they wrap
@@ -857,9 +861,11 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - `.profile-savebar` sticks to the bottom of the screen (`position: sticky`, page background, top border, safe area):
   the status line ("Saved." + "See your training plan", or the error) over the wide "Save" button.
 - No "Delete profile" (removed 2026-12-01): deleting the account removes the profile.
+- Last on the page, 24 px under the Save bar's resting place: a small ghost "Sign out", centered (from the old Account
+  menu; apart from Save so it is not taken for it). Goes to "/".
 
 ### Training plan (2026-12-01, `/plan`, contract v1.29 §2)
-- Account menu → "Training plan". Shows the newest `training_plans` row. No profile: a card "Save your climber
+- Nav tab "Training plan". Shows the newest `training_plans` row. No profile: a card "Save your climber
   profile first…" with "Set up my profile". Profile but no plan: "Make my plan" (POST /plans; "Making your plan…" and
   muted "This takes up to 30 seconds."; errors from `planError` as an `.err` line under the button).
 - Plan view, top to bottom: H1 + muted "Made {date} · N days a week"; `see_physio` lines in a `.banner.warn` (plus
@@ -869,19 +875,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (label "DAY N" muted caps, length right; title 16/22; blocks "name … 4 × 3 a side · rest 2 min"; muted note).
   Rest days are outlined (`--border`), not filled. Footer: "Changed your profile or climbed more? Make a new plan.
   You can make 5 a day." + "Edit profile" link + ghost "Make a new plan".
-- Events: `plan_made` {status, days, source}, `plan_view` {status} once per plan.
-
-### Admin dashboard (2026-12-01, `/admin`, contract v1.29 §4)
-- Only for `app_metadata.role = "admin"` (the RPCs refuse others with 42501 → "Your account is not an admin. Admin
-  data stays hidden."). Others see an "Admins only" card. Account menu shows "Admin" only to admins.
-- H1 "Admin", tab chips Overview / Failed jobs / Users (`?tab=`).
-- Overview: newest 5 alerts in a `.banner.warn` ("GPU budget on 2026-11-30: $12.40 (limit $10.00)"); card "GPU, last
-  14 days": three stats (Cost, GPU time, Jobs; 20/26 tabular) and one row per UTC day, newest first (MM-DD, a
-  `--primary` bar scaled to the top day, cost, jobs; no bar on $0 days); card "Usage, last 30 days": table User /
-  Jobs / Failed (red when > 0) / GPU; the email column ellipsizes so it fits at 320.
-- Failed jobs (7 days): a card each: email + time, the error (wraps anywhere), short id, run time, "in a group";
-  ghost "Re-run" (POST /admin/jobs/{id}/rerun) → "Queued. It does not count toward the user's limits." or the
-  error ("The original video is gone…", "already uploading or being analyzed").
-- Users: email box + "Look up" (lower-cased); no match → "No account with that email address."; else a two-column
-  list (one under 360 px): Email, Joined, Last sign-in, Invited, Admin, Jobs, Jobs 30 days, Last job, Free videos
-  used "N of 60", User id.
+- Last, under a `--border` hairline: wide ghost "Give feedback" → the feature-request sheet in plan mode (title "Give
+  feedback", placeholder "What would make your training plan better?"; `feature_requests` with job_id null and the
+  body prefixed "[plan] "; "Thanks — we read all feedback.").
+- Events: `plan_made` {status, days, source}, `plan_view` {status} once per plan, `plan_feedback` {status} on send
+  (never the text).

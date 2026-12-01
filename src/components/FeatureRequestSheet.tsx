@@ -4,32 +4,52 @@ import { Sheet } from './Sheet'
 
 const MAX = 2000
 
+/** Wording and body prefix per place the sheet opens from. */
+const COPY = {
+  feature: { title: 'Request a feature', ask: 'What would you like Sendsei to do?', prefix: '' },
+  plan: { title: 'Give feedback', ask: 'What would make your training plan better?', prefix: '[plan] ' },
+} as const
+
 /**
- * "Request a feature" (job ⋯ menu): free text, 1–2000 characters, inserted into `feature_requests { body, job_id }`
- * (insert-only, signed-in). The text never goes to track().
+ * Free-text sheet: "Request a feature" (job ⋯ menu) or "Give feedback" (training plan). 1–2000 characters, inserted
+ * into `feature_requests { body, job_id }` (insert-only, signed-in; job_id null for the plan, whose body starts with
+ * "[plan] "). The text never goes to track(); `onSent` lets the caller log a text-free event.
  */
-export function FeatureRequestSheet({ jobId, onClose }: { jobId: string; onClose: () => void }) {
+export function FeatureRequestSheet({
+  jobId = null,
+  kind = 'feature',
+  onClose,
+  onSent,
+}: {
+  jobId?: string | null
+  kind?: keyof typeof COPY
+  onClose: () => void
+  onSent?: () => void
+}) {
+  const copy = COPY[kind]
+  const max = MAX - copy.prefix.length
   const [body, setBody] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const text = body.trim()
 
   const send = async () => {
-    if (!text || text.length > MAX) return
+    if (!text || text.length > max) return
     setStatus('sending')
     try {
-      const { error } = await requireSupabase().from('feature_requests').insert({ body: text, job_id: jobId })
+      const { error } = await requireSupabase().from('feature_requests').insert({ body: copy.prefix + text, job_id: jobId })
       setStatus(error ? 'error' : 'sent')
+      if (!error) onSent?.()
     } catch {
       setStatus('error')
     }
   }
 
   return (
-    <Sheet title="Request a feature" onClose={onClose}>
+    <Sheet title={copy.title} onClose={onClose}>
       {status === 'sent' ? (
         <>
           <p className="sheet-done" role="status">
-            Thanks — we read every request.
+            {kind === 'plan' ? 'Thanks — we read all feedback.' : 'Thanks — we read every request.'}
           </p>
           <div className="sheet-actions">
             <button type="button" className="btn small" onClick={onClose}>
@@ -40,11 +60,11 @@ export function FeatureRequestSheet({ jobId, onClose }: { jobId: string; onClose
       ) : (
         <>
           <label className="sheet-note">
-            <span className="sr-only">What would you like Sendsei to do?</span>
+            <span className="sr-only">{copy.ask}</span>
             <textarea
               rows={5}
-              maxLength={MAX}
-              placeholder="What would you like Sendsei to do?"
+              maxLength={max}
+              placeholder={copy.ask}
               value={body}
               onChange={(e) => {
                 setBody(e.target.value)
@@ -59,7 +79,7 @@ export function FeatureRequestSheet({ jobId, onClose }: { jobId: string; onClose
               {status === 'error' && <span className="err">We could not send it. Check your connection, then tap Send again.</span>}
             </p>
             <span className="sheet-count muted small" aria-hidden>
-              {body.length} / {MAX}
+              {body.length} / {max}
             </span>
           </div>
           <div className="sheet-actions">

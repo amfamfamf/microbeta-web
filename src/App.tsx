@@ -1,5 +1,4 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Admin } from './pages/Admin'
 import { Plan } from './pages/Plan'
 import { Profile } from './pages/Profile'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -40,7 +39,6 @@ export default function App() {
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />
             <Route path="/profile" element={<RequireInvite><Profile /></RequireInvite>} />
             <Route path="/plan" element={<RequireInvite><Plan /></RequireInvite>} />
-            <Route path="/admin" element={<RequireInvite><Admin /></RequireInvite>} />
             <Route path="/jobs/:id" element={<RequireInvite><JobPage /></RequireInvite>} />
             <Route path="*" element={<NotFound />} />
           </Routes>

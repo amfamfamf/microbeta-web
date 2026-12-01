@@ -1,7 +1,6 @@
 import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
-import { rerunError } from './admin'
 import { planError, type Plan } from './plan'
 import type { ResultJson } from './types'
 
@@ -278,16 +277,4 @@ export async function makePlan(accessToken: string): Promise<{ plan_id: string; 
   }
   if (res.ok) return (await res.json()) as { plan_id: string; plan: Plan }
   throw new ApiError(res.status, planError(res.status, (await readBody(res)).detail))
-}
-
-/** v1.29 §4: re-run a failed or ready job (admins only; not counted toward the user's limits). */
-export async function rerunJob(jobId: string, accessToken: string): Promise<void> {
-  let res: Response
-  try {
-    res = await fetch(`${API_URL}/admin/jobs/${encodeURIComponent(jobId)}/rerun`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } })
-  } catch {
-    throw new ApiError(0, rerunError(0, undefined))
-  }
-  if (res.ok) return
-  throw new ApiError(res.status, rerunError(res.status, (await readBody(res)).detail))
 }

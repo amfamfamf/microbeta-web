@@ -22,6 +22,7 @@ export type EventName =
   | 'share'
   | 'plan_view'
   | 'plan_made'
+  | 'plan_feedback'
   | 'profile_saved'
 
 const NAME = /^[a-z][a-z0-9_]{1,47}$/
