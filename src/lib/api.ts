@@ -276,5 +276,5 @@ export async function makePlan(accessToken: string): Promise<{ plan_id: string; 
     throw new ApiError(0, planError(0, undefined))
   }
   if (res.ok) return (await res.json()) as { plan_id: string; plan: Plan }
-  throw new ApiError(res.status, planError(res.status, await readDetail(res)))
+  throw new ApiError(res.status, planError(res.status, (await readBody(res)).detail))
 }
