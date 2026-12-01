@@ -16,6 +16,11 @@ export function clipBase(id: string): string {
   return `${CLIPS_BASE}${encodeURIComponent(id)}/`
 }
 
+/** The clip's first frame (0.05 s), the video's poster: iPhone Safari shows no frame before Play without one. */
+export function posterUrl(c: DemoClip): string {
+  return `${clipBase(c.id)}poster.jpg`
+}
+
 export function thumbUrl(c: DemoClip): string {
   if (/^(https?:)?\//.test(c.thumb)) return c.thumb
   return c.thumb.includes('/') ? `${CLIPS_BASE}${c.thumb}` : `${clipBase(c.id)}${c.thumb}`

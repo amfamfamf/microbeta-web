@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFeedNav } from '../lib/feedNav'
-import { fetchClip, thumbUrl, DemoNotFound, type DemoClip } from '../lib/demoClips'
+import { fetchClip, posterUrl, thumbUrl, DemoNotFound, type DemoClip } from '../lib/demoClips'
 import { trackOnce } from '../lib/track'
 import type { FeaturesJson, ResultJson } from '../lib/types'
 import { ErrorBox, Spinner } from './Layout'
@@ -132,7 +132,11 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
                   result={entry.data.result}
                   features={entry.data.features}
                   videoUrl={entry.data.videoUrl}
-                  preload="metadata"
+                  // iPhone Safari loads no frame with preload="metadata" and no poster, so the box stayed black
+                  // under the overlay until Play (2026-12-01): the current clip loads data, and every clip has its
+                  // first frame as the poster (public/demo/clips/<id>/poster.jpg).
+                  poster={posterUrl(c)}
+                  preload={i === active ? 'auto' : 'metadata'}
                   onPlay={() => trackOnce('demo_play', c.id)}
                   compact
                   fill
