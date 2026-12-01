@@ -7,13 +7,12 @@ import { AuthProvider } from './lib/auth'
 import { Demo } from './pages/Demo'
 import { DemoClipPage } from './pages/DemoClip'
 import { DemoTap } from './pages/DemoTap'
-import { JobPage } from './pages/JobPage'
 import { Jobs } from './pages/Jobs'
 import { Landing } from './pages/Landing'
 import { Login, Waitlisted } from './pages/Login'
 import { NotFound } from './pages/NotFound'
 import { SharePage } from './pages/SharePage'
-import { ClimbPlayer, GroupRedirect } from './pages/ClimbPlayer'
+import { ClimbsRoute, GroupRedirect } from './pages/ClimbPlayer'
 import { GroupUpload } from './pages/GroupUpload'
 import { UploadsProvider } from './components/UploadsProvider'
 
@@ -37,11 +36,12 @@ export default function App() {
             <Route path="/upload" element={<Navigate to="/groups/new" replace />} />
             <Route path="/groups/new" element={<RequireInvite><GroupUpload /></RequireInvite>} />
             <Route path="/groups/:id" element={<GroupRedirect />} />
-            <Route path="/climbs/:id" element={<RequireInvite><ClimbPlayer /></RequireInvite>} />
+            {/* One element for both (2026-12-01): the My climbs feed moves between them without remounting. */}
+            <Route path="/climbs/:id" element={<RequireInvite><ClimbsRoute /></RequireInvite>} />
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />
             <Route path="/profile" element={<RequireInvite><Profile /></RequireInvite>} />
             <Route path="/plan" element={<RequireInvite><Plan /></RequireInvite>} />
-            <Route path="/jobs/:id" element={<RequireInvite><JobPage /></RequireInvite>} />
+            <Route path="/jobs/:id" element={<RequireInvite><ClimbsRoute /></RequireInvite>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           </ErrorBoundary>

@@ -19,7 +19,7 @@ import type { Cue, FeedbackApi, Job, QualityReport } from '../lib/types'
 import { StatusPill } from '../components/Status'
 import { appState, progressPct, timeLeftText } from '../lib/status'
 import { LazyClimb, LazyFallButton } from '../components/sensei/lazy'
-import { when } from './Jobs'
+import { when } from '../lib/climbFeed'
 
 const STEPS = ['Uploading', 'Analyzing', 'Analyzed'] as const
 

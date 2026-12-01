@@ -764,7 +764,7 @@ dialog.modal h2 { margin: 0 0 8px; }
 @media (min-width: 768px) {
   .home-sub { font-size: 18px; line-height: 28px; max-width: 60ch; }
   /* The feed page is wider than other pages here, and its head is centered over the centered video. */
-  .page.feed-page { max-width: 1200px; }
+  .page.feed-page, .page:has(> .climb-player) { max-width: 1200px; }
   .feed-shell > .feed-head { align-items: center; text-align: center; }
   /* Homepage feed: no 62vh cap, so the video fills the height between the subhead and the counter line (the box
      already fits the video's shape inside the stage). Any spare room left (a very wide, short window) goes above the
@@ -808,10 +808,12 @@ dialog.modal h2 { margin: 0 0 8px; }
    the title/subhead stay put; the clips slide inside a fixed frame (the rest of the screen). Each clip fills the
    frame and moves with transform: with the finger while dragging, then 280 ms to its place. */
 :root:has(.app.feed-app), :root:has(.app.feed-app) body,
+:root:has(.climb-player), :root:has(.climb-player) body,
 :root:has(.result-screen), :root:has(.result-screen) body { overflow: hidden; overscroll-behavior: none; }
-.app.feed-app { height: 100svh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* The climb player is a feed on /jobs/:id too (My climbs feed, 2026-12-01), where Layout cannot tell: key on it. */
+.app.feed-app, .app:has(.climb-player) { height: 100svh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .app.feed-app .topbar { flex: none; position: relative; }
-.page.feed-page { flex: 1; min-height: 0; width: 100%; padding: 0; overflow-y: auto; }
+.page.feed-page, .page:has(> .climb-player) { flex: 1; min-height: 0; width: 100%; padding: 0; overflow-y: auto; }
 .feed-shell { height: 100%; display: flex; flex-direction: column; }
 .feed-shell > .feed-head { flex: none; padding: 10px var(--gutter) 0; }
 .feed {
@@ -838,7 +840,7 @@ dialog.modal h2 { margin: 0 0 8px; }
 .feed-item > .result { flex: 1; min-height: 0; gap: 0; }
 /* Climb player: the feed fills the screen (100dvh, no app bar, no top gap) on the video stage's dark, so a 9:16 video
    on a taller phone has dark bands, not light page bands. Controls sit on the video, inside the safe areas. */
-.app.feed-app:has(.climb-player) { height: 100dvh; background: var(--vc-stage-bg); }
+.app:has(.climb-player) { height: 100dvh; background: var(--vc-stage-bg); }
 .climb-player { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .climb-player .feed { margin-top: 0; }
 .climb-player .feed-item { background: var(--vc-stage-bg); padding-bottom: 0; }

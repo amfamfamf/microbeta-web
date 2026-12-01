@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useResultView } from '../lib/analytics'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { ResultView } from '../components/ResultView'
 import { ShareButton } from '../components/ShareButton'
 import { ProgressLine } from '../components/Status'
 import { useAuth } from '../lib/auth'
-import { climbOrder } from '../lib/climbOrder'
+import { feedItemKeys, feedStart, feedVideos, type FeedVideo } from '../lib/climbFeed'
 import { useFirstFrame } from '../lib/firstFrame'
 import { useCueFeedback } from '../lib/cueFeedback'
 import { useFeedNav } from '../lib/feedNav'
 import { loadJobResult, originalVideoUrl, thumbUrl, type LoadedResult } from '../lib/jobResult'
 import { useJobs } from '../lib/jobs'
 import type { Job } from '../lib/types'
-import { DeleteVideo, JobMore } from './JobPage'
+import { DeleteVideo, JobMore, JobPage } from './JobPage'
 
 const BACK = { to: '/jobs', label: 'Back to My climbs' }
 
@@ -26,45 +26,68 @@ type Entry =
 const needs = (j: Job) => (j.status === 'ready' ? 'result' : 'raw')
 
 /**
- * Climb player `/climbs/:groupId?v=:jobId` (2026-11-30, replaces the route list page): every video of one climb as a
- * vertical feed, one video per screen, in `climbOrder` (sends first, then attempts, newest first). Swipe up/down,
- * wheel, ↑/↓ and the ▲/▼ buttons move one video. `?v=` follows the video on screen (replace), so reload and back
- * keep the place. Back goes to My climbs. Only the current video and its neighbors are mounted (neighbors with
- * preload="metadata"); a video that leaves the screen pauses; each video's data loads when it comes near.
+ * `/climbs/:id` and `/jobs/:id` (one element for both, so the feed's own URL changes keep it mounted). The feed
+ * changes the URL with `state.feed`; any other navigation to these paths (a link, Back to the climb) opens afresh.
  */
-export function ClimbPlayer() {
+export function ClimbsRoute() {
+  const loc = useLocation()
+  const own = (loc.state as { feed?: boolean } | null)?.feed === true
+  const [k, setK] = useState(loc.key)
+  if (!own && loc.key !== k) setK(loc.key)
+  return <ClimbsPage key={k} />
+}
+
+const isFinished = (j: Job) => j.status === 'ready' || j.status === 'failed'
+
+/**
+ * My climbs feed (2026-12-01; replaces the one-route player of 2026-11-30): a climb opened from My climbs is a
+ * vertical feed of all the user's finished climbs in grid order (`lib/climbFeed`), one video per screen. A route
+ * gives its videos in `climbOrder` (sends first) with its "2 of 5" and ▲/▼; past its last video the next tile comes.
+ * Swipe up/down, wheel, ↑/↓ and PageUp/PageDown move one video (useFeedNav). The URL follows the video on screen
+ * (replace): `/climbs/:id?v=` for a route, `/jobs/:id` for an old single video, so reload keeps the place and Back
+ * goes to My climbs. Only the current video and its neighbors are mounted (neighbors with preload="metadata" and
+ * their poster); a video that leaves the screen pauses.
+ *
+ * `/jobs/:id` opens the feed for an old single video that is analyzed or failed; any other job (in a route, or still
+ * analyzing) keeps the job page.
+ */
+function ClimbsPage() {
+  const loc = useLocation()
+  const nav = useNavigate()
   const { id = '' } = useParams()
+  const [params] = useSearchParams()
+  // Read once: the feed moves the URL itself afterwards.
+  const [start] = useState(() => ({ job: loc.pathname.startsWith('/jobs/'), id, v: params.get('v') }))
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
-  const [params, setParams] = useSearchParams()
+  // Which tiles join, decided once the jobs are in (a tile finishing later joins next time).
+  const [keys, setKeys] = useState<string[] | 'job' | null>(null)
+  if (jobs && keys === null) {
+    const single = jobs.find((j) => j.id === start.id)
+    setKeys(start.job && (!single || single.group_id || !isFinished(single)) ? 'job' : feedItemKeys(jobs, start.id))
+  }
   // Deleted here: hidden at once (the jobs list may not refresh by itself).
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
-  const list = useMemo(
-    () => (jobs ?? []).filter((j) => j.group_id === id && !removed.has(j.id)).sort(climbOrder),
-    [jobs, id, removed],
+  const videos = useMemo(
+    () => (jobs && Array.isArray(keys) ? feedVideos(jobs.filter((j) => !removed.has(j.id)), keys) : []),
+    [jobs, keys, removed],
   )
+  const here = loc.pathname + loc.search
   const onActive = useCallback(
-    (jobId: string) => {
-      if (params.get('v') === jobId) return
-      setParams(
-        (p) => {
-          p.set('v', jobId)
-          return p
-        },
-        { replace: true },
-      )
+    (v: FeedVideo) => {
+      if (v.url !== here) nav(v.url, { replace: true, state: { feed: true } })
     },
-    [params, setParams],
+    [here, nav],
   )
 
   if (error) return <ErrorBox message={error} onRetry={retry} />
-  if (!jobs) return <Spinner />
-  if (list.length === 0) return <Navigate to="/jobs" replace />
+  if (keys === 'job') return <JobPage />
+  if (!jobs || keys === null) return <Spinner />
+  if (videos.length === 0) return <Navigate to="/jobs" replace />
   return (
     <ClimbFeed
-      key={id}
-      list={list}
-      startId={params.get('v')}
+      list={videos}
+      start={feedStart(videos, start.id, start.v)}
       onActive={onActive}
       onDeleted={(jobId) => setRemoved((s) => new Set(s).add(jobId))}
     />
@@ -73,22 +96,18 @@ export function ClimbPlayer() {
 
 function ClimbFeed({
   list,
-  startId,
+  start,
   onActive,
   onDeleted,
 }: {
-  list: Job[]
-  startId: string | null
-  onActive: (jobId: string) => void
+  list: FeedVideo[]
+  /** Read on mount only. */
+  start: number
+  onActive: (v: FeedVideo) => void
   onDeleted: (jobId: string) => void
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
-  const n = list.length
-  const { active, goTo, dragging, slotStyle, handlers } = useFeedNav(
-    n,
-    Math.max(0, list.findIndex((j) => j.id === startId)),
-    frameRef,
-  )
+  const { active, goTo, dragging, slotStyle, handlers } = useFeedNav(list.length, start, frameRef)
 
   // Data for the current video and its neighbors, once per video and kind (a video that finishes its analysis while
   // open loads its result then).
@@ -97,7 +116,7 @@ function ClimbFeed({
   const [nonce, setNonce] = useState(0)
   useEffect(() => {
     for (const i of [active, active + 1, active - 1]) {
-      const j = list[i]
+      const j = list[i]?.job
       if (!j) continue
       const key = `${j.id}:${needs(j)}`
       if (requested.current.has(key)) continue
@@ -123,16 +142,17 @@ function ClimbFeed({
 
   const current = list[active]
   useEffect(() => {
-    if (current) onActive(current.id)
+    if (current) onActive(current)
   }, [current, onActive])
 
   return (
     <div className="feed-shell climb-player">
-      <h1 className="sr-only">Your climb</h1>
+      <h1 className="sr-only">Your climbs</h1>
       <div className={'feed' + (dragging ? ' dragging' : '')} ref={frameRef} {...handlers}>
-        {list.map((j, i) => {
+        {list.map((v, i) => {
           if (Math.abs(i - active) > 1) return null // not rendered: no <video>
-          const steps = n > 1 ? <ClimbSteps i={i} n={n} onStep={(d) => goTo(i + d)} /> : undefined
+          const j = v.job
+          const steps = v.count > 1 ? <ClimbSteps i={v.pos} n={v.count} onStep={(d) => goTo(i + d)} /> : undefined
           return (
             <section
               key={j.id}
@@ -146,7 +166,7 @@ function ClimbFeed({
                 entry={entries[`${j.id}:${needs(j)}`]}
                 active={i === active}
                 steps={steps}
-                attemptsBelow={list.slice(i + 1).some((x) => x.outcome !== 'send')}
+                attemptsBelow={list.slice(i + 1).some((x) => x.item === v.item && x.job.outcome !== 'send')}
                 onRetry={() => retryOne(j)}
                 onDeleted={() => onDeleted(j.id)}
               />

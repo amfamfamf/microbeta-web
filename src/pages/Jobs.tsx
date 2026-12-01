@@ -8,57 +8,11 @@ import { useAuth } from '../lib/auth'
 import { useFallReplay } from '../lib/useFallReplay'
 import { useGroups } from '../lib/groupsData'
 import { useJobs } from '../lib/jobs'
-import { APP_WORD, appState, worstState, type AppState } from '../lib/status'
+import { APP_WORD } from '../lib/status'
+import { tileItems, type TileItem as Item } from '../lib/climbFeed'
 import { useTiles, type Tile } from '../lib/thumbs'
 import { groupPending } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
-import type { ClimbGroup } from '../lib/groups'
-import type { Job } from '../lib/types'
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function when(iso: string) {
-  const d = new Date(iso)
-  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-}
-
-/** One My climbs tile: a route (all its videos) or an old single video. */
-interface Item {
-  key: string
-  to: string
-  name: string
-  /** The video whose frame is the thumbnail: the route's first by capture time. */
-  cover: Job
-  count: number
-  state: AppState
-  latest: string
-}
-
-const byCapture = (a: Job, b: Job) => (a.captured_at ?? a.created_at).localeCompare(b.captured_at ?? b.created_at)
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function tileItems(jobs: Job[], groups: ClimbGroup[]): Item[] {
-  const named = new Map(groups.map((g) => [g.id, g]))
-  const byGroup = new Map<string, Job[]>()
-  const items: Item[] = []
-  for (const j of jobs) {
-    if (j.group_id) byGroup.set(j.group_id, [...(byGroup.get(j.group_id) ?? []), j])
-    else
-      items.push({ key: j.id, to: `/jobs/${j.id}`, name: when(j.created_at), cover: j, count: 1, state: appState(j.status), latest: j.created_at })
-  }
-  for (const [gid, list] of byGroup) {
-    const sorted = [...list].sort(byCapture)
-    items.push({
-      key: gid,
-      to: `/climbs/${gid}`,
-      name: named.get(gid)?.name ?? 'Route',
-      cover: sorted[0],
-      count: list.length,
-      state: worstState(list.map((j) => appState(j.status))),
-      latest: list.reduce((m, j) => (j.created_at > m ? j.created_at : m), ''),
-    })
-  }
-  return items.sort((a, b) => b.latest.localeCompare(a.latest))
-}
 
 /** My climbs: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
 export function Jobs() {

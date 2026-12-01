@@ -238,6 +238,15 @@ is at the bottom of Profile; Admin left the website (a separate artifact; no adm
     sound needs the backend to keep audio there.
   - Right (`.vc-side.end`): Share, then ⋯ (signed-in pages only). The share page has Share only; the demo pages
     have no Share (removed 2026-12-01). The share toast is portaled to `body`.
+- My climbs feed (2026-12-01, `lib/climbFeed.ts`, `ClimbsRoute` in ClimbPlayer.tsx for both `/climbs/:id` and
+  `/jobs/:id`): a climb opened from My climbs is one vertical feed of the user's finished tiles in grid order (newest
+  first; every video analyzed or failed; pending and analyzing routes stay out, except the tile it was opened on).
+  One video per screen: a route gives its videos in climb order (sends first) with its own "2 of 5" ▲/▼ (▲/▼ stay
+  inside the route); swipe, wheel, ↑/↓ and PageUp/PageDown also cross into the next or previous tile (useFeedNav:
+  direction lock, wheel gate, rubber band at both ends). The URL follows the video (replace): `/climbs/:id?v=` or
+  `/jobs/:id` for an old single video, so Back is My climbs and a reload stays. Current ± 1 mounted (neighbors
+  preload metadata and show their poster); the one that leaves pauses. `/jobs/:id` for a video in a route, or one
+  still analyzing, keeps the job page. Full-screen layout keys on `.climb-player` (Layout only knows `/climbs/`).
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My climbs, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.
