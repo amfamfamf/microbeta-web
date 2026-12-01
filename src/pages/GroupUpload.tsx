@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from '../components/Layout'
 import {
   closestCenter,
@@ -261,7 +261,6 @@ export function GroupUpload() {
   const [server, setServer] = useState<Record<string, ServerState>>({})
   // Routes waiting for their last uploads before they are attached: the share uploaded so far.
   const [attaching, setAttaching] = useState(false)
-  const [groupIds, setGroupIds] = useState<Record<string, string>>({})
   // v1.24: the server-made name from the finalize reply ("Blue V4 · 2"), shown at once in place of the preview.
   const [serverNames, setServerNames] = useState<Record<string, string>>({})
   const [groupErr, setGroupErr] = useState<Record<string, string>>({})
@@ -633,7 +632,6 @@ export function GroupUpload() {
             made.current.jobs[list[i].key] = v.job_id
             void uploadThumb({ id: v.job_id, user_id: session.user.id }, list[i].file)
           })
-          setGroupIds((m) => ({ ...m, [g.key]: gid! }))
         }
         // 3. Route answers once (v1.24), then every video is queued. No target_hint. The offset sets the name's day.
         const body = {
@@ -727,6 +725,7 @@ export function GroupUpload() {
   // Started, then failed on the server (e.g. frame rate): not "All uploaded", and no Try again (uploading again
   // would not help); the reason shows under the status line.
   const serverFailed = clips.filter((c) => stateOf(c).s === 'analysis_failed').length
+  const uploadedCount = clips.filter((c) => uploadPhase(stateOf(c)) === 'uploaded').length
   // Route details: the first route (in order) still missing a field, and which field (Color, Grade, Wall angle).
   const firstMissing = (() => {
     for (const g of live) {
@@ -997,18 +996,9 @@ export function GroupUpload() {
         <>
           <h1>{finished ? (failed || serverFailed ? 'Some videos need another try' : 'All uploaded') : 'Uploading'}</h1>
           <p className="muted" role="status" aria-live="polite">
-            {done} of {total} started{failed + serverFailed ? ` · ${failed + serverFailed} failed` : ''}
+            {uploadedCount} of {total} uploaded{failed + serverFailed ? ` · ${failed + serverFailed} failed` : ''}
             {running ? '. Keep this page open.' : '.'}
           </p>
-          {serverFailed > 0 && (
-            <div className="banner warn upload-fails" role="alert">
-              {failMsgs.map((m) => (
-                <p key={m} className="small">
-                  {m}
-                </p>
-              ))}
-            </div>
-          )}
           {attaching && uploading > 0 && (
             // The last uploads (they began while you organized); routes are attached as soon as theirs finish.
             <div className="progress-wrap">
@@ -1032,18 +1022,21 @@ export function GroupUpload() {
                   <UploadRow key={c.key} clip={c} thumb={thumbs[c.key]} state={stateOf(c)} onRetry={() => queue.retry(c.key)} />
                 ))}
               </ul>
-              {groupIds[g.key] && done > 0 && (
-                <Link to={`/groups/${groupIds[g.key]}`} className="btn ghost small">
-                  Open results
-                </Link>
-              )}
             </section>
           ))}
           {finished && failed > 0 && (
-            <button type="button" className="btn wide" onClick={() => void run()}>
+            <button type="button" className="btn ghost wide" onClick={() => void run()}>
               Try again
             </button>
           )}
+          {/* Enabled once every video is started (its route finalized) or failed: leaving earlier would drop the
+              finalize (and its retries), which runs on this page. */}
+          <div className="upload-done">
+            <button type="button" className="btn wide" disabled={!finished} onClick={() => nav('/jobs')}>
+              Go to My climbs
+            </button>
+            <p className="muted small">Sendsei analyzes your videos in the background. They show up in My climbs.</p>
+          </div>
         </>
       )}
       <ConfirmDialog
@@ -1131,26 +1124,29 @@ function PlayThumb({ url, label, onPlay }: { url?: string; label: string; onPlay
 }
 
 /**
- * The four row words, same as My climbs and the route page: Uploading N%, Analyzing (pose starts when the upload
- * finishes), Analyzed, Failed (+ Retry for a failed upload). Failed has an icon: danger is never colour alone.
+ * Upload step rows show the upload only (2026-11-30): the user needs the upload to finish before leaving; the analysis
+ * runs in the background and shows on My climbs. Waiting to upload (queued, shrinking, preparing), Uploading N% (tus),
+ * Uploaded ✓ (bytes sent; /ready, pose and the analysis all count as uploaded), ⚠ reason (+ Retry for a failed
+ * upload that can retry). Danger is never colour alone.
  */
-/** The row's bar: a number, null = indeterminate (working, no number yet), undefined = no bar (failed, duplicate, done). */
-function thumbPct(state: ClipState): number | null | undefined {
-  if (state.s === 'uploading') return state.p * 100
-  if (state.s === 'started') return state.ap ?? null
-  if (state.s === 'pose_ready') return 60
-  if (state.s === 'queued' || state.s === 'compressing' || state.s === 'preparing' || state.s === 'starting') return null
-  return undefined
+type UploadPhase = 'waiting' | 'uploading' | 'uploaded' | 'failed' | 'none'
+function uploadPhase(state: ClipState): UploadPhase {
+  if (state.s === 'failed' || state.s === 'analysis_failed') return 'failed'
+  if (state.s === 'duplicate') return 'none'
+  if (state.s === 'uploading') return 'uploading'
+  if (state.s === 'queued' || state.s === 'compressing' || state.s === 'preparing') return 'waiting'
+  return 'uploaded'
 }
 
-function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void }) {
-  if (!state) return null
+function RowStatus({ state, onRetry }: { state: ClipState; onRetry?: () => void }) {
+  const phase = uploadPhase(state)
+  if (phase === 'none') return null // an undecided duplicate: its notice says it, once
   if (state.s === 'failed' || state.s === 'analysis_failed') {
     const msg = state.msg
     return (
       <span className="clip-status failed">
         <span aria-hidden>⚠ </span>
-        <span title={msg}>Failed</span>
+        <span>{msg}</span>
         {state.s === 'failed' && !state.final && onRetry && (
           <button type="button" className="link-btn small" onClick={onRetry} aria-label={`Retry upload. ${msg}`}>
             Retry
@@ -1159,25 +1155,13 @@ function RowStatus({ state, onRetry }: { state?: ClipState; onRetry?: () => void
       </span>
     )
   }
-  // An undecided duplicate has no status word (not "Uploading" either): its notice says it, once.
-  if (state.s === 'duplicate') return null
-  if (state.s === 'analyzed')
+  if (phase === 'uploaded')
     return (
       <span className="clip-status done">
-        <span aria-hidden>✓ </span>Analyzed
+        Uploaded<span aria-hidden> ✓</span>
       </span>
     )
-  // Pose done, route not finalized: the analysis is 60% along and waits for the route to be finalized.
-  if (state.s === 'pose_ready') return <span className="clip-status">Analyzing 60%</span>
-  // Queued, shrinking on the device (v1.26.1), or fingerprint + POST /uploads: no bytes yet, so no number (the bar is
-  // indeterminate).
-  if (state.s === 'preparing' || state.s === 'compressing' || state.s === 'queued') return <span className="clip-status">Uploading</span>
-  if (state.s === 'uploaded' || state.s === 'started')
-    return (
-      <span className="clip-status">
-        Analyzing{state.s === 'started' && state.ap != null && ` ${Math.round(state.ap)}%`}
-      </span>
-    )
+  if (phase === 'waiting') return <span className="clip-status">Waiting to upload</span>
   return <span className="clip-status">Uploading {state.s === 'uploading' ? Math.round(state.p * 100) : 0}%</span>
 }
 
@@ -1360,9 +1344,8 @@ function ClipRow({
 }
 
 function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string; state: ClipState; onRetry: () => void }) {
-  // Upload %, then analysis % (v1.25); Analyzing with no number yet = an indeterminate bar.
-  const pct =
-    state.s === 'analyzed' ? 100 : (thumbPct(state) ?? null)
+  // The bar only while uploading (tus %); none while waiting, once uploaded, or failed.
+  const pct = state.s === 'uploading' ? state.p * 100 : null
   return (
     <li className="clip-row upload-row">
       <div className="clip-top">
@@ -1371,9 +1354,11 @@ function UploadRow({ clip, thumb, state, onRetry }: { clip: Clip; thumb?: string
           <span className="clip-time">
             {clipMeta(clip)} · {clip.outcome === 'send' ? 'Send' : 'Attempt'}
           </span>
-          <div className={'progress' + (pct == null ? ' indeterminate' : '')} aria-hidden>
-            <div className="progress-bar" style={pct == null ? undefined : { width: `${Math.round(pct)}%` }} />
-          </div>
+          {pct != null && (
+            <div className="progress" aria-hidden>
+              <div className="progress-bar" style={{ width: `${Math.round(pct)}%` }} />
+            </div>
+          )}
           <RowStatus state={state} onRetry={onRetry} />
         </div>
       </div>

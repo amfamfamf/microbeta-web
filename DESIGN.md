@@ -607,7 +607,12 @@ no sign-in).
   then says "Some videos need another try", not "All uploaded", and whose count includes it); a failed upload or a failed `ready` (today's
   limit) has Retry, which calls `ready` again without sending the file again. A route that
   fails shows an error banner on its card; the other routes still go. "Try again" redoes only what is missing.
-  "Open results" per route.
+  Upload step rows (step 4 of 4, 2026-11-30) show the upload only, never the analysis: "Waiting to upload" (queued,
+  shrinking, preparing), "Uploading N%" with its bar, "Uploaded ✓" (bytes sent; /ready, pose and the analysis count as
+  uploaded), "⚠ reason" (+ Retry when it can retry). The status line counts "N of M uploaded". One CTA under the
+  routes, "Go to My climbs" (no per-route "Open results"), enabled once every video is started (route finalized) or
+  failed, so the finalize and its retries finish on this page; under it the muted line "Sendsei analyzes your videos
+  in the background. They show up in My climbs."
 - Route page `/groups/:id`: name, "date · wall N° · N attempts · N sends", then each video as a `.card.group-video`
   (sends: `--success` left edge and ✓), status pill and its top 3 tip titles. An attempt with an aligned fall-vs-send
   pair gets a `.compared-badge` "Compared with send" (pill, 1 px `--ov-sender-tag` ring; found with a jsonb
