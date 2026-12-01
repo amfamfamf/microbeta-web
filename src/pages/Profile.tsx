@@ -239,7 +239,7 @@ export function Profile() {
 
       <div className="profile-actions">
         <button type="button" className="btn wide" onClick={save} disabled={status.kind === 'saving'}>
-          {status.kind === 'saving' ? 'Saving…' : 'Save profile'}
+          {status.kind === 'saving' ? 'Saving…' : 'Save'}
         </button>
         <p className="small" role="status" aria-live="polite">
           {status.kind === 'saved' && (
