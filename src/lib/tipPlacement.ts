@@ -117,19 +117,29 @@ function anchorLow(h: number, s: Space, slack: number, bands: [number, number][]
 }
 
 /**
- * Pick the tip's place, in tiers: (1) the full card, (2) the one-line pill, (3) hidden behind the "Tip" button.
- * Hysteresis: the current place is kept while it still fits, unless a higher tier now fits with room to spare.
- * The tip re-anchors only when it re-places, or when the tip changes (`reanchor`).
+ * No room clear of the climber: the full card anyway (2026-12-01, the user wants tips always expanded), at the bottom
+ * or top of the free area, whichever covers less of the climber (bottom on a tie). It may cover part of the climber.
+ */
+function overlapFull(s: Space): { mode: 'below' | 'above'; y: number } {
+  const h = s.cardH
+  const below = Math.max(s.top, Math.floor(s.bottom - s.gap - h))
+  const above = Math.min(below, Math.ceil(s.top + s.gap))
+  const cover = (y: number) => (s.box ? Math.max(0, Math.min(y + h, s.box.bottom) - Math.max(y, s.box.top)) : 0)
+  return cover(above) < cover(below) ? { mode: 'above', y: above } : { mode: 'below', y: below }
+}
+
+/**
+ * Pick the tip's place: always the full card. Clear of the climber when it fits (hysteresis: the current place is kept
+ * while it still fits), else over part of the climber (`overlapFull`). The tip re-anchors only when it re-places, or
+ * when the tip changes (`reanchor`). The pill and the "Tip" button are no longer used (2026-12-01).
  */
 export function placeTip(prev: Placement | null, s: Space, reanchor = false): Placement {
-  const prevSize = prev && prev.mode !== 'button' ? prev.size : null
-  // `reanchor` (a new tip, so a new card height): keep the tier preference but not the old y.
-  const keep = !reanchor && prev && prev.mode !== 'button' ? prev : null
-  if (keep && prevSize === 'full' && fits(keep.y, s.cardH, s)) return keep
-  const full = anchor(s.cardH, s, prevSize === 'full' ? 0 : TIER_SLACK)
+  const keep = !reanchor && prev && prev.mode !== 'button' && prev.size === 'full' ? prev : null
+  if (keep && fits(keep.y, s.cardH, s)) return keep
+  const full = anchor(s.cardH, s, keep ? 0 : TIER_SLACK)
   if (full) return { ...full, size: 'full' }
-  if (keep && prevSize === 'pill' && fits(keep.y, s.pillH, s)) return keep
-  const pill = anchor(s.pillH, s, prevSize ? 0 : TIER_SLACK)
-  if (pill) return { ...pill, size: 'pill' }
-  return { mode: 'button' }
+  const over = overlapFull(s)
+  // Same side as before: stay put (no jitter while the climber moves under it).
+  if (keep && keep.mode === over.mode && keep.y === over.y) return keep
+  return { ...over, size: 'full' }
 }
