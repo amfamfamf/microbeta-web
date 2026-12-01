@@ -624,7 +624,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   upload step rows, route page cards, job page. Upload % from
   tus; analysis % from v1.25 `uploads.progress` / `jobs.progress` (0–100; read with `select('*')` so an older backend
   does not fail). No number yet: an indeterminate sliding bar (static at reduced motion) and the word alone; the job
-  page keeps its time estimate until the server reports progress.
+  page keeps its time estimate until the server reports progress. The estimate's "time left" (`timeLeftText`) is in
+  seconds under 90 s and in whole minutes after (a 3-minute clip: "About 4 min left").
 - Job page before the result: the uploaded original plays (`.original-video`, signed URL to the `videos` bucket,
   native controls, muted), above the stepper; hidden after the 30-day cleanup.
 
@@ -652,7 +653,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Shrink before upload (v1.26.1, Organize)
 - Storage takes at most 50 MB per video, so each picked video is re-encoded on the device before POST /uploads
   (`lib/compress.ts` → `compress.worker.ts`, WebCodecs + mediabunny 1.66.0, pinned): H.264, short side 720 px (no
-  upscaling), 30 fps, no audio, about 3.5 Mbps (a 60 s video ≈ 26 MB). One video shrinks at a time; the uploads
+  upscaling), 30 fps, no audio. Bitrate by length (v1.27, `bitrateFor`): 3.5 Mbps up to about 101 s, then 45 MB × 8
+  × 0.94 ÷ length (180 s → about 1.97 Mbps), so a 3-minute clip fits 50 MB with margin; still over 50 MB after the
+  encode → one more try at 75 %, then "This video is still over 50 MB after shrinking it. Trim it to the climb." One video shrinks at a time; the uploads
   keep their own two slots, so video 2 shrinks while video 1 uploads. The decision is `planCompress`
   (`lib/compressPlan.ts`): already ≤ 720p and ≤ 45 MB → the original as it is; no WebCodecs/H.264 encoder (or the
   encode fails) → the original if it is ≤ 50 MB, else "Failed" with "This video is 87 MB and this browser can't
@@ -665,7 +668,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Size errors have no Retry: POST /uploads `400 too_large` shows the server's `message`; a 413 (API or storage) shows
   "This video is too large to upload".
 - Measured (desktop Chromium, HEVC 1080p60 iPhone clips): 41.6 MB / 30 s → 12.8 MB in 2.2 s; 86.7 MB / 52 s → 22.9 MB
-  in 3.9 s; 280 MB / 168 s → 73.5 MB in 11.9 s (longer than the 60 s limit, so the server would refuse it). The page
+  in 3.9 s; 280 MB / 168 s → 73.5 MB in 11.9 s at 3.5 Mbps (before v1.27); with the length bitrate → 2.12 Mbps, 42.4 MB. The page
   thread never stalled over 7 ms. Not yet timed on a phone.
 - Resize and color, every source (`GpuFrames`, `lib/hdrFrames.ts`): mediabunny's canvas path would resize with one
   bilinear sample (soft), tone-map HDR (crushed shadows) and re-encode the canvas as BT.709 / sRGB. The backend
@@ -681,9 +684,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   the Mac's hardware H.264 2.06 / 1.96 / 1.90, so the rest of the gap is the encoder). SDR demo frame: Y/U/V equal
   to ffmpeg's lanczos. Encode time (desktop Chrome): IMG_1767 30 s 2.0 → 3.6–4.6 s, vertcity 52 s 4 → 5.2 s,
   greenray 168 s 13 → 17.2 s. No WebGL2 or float render target: the canvas path, still uploads.
-- Pick-time size guard: 1 GB (`MAX_BYTES`, decimal), only a sanity check; over it: "<N> MB is too large to
+- Pick-time size guard: 2 GB (`MAX_BYTES`, decimal; a 3-minute 4K60 iPhone clip is about 1.2–1.5 GB), only a sanity check; over it: "<N> MB is too large to
   process. Trim it to the climb." mediabunny reads the File in ranges (Chromium `slice().stream()`, WebKit
-  `slice(a, b).arrayBuffer()`, 8 MiB cache), never the whole file. The pick page says "Up to 60 seconds each."
+  `slice(a, b).arrayBuffer()`, 8 MiB cache), never the whole file. Length limit 180 s (v1.27, `MAX_SECONDS`); longer
+  is left out ("N s long, the limit is 3 minutes"). The pick page says "Up to 3 minutes each."
 
 ### Duplicate warning (v1.26, Organize)
 - On pick, each video gets a fingerprint (`lib/fingerprint.ts`): "v1:" + size + ":" + SHA-256 hex of the first 2 MB

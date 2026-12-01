@@ -208,7 +208,7 @@ async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[];
       continue
     }
     if (duration > MAX_SECONDS + 0.5) {
-      rejected.push({ name: f.name, why: `${Math.round(duration)} s long, the limit is 60 s` })
+      rejected.push({ name: f.name, why: `${Math.round(duration)} s long, the limit is 3 minutes` })
       continue
     }
     clips.push({ key: newKey('c'), file: f, duration, capturedAt: f.lastModified || Date.now(), outcome: 'attempt' })
@@ -821,7 +821,7 @@ export function GroupUpload() {
           <h1>Add your climbs</h1>
           <p className="muted">
             Pick every video of your session at once: your attempts, your send, and other climbers on the same route.
-            Up to 60 seconds each.
+            Up to 3 minutes each.
           </p>
           <div className="card stack-tight">
             {picker('Add videos', false)}

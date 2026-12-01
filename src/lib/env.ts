@@ -9,9 +9,11 @@ export function siteRoot(): string {
   return window.location.origin + import.meta.env.BASE_URL
 }
 
-export const MAX_SECONDS = 60
+/** v1.27: up to 3 minutes (was 60 s). */
+export const MAX_SECONDS = 180
 /**
- * Pick-time sanity guard only (1 GB, decimal as phones show it): a 60 s 4K60 iPhone clip is about 400–500 MB and
- * shrinks to about 26 MB on the device. The real limits: 60 s here, 50 MB after compression (POST /uploads).
+ * Pick-time sanity guard only (2 GB, decimal as phones show it): a 3-minute 4K60 iPhone clip is about 1.2–1.5 GB and
+ * shrinks on the device (the file is streamed, never read whole). The real limits: 180 s here, 50 MB after
+ * compression (POST /uploads).
  */
-export const MAX_BYTES = 1_000_000_000
+export const MAX_BYTES = 2_000_000_000

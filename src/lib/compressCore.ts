@@ -17,11 +17,11 @@ import {
   type Rotation,
 } from 'mediabunny'
 import { GpuFrames, isHdrTransfer } from './hdrFrames'
-import { noEncoder, planCompress, TARGET_BITRATE, TARGET_FPS, type CompressPlan } from './compressPlan'
+import { bitrateFor, noEncoder, planCompress, SERVER_MAX_BYTES, TARGET_BITRATE, TARGET_FPS, type CompressPlan } from './compressPlan'
 
 export type CompressResult =
   /** Upload this file (the original when `blob` is null). */
-  | { ok: true; blob: Blob | null; plan: CompressPlan['do']; ms: number; width?: number; height?: number; hdr?: boolean }
+  | { ok: true; blob: Blob | null; plan: CompressPlan['do']; ms: number; width?: number; height?: number; hdr?: boolean; bitrate?: number }
   | { ok: false; msg: string }
 
 export interface CompressJob {
@@ -74,47 +74,70 @@ export function compressJob(file: Blob): CompressJob {
         if (plan.do === 'fail') return { ok: false, msg: plan.msg }
         if (plan.do === 'keep' || canceled) return { ok: true, blob: null, plan: plan.do, ms: ms() }
 
-        const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
-        const encode = { frameRate: TARGET_FPS, codec: 'avc', quality: new Quality({ bitrate: TARGET_BITRATE }), forceTranscode: true } as const
-        let video: ConversionVideoOptions = { ...encode, width: plan.width, height: plan.height, fit: 'contain' }
+        // v1.27: clips up to 3 minutes must still fit 50 MB, so the bitrate follows the length (3.5 Mbps up to about
+        // 101 s, about 1.97 Mbps at 180 s). If the encoder still overshoots the server limit, one more try at 75 %.
+        const durationS = await input.computeDuration().catch(() => null)
+        let bitrate = bitrateFor(durationS)
         // Every source: resize (Lanczos-3) and rotate on the GPU and pack I420 with the source's own matrix and color
         // tags (GpuFrames). mediabunny's canvas path would resize with one bilinear sample, tone-map HDR (crushed
         // shadows) and re-encode as BT.709 / sRGB. `rotate` cancels the track rotation so mediabunny passes the decoded
         // frames through untouched.
         try {
           frames = new GpuFrames(plan.width, plan.height, rotation, colorSpace)
-          const fr = frames
-          video = {
-            ...encode,
-            rotate: ((360 - rotation) % 360) as Rotation,
-            process: (sample) => {
-              const f = sample.toVideoFrame()
-              try {
-                return fr.draw(f, sample.timestamp, sample.duration)
-              } finally {
-                f.close()
-              }
-            },
-            processedWidth: plan.width,
-            processedHeight: plan.height,
-          }
         } catch {
           frames = null // no WebGL2 / float target: the canvas path, still a valid upload
         }
-        conversion = await Conversion.init({ input, output, tracks: 'primary', video, audio: { discard: true } })
-        if (!conversion.isValid) return fallback(file.size, ms())
-        if (onProgress) conversion.onProgress = (p) => onProgress(p)
-        try {
-          await conversion.execute()
-        } catch (e) {
-          if (canceled) throw e
-          return fallback(file.size, ms())
+        for (let attempt = 0; ; attempt++) {
+          const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
+          const encode = { frameRate: TARGET_FPS, codec: 'avc', quality: new Quality({ bitrate }), forceTranscode: true } as const
+          const fr = frames
+          const video: ConversionVideoOptions = fr
+            ? {
+                ...encode,
+                rotate: ((360 - rotation) % 360) as Rotation,
+                process: (sample) => {
+                  const f = sample.toVideoFrame()
+                  try {
+                    return fr.draw(f, sample.timestamp, sample.duration)
+                  } finally {
+                    f.close()
+                  }
+                },
+                processedWidth: plan.width,
+                processedHeight: plan.height,
+              }
+            : { ...encode, width: plan.width, height: plan.height, fit: 'contain' }
+          conversion = await Conversion.init({ input, output, tracks: 'primary', video, audio: { discard: true } })
+          if (!conversion.isValid) return fallback(file.size, ms())
+          if (onProgress) conversion.onProgress = (p) => onProgress(p)
+          try {
+            await conversion.execute()
+          } catch (e) {
+            if (canceled) throw e
+            return fallback(file.size, ms())
+          }
+          const buf = (output.target as BufferTarget).buffer
+          if (!buf) return fallback(file.size, ms())
+          if (buf.byteLength > SERVER_MAX_BYTES) {
+            if (attempt === 0 && !canceled) {
+              bitrate = Math.floor(bitrate * 0.75)
+              continue
+            }
+            return { ok: false, msg: 'This video is still over 50 MB after shrinking it. Trim it to the climb.' }
+          }
+          // Rare: the source was already smaller (a tight 720p file just over 45 MB).
+          if (buf.byteLength >= file.size) return { ok: true, blob: null, plan: 'keep', ms: ms() }
+          return {
+            ok: true,
+            blob: new Blob([buf], { type: 'video/mp4' }),
+            plan: 'encode',
+            ms: ms(),
+            width: plan.width,
+            height: plan.height,
+            hdr: hdr && !!frames,
+            bitrate,
+          }
         }
-        const buf = (output.target as BufferTarget).buffer
-        if (!buf) return fallback(file.size, ms())
-        // Rare: the source was already smaller (a tight 720p file just over 45 MB).
-        if (buf.byteLength >= file.size) return { ok: true, blob: null, plan: 'keep', ms: ms() }
-        return { ok: true, blob: new Blob([buf], { type: 'video/mp4' }), plan: 'encode', ms: ms(), width: plan.width, height: plan.height, hdr: hdr && !!frames }
       } finally {
         frames?.dispose()
         input.dispose?.()

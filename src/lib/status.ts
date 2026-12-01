@@ -36,3 +36,15 @@ export function progressPct(progress: number | null | undefined): number | null 
   if (progress == null || !Number.isFinite(progress) || progress <= 0) return null
   return Math.max(0, Math.min(100, Math.round(progress)))
 }
+
+/**
+ * The job page's estimated time left (shown only without real progress). v1.27 clips run up to 3 minutes, so an
+ * estimate can be about 4 minutes: from 90 s on it is in whole minutes ("About 4 min left"), else seconds. Null at
+ * 5 s or less (the page says "Almost done" then).
+ */
+export function timeLeftText(seconds: number): string | null {
+  const s = Math.round(seconds)
+  if (s <= 5) return null
+  if (s < 90) return `About ${s} s left`
+  return `About ${Math.round(s / 60)} min left`
+}
