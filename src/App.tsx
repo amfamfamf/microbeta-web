@@ -1,4 +1,5 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Layout, RequireInvite } from './components/Layout'
 import { AuthProvider } from './lib/auth'
 import { Demo } from './pages/Demo'
@@ -8,6 +9,7 @@ import { JobPage } from './pages/JobPage'
 import { Jobs } from './pages/Jobs'
 import { Landing } from './pages/Landing'
 import { Login, Waitlisted } from './pages/Login'
+import { NotFound } from './pages/NotFound'
 import { SharePage } from './pages/SharePage'
 import { GroupPage } from './pages/GroupPage'
 import { GroupUpload } from './pages/GroupUpload'
@@ -17,6 +19,7 @@ export default function App() {
     <AuthProvider>
       <HashRouter>
         <Layout>
+          <ErrorBoundary>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
@@ -32,8 +35,9 @@ export default function App() {
             <Route path="/groups/:id" element={<RequireInvite><GroupPage /></RequireInvite>} />
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />
             <Route path="/jobs/:id" element={<RequireInvite><JobPage /></RequireInvite>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
+          </ErrorBoundary>
         </Layout>
       </HashRouter>
     </AuthProvider>

@@ -18,6 +18,7 @@ import { deleteJob } from '../lib/thumbs'
 import type { Cue, CueFeedbackRow, FeaturesJson, FeedbackApi, Job, QualityReport, ResultJson, ResultsRow } from '../lib/types'
 import { StatusPill } from '../components/Status'
 import { appState, progressPct, timeLeftText } from '../lib/status'
+import { LazyClimb, LazyFallButton } from '../components/sensei/lazy'
 import { when } from './Jobs'
 
 const STEPS = ['Uploading', 'Analyzing', 'Analyzed'] as const
@@ -178,6 +179,9 @@ function StatusSteps({ job }: { job: Job }) {
           </li>
         ))}
       </ol>
+      {/* One sensei slot (same 112 px box): climbing while analyzing, the fall once it failed (not for a retake). */}
+      {st === 'analyzing' && <LazyClimb className="ss-job" />}
+      {st === 'failed' && !(job.quality && !job.quality.passed) && <LazyFallButton className="ss-job" />}
       {st === 'analyzing' && <AnalysisProgress since={job.updated_at} durationS={job.duration_s} actual={progressPct(job.progress)} />}
       {st === 'failed' && job.quality && !job.quality.passed && <QualityFailed report={job.quality} />}
       {st === 'failed' && !(job.quality && !job.quality.passed) && (

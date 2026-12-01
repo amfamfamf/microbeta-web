@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { ErrorBox, NotConfigured, Spinner } from '../components/Layout'
+import { LazyClimb } from '../components/sensei/lazy'
 import { JoinWaitlistButton } from '../components/WaitlistSheet'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
@@ -26,6 +27,7 @@ export function Login() {
 
   return (
     <div className="stack narrow">
+      <LazyClimb className="ss-hero" />
       <h1>Log in</h1>
       <p className="muted">Use your Google account. If you have an invite, use the account it was sent to.</p>
       <button

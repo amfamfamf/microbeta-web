@@ -108,6 +108,17 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   sensei keeps its own outlines (`--ss-figure-line`, `#06283A` in both themes); skin, beard and hat stay fixed.
   Measured JS per frame (unthrottled, desktop): fall ≤0.4 ms; climb median 0.2 ms, p99 0.5 ms.
 
+- Sensei placements (trial, commit "Sensei placements"; each can be dropped on its own; `components/sensei/lazy.tsx`
+  loads the scene with React.lazy and the class reserves the box, so nothing shifts; one scene per screen):
+  - Job page status card: `SenseiClimb` 112 px wide (`.ss-job`, 168 tall), between the stepper and the progress while
+    Analyzing; when the job fails (not a retake), `SenseiFall` (its own replay button) takes the same 112 px slot above
+    the error banner, so there is no jump. Gone once the result shows (the page is replaced).
+  - Error boundary (any render error in the routes) and 404 (unknown route; it used to redirect home): the empty
+    card's layout with `SenseiFall` 144 px, "Something went wrong" + Reload, or "Page not found" + Go home.
+    QualityFailed ("needs a retake") is unchanged.
+  - Log in: `SenseiClimb` 200 px wide (`.ss-hero`, 300 tall) above the title; the Google button stays above the fold
+    (its bottom at 565 px at 375x812). Not on the signed-out home: that is the demo video feed, fitted to one screen.
+
 ## Components (class → spec)
 
 Header right side (signed in only): the account button alone. No "My climbs" header link: the logo (links to

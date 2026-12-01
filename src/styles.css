@@ -630,6 +630,21 @@ a.vc-icon { text-decoration: none; }
 .empty-card .fall-tap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .empty-card .fall-tap svg { display: block; width: 100%; height: 100%; }
 
+/* Sensei placements (components/sensei/lazy.tsx). The class reserves the box, so the lazy scene loads with no shift. */
+.ss-slot { display: block; }
+.ss-fall-btn {
+  display: block; aspect-ratio: 320 / 480; margin: 0 auto 12px; padding: 0; border: 0; background: none;
+  border-radius: var(--r-inner); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ss-fall-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ss-fall-btn svg { display: block; width: 100%; height: 100%; }
+/* Job page status card: climbing while analyzing, the fall when it failed; one 112 px slot, so no jump between them. */
+.ss-job { display: block; width: 112px; aspect-ratio: 320 / 480; margin: 16px auto 4px; }
+/* Error boundary and 404: the empty card's size. */
+.ss-fall-btn.ss-page { width: 144px; }
+/* Log in: the climbing sensei as the hero, 200 px wide (300 tall); the Google button stays above the fold at 375. */
+.ss-hero { display: block; width: 200px; aspect-ratio: 320 / 480; margin: 0 auto; }
+
 /* Anchored menus (the ⋯ menu, the account menu) */
 .menu {
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 200px;
