@@ -84,11 +84,18 @@ export function Jobs() {
       {error && <ErrorBox message={error} onRetry={retry} />}
       {!jobs && !error && <Spinner />}
       {empty && (
-        // The figure falls once when the card appears; hovering the card (mouse) or tapping the figure replays it.
-        <div className="card center-text empty-card" onPointerEnter={(e) => e.pointerType === 'mouse' && fall.replay()}>
-          <span className="fall-tap" onClick={fall.replay}>
+        // The figure falls once when the card appears. Hovering (mouse), tapping or focusing the figure itself replays it.
+        <div className="card center-text empty-card">
+          <button
+            type="button"
+            className="fall-tap"
+            aria-label="Play the animation again"
+            onPointerEnter={(e) => e.pointerType === 'mouse' && fall.replay()}
+            onFocus={fall.replay}
+            onClick={fall.replay}
+          >
             <FallFigure size={52} replayKey={fall.key} />
-          </span>
+          </button>
           <h2>No climbs yet</h2>
           <p className="muted">Add videos for Sendsei to watch you climb and give tips</p>
           {/* Primary "Add videos"; "Record" shows on touch devices only (AddVideo's CSS). */}

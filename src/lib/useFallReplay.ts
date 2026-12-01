@@ -4,7 +4,7 @@ import { useState } from 'react'
  * Replay control for FallFigure: `key` for the figure, `replay()` to play it again from frame 0 (ignored while it is
  * still playing, so a hover in the middle does not restart it).
  */
-export function useFallReplay(ms = 1400) {
+export function useFallReplay(ms = 1800) {
   const [key, setKey] = useState(0)
   const [busyUntil, setBusyUntil] = useState(() => Date.now() + ms)
   const replay = () => {

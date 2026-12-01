@@ -637,10 +637,12 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one
   `.empty-card` (centred): `FallFigure` (52 px) as its focal point: ClimbFigure's look (`--accent` figure, 2.4
   stroke; `--text-muted` holds at 60 % and a ground line, all whole inside the 48 box). Once when the card appears,
-  1.4 s: on the holds → the right hand slips (a small sag and tilt) → it drops past the holds, speeding up → lands in a
-  crouch on the ground line with a little bounce → rests in the landed pose (arms out, knees wide). Light, not
-  dramatic. It replays from frame 0 (a remount) on mouse hover of the card and on a tap of the figure; a replay
-  during the play is ignored. Reduced motion: the landed pose, no animation. The loader and logo are unchanged.
+  1.8 s, like a real boulder fall: on the holds → the right hand slips (a small sag and tilt) → it drops past the
+  holds, speeding up, feet first → lands on its feet on the pad line, knees bending to absorb it → sits back → rolls
+  onto its back → rests lying on the pad line (head left, one arm over the head, one up, legs up a little). Same 48
+  box, so no layout shift. Light, not dramatic. The figure is its own button (`.fall-tap`, aria-label "Play the
+  animation again", focus ring): mouse hover, tap/click or keyboard focus on it replays from frame 0 (a remount);
+  the rest of the card does not; a replay during the play is ignored. Reduced motion: the lying pose, no animation. The loader and logo are unchanged.
   Then
   "No climbs yet" (h2), the muted line "Add videos for Sendsei to watch you climb and give tips", then primary Add
   videos (+ Record on touch only). The top buttons stay hidden while the list loads; they

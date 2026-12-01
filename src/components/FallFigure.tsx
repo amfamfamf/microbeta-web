@@ -8,8 +8,9 @@ const HOLDS = [
 
 /**
  * My climbs empty card: the stick figure (ClimbFigure's look: `--accent` figure, `--text-muted` holds) on the holds,
- * a hand slips, it drops past the holds and lands in a crouch on the ground line, then rests there. 1.4 s, once when
- * the card appears; `replayKey` changes replay it from frame 0 (remount). Reduced motion: the landed pose only.
+ * a hand slips, it drops past the holds, lands on its feet on the pad (knees bend), sits back and rolls onto its back,
+ * then rests lying on the pad line. 1.8 s, once when the card appears; `replayKey` changes replay it from frame 0
+ * (remount). Reduced motion: the lying pose only.
  * Decorative (aria-hidden).
  */
 export function FallFigure({ size = 52, replayKey = 0 }: { size?: number; replayKey?: number }) {
