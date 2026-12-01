@@ -17,6 +17,8 @@ export interface ClimbGroup {
   wall_hint: WallHint | null
   /** v1.20: set when the group was finalized (videos queued). */
   finalized_at?: string | null
+  /** v1.33: set by the one-call POST /groups; the server starts the route when the last file arrives. */
+  submitted_at?: string | null
   created_at: string
 }
 

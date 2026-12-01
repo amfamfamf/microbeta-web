@@ -47,6 +47,8 @@ export interface Job {
   captured_at?: string | null
   /** v1.25: analysis progress, 0–100 (null before it starts or on an older backend). */
   progress?: number | null
+  /** v1.33: when the video's file reached storage (server only). Null while it is still uploading. */
+  uploaded_at?: string | null
   created_at: string
   updated_at: string
 }

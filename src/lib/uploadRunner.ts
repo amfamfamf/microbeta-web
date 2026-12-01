@@ -4,13 +4,13 @@
  * to `queue` at once (uploads start while the user organizes); the last step's Continue hands the routes over with
  * `start()` and goes to My climbs, which shows a card per route until it is started.
  *
- * Start sequence per route (contract v1.33, live): once every video has a server upload id, one POST /groups with the
- * ids and the route answers; the server starts the route when the last /ready arrives, so the manager only finishes
- * sending the files. Fallback for one release: a reply without `submitted_at` (older backend) means the v1.23/v1.24
- * path, so the manager finalizes once the files are in (missing_uploads: wait, try again, 3 tries 2 s apart).
+ * Start sequence per route (contract v1.33): once every video has a server upload id (the files may still be sending),
+ * one POST /groups with the ids and the route answers (network errors and 5xx are retried; a 4xx makes nothing). The
+ * server starts the route when the last /ready arrives, so the manager only finishes sending the files. No finalize.
+ * From then on My climbs reads the route's state from its `jobs` and `climb_groups` rows (it survives a reload).
  */
 import { logEvent } from './analytics'
-import { createGroup, createUpload, deleteUpload, finalizeGroup, GroupApiError, uploadReady, type GroupRoute } from './api'
+import { createGroup, createUpload, deleteUpload, GroupApiError, uploadReady, type GroupRoute } from './api'
 import { compressVideo } from './compress'
 import { noEncoder } from './compressPlan'
 import { fingerprint } from './fingerprint'
@@ -18,7 +18,7 @@ import { requireSupabase } from './supabase'
 import { uploadThumb } from './thumbs'
 import { UploadAborted, uploadResumable } from './upload'
 import { FinalUploadError, UploadQueue, type Snapshot } from './uploadQueue'
-import { fromStored, isBusy, storeKey, toStored, type LostRoute, type RouteJob, type RouteRun } from './uploadManager'
+import { fromStored, isBusy, storeKey, toStored, type LocalVideo, type LostRoute, type RouteJob, type RouteRun } from './uploadManager'
 
 /** The signed-in user's access token, read fresh for each call (it refreshes in the background). */
 export async function accessToken(): Promise<string> {
@@ -163,15 +163,30 @@ export class UploadManager {
     for (const r of runs) void this.run(r.key)
   }
 
-  /** Retry a route: failed uploads go again, then the start sequence (an existing group is reused). */
+  /** Retry a route: failed uploads go again; before the server has the route, POST /groups again too. */
   retry(routeKey: string): void {
     const r = this.route(routeKey)
-    if (!r || r.status === 'running' || r.status === 'done') {
-      if (r) for (const c of r.clips) this.queue.retry(c.key)
-      return
+    if (!r) return
+    for (const c of r.clips) this.queue.retry(c.key)
+    if (r.status === 'error') {
+      this.patch(routeKey, { status: 'running', error: undefined })
+      void this.run(routeKey)
     }
-    this.patch(routeKey, { status: 'running', error: undefined })
-    void this.run(routeKey)
+  }
+
+  /** Retry from a server card (v1.33): the route's failed uploads go again (tus resumes; same job ids). */
+  retryGroup(groupId: string): void {
+    const r = this.state.routes.find((x) => x.groupId === groupId)
+    if (r) for (const c of r.clips) this.queue.retry(c.key)
+  }
+
+  /** This tab's copy of a video by job id (= upload id), while it has the file. */
+  local = (jobId: string): LocalVideo | undefined => {
+    for (const r of this.state.routes) {
+      const c = r.clips.find((x) => x.jobId === jobId)
+      if (c) return { state: this.queue.getSnapshot()[c.key], size: c.size }
+    }
+    return undefined
   }
 
   /** Remove a lost route's card (its files are gone). */
@@ -191,17 +206,16 @@ export class UploadManager {
   }
 
   /**
-   * v1.33 (live): as soon as every video has a server upload id (POST /uploads answered; the file may still be
-   * sending), one POST /groups with the ids and the route answers; the server starts the route when the last /ready
-   * arrives. Then wait for the files. Old backend (reply without `submitted_at`): finalize once the files are in.
+   * As soon as every video has a server upload id (POST /uploads answered; the file may still be sending), one POST
+   * /groups with the ids and the route answers. Then finish sending the files; the server starts the route on the last
+   * /ready. Once POST /groups answered, My climbs shows the route from the server rows, so the route is "done" here
+   * when its files are settled (a failed one is retried from the card with retryGroup).
    */
   private async run(key: string): Promise<void> {
     const r = this.route(key)
     if (!r) return
     const keys = r.clips.map((c) => c.key)
     try {
-      // Failed uploads get one more try (tus resumes; the upload id, and so the job id, stays the same).
-      for (const k of keys) this.queue.retry(k)
       if (!r.groupId) {
         await this.queue.registered(keys)
         const noId = keys.filter((k) => !this.queue.serverId(k))
@@ -213,56 +227,36 @@ export class UploadManager {
         await this.create(key)
       }
       await this.queue.settled(keys)
-      if (keys.some((k) => !this.queue.uploadId(k))) {
-        this.patch(key, { status: 'error', error: 'A video did not upload.' })
-        return
-      }
-      if (!this.route(key)!.submitted) await this.finalize(key)
       this.patch(key, { status: 'done' })
     } catch (e) {
       this.patch(key, { status: 'error', error: (e as Error).message })
     }
   }
 
-  /** POST /groups (once; a 4xx makes nothing, so Retry may call it again). v1.33: with `route`. */
+  /** POST /groups with `route` (v1.33). Network errors and 5xx: 3 more tries (2, 5, 15 s); a 4xx makes nothing. */
   private async create(key: string): Promise<void> {
     const r = this.route(key)!
     const route: GroupRoute = { utc_offset_min: -new Date().getTimezoneOffset() }
     if (r.colour) route.hold_color = r.colour
     if (r.grade) route.grade = r.grade
     if (typeof r.wall === 'number') route.wall_angle_deg = r.wall
-    const res = await createGroup(
-      null, // the server names the route from colour + grade
-      r.clips.map((c) => ({ upload_id: this.queue.serverId(c.key)!, outcome: c.outcome })),
-      await accessToken(),
-      route,
-    )
-    this.patch(key, { groupId: res.group_id, submitted: !!res.submitted_at })
-    res.videos.forEach((v, i) => {
-      const f = this.files.get(r.clips[i].key)
-      if (f) void uploadThumb({ id: v.job_id, user_id: this.userId }, f)
-    })
-  }
-
-  /** Old path (backend before v1.33, kept one release): finalize with the answers once every file is in. */
-  private async finalize(key: string): Promise<void> {
-    const r = this.route(key)!
-    const body = {
-      hold_color: r.colour,
-      grade: r.grade,
-      wall_angle_deg: typeof r.wall === 'number' ? r.wall : null,
-      utc_offset_min: -new Date().getTimezoneOffset(),
-    }
-    // missing_uploads (v1.23): the server does not see some files yet. Wait for those uploads, then finalize again.
+    const videos = r.clips.map((c) => ({ upload_id: this.queue.serverId(c.key)!, outcome: c.outcome }))
     for (let tries = 0; ; tries++) {
       try {
-        await finalizeGroup(r.groupId!, body, await accessToken())
+        const res = await createGroup(null, videos, await accessToken(), route) // the server names the route
+        this.patch(key, {
+          groupId: res.group_id,
+          clips: r.clips.map((c, i) => ({ ...c, jobId: res.videos[i]?.job_id ?? videos[i].upload_id })),
+        })
+        res.videos.forEach((v, i) => {
+          const f = this.files.get(r.clips[i].key)
+          if (f) void uploadThumb({ id: v.job_id, user_id: this.userId }, f)
+        })
         return
       } catch (e) {
-        if (e instanceof GroupApiError && e.code === 'already_finalized') return
-        if (!(e instanceof GroupApiError && e.code === 'missing_uploads') || tries >= 2) throw e
-        await this.queue.settled(r.clips.map((c) => c.key))
-        await new Promise((res) => setTimeout(res, 2000))
+        const status = e instanceof GroupApiError ? e.status : 0
+        if ((status !== 0 && status < 500) || tries >= 3) throw e
+        await new Promise((res) => setTimeout(res, [2000, 5000, 15000][tries]))
       }
     }
   }

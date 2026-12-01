@@ -10,7 +10,7 @@ import { useGroups } from '../lib/groupsData'
 import { useJobs } from '../lib/jobs'
 import { APP_WORD, appState, worstState, type AppState } from '../lib/status'
 import { useTiles, type Tile } from '../lib/thumbs'
-import { pendingGroupIds } from '../lib/uploadManager'
+import { groupPending } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
 import type { ClimbGroup } from '../lib/groups'
 import type { Job } from '../lib/types'
@@ -65,14 +65,22 @@ export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
   const { state: up } = useUploads()
-  // Routes the upload manager finished: read the names again (the server names a route at start).
-  const groups = useGroups(up.routes.filter((r) => r.status === 'done').length)
-  // A route still starting shows as its upload card, not as a tile (its jobs exist once POST /groups answered).
-  const pending = pendingGroupIds(up.routes)
-  const items = jobs ? tileItems(jobs, groups).filter((i) => !pending.has(i.key)) : []
+  // Read the groups again once POST /groups answers for a handed-over route (v1.33: the row and its name exist then).
+  const groups = useGroups(up.routes.filter((r) => r.groupId).length)
+  // v1.33 pending routes, from the server rows (so they survive a reload): submitted, not started yet.
+  const server = groups
+    .map((g) => ({ group: g, jobs: (jobs ?? []).filter((j) => j.group_id === g.id) }))
+    .filter((x) => groupPending(x.group, x.jobs))
+  const shown = new Set(server.map((x) => x.group.id))
+  // Routes the server rows do not show as pending: before POST /groups answered, it failed, or the rows are behind
+  // (the groups list or a Realtime event not in yet). Their card comes from this tab's uploads.
+  const local = up.routes.filter((r) => r.status !== 'done' && (!r.groupId || !shown.has(r.groupId)))
+  // A pending route shows as its card, not as a tile.
+  const hidden = new Set([...server.map((x) => x.group.id), ...local.flatMap((r) => (r.groupId ? [r.groupId] : []))])
+  const items = jobs ? tileItems(jobs, groups).filter((i) => !hidden.has(i.key)) : []
   const tiles = useTiles(jobs ? items.map((i) => i.cover) : null)
   // Zero state: only the empty card's buttons (no second set at the top). Hidden while loading, so it never flashes.
-  const handedOver = up.routes.some((r) => r.status !== 'done') || up.lost.length > 0
+  const handedOver = server.length > 0 || local.length > 0 || up.lost.length > 0
   const empty = jobs?.length === 0 && !handedOver
   const fall = useFallReplay(FALL_END * 1000)
   useEffect(() => {
@@ -89,7 +97,7 @@ export function Jobs() {
         {(error || (jobs && !empty)) && <AddVideo size="small" />}
       </div>
       {error && <ErrorBox message={error} onRetry={retry} />}
-      <PendingUploads />
+      <PendingUploads server={server} local={local} />
       {!jobs && !error && <Spinner />}
       {empty && (
         // The figure falls once when the card appears. Hovering (mouse), tapping or focusing the figure itself replays it.

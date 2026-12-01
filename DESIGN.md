@@ -641,17 +641,23 @@ no sign-in).
   Continue on Route details hands the routes over and goes to `#/jobs`. Per route (contract v1.33, live): once every
   video has a server upload id (POST /uploads answered; the file may still be sending), one POST /groups with the
   ids, outcomes and `route` {hold_color, grade, wall_angle_deg, utc_offset_min; skipped ones left out}, `name` null.
-  The server starts the route when the last `/ready` arrives; the manager only finishes sending the files (failed
-  ones get one more try; tus resumes, so the job id stays). A 4xx makes nothing, so Retry calls it again. Fallback
-  for one release: a reply without `submitted_at` (older backend) → finalize once every file is in
-  (missing_uploads: wait, finalize again, 3 tries 2 s apart).
-  - My climbs, full width above the 3-column grid: one `.pending-card` per handed-over route until it is started, then the normal tile
-    (its tile stays hidden while the card shows). Name (one line, ellipsis) and "N videos"; "Uploading 2 of 3…" with
-    a bar (share of bytes sent); "Analyzing" with the sliding bar once every byte is sent; "Upload interrupted ·
-    Retry" (`.err`) when an upload failed and the file is still in memory (no Retry for a final failure: its reason
-    instead); the server's message + Retry when POST /groups failed (e.g. today's limit). NotifyOptIn under the cards after a
-    hand-off. After a reload (files gone; routes kept in localStorage `mb.pendingUploads.<user>` for 2 days): "Upload
-    interrupted. Add the video(s) again." with a 44 px ✕ (Dismiss).
+  The server starts the route when the last `/ready` arrives; the manager only finishes sending the files (tus
+  resumes, so the job id stays). Network errors and 5xx: 3 more tries (2, 5, 15 s); a 4xx makes nothing, so the
+  card's Retry calls it again. No finalize (the two-call path is gone from the web). The upload id exists only after
+  on-device shrinking and POST /uploads, so with more than 2 videos the call waits for a free upload slot.
+  - My climbs, full width above the 3-column grid: one `.pending-card` per pending route, then the normal tile (hidden
+    while its card shows). Name (one line, ellipsis) and "N videos". After POST /groups the card comes from the server
+    rows (so it survives a reload): a route is pending while `climb_groups.submitted_at` is set, `finalized_at` is
+    null and a job is still `uploaded`. Per video (`videoState`): uploading = `uploaded` with no `uploaded_at`;
+    analyzing = `uploaded` with `uploaded_at`, or `analyzing`; ready; failed. Card (`serverCard`): "Uploading 2 of
+    3…" with a bar (bytes from this tab), "Analyzing" (sliding bar) once every file is in, "Upload interrupted ·
+    Retry" when this tab still has the file, "Upload interrupted. Add the video(s) again." for a video the server
+    waits for and this tab cannot send (after a reload). A failed job's `error` (e.g. "The upload was interrupted.
+    Upload the video again.") shows under it (`.err`). Before POST /groups answers (or when it failed, or the rows
+    are behind), the card comes from this tab's uploads (`routeCard`), with the server's message + Retry on a
+    failure (429 daily_limit, route codes). NotifyOptIn under the cards after a hand-off. Routes the server never got
+    are kept in localStorage `mb.pendingUploads.<user>` for 2 days: after a reload "Upload interrupted. Add the
+    video(s) again." with a 44 px ✕ (Dismiss).
   - While a route still has videos sending: `.upload-line` "Uploading N videos · keep this tab open", frosted, fixed
     just above the bottom nav on pages that show it (not on the full-screen players); the browser asks before a
     reload or close while any route runs.
