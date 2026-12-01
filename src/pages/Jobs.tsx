@@ -9,7 +9,7 @@ import { useFallReplay } from '../lib/useFallReplay'
 import { useGroups } from '../lib/groupsData'
 import { useJobs } from '../lib/jobs'
 import { APP_WORD } from '../lib/status'
-import { tileItems, type TileItem as Item } from '../lib/climbFeed'
+import { badgeName, tileItems, type TileItem as Item } from '../lib/climbFeed'
 import { useTiles, type Tile } from '../lib/thumbs'
 import { groupPending } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
@@ -99,7 +99,7 @@ function RouteTile({ item, tile }: { item: Item; tile?: Tile }) {
             <video src={`${tile.video}#t=0.5`} muted playsInline preload="metadata" tabIndex={-1} />
           ) : null}
           <span className="tile-badge" aria-hidden>
-            {item.name}
+            {item.group ? badgeName(item.name) : item.name}
           </span>
         </span>
       </Link>

@@ -59,6 +59,13 @@ export function tileItems(jobs: Job[], groups: Pick<ClimbGroup, 'id' | 'name'>[]
   return items.sort((a, b) => b.latest.localeCompare(a.latest))
 }
 
+/**
+ * The tile badge's words (2026-12-01): the server makes route names unique by adding " 2", " 3"… ("Blue V5 2").
+ * The badge drops that number; the link's label keeps the full name, so screen readers can tell them apart. A grade
+ * ("V5") is not touched: only a number after a space is.
+ */
+export const badgeName = (name: string) => name.replace(/\s+\d+$/, '') || name
+
 /** One screen of the feed. */
 export interface FeedVideo {
   job: Job

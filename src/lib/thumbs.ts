@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { objectPath, requireSupabase } from './supabase'
 import type { Job } from './types'
+import { isBlankFrame } from './thumbFrame'
 
 const THUMB_W = 480
 
@@ -15,39 +16,98 @@ export function thumbPath(job: Pick<Job, 'id' | 'user_id'>): string {
 
 /**
  * A JPEG of one frame, at most 480 px wide: 0.5 s in by default, or at `at` (0–1) of the clip's length. Rejects if
- * the browser cannot decode it.
+ * the browser cannot decode it or only gives a black frame.
+ *
+ * iPhone Safari (2026-12-01): a detached <video> with only the `muted` property often never loads data, or seeks
+ * without painting, so drawImage gave an empty or black frame (the Organize box stayed empty). So the element is in
+ * the page (off screen, 1 px), has the muted / playsinline attributes, waits for the seek to paint a frame (video
+ * frame callback, else two animation frames), plays muted for a moment when no seek event comes, and checks that the
+ * frame is not black.
  */
 export function makeThumb(file: File, at?: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
-    const v = document.createElement('video')
+    const v = document.createElement('video') as HTMLVideoElement & {
+      requestVideoFrameCallback?: (cb: () => void) => number
+    }
     v.muted = true
     v.playsInline = true
+    v.setAttribute('muted', '')
+    v.setAttribute('playsinline', '')
+    v.setAttribute('webkit-playsinline', '')
     v.preload = 'auto'
+    v.style.cssText = 'position:fixed;left:-10px;top:-10px;width:1px;height:1px;opacity:0;pointer-events:none'
+    let settled = false
+    const timers: number[] = []
     const done = (fn: () => void) => {
-      clearTimeout(timer)
-      URL.revokeObjectURL(url)
+      if (settled) return
+      settled = true
+      timers.forEach((t) => clearTimeout(t))
+      v.pause()
       v.removeAttribute('src')
       v.load()
+      v.remove()
+      URL.revokeObjectURL(url)
       fn()
     }
-    const timer = setTimeout(() => done(() => reject(new Error('thumbnail timeout'))), 8000)
-    v.onloadeddata = () => {
-      const d = v.duration || 1
-      v.currentTime = at != null ? Math.min(d - 0.05, Math.max(0, d * at)) : Math.min(0.5, d / 2)
+    timers.push(window.setTimeout(() => done(() => reject(new Error('thumbnail timeout'))), 8000))
+    const target = () => {
+      const d = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 1
+      return at != null ? Math.min(d - 0.05, Math.max(0.05, d * at)) : Math.min(0.5, d / 2)
     }
-    v.onseeked = () => {
+    let drawn = false
+    const draw = () => {
+      if (settled || drawn) return
+      drawn = true
       const scale = Math.min(1, THUMB_W / (v.videoWidth || THUMB_W))
       const c = document.createElement('canvas')
       c.width = Math.round(v.videoWidth * scale)
       c.height = Math.round(v.videoHeight * scale)
-      const ctx = c.getContext('2d')
+      const ctx = c.getContext('2d', { willReadFrequently: true })
       if (!ctx || !c.width) return done(() => reject(new Error('no frame')))
       ctx.drawImage(v, 0, 0, c.width, c.height)
+      let blank = false
+      try {
+        blank = isBlankFrame(ctx.getImageData(0, 0, c.width, c.height).data)
+      } catch {
+        // A tainted canvas cannot be read: keep the frame.
+      }
+      if (blank) return done(() => reject(new Error('blank frame')))
       c.toBlob((b) => done(() => (b ? resolve(b) : reject(new Error('no blob')))), 'image/jpeg', 0.75)
     }
+    // Draw once the seeked frame is actually painted.
+    const afterPaint = () => {
+      if (v.requestVideoFrameCallback) {
+        v.requestVideoFrameCallback(draw)
+        // Some browsers do not call it for a paused, off-screen video: draw anyway a little later.
+        timers.push(window.setTimeout(draw, 400))
+      } else requestAnimationFrame(() => requestAnimationFrame(draw))
+    }
+    let seekAsked = false
+    const seek = () => {
+      if (seekAsked) return
+      seekAsked = true
+      v.currentTime = target()
+      // No seeked event (iOS before data is loaded): play muted for a moment, then pause at the frame we have.
+      timers.push(
+        window.setTimeout(() => {
+          if (settled) return
+          v.play()
+            .then(() => {
+              v.pause()
+              afterPaint()
+            })
+            .catch(() => afterPaint())
+        }, 2500),
+      )
+    }
+    v.onloadedmetadata = seek
+    v.onloadeddata = seek
+    v.onseeked = afterPaint
     v.onerror = () => done(() => reject(new Error('cannot decode')))
+    document.body.appendChild(v)
     v.src = url
+    v.load()
   })
 }
 
