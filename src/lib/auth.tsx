@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { logEvent } from './analytics'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { siteRoot } from './env'
@@ -29,6 +30,20 @@ function cleanAuthParams() {
   window.history.replaceState(null, '', url.pathname + url.search + url.hash)
 }
 
+/** A first sign-in (the account was made in the last 2 minutes) counts as sign_up, once per account on this device. */
+function countSignUp(u: { id: string; created_at?: string; last_sign_in_at?: string }) {
+  const made = Date.parse(u.created_at ?? '')
+  if (!Number.isFinite(made) || Date.now() - made > 120_000) return
+  const key = `ss-signup-${u.id}`
+  try {
+    if (localStorage.getItem(key)) return
+    localStorage.setItem(key, '1')
+  } catch {
+    // Storage blocked: count it anyway (rare double count over losing the event).
+  }
+  logEvent('sign_up', { provider: 'google' })
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!supabase)
   const [session, setSession] = useState<Session | null>(null)
@@ -43,7 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReady(true)
       cleanAuthParams()
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_IN' && s) countSignUp(s.user)
       setSession(s)
       setReady(true)
     })

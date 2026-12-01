@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useResultView } from '../lib/analytics'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { ResultView } from '../components/ResultView'
@@ -181,6 +182,7 @@ function ClimbItem({
   onDeleted: () => void
 }) {
   const feedback = useCueFeedback(job)
+  useResultView(job.id, entry?.kind === 'result' ? entry.data.result : null, active)
   const send = job.outcome === 'send'
   if (!entry) return <Spinner label="Loading video…" />
   if (entry.kind === 'error') return <ErrorBox message={entry.message} onRetry={onRetry} />

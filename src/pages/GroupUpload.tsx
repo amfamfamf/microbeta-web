@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { logEvent } from '../lib/analytics'
 import { NotifyOptIn } from '../components/ReadyNotice'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -136,12 +137,20 @@ function makeQueue() {
     send: (file, path, onProgress) => {
       let inner: { abort: () => void } | null = null
       let stopped = false
-      const promise = accessToken().then((t) => {
-        if (stopped) throw new UploadAborted()
-        const up = uploadResumable({ file, bucket: 'videos', objectName: path, accessToken: t, onProgress })
-        inner = up
-        return up.promise
-      })
+      const t0 = performance.now()
+      const mb = Math.round(file.size / 1e5) / 10
+      logEvent('upload_start', { mb })
+      const promise = accessToken()
+        .then((t) => {
+          if (stopped) throw new UploadAborted()
+          const up = uploadResumable({ file, bucket: 'videos', objectName: path, accessToken: t, onProgress })
+          inner = up
+          return up.promise
+        })
+        .then((r) => {
+          logEvent('upload_finish', { mb, seconds: Math.round((performance.now() - t0) / 1000) })
+          return r
+        })
       return {
         promise,
         abort: () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { logEvent } from '../lib/analytics'
 import { createPortal } from 'react-dom'
 import type { CueFlag, CueRating, FeedbackApi } from '../lib/types'
 
@@ -33,6 +34,7 @@ export function CueThumbs({ index, feedback }: { index: number; feedback: Feedba
     setStatus('saving')
     try {
       await feedback.save(index, patch)
+      if (patch.rating !== undefined) logEvent('tip_rated', { rating: patch.rating ?? 'none', cue: index })
       setStatus('saved')
     } catch {
       setStatus('error')
