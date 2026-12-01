@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-
-/** One wheel or trackpad gesture moves one item: after a move, wheel events are ignored until they pause this long. */
-const WHEEL_QUIET_MS = 220
-/** A wheel gesture needs at least this much travel to move. */
-const WHEEL_MIN = 24
+import { newWheelGate, wheelStep } from './wheelGate'
 /** The first this-many px of a drag decide its direction (up/down = feed, sideways = tips, handled by the item). */
 const LOCK_PX = 10
 /** A release moves on when the drag went this share of the frame, or was this fast (px/ms). */
@@ -77,33 +73,21 @@ export function useFeedNav(slots: number, start: number, frameRef: RefObject<HTM
     setDrag(null)
   }
 
-  // Wheel and trackpad: one item per gesture.
+  // Wheel and trackpad: one item per gesture, a new flick inside the last one's inertia tail included (wheelGate).
   useEffect(() => {
     const frame = frameRef.current
     if (!frame) return
-    let lockedUntilQuiet = false
-    let quiet = 0
-    let acc = 0
+    let gate = newWheelGate()
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return // pinch zoom
       e.preventDefault()
-      window.clearTimeout(quiet)
-      quiet = window.setTimeout(() => {
-        lockedUntilQuiet = false
-        acc = 0
-      }, WHEEL_QUIET_MS)
-      if (lockedUntilQuiet) return
-      acc += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-      if (Math.abs(acc) < WHEEL_MIN) return
-      lockedUntilQuiet = true
-      goTo(activeRef.current + (acc > 0 ? 1 : -1))
-      acc = 0
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * frame.clientHeight : e.deltaY
+      const r = wheelStep(gate, dy, e.timeStamp)
+      gate = r.gate
+      if (r.move) goTo(activeRef.current + r.move)
     }
     frame.addEventListener('wheel', onWheel, { passive: false })
-    return () => {
-      frame.removeEventListener('wheel', onWheel)
-      window.clearTimeout(quiet)
-    }
+    return () => frame.removeEventListener('wheel', onWheel)
   }, [goTo, frameRef])
 
   // Keys: ↑/↓ and PageUp/PageDown move one item (not while typing, on the scrubber, or with a sheet open).
