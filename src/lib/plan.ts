@@ -44,8 +44,8 @@ const TEST_LABEL: Record<string, { name: string; unit: string }> = {
   lsit_s: { name: 'L-sit', unit: 's' },
   pullups_max: { name: 'Pull-ups in a row', unit: '' },
   pullup_1rm_added_kg: { name: '1-rep-max pull-up', unit: '× bodyweight' },
-  finger_hang_s: { name: 'Finger hang endurance, 20 mm', unit: 's' },
-  finger_1rm_added_kg: { name: '1-rep-max finger hang, 20 mm, 7 s', unit: '× bodyweight' },
+  finger_hang_s: { name: 'Finger hang endurance, 20 mm, half crimp', unit: 's' },
+  finger_1rm_added_kg: { name: '1-rep-max finger hang, 20 mm, half crimp, 7 s', unit: '× bodyweight' },
   // Older plans (v1.29)
   hang_20mm_10s_kg: { name: 'Hang, 20 mm, 10 s', unit: 'kg added' },
   lockoff_90_s: { name: 'Lock-off at 90°', unit: 's' },

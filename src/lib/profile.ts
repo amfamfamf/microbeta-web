@@ -42,9 +42,12 @@ export const TESTS: { field: TestField; key: Exclude<keyof StrengthTests, 'teste
   { field: 'lsit', key: 'lsit_s', kind: 'seconds', lo: 0, hi: 300, label: 'L-sit', how: 'Legs straight out in front, on the floor or on bars. Hold as long as you can.' },
   { field: 'pullups', key: 'pullups_max', kind: 'count', lo: 0, hi: 60, label: 'Max pull-ups', how: 'Most pull-ups in a row, chin over the bar, full hang between.' },
   { field: 'pullup1rm', key: 'pullup_1rm_added_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max pull-up', how: 'Most weight added for one pull-up. Negative if you need assistance.' },
-  { field: 'hangEnd', key: 'finger_hang_s', kind: 'seconds', lo: 0, hi: 600, label: 'Finger hang endurance, 20 mm', how: 'Hang on a 20 mm edge, bodyweight, as long as you can.' },
-  { field: 'hang1rm', key: 'finger_1rm_added_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max finger hang, 20 mm, 7 s', how: 'Most weight added that you can hold 7 s on a 20 mm edge.' },
+  { field: 'hangEnd', key: 'finger_hang_s', kind: 'seconds', lo: 0, hi: 600, label: 'Finger hang endurance, 20 mm, half crimp', how: 'Half crimp on a 20 mm edge, bodyweight. Hang as long as you can.' },
+  { field: 'hang1rm', key: 'finger_1rm_added_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max finger hang, 20 mm, half crimp, 7 s', how: 'Most weight added that you can hold 7 s in a half crimp on a 20 mm edge.' },
 ]
+/** v1.32: sets the strength targets. null = not set. */
+export type Sex = 'male' | 'female'
+
 export interface ProfileRow {
   user_id?: string
   height_cm: number | null
@@ -52,6 +55,8 @@ export interface ProfileRow {
   wingspan_cm: number | null
   max_grade: string | null
   days_per_week: number | null
+  /** v1.32 (optional). */
+  sex?: Sex | null
   injuries: Injury[]
   strength_tests: StrengthTests | null
   updated_at?: string
@@ -74,6 +79,8 @@ export interface ProfileForm {
   wingspanIn: string
   grade: string
   days: string
+  /** '' = not set. */
+  sex: '' | Sex
   injuries: { area: Area; side: Side; status: Status; severity: Severity; note: string }[]
   /** The six tests, as typed. Loads (1RMs) are in the form's units. */
   tests: Record<TestField, string>
@@ -118,7 +125,7 @@ const massText = (kg: number | null | undefined, units: Units) => (kg == null ? 
 const emptyTests = (): Record<TestField, string> => ({ barHang: '', lsit: '', pullups: '', pullup1rm: '', hangEnd: '', hang1rm: '' })
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', injuries: [], tests: emptyTests() }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', sex: '', injuries: [], tests: emptyTests() }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -135,6 +142,7 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     wingspanIn: wi,
     grade: row.max_grade ?? '',
     days: str(row.days_per_week),
+    sex: row.sex === 'male' || row.sex === 'female' ? row.sex : '',
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
     tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
   }
@@ -217,7 +225,7 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 
   if (Object.keys(errors).length) return { row: null, errors }
   return {
-    row: { height_cm, weight_kg, wingspan_cm, max_grade, days_per_week, injuries, strength_tests: hasAny ? tests : null },
+    row: { height_cm, weight_kg, wingspan_cm, max_grade, days_per_week, sex: f.sex || null, injuries, strength_tests: hasAny ? tests : null },
     errors,
   }
 }

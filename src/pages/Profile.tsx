@@ -186,6 +186,15 @@ export function Profile() {
           />
           <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} error={errors.weight} onChange={(v) => edit({ weight: v })} />
         </div>
+        <div className="profile-grid">
+          <Pick
+            label="Sex"
+            hint="Sets your strength targets"
+            value={form.sex}
+            onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })}
+            options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]}
+          />
+        </div>
       </section>
 
       <section className="card profile-section" aria-labelledby="pf-climb">

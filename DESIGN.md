@@ -835,7 +835,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   Cards (`.card.profile-section`, h2 18/24), in order:
   - Body: units chips "cm, kg" / "ft, lb" in the header (right). Height, Wingspan ("Fingertip to fingertip") and
     Weight on one row (`.profile-body-row`, flex-wrap, 84 px base; imperial ft + in fields 150 px, so they wrap
-    two and one). Units default to ft/lb for US English, else cm/kg; the last choice is remembered (`ss-units`);
+    two and one). Under it, "Sex" (v1.32, optional select: Not set / Male / Female; hint "Sets your strength
+    targets"; half width). Units default to ft/lb for US English, else cm/kg; the last choice is remembered (`ss-units`);
     switching converts every value, the 1RM loads included.
   - Climbing: "Hardest grade you can send in 1–2 sessions" (hint "Your current level, not your all-time best"; VB–V17 select) and "Days a week you train": seven 40 px `.day-btn` buttons in
     one row (role radiogroup, the chosen one `--primary`; tap the chosen one again to clear; arrows move the choice,
@@ -843,7 +844,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   - Strength (a normal section, no "optional"): muted "The plan compares these with rough targets for your grade.
     Fill in any you have tested." Six tests (`TESTS` in `lib/profile.ts`, contract keys in one place), each: label,
     a muted one-line how-to, then a 140 px box with its unit: Bar hang (s), L-sit (s), Max pull-ups, 1-rep-max
-    pull-up (added kg/lb, negative = assisted), Finger hang endurance 20 mm (s), 1-rep-max finger hang 20 mm 7 s
+    pull-up (added kg/lb, negative = assisted), Finger hang endurance 20 mm half crimp (s), 1-rep-max finger hang 20 mm half crimp 7 s
     (added). With a weight, each 1RM shows "129% of bodyweight" (13 px semibold) beside its box: (bodyweight +
     added) ÷ bodyweight. No lock-off, no "Tested on": `tested_at` becomes today when any test value differs from the
     saved ones, else it keeps its date; no tests → `strength_tests` null.

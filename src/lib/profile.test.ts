@@ -9,6 +9,7 @@ const row: ProfileRow = {
   wingspan_cm: 183,
   max_grade: 'V5',
   days_per_week: 3,
+  sex: 'female',
   injuries: [{ area: 'finger', side: 'left', status: 'current', severity: 'mild', note: null }],
   strength_tests: { pullups_max: 10, pullup_1rm_added_kg: 20, tested_at: '2026-11-01' },
 }
@@ -41,7 +42,7 @@ test('switching units keeps the values (and keeps half-typed text)', () => {
 
 test('empty form is a valid, empty profile', () => {
   assert.deepEqual(toRow(emptyForm()).row, {
-    height_cm: null, weight_kg: null, wingspan_cm: null, max_grade: null, days_per_week: null, injuries: [], strength_tests: null,
+    height_cm: null, weight_kg: null, wingspan_cm: null, max_grade: null, days_per_week: null, sex: null, injuries: [], strength_tests: null,
   })
 })
 
@@ -79,4 +80,11 @@ test('1RM as % of bodyweight (total load ÷ bodyweight)', () => {
   assert.equal(pctOfBodyweight({ ...f, weight: '' }, 'pullup1rm'), null)
   const lb = switchUnits(f, 'imperial')
   assert.equal(pctOfBodyweight(lb, 'pullup1rm'), '129% of bodyweight')
+})
+
+test('sex (v1.32): optional; unknown values read as not set', () => {
+  assert.equal(formFromRow(row, 'metric').sex, 'female')
+  assert.equal(formFromRow({ ...row, sex: undefined }, 'metric').sex, '')
+  assert.equal(formFromRow({ ...row, sex: 'other' as never }, 'metric').sex, '')
+  assert.equal(toRow({ ...emptyForm(), sex: 'male' }).row!.sex, 'male')
 })
