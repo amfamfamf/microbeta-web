@@ -1,12 +1,15 @@
 import { fetchJson } from './api'
 import { forDisplay } from './groups'
 import { objectPath, requireSupabase } from './supabase'
+import { thumbPath } from './thumbs'
 import type { FeaturesJson, Job, ResultJson, ResultsRow } from './types'
 
 export interface LoadedResult {
   result: ResultJson
   features: FeaturesJson
   videoUrl: string
+  /** The upload's thumbnail (v1.3, best effort) as the video's poster, so the box is never black. */
+  posterUrl?: string
 }
 
 /**
@@ -28,8 +31,18 @@ export async function loadJobResult(job: Job): Promise<LoadedResult> {
   if (se || !videoUrl || !featuresUrl) {
     throw new Error('We could not open the result files. Reload the page; if it keeps failing, upload the video again.')
   }
-  const features = await fetchJson<FeaturesJson>(featuresUrl, 'overlay data')
-  return { result: forDisplay(r.result, job.outcome), features, videoUrl }
+  const [features, posterUrl] = await Promise.all([fetchJson<FeaturesJson>(featuresUrl, 'overlay data'), thumbUrl(job)])
+  return { result: forDisplay(r.result, job.outcome), features, videoUrl, posterUrl }
+}
+
+/** Signed URL of the upload's thumbnail (`videos/{base}/thumb.jpg`), or undefined (none, or not signed). */
+export async function thumbUrl(job: Job): Promise<string | undefined> {
+  try {
+    const { data } = await requireSupabase().storage.from('videos').createSignedUrl(thumbPath(job), 3600)
+    return data?.signedUrl ?? undefined
+  } catch {
+    return undefined
+  }
 }
 
 /**

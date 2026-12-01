@@ -617,8 +617,11 @@ no sign-in).
   redirect here). A route tile on My climbs opens it. Every video of the climb is one item (a video is never split
   into "Attempt 1, Attempt 2"; with `compact` the player has no attempt chips or Full video, and an attempt still
   starts at its trim start). A send plays its whole video (2026-12-01): its trim window comes from fall detection and
-  can be a few seconds of a long send, so ResultView ignores it when `result.outcome = 'send'`. Every player does
-  one tiny seek (0.001 s) on load when it starts at 0, so Safari paints the first frame instead of black. Full
+  can be a few seconds of a long send, so ResultView ignores it when `result.outcome = 'send'`. Every player
+  (result, raw clip, job page) shows the upload's thumbnail (`videos/{base}/thumb.jpg`, best effort) as its poster,
+  and on `loadeddata` seeks to 0.05 s when it starts before that (`lib/firstFrame.ts`), so the box is never black
+  (Safari, and Chrome on a cold load, paint nothing until a seek with data loaded; 2026-12-01: a 0.001 s seek at
+  `loadedmetadata` was not enough). Full
   screen (2026-12-01): no app bar; the feed fills `100dvh` with the safe areas as padding, on `--vc-stage-bg`, so a
   9:16 video on a taller phone has dark bands above and below (no light page bands, no gap above the feed). The
   video is letterboxed (contain), not cropped; the control row, ▲/▼ and the scrubber sit on the video, inside the

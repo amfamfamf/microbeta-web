@@ -6,9 +6,10 @@ import { ShareButton } from '../components/ShareButton'
 import { ProgressLine } from '../components/Status'
 import { useAuth } from '../lib/auth'
 import { climbOrder } from '../lib/climbOrder'
+import { paintFirstFrame } from '../lib/firstFrame'
 import { useCueFeedback } from '../lib/cueFeedback'
 import { useFeedNav } from '../lib/feedNav'
-import { loadJobResult, originalVideoUrl, type LoadedResult } from '../lib/jobResult'
+import { loadJobResult, originalVideoUrl, thumbUrl, type LoadedResult } from '../lib/jobResult'
 import { useJobs } from '../lib/jobs'
 import type { Job } from '../lib/types'
 import { DeleteVideo, JobMore } from './JobPage'
@@ -17,7 +18,7 @@ const BACK = { to: '/jobs', label: 'Back to My climbs' }
 
 type Entry =
   | { kind: 'result'; data: LoadedResult }
-  | { kind: 'raw'; url: string | null }
+  | { kind: 'raw'; url: string | null; poster?: string }
   | { kind: 'error'; message: string }
 
 /** What an item shows: its result (ready), or the uploaded video (not analyzed yet, or failed). */
@@ -105,7 +106,7 @@ function ClimbFeed({
         loadJobResult(j)
           .then((data) => done({ kind: 'result', data }))
           .catch((err: Error) => done({ kind: 'error', message: err.message }))
-      else originalVideoUrl(j).then((url) => done({ kind: 'raw', url }))
+      else Promise.all([originalVideoUrl(j), thumbUrl(j)]).then(([url, poster]) => done({ kind: 'raw', url, poster }))
     }
   }, [active, list, nonce])
   const retryOne = (j: Job) => {
@@ -180,6 +181,7 @@ function ClimbItem({
         result={entry.data.result}
         features={entry.data.features}
         videoUrl={entry.data.videoUrl}
+        poster={entry.data.posterUrl}
         preload={active ? 'auto' : 'metadata'}
         compact
         fill
@@ -198,6 +200,7 @@ function ClimbItem({
   return (
     <RawClip
       url={entry.url}
+      poster={entry.poster}
       active={active}
       steps={steps}
       actions={<JobMore job={job} buttonClass="vc-icon" onDeleted={onDeleted} />}
@@ -233,7 +236,7 @@ const BackIcon = () => (
  * A video with no result yet (analyzing) or a failed one: the uploaded video with the browser's own controls, the same
  * control row on top (back; ⋯), and the status card in the tip card's place.
  */
-function RawClip({ url, active, steps, actions, note }: { url: string | null; active: boolean; steps?: ReactNode; actions: ReactNode; note: ReactNode }) {
+function RawClip({ url, poster, active, steps, actions, note }: { url: string | null; poster?: string; active: boolean; steps?: ReactNode; actions: ReactNode; note: ReactNode }) {
   const ref = useRef<HTMLVideoElement>(null)
   const [ar, setAr] = useState(9 / 16)
   useEffect(() => {
@@ -248,6 +251,7 @@ function RawClip({ url, active, steps, actions, note }: { url: string | null; ac
               <video
                 ref={ref}
                 src={url}
+                poster={poster}
                 controls
                 muted
                 playsInline
@@ -256,8 +260,8 @@ function RawClip({ url, active, steps, actions, note }: { url: string | null; ac
                 onLoadedMetadata={(e) => {
                   const v = e.currentTarget
                   if (v.videoWidth && v.videoHeight) setAr(v.videoWidth / v.videoHeight)
-                  if (v.currentTime === 0) v.currentTime = 0.001 // paint the first frame (see ResultView)
                 }}
+                onLoadedData={(e) => paintFirstFrame(e.currentTarget)}
               />
             ) : (
               <p className="video-error">The video is not available.</p>

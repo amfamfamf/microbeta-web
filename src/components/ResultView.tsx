@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { paintFirstFrame } from '../lib/firstFrame'
 import { createPortal } from 'react-dom'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
@@ -14,6 +15,8 @@ interface Props {
   result: ResultJson
   features: FeaturesJson
   videoUrl: string
+  /** Shown until the first frame paints. */
+  poster?: string
   /** Video preload. Public demo clips use 'metadata' so a visit does not pull the whole file. */
   preload?: 'auto' | 'metadata'
   /** Called each time the video starts playing (demo play count). */
@@ -137,7 +140,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen, clipSteps, note }: Props) {
+export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, fullscreen, clipSteps, note }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -696,6 +699,7 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
           <video
             ref={videoRef}
             src={videoUrl}
+            poster={poster}
             playsInline
             muted
             preload={preload}
@@ -706,13 +710,8 @@ export function ResultView({ result, features, videoUrl, preload = 'auto', onPla
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
-            onLoadedMetadata={(e) => {
-              const v = e.currentTarget
-              if (Number.isFinite(v.duration)) setDuration(v.duration)
-              // Paint the first frame: Safari (and some embedded views) show black until the video seeks once, and a
-              // clip that starts at 0 is never sought. A tiny seek costs nothing.
-              if (v.currentTime === 0) v.currentTime = Math.max(lo, 0.001)
-            }}
+            onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
+            onLoadedData={(e) => paintFirstFrame(e.currentTarget, lo)}
             onError={() => setVideoError(true)}
             onClick={() => !swiped.current && togglePlay()}
           />

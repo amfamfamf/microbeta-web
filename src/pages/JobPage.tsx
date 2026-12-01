@@ -321,6 +321,7 @@ function ReadyResult({ job }: { job: Job }) {
         result={data.result}
         features={data.features}
         videoUrl={data.videoUrl}
+        poster={data.posterUrl}
         fill
         back={job.group_id ? { to: `/climbs/${job.group_id}?v=${job.id}`, label: 'Back to the climb' } : { to: '/jobs', label: 'Back to My climbs' }}
         actions={
