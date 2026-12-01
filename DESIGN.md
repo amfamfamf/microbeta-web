@@ -827,7 +827,21 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Fields two to a row (one under 360 px), 40 px pills like the select boxes, unit inside the box on the right. Units
   default to ft/lb for US English, else cm/kg; the last choice is remembered; switching converts the values.
 - Checks before saving (`lib/profile.ts`): each bad field gets its own `.err` line and a `--danger` border; the line
-  by Save says "Fix the fields marked above, then tap Save again." Saved: "Saved." (`.ok`).
+  by Save says "Fix the fields marked above, then tap Save again." Saved: "Saved." (`.ok`) and a link "Make or see
+  your training plan".
 - Privacy line (muted): "Only you can see your profile. Sendsei uses it for your training plan and never shows it
   to anyone. You can delete it at any time." "Delete profile" (danger link, only when saved) asks first ("Your
   videos and plans stay.").
+
+### Training plan (2026-12-01, `/plan`, contract v1.29 §2)
+- Account menu → "Training plan". Shows the newest `training_plans` row. No profile: a card "Save your climber
+  profile first…" with "Set up my profile". Profile but no plan: "Make my plan" (POST /plans; "Making your plan…" and
+  muted "This takes up to 30 seconds."; errors from `planError` as an `.err` line under the button).
+- Plan view, top to bottom: H1 + muted "Made {date} · N days a week"; `see_physio` lines in a `.banner.warn` (plus
+  "This plan has no climbing sessions until then." when status is `see_physio`); the disclaimer as a `.banner.info`
+  on every view (never behind a tap); the summary; cards "What to work on" (focus), "Strength gaps"
+  ("Pull-ups in a row: 6 (target 10 for V5)"), "Left out for safety" (name + reason); "Your week": 7 day cards
+  (label "DAY N" muted caps, length right; title 16/22; blocks "name … 4 × 3 a side · rest 2 min"; muted note).
+  Rest days are outlined (`--border`), not filled. Footer: "Changed your profile or climbed more? Make a new plan.
+  You can make 5 a day." + "Edit profile" link + ghost "Make a new plan".
+- Events: `plan_made` {status, days, source}, `plan_view` {status} once per plan.

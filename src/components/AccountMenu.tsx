@@ -46,6 +46,7 @@ export function AccountMenu() {
   const nav = useNavigate()
   const items: MoreItem[] = [
     { label: 'Climber profile', onSelect: () => nav('/profile') },
+    { label: 'Training plan', onSelect: () => nav('/plan') },
     { label: 'Sign out', onSelect: () => void signOut() },
   ]
   return (

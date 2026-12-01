@@ -1344,3 +1344,24 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .profile-actions p { margin: 0; min-height: 20px; text-align: center; }
 .profile-actions .link-btn { align-self: center; }
 .link-btn.danger { color: var(--danger); }
+
+/* Training plan (2026-12-01). Disclaimer always shown as an info banner; sections are cards; the week is a list of
+   day cards (rest days quieter). */
+.plan-page h2 { margin: 0; font: 600 18px/24px var(--font-ui); }
+.plan-page h3 { margin: 0; font: 600 16px/22px var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
+.plan-summary { margin: 0; }
+.plan-section { display: flex; flex-direction: column; gap: 10px; }
+.plan-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.plan-list li { display: flex; flex-direction: column; gap: 2px; }
+.plan-week { display: flex; flex-direction: column; gap: 10px; }
+.plan-days { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.plan-day { display: flex; flex-direction: column; gap: 8px; }
+.plan-day.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border); padding-block: 10px; }
+.plan-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.plan-day-n { font: 600 13px/16px var(--font-ui); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.plan-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.plan-blocks li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.plan-note { margin: 0; color: var(--text-muted); }
+.plan-make { display: flex; flex-direction: column; gap: 8px; }
+.plan-make p { margin: 0; min-height: 0; }
+.plan-footer p { margin: 0; }
