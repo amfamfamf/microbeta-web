@@ -43,9 +43,9 @@ const TEST_LABEL: Record<string, { name: string; unit: string }> = {
   bar_hang_s: { name: 'Bar hang', unit: 's' },
   lsit_s: { name: 'L-sit', unit: 's' },
   pullups_max: { name: 'Pull-ups in a row', unit: '' },
-  pullup_1rm_kg: { name: '1-rep-max pull-up', unit: 'kg added' },
-  hang_20mm_endurance_s: { name: 'Finger hang endurance, 20 mm', unit: 's' },
-  hang_20mm_7s_1rm_kg: { name: '1-rep-max finger hang, 20 mm, 7 s', unit: 'kg added' },
+  pullup_1rm_added_kg: { name: '1-rep-max pull-up', unit: '× bodyweight' },
+  finger_hang_s: { name: 'Finger hang endurance, 20 mm', unit: 's' },
+  finger_1rm_added_kg: { name: '1-rep-max finger hang, 20 mm, 7 s', unit: '× bodyweight' },
   // Older plans (v1.29)
   hang_20mm_10s_kg: { name: 'Hang, 20 mm, 10 s', unit: 'kg added' },
   lockoff_90_s: { name: 'Lock-off at 90°', unit: 's' },
@@ -55,7 +55,9 @@ const TEST_LABEL: Record<string, { name: string; unit: string }> = {
 export function gapText(g: Plan['gaps'][number]): string {
   const t = TEST_LABEL[g.test] ?? { name: g.test, unit: '' }
   const u = t.unit ? ` ${t.unit}` : ''
-  return `${t.name}: ${g.value}${u} (target ${g.target}${u} for ${g.grade})`
+  // v1.31: a 1RM gap's value and target are bodyweight ratios (1.2 = 20% added): two decimals.
+  const n = (x: number) => (t.unit.startsWith('×') ? x.toFixed(2) : String(x))
+  return `${t.name}: ${n(g.value)}${u} (target ${n(g.target)}${u} for ${g.grade})`
 }
 
 /** "4 × 3 a side · rest 2 min". */

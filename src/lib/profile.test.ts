@@ -10,7 +10,7 @@ const row: ProfileRow = {
   max_grade: 'V5',
   days_per_week: 3,
   injuries: [{ area: 'finger', side: 'left', status: 'current', severity: 'mild', note: null }],
-  strength_tests: { pullups_max: 10, pullup_1rm_kg: 20, tested_at: '2026-11-01' },
+  strength_tests: { pullups_max: 10, pullup_1rm_added_kg: 20, tested_at: '2026-11-01' },
 }
 
 test('grades: VB, V0..V17', () => {

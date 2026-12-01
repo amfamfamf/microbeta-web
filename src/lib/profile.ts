@@ -26,9 +26,9 @@ export interface StrengthTests {
   bar_hang_s?: number | null
   lsit_s?: number | null
   pullups_max?: number | null
-  pullup_1rm_kg?: number | null
-  hang_20mm_endurance_s?: number | null
-  hang_20mm_7s_1rm_kg?: number | null
+  pullup_1rm_added_kg?: number | null
+  finger_hang_s?: number | null
+  finger_1rm_added_kg?: number | null
   tested_at?: string | null
 }
 
@@ -41,9 +41,9 @@ export const TESTS: { field: TestField; key: Exclude<keyof StrengthTests, 'teste
   { field: 'barHang', key: 'bar_hang_s', kind: 'seconds', lo: 0, hi: 600, label: 'Bar hang', how: 'Hang from a pull-up bar, arms straight, as long as you can.' },
   { field: 'lsit', key: 'lsit_s', kind: 'seconds', lo: 0, hi: 300, label: 'L-sit', how: 'Legs straight out in front, on the floor or on bars. Hold as long as you can.' },
   { field: 'pullups', key: 'pullups_max', kind: 'count', lo: 0, hi: 60, label: 'Max pull-ups', how: 'Most pull-ups in a row, chin over the bar, full hang between.' },
-  { field: 'pullup1rm', key: 'pullup_1rm_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max pull-up', how: 'Most weight added for one pull-up. Negative if you need assistance.' },
-  { field: 'hangEnd', key: 'hang_20mm_endurance_s', kind: 'seconds', lo: 0, hi: 600, label: 'Finger hang endurance, 20 mm', how: 'Hang on a 20 mm edge, bodyweight, as long as you can.' },
-  { field: 'hang1rm', key: 'hang_20mm_7s_1rm_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max finger hang, 20 mm, 7 s', how: 'Most weight added that you can hold 7 s on a 20 mm edge.' },
+  { field: 'pullup1rm', key: 'pullup_1rm_added_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max pull-up', how: 'Most weight added for one pull-up. Negative if you need assistance.' },
+  { field: 'hangEnd', key: 'finger_hang_s', kind: 'seconds', lo: 0, hi: 600, label: 'Finger hang endurance, 20 mm', how: 'Hang on a 20 mm edge, bodyweight, as long as you can.' },
+  { field: 'hang1rm', key: 'finger_1rm_added_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max finger hang, 20 mm, 7 s', how: 'Most weight added that you can hold 7 s on a 20 mm edge.' },
 ]
 export interface ProfileRow {
   user_id?: string
