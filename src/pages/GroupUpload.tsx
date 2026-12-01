@@ -1255,7 +1255,7 @@ function ClipRow({
           </div>
         )}
       </div>
-      {/* ×, top right. Hidden on an undecided duplicate (its notice has Remove) and on a row with a problem (it has
+      {/* ×, right, on the row's middle line (like the handle). Hidden on an undecided duplicate (its notice has Remove) and on a row with a problem (it has
           Remove). Moving between routes is by drag (the handle). */}
       {!dup && !stuck && (
         <div className="row-actions">

@@ -480,7 +480,7 @@ no sign-in).
   video not filmed today; `clipLabel`) and the `.outcome-switch` (one joined pill, Attempt |
   Send, default Attempt): Attempt on = `--primary` fill; Send on = `--success` text, 1.5 px `--success` outline
   and ✓, and the row gets a 3 px `--success` edge (`::before`, in the card padding 8 px left of the row, so its content stays
-  aligned with the other rows), so sends stand out. Right column (`.row-actions`, stacked, right-aligned): ✕ on top
+  aligned with the other rows), so sends stand out. Right: ✕ (`.row-actions`), vertically centred on the row like the drag handle
   (36 px, `--text-muted`, aria-label and title "Remove video"; it asks first with `ConfirmDialog`: "Remove this
   video?" / "It won't be analyzed. You can add it again later." / Cancel, Remove (destructive); Remove cancels the
   upload and sends DELETE /uploads/{id}. The duplicate notice's Remove does not ask). No "Change route": moving is

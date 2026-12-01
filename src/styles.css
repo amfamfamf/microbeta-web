@@ -1180,7 +1180,8 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* Retry: inline text, with a 40 px tap area that does not grow the row. */
 .clip-status .link-btn { margin: -12px 0 -12px 4px; padding: 12px 6px; font: 600 13px/16px var(--font-ui); }
 .upload-fails { margin: 0; }
-.row-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: stretch; justify-content: space-between; flex: none; }
+/* ✕ on the row's middle line, like the drag handle (rows with a duplicate notice or a ⚠ problem have no ✕). */
+.row-actions { display: flex; align-items: center; align-self: center; flex: none; }
 .row-actions .icon-btn { width: 36px; height: 36px; background: transparent; color: var(--text-muted); }
 .row-actions .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
 /* Thumbnail = play button: opens the clip full screen (VideoViewer). */
