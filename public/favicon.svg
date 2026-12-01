@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -64 160 160">
+  <!-- The sensei head (SenseiHead, from the user's art). Outline follows the browser theme. -->
+  <style>.rim{stroke:#06283A}@media (prefers-color-scheme:dark){.rim{stroke:#EAF8FF}}</style>
+  <ellipse class="rim" cx="0" cy="3" rx="44" ry="41" fill="#fde6d6" stroke-width="7"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M-27,5 Q-19,-2 -11,2" stroke="#06283A" stroke-width="14"/>
+    <path d="M27,5 Q19,-2 11,2" stroke="#06283A" stroke-width="14"/>
+    <path d="M-27,5 Q-19,-2 -11,2" stroke="#fff" stroke-width="7"/>
+    <path d="M27,5 Q19,-2 11,2" stroke="#fff" stroke-width="7"/>
+  </g>
+  <g fill="#06283A">
+    <ellipse cx="-16" cy="15" rx="7" ry="9"/>
+    <ellipse cx="16" cy="15" rx="7" ry="9"/>
+  </g>
+  <path d="M-15,28 Q-19,48 0,64 Q19,48 15,28 Z" fill="#fff" stroke="#06283A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M0,25 C-6,19 -18,19 -24,26 C-28,31 -24,36 -19,33 C-12,33 -6,32 0,30 C6,32 12,33 19,33 C24,36 28,31 24,26 C18,19 6,19 0,25 Z" fill="#fff" stroke="#06283A" stroke-width="5" stroke-linejoin="round"/>
+  <path class="rim" d="M-74,-4 Q-38,-31 -4,-55 Q0,-58 4,-55 Q38,-31 74,-4 Q72,4 62,2 Q0,9 -62,2 Q-72,4 -74,-4 Z" fill="#0A3E58" stroke-width="7" stroke-linejoin="round"/>
+</svg>

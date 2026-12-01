@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "fixtures": "node scripts/make-fixtures.mjs",
+    "og": "node scripts/og/render.mjs",
     "test": "node --test src/lib/*.test.ts"
   },
   "dependencies": {

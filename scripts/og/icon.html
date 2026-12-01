@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- App icon source: public/favicon.svg (the sensei head). ?bg=0 = transparent (favicon PNG); else on --bg with padding. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html, body { margin: 0; width: 1024px; height: 1024px; overflow: hidden; background: transparent; }
+      .tile { width: 1024px; height: 1024px; display: flex; align-items: center; justify-content: center; }
+      .tile.bg { background: #F0FBFF; } /* --bg (light); icons do not follow the theme */
+      .tile img { width: 76%; height: 76%; }
+      .tile.bg img { width: 64%; height: 64%; } /* room for iOS corner rounding and Android masks */
+    </style>
+  </head>
+  <body>
+    <div class="tile" id="tile"><img src="/favicon.svg" alt="" /></div>
+    <script>
+      if (new URLSearchParams(location.search).get('bg') !== '0') document.getElementById('tile').classList.add('bg')
+    </script>
+  </body>
+</html>

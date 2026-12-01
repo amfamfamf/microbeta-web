@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Link preview card (og.png, 1200×630). Rendered by scripts/og/render.mjs; open via `npm run dev` at /scripts/og/og.html to preview. -->
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Marcellus&display=block" />
+    <style>
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--bg); }
+      .card { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 540px 1fr; align-items: center; }
+      .art { height: 630px; display: flex; align-items: center; justify-content: center; }
+      .art svg { height: 560px; width: auto; display: block; }
+      /* Text stays inside 60 px of every edge (iMessage and Slack crop a little). */
+      .copy { padding: 0 60px 0 20px; color: var(--text); }
+      .mark { font: 400 96px/1 var(--font-glyph); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 30px; }
+      .line { font: 600 52px/1.1 var(--font-ui); margin: 0 0 18px; }
+      .sub { font: 500 30px/1.3 var(--font-ui); color: var(--text-muted); margin: 0; }
+      .rule { width: 96px; height: 6px; border-radius: 3px; background: var(--cog); margin: 0 0 30px; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="art" id="art"></div>
+      <div class="copy">
+        <p class="mark">Sendsei</p>
+        <div class="rule"></div>
+        <p class="line">Send your project.</p>
+        <p class="sub">Upload a climb. Get tips on why you fell.</p>
+      </div>
+    </div>
+    <script type="module" src="./og.tsx"></script>
+  </body>
+</html>
