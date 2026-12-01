@@ -190,7 +190,7 @@ export function Profile() {
 
       <section className="card profile-section" aria-labelledby="pf-climb">
         <h2 id="pf-climb">Climbing</h2>
-        <Pick label="Hardest grade sent" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
+        <Pick label="Hardest grade you can send in 1–2 sessions" hint="Your current level, not your all-time best" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
         <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
       </section>
 
@@ -374,10 +374,10 @@ function Length({
   )
 }
 
-function Pick({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+function Pick({ label, hint, value, options, onChange }: { label: string; hint?: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   const shown = options.find(([v]) => v === value)?.[1] ?? ''
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint}>
       {(id) => (
         <span className={'select-wrap' + (value ? '' : ' is-empty')}>
           <span className="select-text">{shown}</span>
