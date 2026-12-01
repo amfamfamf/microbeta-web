@@ -215,11 +215,11 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
   page never scrolls under it. No app bar, no `FloatBar`, no dark strip on job, share and `#/demo/:clip` pages.
   Grid `1fr auto 1fr`, 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
   44 px hit areas) on one baseline.
-  - Homepage feed (signed out): no control row at all (`ResultView topBar={false}`, 2026-12-01): no back, ghost,
+  - Homepage feed and demo deep link (signed out): no control row at all (`ResultView topBar={false}`, 2026-12-01): no back, ghost,
     eye, Details or Share on the video. A tap still plays/pauses; tips, timeline and the swipe hint are unchanged.
-  - Left (`.vc-side.start`): ← back. Job page: "Back to My climbs"; demo deep link: "Home"; share link: "What is
+  - Left (`.vc-side.start`): ← back. Job page: "Back to My climbs"; share link: "What is
     Sendsei?".
-  - Center (`.vc-top-group`): ghost (when the result has one), eye, and on the share and demo deep-link pages i
+  - Center (`.vc-top-group`): ghost (when the result has one), eye, and on the share page i
     (Details). Signed-in pages (job page, climb player) have no i: Details is the first item of ⋯. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
   - Right (`.vc-side.end`): Share, then ⋯ (signed-in pages only). The share page has Share only; the demo pages
@@ -313,8 +313,8 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
     timeline shows no ghost windows and no ring on a tick (removed 2026-12-01).
 - Demo feed only: under the video, `.clip-nav-row`: "3 of 7" (12 px, `--text-muted`), centered. No clip arrows:
   clips change by swiping the feed.
-- Share link and demo deep link: a Details button (`.vc-icon`, "i" in a circle, `aria-label` "Details") sits in
-  the control row after the eye (signed-in pages use ⋯ → Details; the homepage feed has no control row); with a safety note it carries an 8 px
+- Share link: a Details button (`.vc-icon`, "i" in a circle, `aria-label` "Details") sits in
+  the control row after the eye (signed-in pages use ⋯ → Details; the homepage feed and demo deep link have no control row); with a safety note it carries an 8 px
   `--vc-alert` dot and its label says "includes a safety note". It opens the Details sheet.
 - Above the video, one row only when needed: attempt chips, and "Full video" (link) on the right.
 - The overlay canvas still fills the whole video box, so overlay coordinates do not change.
