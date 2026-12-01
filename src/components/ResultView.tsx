@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { useFirstFrame } from '../lib/firstFrame'
+import { HoldSpeed, inHoldZone } from '../lib/holdSpeed'
 import { createPortal } from 'react-dom'
 import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
@@ -465,11 +466,63 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     }
     pickCard(to)
   }
+  // Hold for 2× (2026-12-01, `lib/holdSpeed.ts`): a press held 300 ms on the outer 30 % of either side, between the
+  // control row and the timeline, plays at 2× until release (a paused video plays for the hold, then pauses again).
+  // Moving 10 px first cancels it (the swipes win); once it runs, moves stop here, so the feed does not move.
+  const [held2x, setHeld2x] = useState(false)
+  const holdRef = useRef<HoldSpeed | null>(null)
+  /** Made on first use (from handlers and effects only, never during render). */
+  const getHold = () =>
+    (holdRef.current ??= new HoldSpeed({
+      video: () => videoRef.current,
+      play: (hv) => {
+        const v = hv as HTMLVideoElement
+        const w = live.current
+        if (v.ended || v.currentTime >= w.hi - 0.02 || v.currentTime < w.lo) v.currentTime = w.lo
+        v.play().catch(() => v.error && setVideoError(true))
+      },
+      onChange: setHeld2x,
+    }))
+  useEffect(() => {
+    // Released outside the video, tab hidden, slide left, unmounted: the hold ends.
+    const onUp = (e: PointerEvent) => holdRef.current?.up(e.pointerId)
+    const onHide = () => document.hidden && holdRef.current?.cancel()
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      document.removeEventListener('visibilitychange', onHide)
+      holdRef.current?.cancel()
+    }
+  }, [])
+  useEffect(() => {
+    if (!active) holdRef.current?.cancel()
+  }, [active])
+  const inHoldArea = (e: ReactPointerEvent) => {
+    const box = boxRef.current
+    if (!box || e.button !== 0) return false
+    const r = box.getBoundingClientRect()
+    const top = box.querySelector('.vc-top')?.getBoundingClientRect().bottom ?? r.top
+    const bottom = box.querySelector('.vc-bar')?.getBoundingClientRect().top ?? r.bottom
+    return e.clientY > top && e.clientY < bottom && inHoldZone(e.clientX - r.left, r.width)
+  }
+  const swallowClick = () => {
+    swiped.current = true // the click that follows must not toggle play
+    window.setTimeout(() => (swiped.current = false), 400)
+  }
+
   const onSwipeDown = (e: ReactPointerEvent) => {
     if ((e.target as Element).closest('.vc-bar, .vc-top, .vc-center, .tip-card, .vc-overlay, button, a')) return
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, lock: null }
+    if (inHoldArea(e)) getHold().down(e.pointerId, e.clientX, e.clientY)
   }
   const onSwipeMove = (e: ReactPointerEvent) => {
+    if (holdRef.current?.move(e.pointerId, e.clientX, e.clientY)) {
+      e.stopPropagation() // the feed (useFeedNav) never sees a drag that started as a hold
+      return
+    }
     const s0 = swipe.current
     if (!s0 || s0.id !== e.pointerId || s0.lock) return
     const dx = e.clientX - s0.x
@@ -479,10 +532,14 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const onSwipeUp = (e: ReactPointerEvent) => {
     const s0 = swipe.current
     swipe.current = null
+    if (holdRef.current?.up(e.pointerId)) {
+      e.stopPropagation()
+      swallowClick()
+      return
+    }
     if (!s0 || s0.id !== e.pointerId || s0.lock !== 'h' || result.cues.length === 0) return
     const dx = e.clientX - s0.x
-    swiped.current = true // the click that may follow must not toggle play
-    window.setTimeout(() => (swiped.current = false), 400)
+    swallowClick()
     if (Math.abs(dx) < SWIPE_PX) return
     stepTip(dx < 0 ? 1 : -1)
   }
@@ -689,13 +746,17 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
           style={fill ? undefined : { aspectRatio: aspect, ...(stageMax ? { maxHeight: `${stageMax}px` } : null) }}
         >
           <div
-            className="video-box swipeable"
+            className={'video-box swipeable' + (held2x ? ' holding' : '')}
             ref={boxRef}
             style={{ aspectRatio: aspect }}
             onPointerDown={onSwipeDown}
             onPointerMove={onSwipeMove}
             onPointerUp={onSwipeUp}
-            onPointerCancel={() => (swipe.current = null)}
+            onPointerCancel={() => {
+              swipe.current = null
+              holdRef.current?.cancel()
+            }}
+            onContextMenu={(e) => e.preventDefault()}
           >
           <video
             ref={videoRef}
@@ -851,6 +912,15 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             </div>
           )}
           {overlay && <div className="vc-overlay">{overlay}</div>}
+          {/* Always in the DOM (a live region must exist before it speaks); the pill only while holding for 2×. */}
+          <div className="vc-speed" aria-live="polite">
+            {held2x && (
+              <span className="vc-speed-pill">
+                <span aria-hidden="true">2× ▶▶</span>
+                <span className="sr-only">Playing at 2 times speed</span>
+              </span>
+            )}
+          </div>
           </div>
           {clipSteps}
         </div>

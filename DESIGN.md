@@ -263,6 +263,17 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
 - If the link cannot be copied, the toast shows the link in a read-only field and a "Close" link, and stays open.
 
 ### Video controls
+
+- Hold for 2× (2026-12-01, `lib/holdSpeed.ts`, every ResultView: climb player, job page, homepage feed): press and
+  hold 300 ms on the outer 30 % of either side of the video, between the control row and the timeline (not on the
+  tip card or a control), and it plays at 2× while held. Release restores the previous rate and the playing/paused
+  state (a paused video plays for the hold, then pauses again). A shorter press is a tap (play/pause as before);
+  moving 10 px first cancels it, so the tip swipe and the feed swipe work as before; once 2× runs, moves stop at the
+  video (the feed does not move). Release outside the video, pointercancel, a hidden tab or leaving the slide end it.
+  While held: `.vc-speed-pill` "2× ▶▶" (40 px, `--vc-card`, `--vc-fg`) at the top center in the control row, which
+  hides the centered buttons (eye, i) for the hold; screen readers hear "Playing at 2 times speed" (aria-live). The
+  video area has no long-press callout, text selection or context menu. Not on the raw (analyzing/failed) clip,
+  which uses the browser's controls.
 - Every player control sits **on** the video. There is no control row under it.
 - Before the first play: only `.vc-center` (64 px circle, middle of the video). After the first play, seek or cue
   jump: only the `.vc-btn` in the bar (44 px circle, play/pause). The bar button's slot is reserved from the start
