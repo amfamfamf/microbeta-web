@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { MoreMenu, type MoreItem } from './MoreMenu'
 
@@ -42,7 +43,11 @@ export function AccountMenu() {
   const { session, signOut } = useAuth()
   const meta = (session?.user.user_metadata ?? {}) as Record<string, unknown>
   const url = typeof meta.avatar_url === 'string' ? meta.avatar_url : typeof meta.picture === 'string' ? meta.picture : null
-  const items: MoreItem[] = [{ label: 'Sign out', onSelect: () => void signOut() }]
+  const nav = useNavigate()
+  const items: MoreItem[] = [
+    { label: 'Climber profile', onSelect: () => nav('/profile') },
+    { label: 'Sign out', onSelect: () => void signOut() },
+  ]
   return (
     <MoreMenu
       label="Account"
