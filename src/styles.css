@@ -1421,3 +1421,67 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
   .plan-card { gap: 8px; }
   .plan-card-head p { font-size: 14px; line-height: 20px; }
 }
+
+/* ---- Tips list (2026-12-01, every one-screen result view; TipsList.tsx). The stage and the list share
+   `.player-body`: on phones the sheet takes the lower half and the stage (container units) shrinks the video to fit
+   above it, whole frame, nothing on top; from 768 px the list is a panel right of the video, always open. ---- */
+.result.fill .player-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.result.fill.tips-sheet .player-body > .video-stage { flex: 1 1 50%; }
+.tips-list {
+  display: flex; flex-direction: column; min-height: 0; background: var(--surface); color: var(--text);
+  touch-action: pan-y; overscroll-behavior: contain;
+}
+.tips-list.sheet {
+  flex: 0 0 50%; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: 0 -1px 0 var(--border);
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tips-list.sheet { animation: tips-up var(--motion-base) var(--ease-standard); }
+}
+@keyframes tips-up { from { transform: translateY(40px); opacity: 0; } }
+.tips-head { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px var(--gutter) 6px; touch-action: none; }
+.tips-list.side .tips-head { padding-top: 4px; }
+.tips-grip { position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--border); }
+.tips-head h2 { margin: 0; font: 600 16px/22px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); }
+.tips-head h2:focus { outline: none; }
+.tips-head h2:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.tips-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.tips-close:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
+.tips-rows { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0 var(--gutter) 12px; list-style: none; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; overscroll-behavior: contain; }
+.tips-row {
+  width: 100%; min-height: 44px; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 2px; align-items: baseline;
+  padding: 10px 12px; border: 0; border-radius: var(--r-inner); background: var(--surface-2); color: var(--text);
+  text-align: left; cursor: pointer; box-shadow: inset 3px 0 0 transparent;
+}
+.tips-row[aria-current="true"] { box-shadow: inset 3px 0 0 var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface-2)); }
+.tips-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tips-row-title { font: 600 15px/20px var(--font-ui); }
+.tips-row-kind { font-weight: 400; color: var(--text-muted); }
+.tips-row-time { font: 500 13px/20px var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.tips-row-text {
+  grid-column: 1 / -1; font: 400 14px/19px var(--font-ui); color: var(--text-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+/* Small "See all N tips" under a tip's text (phones). */
+.tip-all { margin: 4px 0 0; text-align: center; }
+.tip-all-btn {
+  position: relative; padding: 0; border: 0; background: none; color: var(--vc-fg); cursor: pointer;
+  font: 500 13px/17px var(--font-ui); text-decoration: underline; text-underline-offset: 2px;
+}
+.tip-all-btn::after { content: ''; position: absolute; inset: -14px -8px; }
+.tip-all-btn:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
+@media (min-width: 768px) {
+  .result.fill.tips-side .player-body { flex-direction: row; gap: 16px; }
+  .result.fill.tips-side .player-body > .video-stage { flex: 1 1 auto; min-width: 0; }
+  .tips-list.side { flex: 0 0 320px; border-radius: var(--r-card); padding-top: 12px; margin-block: 12px; }
+  .result.fill.tips-side .player { max-width: none; }
+}
+/* A video shrunk above the tips sheet on a short phone (box under 210 px wide): smaller circles (30 px, hit area
+   still 44 px), so the five top icons fit on one line without overlapping. */
+@container vbox (max-width: 210px) {
+  .vc-top { padding: 4px; gap: 3px; }
+  .vc-top-group, .vc-side { gap: 3px; }
+  .vc-icon { width: 30px; height: 30px; }
+  .vc-icon::after { inset: -7px; }
+  .vc-icon svg { width: 16px; height: 16px; }
+}

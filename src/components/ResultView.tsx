@@ -11,6 +11,8 @@ import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '.
 import type { Fall, FallAlign, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
+import { TipsList, useWideTips } from './TipsList'
+import { seeAllLabel, tipRows, type TipRow } from '../lib/tipsList'
 import { fmtClock } from '../lib/time'
 import { Link } from 'react-router-dom'
 
@@ -186,9 +188,14 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const [onWhy, setOnWhy] = useState(true)
   // A feed clip that becomes the current one again opens on the why card again (state from props, during render).
   const [wasActive, setWasActive] = useState(active)
+  // Tips list (2026-12-01): phones open it as a sheet; from 768 px it is a panel that is always open.
+  const [listOpen, setListOpen] = useState(false)
+  const opener = useRef<HTMLElement | null>(null)
+  const wide = useWideTips()
   if (active !== wasActive) {
     setWasActive(active)
     if (active) setOnWhy(true)
+    else setListOpen(false)
   }
   const openCue = (i: number) => {
     setOnWhy(false)
@@ -476,6 +483,38 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     if (whyCard && p === 0) setOnWhy(true)
     else openCue(p - (whyCard ? 1 : 0))
   }
+  // The list: in one-screen views with tips. The on-video tip card hides while it shows (the list replaces it).
+  const listMode: 'side' | 'sheet' | null = fill && result.cues.length > 0 ? (wide ? 'side' : listOpen ? 'sheet' : null) : null
+  const rows = useMemo(
+    () => tipRows(whyCard ? { title: whyCard.title, text: whyCard.text, time: cur.fall?.time ?? null } : null, result.cues),
+    [whyCard, cur.fall, result.cues],
+  )
+  const openList = () => {
+    opener.current = document.activeElement as HTMLElement | null
+    setListOpen(true)
+  }
+  const closeList = useCallback(() => {
+    setListOpen(false)
+    // Back to the button that opened it (it is in the tip card, shown again on the next frame). When a row changed the
+    // card, that button is gone: the current card's own "See all" link (or the card) takes the focus.
+    const el = opener.current
+    opener.current = null
+    // Two frames: the card mounts, then places itself (it is "on" only once placed).
+    const focusBack = () => {
+      // Safari does not focus a button on click, so the opener may be <body>: prefer the card's own control.
+      const card = boxRef.current?.querySelector<HTMLElement>('.tip-card.on')
+      const own = card?.querySelector<HTMLElement>('.tip-all-btn, .tip-onward') ?? card
+      const target = el?.isConnected && el.closest('.tip-card') ? el : own
+      target?.focus()
+    }
+    requestAnimationFrame(() => requestAnimationFrame(focusBack))
+  }, [])
+  const pickRow = (r: TipRow) => {
+    if (r.why) {
+      setOnWhy(true)
+      if (r.time != null) showAt(r.time)
+    } else showCue(r.pos - (whyCard ? 1 : 0))
+  }
 
   // Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
   // sideways = tip; up/down = the page or the feed scrolls (`touch-action: pan-y`, the browser takes the pointer).
@@ -732,7 +771,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   )
 
   return (
-    <div className={'result' + (fill ? ' fill' : '')}>
+    <div className={'result' + (fill ? ' fill' : '') + (listMode ? ` tips-${listMode}` : '')}>
 
       <div
         className="player"
@@ -765,6 +804,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
         {/* The stage is as wide as the player and at most as tall as the screen space left on load. The video box
             keeps the video's own aspect ratio inside it (page-colored space at the sides when capped), so the overlay
             canvas always matches the drawn video. The controls sit on the video box. */}
+        <div className="player-body">
         <div
           className="video-stage"
           ref={stageRef}
@@ -800,10 +840,14 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             }}
             onTimeUpdate={sound && hasTrack === null ? (e) => probeAudio(e.currentTarget) : undefined}
             onError={() => setVideoError(true)}
-            onClick={() => !swiped.current && togglePlay()}
+            onClick={() => {
+              if (swiped.current) return
+              if (listMode === 'sheet') closeList() // a tap on the video closes the tips sheet
+              else togglePlay()
+            }}
           />
           <canvas ref={canvasRef} className="overlay" aria-hidden />
-          {active && overlayOn && tipsOnVideo && result.cues[activeCue] && (
+          {active && overlayOn && tipsOnVideo && result.cues[activeCue] && !listMode && (
             <TipOverlay
               boxRef={boxRef}
               features={features}
@@ -815,6 +859,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               onPick={pickCard}
               onSeek={() => showCue(activeCue)}
               bounce={bounce}
+              all={fill && !wide ? { label: seeAllLabel(result.cues.length), open: openList } : undefined}
             />
           )}
           {/* Big play button only until the first play, seek or cue jump. After that a tap on the video (or Space on
@@ -941,6 +986,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
           </div>
           </div>
           {clipSteps}
+        </div>
+        {listMode && (
+          <TipsList rows={rows} current={cardPos} wide={listMode === 'side'} onPick={pickRow} onClose={listMode === 'sheet' ? closeList : undefined} />
+        )}
         </div>
 
         {videoNav && (

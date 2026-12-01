@@ -247,6 +247,19 @@ is at the bottom of Profile; Admin left the website (a separate artifact; no adm
   `/jobs/:id` for an old single video, so Back is My climbs and a reload stays. Current ± 1 mounted (neighbors
   preload metadata and show their poster); the one that leaves pauses. `/jobs/:id` for a video in a route, or one
   still analyzing, keeps the job page. Full-screen layout keys on `.climb-player` (Layout only knows `/climbs/`).
+- Tips list (2026-12-01, `TipsList.tsx`, `lib/tipsList.ts`; every one-screen result view: job page, climb player,
+  share page, homepage clips): the why reason first (title, its fall time), then every tip; rows ≥ 44 px with title,
+  m:ss and text clamped to 2 lines. A tap jumps to that moment and pauses (as m:ss does); the row is current (3 px
+  `--primary` edge, tinted, aria-current) and the list stays open. The on-video tip card hides while the list shows.
+  Phones (< 768 px): the why card's onward line is now the button "See all N tips" ("See 1 tip"); tip cards get the
+  same words as a small underlined link (from 2 tips). It opens a sheet (`role="dialog"`, aria-modal false, h2
+  "Tips", focus to the heading) on the lower 50% of the player; the stage shrinks and the video fits above it
+  (whole frame, nothing on top). Close: ✕, drag the handle down 56 px, Escape, or a tap on the video; the card then
+  shows the last picked tip and focus goes back to its "See all". From 768 px: the same list as a 320 px panel right
+  of the video (`role="region"`), always open; no "See all" and no on-video tip card (the panel shows the current
+  tip). Swipes and ‹ › still step tips; scrubber ticks only jump. Vertical drags, the wheel and arrow keys inside the
+  list scroll it and never change the clip or climb (`.tips-list` in useFeedNav). On a video box under 210 px wide
+  the top icons shrink to 30 px circles (44 px hit areas). The old `/demo` page (not one-screen) has no list.
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My climbs, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.

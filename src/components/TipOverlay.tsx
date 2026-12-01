@@ -28,6 +28,9 @@ interface Props {
   onSeek: () => void
   /** A swipe on the video went past the first or last tip: bounce the tip toward `d` (n changes each time). */
   bounce?: { d: number; n: number }
+  /** Phones (2026-12-01): open the tips list. Its words ("See all N tips") replace the why card's onward line and
+   *  show as a small link on tip cards. Absent where the list is always open (from 768 px). */
+  all?: { label: string; open: () => void }
 }
 
 const SWIPE_PX = 40
@@ -43,7 +46,7 @@ function local(el: Element, box: DOMRect) {
  * `placeTip`). Always the full glass card (2026-12-01); with no room clear of the climber it covers the climber least.
  * On an untracked frame there is no climber to avoid, so the card goes to the bottom of the free band.
  */
-export function TipOverlay({ boxRef, features, time, card, pos, total, counter: count, onPick, onSeek, bounce }: Props) {
+export function TipOverlay({ boxRef, features, time, card, pos, total, counter: count, onPick, onSeek, bounce, all }: Props) {
   const index = pos
   const cardRef = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState<Placement | null>(null)
@@ -186,9 +189,15 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
         {total > 1 && (
           <>
             {' '}
-            <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} onClick={() => go(1)}>
-              Swipe to see {after} {after === 1 ? 'tip' : 'tips'} →
-            </button>
+            {all ? (
+              <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} aria-haspopup="dialog" onClick={all.open}>
+                {all.label}
+              </button>
+            ) : (
+              <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} onClick={() => go(1)}>
+                Swipe to see {after} {after === 1 ? 'tip' : 'tips'} →
+              </button>
+            )}
           </>
         )}
       </p>
@@ -228,6 +237,13 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
       >
         {head(full)}
         {text(full)}
+        {all && card.time != null && total > 1 && (
+          <p className="tip-all">
+            <button type="button" className="tip-all-btn" tabIndex={full ? undefined : -1} aria-haspopup="dialog" onClick={all.open}>
+              {all.label}
+            </button>
+          </p>
+        )}
       </div>
       {import.meta.env.DEV && climber && new URLSearchParams(location.hash.split('?')[1]).has('tipdebug') && (
         <div

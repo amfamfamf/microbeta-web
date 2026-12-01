@@ -8,7 +8,7 @@ const FLICK_SPEED = 0.5
 /** Past the first or last slot the drag only follows the finger this much (rubber band). */
 const EDGE_DRAG = 0.3
 /** A pointer down on these does not start a feed drag (controls keep their own gestures). */
-const NO_DRAG = '.vc-bar, [role="slider"], .feed-end a, .feed-end button, .clip-steps, .climb-steps'
+const NO_DRAG = '.vc-bar, [role="slider"], .feed-end a, .feed-end button, .clip-steps, .climb-steps, .tips-list'
 
 /**
  * The vertical feed's movement (demo feed, climb player): one item per screen in a fixed frame. A vertical drag moves
@@ -80,6 +80,8 @@ export function useFeedNav(slots: number, start: number, frameRef: RefObject<HTM
     let gate = newWheelGate()
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return // pinch zoom
+      // The tips list (sheet or panel) scrolls itself; the wheel there never changes the item.
+      if ((e.target as Element).closest?.('.tips-list')) return
       e.preventDefault()
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * frame.clientHeight : e.deltaY
       const r = wheelStep(gate, dy, e.timeStamp)
@@ -97,7 +99,7 @@ export function useFeedNav(slots: number, start: number, frameRef: RefObject<HTM
       const d = e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : 0
       if (!d) return
       const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable], [role="slider"], dialog') || document.querySelector('dialog[open]'))
+      if (t.closest?.('input, textarea, select, [contenteditable], [role="slider"], dialog, .tips-list') || document.querySelector('dialog[open]'))
         return
       e.preventDefault()
       goTo(activeRef.current + d)
