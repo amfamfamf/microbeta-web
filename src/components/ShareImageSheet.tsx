@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { logEvent } from '../lib/analytics'
 import type { LoadedResult } from '../lib/jobResult'
 import { drawOverlay, frameAt } from '../lib/overlay'
 import { renderShareCard, siteUrl } from '../lib/shareCard'
@@ -43,6 +44,7 @@ export function ShareImageSheet({ data, onClose }: { data: LoadedResult; onClose
     if (state.phase !== 'ready') return
     try {
       await navigator.share({ files: [state.file], title: 'My climb on Sendsei', text: `Analyzed by Sendsei: ${link}` })
+      logEvent('share', { kind: 'image', method: 'native' })
     } catch {
       // Cancelled, or the sheet failed: the other buttons are still there.
     }
@@ -51,6 +53,7 @@ export function ShareImageSheet({ data, onClose }: { data: LoadedResult; onClose
     try {
       await navigator.clipboard.writeText(link)
       setCopied(true)
+      logEvent('share', { kind: 'image', method: 'copy' })
     } catch {
       setCopied(false)
     }
@@ -77,7 +80,7 @@ export function ShareImageSheet({ data, onClose }: { data: LoadedResult; onClose
                 Share
               </button>
             )}
-            <a className={'btn wide' + (canShareFile ? ' ghost' : '')} href={state.url} download="sendsei-climb.png">
+            <a className={'btn wide' + (canShareFile ? ' ghost' : '')} href={state.url} download="sendsei-climb.png" onClick={() => logEvent('share', { kind: 'image', method: 'save' })}>
               Save image
             </a>
             <button type="button" className="btn wide ghost" onClick={copy}>

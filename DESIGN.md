@@ -353,6 +353,7 @@ Header right side (signed in only): the account button alone. No "My climbs" hea
 - The sheet shows the image, then Share (system sheet with the PNG and the app link; only where the browser can
   share files; its own tap), Save image (download `sendsei-climb.png`; primary when there is no Share) and
   "Copy link to Sendsei" ("Link copied").
+- Events: `share` {kind: "image", method: "native" (after the share sheet succeeds) | "save" | "copy"}.
 
 ### Bottom sheet
 - `dialog.sheet` (modal; `Sheet` in `src/components/Sheet.tsx`: title row with Close): a `--surface` panel at the bottom, top corners `--r-card`, `--scrim` backdrop, up to
