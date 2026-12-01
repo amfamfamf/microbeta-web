@@ -148,7 +148,7 @@ export function Profile() {
     <div className="stack profile-page">
       <div>
         <h1>Climber profile</h1>
-        <p className="muted">Sendsei uses this to make your training plan. Every field is optional.</p>
+        <p className="muted">Sendsei uses this to make your training plan.</p>
       </div>
 
       <section className="card profile-section" aria-labelledby="pf-body">
@@ -236,11 +236,6 @@ export function Profile() {
           </Field>
         </div>
       </details>
-
-      <p className="muted small profile-privacy">
-        Only you can see your profile. Sendsei uses it for your training plan and never shows it to anyone. You can
-        delete it at any time.
-      </p>
 
       <div className="profile-actions">
         <button type="button" className="btn wide" onClick={save} disabled={status.kind === 'saving'}>
