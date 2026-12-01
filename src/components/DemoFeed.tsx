@@ -20,8 +20,6 @@ interface Props {
   onActive: (id: string) => void
   /** Above the frame, on every clip (homepage title and subhead). It never moves. */
   header?: ReactNode
-  /** Right end of each clip's control row (Share). */
-  actions?: (id: string) => ReactNode
   /** Left end of each clip's control row (← Home on the demo deep link). */
   back?: { to: string; label: string }
   /** The last slot after the last clip (Want this for your climbs? Join waitlist; Already invited? Log in). */
@@ -38,7 +36,7 @@ interface Props {
  * slot. Sideways drags belong to the clip (next/previous tip). Only the current clip plays and draws its overlay;
  * its neighbors mount their video with preload="metadata"; other clips are not rendered.
  */
-export function DemoFeed({ list, startId, onActive, header, actions, back, end, swipeHint }: Props) {
+export function DemoFeed({ list, startId, onActive, header, back, end, swipeHint }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
   const n = list.length
   const slots = n + (end ? 1 : 0)
@@ -133,6 +131,7 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
                   onPlay={() => trackOnce('demo_play', c.id)}
                   compact
                   fill
+                  topBar={false}
                   active={i === active}
                   videoNav={{
                     label: `${i + 1} of ${n}`,
@@ -141,7 +140,6 @@ export function DemoFeed({ list, startId, onActive, header, actions, back, end, 
                   }}
                   clipSteps={<ClipSteps first={i === 0} last={i === n - 1} onStep={(d) => goTo(i + d)} />}
                   back={back}
-                  actions={actions?.(c.id)}
                   overlay={i === active && hint !== 'off' ? <SwipeHint fading={hint === 'fading'} /> : undefined}
                 />
               )}

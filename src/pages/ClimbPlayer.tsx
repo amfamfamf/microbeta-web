@@ -200,12 +200,12 @@ function ClimbItem({
         back={BACK}
         clipSteps={steps}
         note={send ? sendNote(attemptsBelow) : undefined}
-        actions={
+        actions={(d) => (
           <>
             <ShareButton job={job} className="vc-icon" />
-            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: entry.data.result.cues, feedback }} card={entry.data} onDeleted={onDeleted} />
+            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: entry.data.result.cues, feedback }} card={entry.data} onDeleted={onDeleted} details={d} />
           </>
-        }
+        )}
       />
     )
   return (

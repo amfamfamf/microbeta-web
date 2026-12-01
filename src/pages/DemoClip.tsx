@@ -3,9 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { DemoFeed } from '../components/DemoFeed'
 import { FeedEnd } from '../components/FeedEnd'
 import { ErrorBox, Spinner } from '../components/Layout'
-import { ShareLink } from '../components/ShareButton'
 import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
-import { siteRoot } from '../lib/env'
 import { HomeHead } from './Landing'
 
 /**
@@ -56,13 +54,6 @@ export function DemoClipPage() {
         startId={clip}
         header={<HomeHead />}
         back={{ to: '/', label: 'Home' }}
-        actions={(id) => (
-          <ShareLink
-            className="vc-icon"
-            getLink={async () => `${siteRoot()}#/demo/${encodeURIComponent(id)}`}
-            title="Sendsei: see why a climber fell"
-          />
-        )}
         onActive={(id) => id !== clip && nav(`/demo/${encodeURIComponent(id)}${search}`, { replace: true })}
         end={<FeedEnd clip={clip} />}
       />

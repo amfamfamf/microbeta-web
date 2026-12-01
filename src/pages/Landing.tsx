@@ -3,10 +3,8 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import { DemoFeed } from '../components/DemoFeed'
 import { FeedEnd } from '../components/FeedEnd'
 import { Spinner } from '../components/Layout'
-import { ShareLink } from '../components/ShareButton'
 import { useAuth } from '../lib/auth'
 import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
-import { siteRoot } from '../lib/env'
 import { useDarkHome } from '../lib/homeTheme'
 import { trackOnce } from '../lib/track'
 
@@ -70,13 +68,6 @@ export function Landing() {
           { replace: true },
         )
       }}
-      actions={(id) => (
-        <ShareLink
-          className="vc-icon"
-          getLink={async () => `${siteRoot()}#/?clip=${encodeURIComponent(id)}`}
-          title="Sendsei: see why a climber fell"
-        />
-      )}
       end={<FeedEnd />}
       swipeHint
     />

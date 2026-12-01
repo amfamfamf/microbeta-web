@@ -445,15 +445,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-head .tip-step { margin-top: -12.5px; margin-bottom: -12.5px; }
 /* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-/* Hold for 2×: the pill at the top center, in the control row over the centered buttons (they cannot be tapped
-   during a hold), so it never hides the tip card. 40 px tall like the row's circles. */
-.vc-speed { position: absolute; top: 8px; left: 0; right: 0; z-index: 6; display: flex; justify-content: center; pointer-events: none; }
-.vc-speed-pill {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 104px; height: 40px; padding: 0 16px;
-  border-radius: 999px; background: var(--vc-card); color: var(--vc-fg); font: 600 15px/20px var(--font-ui); letter-spacing: 0.02em;
-}
-@media (max-width: 360px) { .vc-speed { top: 6px; } }
-.video-box.holding .vc-top-group { visibility: hidden; }
 .clip-nav-row { display: flex; align-items: center; justify-content: center; position: relative; min-height: 28px; margin-top: 4px; }
 .clip-count { font: 500 13px/18px var(--font-ui); color: var(--text-muted); }
 /* Same line as "n of N": " · ↑ Swipe up for more" while there is a next clip (all phone heights). */

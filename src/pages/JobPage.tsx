@@ -9,7 +9,7 @@ import { FloatBar } from '../components/FloatBar'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { MoreMenu } from '../components/MoreMenu'
-import { ResultView } from '../components/ResultView'
+import { ResultView, type ResultDetails } from '../components/ResultView'
 import { ShareButton } from '../components/ShareButton'
 import { loadJobResult, originalVideoUrl, type LoadedResult } from '../lib/jobResult'
 import { useJob } from '../lib/jobs'
@@ -51,6 +51,7 @@ export function JobMore({
   tips,
   onDeleted,
   card,
+  details,
 }: {
   job: Job
   buttonClass?: string
@@ -60,6 +61,8 @@ export function JobMore({
   onDeleted?: () => void
   /** The loaded result, for "Share as image"; absent before the result is loaded. */
   card?: LoadedResult
+  /** Details (safety note, practice ideas, analysis details), moved here from the (i) button on 2026-12-01. */
+  details?: ResultDetails
 }) {
   const [deleting, setDeleting] = useState(false)
   const [sheet, setSheet] = useState<'ai' | 'feature' | 'image' | null>(null)
@@ -71,6 +74,9 @@ export function JobMore({
         label="More actions"
         buttonClass={buttonClass}
         items={[
+          ...(details
+            ? [{ label: details.safetyNote ? 'Details and safety note' : 'Details', onSelect: details.openDetails }]
+            : []),
           {
             label: 'Share as image',
             disabled: !card,
@@ -337,12 +343,12 @@ function ReadyResult({ job }: { job: Job }) {
         poster={data.posterUrl}
         fill
         back={job.group_id ? { to: `/climbs/${job.group_id}?v=${job.id}`, label: 'Back to the climb' } : { to: '/jobs', label: 'Back to My climbs' }}
-        actions={
+        actions={(d) => (
           <>
             <ShareButton job={job} className="vc-icon" />
-            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: data.result.cues, feedback }} card={data} />
+            <JobMore job={job} buttonClass="vc-icon" tips={{ cues: data.result.cues, feedback }} card={data} details={d} />
           </>
-        }
+        )}
       />
     </div>
   )

@@ -13,6 +13,12 @@ import { TipOverlay, type TipCardData } from './TipOverlay'
 import { fmtClock } from '../lib/time'
 import { Link } from 'react-router-dom'
 
+/** What a signed-in page's ⋯ menu needs to offer Details (safety, practice ideas, analysis details). */
+export interface ResultDetails {
+  openDetails: () => void
+  safetyNote: boolean
+}
+
 interface Props {
   result: ResultJson
   features: FeaturesJson
@@ -38,8 +44,13 @@ interface Props {
   fill?: boolean
   /** Left end of the control row on the video: back (job, share, demo deep link). */
   back?: { to: string; label: string }
-  /** Right end of the control row on the video: Share, then ⋯ (same 40 px circles). */
-  actions?: ReactNode
+  /**
+   * Right end of the control row on the video: Share, then ⋯ (same 40 px circles). As a function (signed-in pages,
+   * 2026-12-01) it gets `openDetails`, and Details moves into ⋯: the (i) button is not drawn.
+   */
+  actions?: ReactNode | ((d: ResultDetails) => ReactNode)
+  /** False (signed-out homepage, 2026-12-01): no control row on top of the video at all. Default true. */
+  topBar?: boolean
   /** False for a feed neighbor: no playing, no overlay drawing, no tip. Default true. */
   active?: boolean
   /** Homepage demo: no attempt/"Full video" row above the video. */
@@ -125,7 +136,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, active = true, overlay, clipSteps, note }: Props) {
+export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, topBar = true, active = true, overlay, clipSteps, note }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -781,6 +792,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
           {/* The one control row, inside the top of the video (it moves with the video): back on the left; Ghost,
               Overlay (eye) and Details (i) centered; Share and ⋯ on the right. All 40 px circles on one line. Overlay off hides everything on the video but the eye,
               which stays in its spot (ghost and i keep their slots, hidden); a tap on the video still plays/pauses. */}
+          {topBar && (
           <div className={'vc-top' + (overlayOn ? '' : ' bare')}>
             <div className="vc-side start">
               {overlayOn && back && (
@@ -824,7 +836,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               >
                 <EyeIcon off={!overlayOn} />
               </button>
-              {fill && (
+              {fill && typeof actions !== 'function' && (
                 <button
                   type="button"
                   className={'vc-icon' + (result.safety_note ? ' has-note' : '') + (overlayOn ? '' : ' vc-gone')}
@@ -837,8 +849,14 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
                 </button>
               )}
             </div>
-            <div className="vc-side end">{overlayOn && actions}</div>
+            <div className="vc-side end">
+              {overlayOn &&
+                (typeof actions === 'function'
+                  ? actions({ openDetails: () => setDetailsOpen(true), safetyNote: !!result.safety_note })
+                  : actions)}
+            </div>
           </div>
+          )}
           {overlayOn && (
           <div className="vc-bar">
             <Scrubber
@@ -863,14 +881,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             </div>
           )}
           {overlay && <div className="vc-overlay">{overlay}</div>}
-          {/* Always in the DOM (a live region must exist before it speaks); the pill only while holding for 2×. */}
-          <div className="vc-speed" aria-live="polite">
-            {held2x && (
-              <span className="vc-speed-pill">
-                <span aria-hidden="true">2× ▶▶</span>
-                <span className="sr-only">Playing at 2 times speed</span>
-              </span>
-            )}
+          {/* Always in the DOM (a live region must exist before it speaks). No visible pill while holding for 2×
+              (2026-12-01: the faster video says it); screen readers still hear it. */}
+          <div className="sr-only" aria-live="polite">
+            {held2x && 'Playing at 2 times speed'}
           </div>
           </div>
           {clipSteps}
