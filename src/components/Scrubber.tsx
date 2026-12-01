@@ -16,12 +16,10 @@ interface Props {
   markers: Marker[]
   fallTime: number | null
   activeCue: number
-  /** The cue whose fix the visible ghost shows (its dot gets an ice ring), or null. */
-  ghostCue?: number | null
-  /** Ghost windows in seconds: a dashed ice segment under the rail for each (not tappable). */
-  ghostWindows?: { start: number; end: number }[]
   onSeek: (t: number) => void
   onCue: (index: number, time: number) => void
+  /** Space or K on the timeline: play / pause (the bar has no play button since 2026-12-01). */
+  onToggle?: () => void
 }
 
 function pctIn(t: number, start: number, end: number) {
@@ -30,7 +28,7 @@ function pctIn(t: number, start: number, end: number) {
 }
 
 
-export function Scrubber({ time, start, end, markers, fallTime, activeCue, ghostCue = null, ghostWindows = [], onSeek, onCue }: Props) {
+export function Scrubber({ time, start, end, markers, fallTime, activeCue, onSeek, onCue, onToggle }: Props) {
   const trackRef = useRef<HTMLDivElement>(null)
   const duration = end - start
   const pct = (t: number) => pctIn(t, start, end)
@@ -70,30 +68,25 @@ export function Scrubber({ time, start, end, markers, fallTime, activeCue, ghost
             const step = e.shiftKey ? 1 : 1 / 30
             if (e.key === 'ArrowRight') onSeek(Math.min(end, time + step))
             if (e.key === 'ArrowLeft') onSeek(Math.max(start, time - step))
+            if ((e.key === ' ' || e.key === 'k') && onToggle) {
+              e.preventDefault()
+              onToggle()
+            }
           }}
         >
           <div className="scrubber-rail" />
-          {ghostWindows
-            .filter((w) => w.end > start && w.start < end)
-            .map((w) => (
-              <div
-                key={`${w.start}-${w.end}`}
-                className="scrubber-ghost"
-                style={{ left: `${pct(w.start)}%`, width: `${pct(w.end) - pct(w.start)}%` }}
-              />
-            ))}
           <div className="scrubber-fill" style={{ width: `${pct(time)}%` }} />
           {fallTime != null && fallTime >= start && fallTime <= end && (
             <div className="scrubber-fall" style={{ left: `${pct(fallTime)}%` }} title="Fall" />
           )}
           <div className="scrubber-thumb" style={{ left: `${pct(time)}%` }} />
         </div>
-        {/* Cue dots sit on the track, above it in the stack, each with a 44 px hit area. */}
+        {/* Tip ticks sit on the track, above it in the stack, each with a 44 px hit area. */}
         {shown.map((m) => (
           <button
             key={`${m.index}@${m.time}`}
             type="button"
-            className={'cue-dot' + (m.index === activeCue ? ' active' : '') + (m.index === ghostCue ? ' ghosted' : '')}
+            className={'cue-dot' + (m.index === activeCue ? ' active' : '')}
             style={{ left: `${pct(m.time)}%` }}
             onClick={() => onCue(m.index, m.time)}
             aria-label={`Cue ${m.index + 1}: ${m.title}, at ${fmtClock(m.time)}`}

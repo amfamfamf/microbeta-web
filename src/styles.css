@@ -352,7 +352,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .vc-center:active { transform: translate(-50%, -50%) scale(0.98); }
 .vc-bar {
   position: absolute; left: 0; right: 0; bottom: 0;
-  display: grid; grid-template-columns: 44px 1fr; column-gap: 8px; align-items: end;
+  display: grid; grid-template-columns: 1fr; column-gap: 8px; align-items: end;
   padding: 28px 12px 2px; background: var(--vc-scrim); color: var(--vc-fg);
 }
 .vc-btn {
@@ -363,10 +363,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .vc-btn:hover { background: var(--vc-btn-press); }
 /* Demo feed: full-screen button at the right end of the bar (same 44 px circle as play). Above the swipe hint. */
-.vc-bar.has-fs { grid-template-columns: 44px 1fr 44px; }
+.vc-bar.has-fs { grid-template-columns: 1fr 44px; }
 .vc-fs { position: relative; z-index: 6; }
-/* Before the first play the bar button keeps its slot but is hidden, so the track does not move when it appears. */
-.vc-btn.reserved { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .vc-btn { transition: none; } }
 
 /* The one control row, inside the top of the video: back | ghost, eye, i | share, ⋯ (all .vc-icon circles). The middle
@@ -537,28 +535,24 @@ a.vc-icon { text-decoration: none; }
 /* 28 px track; the ::after widens the hit area to 44 px. Cue dots sit above it (z-index), so taps on them still work. */
 .scrubber-line { position: relative; }
 .scrubber-track { position: relative; height: 28px; cursor: pointer; }
-/* Cue dot: 10 px on the track (14 px ice when its cue is open), 44 px hit area. */
+/* Tip tick (2026-12-01, was a dot): a thin 2×10 px mark on the track, ice and taller when its tip is open, so the
+   position knob is the only circle. 44 px hit area. */
 .cue-dot {
   position: absolute; top: -8px; z-index: 1; width: 44px; height: 44px; margin-left: -22px; padding: 0; border: 0;
   background: none; cursor: pointer; display: grid; place-items: center; border-radius: var(--r-pill);
 }
 .cue-dot::before {
-  content: ''; width: 10px; height: 10px; border-radius: 50%;
-  background: var(--vc-fg); box-shadow: 0 0 0 1.5px var(--ov-outline);
-  transition: width var(--motion-fast) ease, height var(--motion-fast) ease;
+  content: ''; width: 2px; height: 10px; border-radius: 1px;
+  background: var(--vc-fg); box-shadow: 0 0 0 1px var(--ov-outline);
+  transition: height var(--motion-fast) ease, width var(--motion-fast) ease;
 }
-.cue-dot.active::before { width: 14px; height: 14px; background: var(--cog); box-shadow: 0 0 0 2px var(--ov-outline), 0 0 8px rgba(142, 227, 255, 0.8); }
+.cue-dot.active::before { width: 3px; height: 16px; background: var(--cog); box-shadow: 0 0 0 1px var(--ov-outline), 0 0 6px rgba(142, 227, 255, 0.8); }
 .scrubber-track::after { content: ''; position: absolute; inset: -8px 0; }
 .scrubber-rail, .scrubber-fill { position: absolute; left: 0; top: 12px; height: 4px; border-radius: var(--r-pill); }
 .scrubber-rail { right: 0; background: var(--vc-rail); }
 .scrubber-fill { background: var(--vc-fg); }
-/* Ghost window: thin dashed ice segment just under the rail. Not tappable (taps go to the track and cue dots). */
-.scrubber-ghost { position: absolute; top: 19px; height: 0; border-top: 2px dashed var(--ov-ghost-tag); pointer-events: none; }
-/* The dot of the cue whose fix the visible ghost shows: an ice ring outside its outline. */
-.cue-dot.ghosted::before { box-shadow: 0 0 0 2px var(--ov-outline), 0 0 0 4px var(--ov-ghost-tag); }
-.cue-dot.active.ghosted::before { box-shadow: 0 0 0 2px var(--ov-outline), 0 0 0 4px var(--ov-ghost-tag), 0 0 8px rgba(142, 227, 255, 0.8); }
-/* Fall mark: dashed, so it differs by line style too. */
-.scrubber-fall { position: absolute; top: 2px; height: 24px; margin-left: -1px; border-left: 2px dashed var(--ov-fall); }
+/* Fall mark: a solid short tick in the fall colour, wider than a tip tick (2026-12-01, was a dashed line). */
+.scrubber-fall { position: absolute; top: 6px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ov-fall); box-shadow: 0 0 0 1px var(--ov-outline); }
 .scrubber-thumb {
   position: absolute; top: 4px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%;
   background: var(--cog); box-shadow: 0 0 0 1.5px var(--ov-outline), 0 0 8px rgba(142, 227, 255, 0.8);

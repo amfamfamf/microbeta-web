@@ -59,11 +59,6 @@ const PlayIcon = () => (
     <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
   </svg>
 )
-const PauseIcon = () => (
-  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden focusable="false">
-    <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
-  </svg>
-)
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 /** Overlay on: an eye. Overlay off: the eye with a slash. */
 const EyeIcon = ({ off }: { off?: boolean }) => (
@@ -171,7 +166,6 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   }, [fill])
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
-  const [playing, setPlaying] = useState(false)
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
   // Each video opens on the "Why you fell" card (when there is a fall reason and cues); the tips follow it.
@@ -225,16 +219,6 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   // Ghosts (v1.12): the one whose window holds the current frame, for the attempt on screen; it does not depend on
   // the open cue. v1.11 ghosts (no `attempt`) still follow the open cue. Hidden with the overlay or by its toggle.
   const hasGhosts = useMemo(() => hasGhost(result), [result])
-  const shownAtt = atts[attemptAt(atts, time, att)] ?? cur
-  const ghost = ghostOn && overlayOn ? ghostAt(ghostsFor(result, shownAtt.index, activeCue), frameAt(time, features)) : null
-  // Track marks for the ghost windows in the play window, so the viewer knows when to look.
-  const ghostWindows = useMemo(() => {
-    if (!ghostOn || !overlayOn) return []
-    const shown = full ? atts : [cur]
-    const gs = new Set(shown.flatMap((a) => ghostsFor(result, a.index, activeCue)))
-    const fps = features.fps || 30
-    return [...gs].map((g) => ({ start: g.start_frame / fps, end: (g.end_frame + 1) / fps }))
-  }, [ghostOn, overlayOn, full, atts, cur, result, activeCue, features.fps])
   const live = useRef({ result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active, senderOn })
   useEffect(() => {
     live.current = { result, features, overlayOn, layers, lo, hi, atts, att, ghostOn, activeCue, active, senderOn }
@@ -766,12 +750,9 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             muted
             preload={preload}
             onPlay={() => {
-              setPlaying(true)
               setStarted(true)
               onPlay?.()
             }}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
             onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
             onError={() => setVideoError(true)}
             onClick={() => !swiped.current && togglePlay()}
@@ -791,8 +772,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               bounce={bounce}
             />
           )}
-          {/* Big play button only until the first play, seek or cue jump. After that the bar button is the control,
-              so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
+          {/* Big play button only until the first play, seek or cue jump. After that a tap on the video (or Space on
+              the timeline) plays and pauses, so nothing covers the overlay of a paused moment (a cue, a fall, a scrub). */}
           {!started && !videoError && overlayOn && (
             <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
               <PlayIcon />
@@ -866,18 +847,6 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
           </div>
           {overlayOn && (
           <div className={'vc-bar' + (fullscreen ? ' has-fs' : '')}>
-            {/* Always in the layout, so the track never moves; hidden and out of the tab order until started. */}
-            <button
-              type="button"
-              className={'vc-btn' + (started ? '' : ' reserved')}
-              onClick={togglePlay}
-              aria-label={playing ? 'Pause' : 'Play'}
-              aria-hidden={started ? undefined : true}
-              tabIndex={started ? undefined : -1}
-              inert={!started}
-            >
-              {playing ? <PauseIcon /> : <PlayIcon />}
-            </button>
             <Scrubber
               time={time}
               start={lo}
@@ -885,13 +854,12 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               markers={markers}
               fallTime={full && multi ? null : (cur.fall?.time ?? null)}
               activeCue={activeCue}
-              ghostCue={ghost?.cue_index ?? null}
-              ghostWindows={ghostWindows}
               onSeek={(t) => {
                 videoRef.current?.pause()
                 seek(t)
               }}
               onCue={showCue}
+              onToggle={togglePlay}
             />
             {fullscreen && (
               <button
