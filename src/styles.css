@@ -1044,12 +1044,13 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   border-radius: 4px; background-color: var(--surface);
   background-image: radial-gradient(circle, var(--text) 1.6px, transparent 1.8px); background-size: 6px 6px;
 }
-/* Route details step: one compact card per route: the heading row, then two columns (the first video left, the
-   three fields stacked right). */
-.details-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
-.details-card .route-head { margin: 0; align-items: center; justify-content: flex-start; }
-.route-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.details-body { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; }
+/* Route details step: one compact card per route, two columns from the card's top: left (96 px) the name over the
+   first video, right the three fields stacked, the "Color" label's top level with the name's top. */
+.details-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; }
+.details-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* The name wraps (2 lines in 96 px is fine), never truncates; the dot sits inline before the first word. */
+.details-card .route-head { display: block; margin: 0; font: 600 16px/20px var(--font-ui); overflow-wrap: anywhere; }
+.details-card .route-head .swatch-dot { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
 .details-card .route-thumb { display: block; width: 96px; height: 128px; border-radius: var(--r-inner); overflow: hidden; }
 /* "+N": more videos of this route. Top left, clear of the ▶ (bottom right). */
 .thumb-more {
@@ -1093,6 +1094,8 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* The field a blocked Continue points to (the Organize row-flash look). 6 px of side room (negative margin, so
    nothing moves) for the ring. */
 .details-card .field-stack { margin: 0 -6px; padding: 3px 6px; border-radius: var(--r-inner); }
+/* The first field's flash padding would push "Color" below the name's top line. */
+.details-card .field-stack:first-child { margin-top: -3px; }
 .field-stack.field-flash { animation: row-flash 1.6s ease-out; }
 .org-need { margin: 0; text-align: center; }
 /* Drop here to start a new route (shown only while a row is dragged, desktop). */

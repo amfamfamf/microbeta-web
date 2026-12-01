@@ -915,23 +915,22 @@ export function GroupUpload() {
           <p className="muted">Sendsei uses this for more personalized tips</p>
           {live.map((g) => (
             <section key={g.key} className="card details-card" aria-labelledby={`rd-${g.key}`}>
-              <h2 className="route-head" id={`rd-${g.key}`}>
-                {/* The chosen color's dot before the name (decorative: the name says the color). */}
-                <span className="route-name">
+              {/* Two columns from the card's top: left the name (wraps, never cut) over the route's first video (big
+                  enough to see the hold color; "+N" when there are more, and a tap plays them all, from the first);
+                  right the three fields, the "Color" label level with the name. */}
+              <div className="details-side">
+                <h2 className="route-head" id={`rd-${g.key}`}>
+                  {/* The chosen color's dot before the name (decorative: the name says the color). */}
                   {g.colour && <span className={`swatch-dot hold-${g.colour}`} aria-hidden />}
                   {nameOf(g)}
-                </span>
-              </h2>
-              {/* Two columns: the route's first video (big enough to see the hold color; "+N" when there are more,
-                  and a tap plays them all, from the first), then the three fields. */}
-              <div className="details-body">
+                </h2>
                 <RouteThumb clips={clipsOf(g.key)} thumbs={thumbs} name={nameOf(g)} onPlay={(el) => playAll(clipsOf(g.key), el)} />
-                <RouteFields
-                  group={g}
-                  flash={fieldFlash?.startsWith(`${g.key}:`) ? (fieldFlash.slice(g.key.length + 1) as RouteField) : null}
-                  onChange={(p) => setGroup(g.key, p.colour !== undefined ? { ...p, wall: keepWall(g.wall, p.colour) } : p)}
-                />
               </div>
+              <RouteFields
+                group={g}
+                flash={fieldFlash?.startsWith(`${g.key}:`) ? (fieldFlash.slice(g.key.length + 1) as RouteField) : null}
+                onChange={(p) => setGroup(g.key, p.colour !== undefined ? { ...p, wall: keepWall(g.wall, p.colour) } : p)}
+              />
             </section>
           ))}
           {failMsgs.length > 0 && (

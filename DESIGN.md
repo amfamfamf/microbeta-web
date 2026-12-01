@@ -457,9 +457,11 @@ no sign-in).
   and goes to Route details.
 - Route details (h1 "Route details"; intro "Sendsei uses this for more
   personalized tips", no period: one line at 375 px, wraps to two at 320): one compact `.card.details-card` per
-  route: the `.route-head` (the chosen color's 18 px dot, or the Kilter grid, before the live name, aria-hidden and
-  absent until a color is picked; no video count, as on Organize), then `.details-body`: two columns (96 px, then
-  the rest, 12 px gap): the route's thumbnail left, `.route-fields` right (no panel background; card padding 12 px).
+  route (padding 12 px), two columns from the card's top (96 px, then the rest, 12 px gap): left (`.details-side`)
+  the `.route-head` name (600 16/20; the chosen color's 14 px dot, or the Kilter grid, inline before it, aria-hidden
+  and absent until a color is picked; no video count; wraps to 2 lines in the 96 px column, never truncates, e.g.
+  "Purple V11 · 2") with the thumbnail 8 px under it; right `.route-fields` (no panel background), the "Color"
+  label's top level with the name's top.
   - Thumbnail (`RouteThumb`): the first video only, 96x128 (`--r-inner`, ▶ glyph bottom right), big enough to see
     the hold color. More videos: a "+N" pill top left (`--vc-btn` / `--vc-fg`). A tap opens the full-screen player
     (VideoViewer) on the route's videos from the first: ‹ › buttons at the sides, ArrowLeft / ArrowRight, or a
