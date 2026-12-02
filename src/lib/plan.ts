@@ -14,6 +14,18 @@ export interface PlanSession {
   minutes: number
   blocks: PlanBlock[]
   note: string
+  /** v1.39: the fixed safety lines only (48 h hangboard, warm-up per past injury, physio). [] on rest days. */
+  rule_notes?: string[]
+}
+/** v1.39 `plan.strength`: one row per entered test. A 1RM `value` is the bodyweight ratio. */
+export interface StrengthGrade {
+  test: string
+  value: number
+  /** "V5" | "V8+" | "below V3" (then `percentile` is null). */
+  grade: string
+  percentile: number | null
+  gap: boolean
+  target_for_your_grade: number | null
 }
 export interface Plan {
   version: number
@@ -24,9 +36,12 @@ export interface Plan {
   gaps: { test: string; value: number; target: number; grade: string }[]
   excluded: { exercise_id: string; name: string; reason: string }[]
   see_physio: { area: string; side: string; text: string }[]
-  summary: string
-  disclaimer: string
+  /** v1.39: gone from new plans (older rows still have them; the page shows neither). */
+  summary?: string
+  disclaimer?: string
   text_source: 'llm' | 'template'
+  /** v1.39. Missing on older rows. */
+  strength?: StrengthGrade[]
 }
 export interface PlanRow {
   id: string
@@ -77,4 +92,56 @@ export function planError(status: number, detail: string | undefined): string {
   if (status === 409 || detail === 'no_profile') return 'Save your climber profile first. The plan uses it.'
   if (status === 429 || detail === 'plan_limit') return 'You made 5 plans today. Try again tomorrow.'
   return `The server had a problem (${status}). Wait a minute, then try again.`
+}
+
+// ── v1.39 page helpers ──────────────────────────────────────────────────────────────────────────────────────────
+
+/** The training days for the summary ("Day 1 – Feet and climbing"), in day order; rest days left out. */
+export function trainingDays(p: Pick<Plan, 'sessions'>): { day: number; title: string }[] {
+  return p.sessions
+    .filter((s) => s.kind !== 'rest')
+    .sort((a, b) => a.day - b.day)
+    .map((s) => ({ day: s.day, title: s.title }))
+}
+
+/** "3 rest days" / "1 rest day" / null when none: the 7-day week minus the training days. */
+export function restDaysLabel(p: Pick<Plan, 'sessions'>): string | null {
+  const days = new Set(p.sessions.filter((s) => s.kind !== 'rest').map((s) => s.day))
+  const n = 7 - days.size
+  if (n <= 0) return null
+  return `${n} rest day${n === 1 ? '' : 's'}`
+}
+
+/** The session card's small safety note lines (never the description). Missing field = none. */
+export const ruleNotes = (s: PlanSession): string[] => (Array.isArray(s.rule_notes) ? s.rule_notes.filter((x) => typeof x === 'string' && x.trim()) : [])
+
+const STRENGTH_NAME: Record<string, string> = {
+  bar_hang_s: 'bar hang',
+  lsit_s: 'L-sit',
+  pullups_max: 'pull-up',
+  pullup_1rm_added_kg: '1RM pull-up',
+  finger_hang_s: 'finger endurance',
+  finger_1rm_added_kg: '1RM finger',
+}
+
+/** A test's target in its own unit: "20 s", "10 in a row", "1.20 × bodyweight". */
+export function strengthTarget(test: string, target: number): string {
+  if (test.endsWith('_s')) return `${Math.round(target)} s`
+  if (test === 'pullups_max') return `${Math.round(target)} in a row`
+  return `${target.toFixed(2)} × bodyweight`
+}
+
+/**
+ * The small win for one test: "V8 1RM pull-up strength" + "Stronger than about 90% of climbers". "below V3" shows
+ * the grade text only. A gap adds a quiet "Target for your grade: 20 s".
+ */
+export function strengthChip(s: StrengthGrade): { title: string; percentile: string | null; target: string | null } {
+  const name = STRENGTH_NAME[s.test] ?? s.test
+  const below = /^below\b/i.test(s.grade)
+  const cap = name.charAt(0).toUpperCase() + name.slice(1)
+  return {
+    title: below ? `${cap}: ${s.grade}` : `${s.grade} ${name} strength`,
+    percentile: !below && s.percentile != null ? `Stronger than about ${Math.round(s.percentile)}% of climbers` : null,
+    target: s.gap && s.target_for_your_grade != null ? `Target for your grade: ${strengthTarget(s.test, s.target_for_your_grade)}` : null,
+  }
 }

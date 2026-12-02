@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { formFromRow, GRADES, pctOfBodyweight, profileUpsert, switchUnits, TESTS, toRow, type FieldKey, type ProfileForm, type ProfileRow, type StrengthTests, type Units } from '../lib/profile'
+import { strengthChip, type StrengthGrade } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
@@ -20,9 +21,9 @@ function startUnits(): Units {
 
 /**
  * Climbing profile form (2026-12-01; was the Profile page): grade and training days, then the optional strength tests
- * and body, in metric or imperial. Lives on the Training plan page: the zero state is this form ("Make my plan"), and
- * "Edit climbing profile" opens it in a sheet ("Save", then "Update my plan"). Save upserts the user's `profiles` row
- * WITHOUT injuries (they are in Recovery). `onSaved` runs after a good save (e.g. make the plan); an Error it throws
+ * (each with its v1.39 grade badge once saved) and weight + sex, in metric or imperial. Lives on the Training plan
+ * page: the zero state is this form ("Make my plan"), and "Edit climbing profile" opens it in a sheet ("Save"; the
+ * plan then rebuilds). Save upserts the user's `profiles` row WITHOUT injuries (Recovery), height or wingspan. `onSaved` runs after a good save (e.g. make the plan); an Error it throws
  * shows in the sticky bar.
  */
 export function ClimbingProfile({
@@ -31,13 +32,16 @@ export function ClimbingProfile({
   busyLabel = 'Saving…',
   onSaved,
   done,
+  strength,
 }: {
   uid: string
   submitLabel: string
   busyLabel?: string
   onSaved?: (row: ProfileRow) => Promise<void> | void
-  /** Shown in the bar after a good save (edit mode: "Update my plan"). */
+  /** Shown in the bar after a good save. */
   done?: ReactNode
+  /** v1.39 `plan.strength` of the current plan: a grade badge under each entered test. */
+  strength?: StrengthGrade[] | null
 }) {
   const [form, setForm] = useState<ProfileForm | null>(null)
   // The tests as last saved: tested_at moves to today only when a value changes.
@@ -60,7 +64,7 @@ export function ClimbingProfile({
         else {
           setSavedTests((data as ProfileRow | null)?.strength_tests ?? null)
           // Injuries are not edited here any more (Recovery): the form starts with none and never sends them.
-          setForm({ ...formFromRow((data as ProfileRow | null) ?? null, startUnits()), injuries: [] })
+          setForm({ ...formFromRow((data as ProfileRow | null) ?? null, startUnits()), injuries: [], height: '', heightIn: '', wingspan: '', wingspanIn: '' })
         }
       })
     return () => {
@@ -110,7 +114,7 @@ export function ClimbingProfile({
       return
     }
     setSavedTests(row.strength_tests)
-    const filled = [row.height_cm, row.weight_kg, row.wingspan_cm, row.max_grade, row.days_per_week].filter((v) => v != null).length
+    const filled = [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length
     logEvent('profile_saved', { fields: filled, tests: !!row.strength_tests })
     try {
       await onSaved?.(row)
@@ -149,6 +153,7 @@ export function ClimbingProfile({
                   onChange={(v) => setTest(t.field, v)}
                   inputMode={t.kind === 'count' ? 'numeric' : t.kind === 'load' ? 'text' : 'decimal'}
                   after={pct}
+                  badge={strength?.find((g) => g.test === t.key) ?? null}
                 />
               </li>
             )
@@ -170,18 +175,14 @@ export function ClimbingProfile({
           </div>
         </div>
         <div className="profile-body-row">
-          <Length label="Height" a={form.height} b={form.heightIn} imperial={imperial} error={errors.height} onA={(v) => edit({ height: v })} onB={(v) => edit({ heightIn: v })} />
-          <Length
-            label="Wingspan"
-            hint="Fingertip to fingertip"
-            a={form.wingspan}
-            b={form.wingspanIn}
-            imperial={imperial}
-            error={errors.wingspan}
-            onA={(v) => edit({ wingspan: v })}
-            onB={(v) => edit({ wingspanIn: v })}
+          <Num
+            label="Weight"
+            hint="Used to score your 1-rep-max pull-up and finger hang against your body weight."
+            unit={imperial ? 'lb' : 'kg'}
+            value={form.weight}
+            error={errors.weight}
+            onChange={(v) => edit({ weight: v })}
           />
-          <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} error={errors.weight} onChange={(v) => edit({ weight: v })} />
         </div>
         <div className="profile-grid">
           <Pick
@@ -264,44 +265,6 @@ function Num({
   )
 }
 
-function Length({
-  label,
-  hint,
-  a,
-  b,
-  imperial,
-  error,
-  onA,
-  onB,
-}: {
-  label: string
-  hint?: string
-  a: string
-  b: string
-  imperial: boolean
-  error?: string
-  onA: (v: string) => void
-  onB: (v: string) => void
-}) {
-  if (!imperial) return <Num label={label} hint={hint} unit="cm" value={a} error={error} onChange={onA} whole />
-  return (
-    <Field label={label} hint={hint} error={error}>
-      {(id) => (
-        <span className="ft-in">
-          <span className="unit-input">
-            <input id={id} type="text" className="profile-input" inputMode="numeric" value={a} aria-invalid={error ? true : undefined} onChange={(e) => onA(e.target.value)} />
-            <span className="unit">ft</span>
-          </span>
-          <span className="unit-input">
-            <input type="text" className="profile-input" inputMode="numeric" aria-label={`${label}, inches`} value={b} aria-invalid={error ? true : undefined} onChange={(e) => onB(e.target.value)} />
-            <span className="unit">in</span>
-          </span>
-        </span>
-      )}
-    </Field>
-  )
-}
-
 function Pick({ label, hint, value, options, onChange }: { label: string; hint?: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   const shown = options.find(([v]) => v === value)?.[1] ?? ''
   return (
@@ -364,7 +327,7 @@ function DaysPicker({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 /** One strength test: label, the one-line "how to test", then the box (unit inside) with the % of bodyweight beside it. */
-function StrengthField({ label, how, unit, value, error, onChange, inputMode, after }: {
+function StrengthField({ label, how, unit, value, error, onChange, inputMode, after, badge }: {
   label: string
   how: string
   unit?: string
@@ -373,6 +336,7 @@ function StrengthField({ label, how, unit, value, error, onChange, inputMode, af
   onChange: (v: string) => void
   inputMode: 'numeric' | 'decimal' | 'text'
   after: string | null
+  badge: StrengthGrade | null
 }) {
   const id = useId()
   return (
@@ -391,6 +355,20 @@ function StrengthField({ label, how, unit, value, error, onChange, inputMode, af
         {after && <span className="strength-pct">{after}</span>}
       </span>
       {error && <span className="err small">{error}</span>}
+      {/* Only for the saved value (the plan was built from it); hidden while the box holds something else. */}
+      {badge && value.trim() !== '' && !error && <StrengthBadge g={badge} />}
     </div>
+  )
+}
+
+/** The small win under a test: "V8 1RM pull-up strength · Stronger than about 90% of climbers" (+ quiet target). */
+export function StrengthBadge({ g, compact }: { g: StrengthGrade; compact?: boolean }) {
+  const c = strengthChip(g)
+  return (
+    <span className={'strength-badge' + (compact ? ' compact' : '') + (/^below/i.test(g.grade) ? ' low' : '')}>
+      <span className="strength-badge-title">{c.title}</span>
+      {c.percentile && <span className="strength-badge-pct">{c.percentile}</span>}
+      {c.target && <span className="strength-badge-target">{c.target}</span>}
+    </span>
   )
 }

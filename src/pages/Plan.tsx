@@ -1,56 +1,67 @@
 import { useEffect, useRef, useState } from 'react'
-import { ClimbingProfile } from '../components/ClimbingProfile'
+import { ClimbingProfile, StrengthBadge } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { blockText, DISCLAIMER, gapText, sessionLength, type Plan as PlanData, type PlanRow } from '../lib/plan'
+import { blockText, gapText, restDaysLabel, ruleNotes, sessionLength, trainingDays, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 
-type Loaded = { hasProfile: boolean; row: PlanRow | null }
-
 /**
- * Training plan `/plan` (contract v1.29 §2; 2026-12-01 with the climbing profile): the newest `training_plans` row.
- * No plan yet: the page IS the climbing profile form, as a short setup ending in "Make my plan" (saves the profile,
- * then POST /plans). With a plan: "Edit climbing profile" opens the form in a sheet (a side panel from 768 px); after
- * a save it offers "Update my plan". The disclaimer shows on every plan view, never behind a tap.
+ * Training plan `/plan` (contract v1.29 §2, v1.39 auto-rebuild): the newest `training_plans` row.
+ * - No plan yet: the page IS the climbing profile form, ending in "Make my plan" (saves the profile, then POST /plans).
+ * - With a plan: the server rebuilds it whenever an input changes, so there is no "make a new plan" button. After a
+ *   save in "Edit climbing profile" the page calls POST /plans at once ("Updating your plan…") and shows the result;
+ *   a rebuild from elsewhere (a new climb, an injury) arrives over Realtime.
+ * - Top: the training days ("Day 1 – Feet and climbing") and the rest-day count; then strength badges, what to work
+ *   on, what was left out, and "Session details" (training days only: title, length, blocks, the safety lines).
  */
 export function Plan() {
   const { session } = useAuth()
   const uid = session!.user.id
-  const [data, setData] = useState<Loaded | null>(null)
+  const [row, setRow] = useState<PlanRow | null | undefined>(undefined)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
-  const [making, setMaking] = useState(false)
-  const [makeError, setMakeError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState(false)
   const [editing, setEditing] = useState(false)
+  /** What the edit sheet's bar says after a save. */
+  const [savedNote, setSavedNote] = useState('Saved.')
   const viewed = useRef<string | null>(null)
 
   useEffect(() => {
     let live = true
     const sb = requireSupabase()
-    Promise.all([
-      sb.from('profiles').select('user_id').eq('user_id', uid).maybeSingle(),
-      sb.from('training_plans').select('id, plan, created_at').order('created_at', { ascending: false }).limit(1),
-    ]).then(([p, t]) => {
-      if (!live) return
-      if (p.error || t.error) setLoadError('We could not load your plan. Check your connection, then tap “Try again”.')
-      else setData({ hasProfile: !!p.data, row: ((t.data ?? [])[0] as PlanRow | undefined) ?? null })
-    })
+    sb.from('training_plans')
+      .select('id, plan, created_at')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then((t) => {
+        if (!live) return
+        if (t.error) setLoadError('We could not load your plan. Check your connection, then tap “Try again”.')
+        else setRow(((t.data ?? [])[0] as PlanRow | undefined) ?? null)
+      })
+    // v1.39: a rebuild stores a new row; show it live (a new climb, an injury change, a save on another device).
+    const channel = sb
+      .channel(`plans-${uid}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'training_plans', filter: `user_id=eq.${uid}` }, (payload) => {
+        const r = payload.new as PlanRow
+        if (r?.id && r.plan) setRow((prev) => (prev && prev.created_at > r.created_at ? prev : { id: r.id, plan: r.plan, created_at: r.created_at }))
+      })
+      .subscribe()
     return () => {
       live = false
+      sb.removeChannel(channel)
     }
   }, [uid, nonce])
 
   useEffect(() => {
-    if (data?.row && viewed.current !== data.row.id) {
-      viewed.current = data.row.id
-      logEvent('plan_view', { status: data.row.plan.status })
+    if (row && viewed.current !== row.id) {
+      viewed.current = row.id
+      logEvent('plan_view', { status: row.plan.status })
     }
-  }, [data])
+  }, [row])
 
   if (loadError)
     return (
@@ -62,42 +73,17 @@ export function Plan() {
         }}
       />
     )
-  if (!data) return <Spinner label="Loading your plan…" />
+  if (row === undefined) return <Spinner label="Loading your plan…" />
 
-  /** POST /plans and show the new plan. Throws (with a message) when it fails. */
-  const makeNow = async () => {
+  /** POST /plans ("build it now") and show the result. Throws (with a message) when it fails. */
+  const buildNow = async () => {
     const { plan_id, plan } = await makePlan(session!.access_token)
     logEvent('plan_made', { status: plan.status, days: plan.days_per_week, source: plan.text_source })
-    setData({ hasProfile: true, row: { id: plan_id, plan, created_at: new Date().toISOString() } })
-    window.scrollTo({ top: 0 })
-  }
-  const make = async () => {
-    setMaking(true)
-    setMakeError(null)
-    try {
-      await makeNow()
-      setEditing(false)
-    } catch (e) {
-      setMakeError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
-    } finally {
-      setMaking(false)
-    }
+    setRow((prev) => (prev?.id === plan_id ? prev && { ...prev, plan } : { id: plan_id, plan, created_at: new Date().toISOString() }))
   }
 
-  const makeButton = (label: string, ghost = false) => (
-    <div className="plan-make">
-      <button type="button" className={'btn wide' + (ghost ? ' ghost' : '')} onClick={make} disabled={making}>
-        {making ? 'Making your plan…' : label}
-      </button>
-      <p className="small" role="status" aria-live="polite">
-        {making && <span className="muted">This takes up to 30 seconds.</span>}
-        {makeError && <span className="err">{makeError}</span>}
-      </p>
-    </div>
-  )
-
-  // No plan yet: the setup form. "Make my plan" saves the profile, then makes the plan (up to 30 s).
-  if (!data.row)
+  // No plan yet: the setup form. "Make my plan" saves the profile, then builds the plan.
+  if (!row)
     return (
       <div className="stack plan-page">
         <div>
@@ -110,20 +96,24 @@ export function Plan() {
         <ClimbingProfile
           uid={uid}
           submitLabel="Make my plan"
-          busyLabel="Making your plan… (up to 30 s)"
+          busyLabel="Making your plan…"
           onSaved={async () => {
             try {
-              await makeNow()
+              await buildNow()
+              window.scrollTo({ top: 0 })
             } catch (e) {
-              throw new Error(`Your profile is saved, but the plan was not made: ${e instanceof Error ? e.message : 'try again.'}`, { cause: e })
+              throw new Error(`Your profile is saved, but the plan was not made: ${e instanceof Error ? e.message : 'try again.'} It also appears here by itself within a minute.`, { cause: e })
             }
           }}
         />
       </div>
     )
 
-  const plan = data.row.plan
-  const made = new Date(data.row.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  const plan = row.plan
+  const updated = new Date(row.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  const days = trainingDays(plan)
+  const rest = restDaysLabel(plan)
+  const strength = plan.strength ?? null
 
   return (
     <div className="stack plan-page">
@@ -131,10 +121,18 @@ export function Plan() {
         <div>
           <h1>Training plan</h1>
           <p className="muted small">
-            Made {made} · {plan.days_per_week} days a week
+            Updated {updated} · {plan.days_per_week} days a week
           </p>
         </div>
-        <button type="button" className="btn small ghost" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className="btn small ghost"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setSavedNote('Saved.')
+            setEditing(true)
+          }}
+        >
           Edit climbing profile
         </button>
       </div>
@@ -148,9 +146,51 @@ export function Plan() {
         </div>
       )}
 
-      <p className="banner info plan-disclaimer">{plan.disclaimer || DISCLAIMER}</p>
+      <section className="card plan-summary-card" aria-labelledby="pl-days">
+        <h2 id="pl-days">Your week</h2>
+        {days.length > 0 ? (
+          <ul className="plan-daylist">
+            {days.map((d) => (
+              <li key={d.day}>
+                <span className="plan-daylist-n">Day {d.day}</span>
+                <span className="plan-daylist-dash" aria-hidden>
+                  –
+                </span>
+                <span>{d.title}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">No training days this week.</p>
+        )}
+        {rest && <p className="muted small plan-rest">{rest}</p>}
+      </section>
 
-      {plan.summary && <p className="plan-summary">{plan.summary}</p>}
+      {strength && strength.length > 0 ? (
+        <section className="plan-strength" aria-labelledby="pl-strength">
+          <h2 id="pl-strength">Your strength</h2>
+          <ul className="plan-strength-row">
+            {strength.map((g) => (
+              <li key={g.test}>
+                <StrengthBadge g={g} compact />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        // Older plans (before v1.39) have no `strength`: their gap list, as before.
+        !strength &&
+        plan.gaps.length > 0 && (
+          <section className="card plan-section" aria-labelledby="pl-gaps">
+            <h2 id="pl-gaps">Strength gaps</h2>
+            <ul className="plan-list">
+              {plan.gaps.map((g) => (
+                <li key={g.test}>{gapText(g)}</li>
+              ))}
+            </ul>
+          </section>
+        )
+      )}
 
       {plan.focus.length > 0 && (
         <section className="card plan-section" aria-labelledby="pl-focus">
@@ -161,17 +201,6 @@ export function Plan() {
                 <strong>{f.category}</strong>
                 <span className="muted small">{f.why}</span>
               </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {plan.gaps.length > 0 && (
-        <section className="card plan-section" aria-labelledby="pl-gaps">
-          <h2 id="pl-gaps">Strength gaps</h2>
-          <ul className="plan-list">
-            {plan.gaps.map((g) => (
-              <li key={g.test}>{gapText(g)}</li>
             ))}
           </ul>
         </section>
@@ -191,21 +220,19 @@ export function Plan() {
         </section>
       )}
 
-      <section className="plan-week" aria-labelledby="pl-week">
-        <h2 id="pl-week">Your week</h2>
-        <ol className="plan-days">
-          {plan.sessions.map((s) => (
-            <Day key={s.day} s={s} />
-          ))}
-        </ol>
-      </section>
-
-      <div className="plan-footer stack">
-        <p className="muted small">
-          Changed your profile or climbed more? Make a new plan. You can make 5 a day.
-        </p>
-        {makeButton('Make a new plan', true)}
-      </div>
+      {days.length > 0 && (
+        <section className="plan-week" aria-labelledby="pl-week">
+          <h2 id="pl-week">Session details</h2>
+          <ol className="plan-days">
+            {plan.sessions
+              .filter((s) => s.kind !== 'rest')
+              .sort((a, b) => a.day - b.day)
+              .map((s) => (
+                <Session key={s.day} s={s} />
+              ))}
+          </ol>
+        </section>
+      )}
 
       <div className="plan-feedback">
         <button type="button" className="btn ghost wide" onClick={() => setFeedback(true)}>
@@ -217,15 +244,19 @@ export function Plan() {
           <ClimbingProfile
             uid={uid}
             submitLabel="Save"
-            done={
-              <span className="profile-update">
-                <span className="ok">Saved.</span>{' '}
-                <button type="button" className="link-btn" onClick={make} disabled={making}>
-                  {making ? 'Making your plan…' : 'Update my plan'}
-                </button>
-                {makeError && <span className="err"> {makeError}</span>}
-              </span>
-            }
+            busyLabel="Updating your plan…"
+            strength={strength}
+            onSaved={async () => {
+              // v1.39: the save queues a rebuild by itself; POST /plans now shows it at once. If that fails, the
+              // rebuild still lands within a minute (Realtime brings it here).
+              try {
+                await buildNow()
+                setSavedNote('Saved. Your plan is up to date.')
+              } catch {
+                setSavedNote('Saved. Your plan updates within a minute.')
+              }
+            }}
+            done={<span className="ok">{savedNote}</span>}
           />
         </Sheet>
       )}
@@ -241,15 +272,15 @@ export function Plan() {
   )
 }
 
-function Day({ s }: { s: PlanData['sessions'][number] }) {
-  const rest = s.kind === 'rest'
+/** One training session: title and length, the exercise blocks, and only the fixed safety lines (no description). */
+function Session({ s }: { s: PlanData['sessions'][number] }) {
+  const notes = ruleNotes(s)
   return (
-    <li className={'card plan-day' + (rest ? ' rest' : '')}>
+    <li className="card plan-day">
       <div className="plan-day-head">
-        <span className="plan-day-n">Day {s.day}</span>
+        <h3>{s.title}</h3>
         <span className="muted small">{sessionLength(s)}</span>
       </div>
-      {!rest && <h3>{s.title}</h3>}
       {s.blocks.length > 0 && (
         <ul className="plan-blocks">
           {s.blocks.map((b, i) => (
@@ -260,7 +291,13 @@ function Day({ s }: { s: PlanData['sessions'][number] }) {
           ))}
         </ul>
       )}
-      {s.note && <p className="small plan-note">{s.note}</p>}
+      {notes.length > 0 && (
+        <ul className="plan-rules small">
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
     </li>
   )
 }

@@ -911,12 +911,12 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - No page of its own: /profile redirects to /account. The form lives in Training plan (setup on a first visit, else
   the "Edit climbing profile" sheet). Sections in order: Climbing, Strength ("optional"), Body ("optional"), then the
   link "Injuries are in Recovery →" (/recovery) above the save bar. No injuries section, no Sign out.
-- The web no longer writes `profiles.injuries`: the upsert leaves that column out (`profileUpsert` in
-  `lib/profile.ts`, tested), so injuries saved before stay as they are. Injuries move to Recovery (contract v1.38).
+- The web no longer writes `profiles.injuries`, `height_cm` or `wingspan_cm`: the upsert leaves those columns out
+  (`profileUpsert` in `lib/profile.ts`, tested), so values saved before stay as they are. Injuries move to Recovery
+  (contract v1.38); height and wingspan are not asked any more (nothing used them).
 - Section details (`.card.profile-section`, h2 18/24):
-  - Body: units chips "cm, kg" / "ft, lb" in the header (right). Height, Wingspan ("Fingertip to fingertip") and
-    Weight on one row (`.profile-body-row`, flex-wrap, 84 px base; imperial ft + in fields 150 px, so they wrap
-    two and one). Under it, "Sex" (v1.32, optional select: Not set / Male / Female; hint "Sets your strength
+  - Body: units chips "cm, kg" / "ft, lb" in the header (right). "Weight" only (a 160 px box), hint "Used to score
+    your 1-rep-max pull-up and finger hang against your body weight.". Under it, "Sex" (v1.32, optional select: Not set / Male / Female; hint "Sets your strength
     targets"; half width). Units default to ft/lb for US English, else cm/kg; the last choice is remembered (`ss-units`);
     switching converts every value, the 1RM loads included.
   - Climbing: "Hardest grade you can send in 1–2 sessions" (hint "Your current level, not your all-time best"; VB–V17 select) and "Days a week you train": seven 40 px `.day-btn` buttons in
@@ -929,30 +929,46 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
     (added). With a weight, each 1RM shows "129% of bodyweight" (13 px semibold) beside its box: (bodyweight +
     added) ÷ bodyweight. No lock-off, no "Tested on": `tested_at` becomes today when any test value differs from the
     saved ones, else it keeps its date; no tests → `strength_tests` null.
+    Strength badge (v1.39 `plan.strength`, passed in from the current plan): under each test that has a value, a small
+    `--surface` box with a `--border` ring: "V8 1RM pull-up strength" (13/18 semibold `--accent`), "Stronger than
+    about 90% of climbers" (12/16), and for a gap a muted "Target for your grade: 20 s". A "below V3" grade shows
+    "Bar hang: below V3" in `--text`, no percentile. Text from `strengthChip` in `lib/plan.ts` (tested).
 - Checks before saving: each bad field gets its own `.err` line and a `--danger` border; the save bar says "Fix the
   fields marked above, then tap Save again."
 - `.profile-savebar` sticks to the bottom of the screen (`position: sticky`, page background, top border, safe area):
   the status line (the error, or after a save "Saved." / the caller's text) over the wide submit button.
 - No "Delete profile" (removed 2026-12-01): deleting the account removes the profile.
 
-### Training plan (2026-12-01, `/plan`, contract v1.29 §2; profile merged in 2026-12-01)
-- Nav tab "Training plan". Shows the newest `training_plans` row.
+### Training plan (2026-12-01, `/plan`, contract v1.29 §2, v1.39 auto-rebuild; profile merged in 2026-12-01)
+- Nav tab "Training plan". Shows the newest `training_plans` row, and subscribes to new rows (Realtime, owner rows):
+  the server rebuilds the plan whenever an input changes (profile, injuries, a new or deleted own climb), so a
+  rebuild shows without a reload. No "Make a new plan" or "Update my plan" button.
 - No plan (zero state): H1 "Build your training plan", muted "A week of sessions from your grade, your training days
   and the tips from your recent climbs. Start with your grade and days; the rest is optional.", then the climbing
-  profile form. Its button is "Make my plan" ("Making your plan… (up to 30 s)"): it saves the profile, then calls
-  POST /plans. If the plan fails, the save bar says "Your profile is saved, but the plan was not made: …".
-- With a plan: the head row is H1 + muted "Made {date} · N days a week" and, on the right, a small ghost "Edit
+  profile form. Its button is "Make my plan" ("Making your plan…"): it saves the profile, then calls POST /plans. If
+  that fails, the save bar says "Your profile is saved, but the plan was not made: … It also appears here by itself
+  within a minute."
+- With a plan: the head row is H1 + muted "Updated {date} · N days a week" and, on the right, a small ghost "Edit
   climbing profile" (it wraps under the title on phones). It opens the form in a `Sheet` (`.profile-sheet`, title
   "Climbing profile"): a bottom sheet up to 92svh that scrolls, its save bar sticky on `--surface`; from 768 px a
-  right side panel, 440 px wide, full height. After Save the bar shows "Saved. Update my plan"; "Update my plan"
-  calls POST /plans, closes the sheet and shows the new plan.
-- Plan view, top to bottom: the head row; `see_physio` lines in a `.banner.warn` (plus
-  "This plan has no climbing sessions until then." when status is `see_physio`); the disclaimer as a `.banner.info`
-  on every view (never behind a tap); the summary; cards "What to work on" (focus), "Strength gaps"
-  ("Pull-ups in a row: 6 (target 10 for V5)"), "Left out for safety" (name + reason); "Your week": 7 day cards
-  (label "DAY N" muted caps, length right; title 16/22; blocks "name … 4 × 3 a side · rest 2 min"; muted note).
-  Rest days are outlined (`--border`), not filled. Footer: "Changed your profile or climbed more? Make a new plan.
-  You can make 5 a day." + ghost "Make a new plan".
+  right side panel, 440 px wide, full height. Save shows "Updating your plan…" while it saves and calls POST /plans,
+  then "Saved. Your plan is up to date." (or "Saved. Your plan updates within a minute." if the call failed). The
+  strength badges in the form refresh from the new plan.
+- Plan view, top to bottom:
+  - the head row; `see_physio` lines in a `.banner.warn` (plus "This plan has no climbing sessions until then." when
+    status is `see_physio`);
+  - "Your week" card: one line per training day, "Day 1 – Feet and climbing" (day number semibold, muted dash, the
+    session title), rest days left out; under a hairline, muted "3 rest days" ("1 rest day"; 7 minus the training
+    days). No training days: "No training days this week." (`trainingDays`, `restDaysLabel` in `lib/plan.ts`).
+  - "Your strength": one compact badge per entered test (`--surface-2`, wrapping row). Older plans without
+    `strength` show the old "Strength gaps" card instead.
+  - cards "What to work on" (focus) and "Left out for safety" (name + reason);
+  - "Session details": training days only, in day order. Each card: the session title (16/22) with its length on the
+    right, the blocks ("name … 4 × 3 a side · rest 2 min"), and under a hairline the fixed safety lines
+    (`session.rule_notes`: "Leave 48 h between hangboard days.", "Warm up your right shoulder well.", physio lines)
+    as small muted lines. No day label, no description text, no rest-day cards; no lines when there are none.
+  - No summary paragraph and no disclaimer box on this page (v1.39 plans have neither; old rows are ignored). Recovery
+    plans keep their disclaimer.
 - Last, under a `--border` hairline: wide ghost "Give feedback" → the feature-request sheet in plan mode (title "Give
   feedback", placeholder "What would make your training plan better?"; `feature_requests` with job_id null and the
   body prefixed "[plan] "; "Thanks — we read all feedback.").

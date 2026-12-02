@@ -248,9 +248,13 @@ export function pctOfBodyweight(f: ProfileForm, field: TestField): string | null
  * The columns the web writes to `profiles` (2026-12-01): everything but `injuries`. Injuries live in Recovery (the
  * backend's injuries table feeds the plan rules), so a profile save never touches profiles.injuries.
  */
-export function profileUpsert(row: ProfileRow): Omit<ProfileRow, 'injuries'> {
-  const { injuries: _drop, ...rest } = row
-  void _drop
+export function profileUpsert(row: ProfileRow): Omit<ProfileRow, 'injuries' | 'height_cm' | 'wingspan_cm'> {
+  // 2026-12-01: injuries live in Recovery; height and wingspan are no longer asked (nothing uses them). The columns
+  // stay, untouched by this upsert.
+  const { injuries: _i, height_cm: _h, wingspan_cm: _w, ...rest } = row
+  void _i
+  void _h
+  void _w
   return rest
 }
 
