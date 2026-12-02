@@ -675,47 +675,21 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
       {!fill && safety}
 
 
-      <details className="disclosure stuck-tips">
-        <summary>
-          <span className="disclosure-text">
-            <span className="disclosure-title">Still can’t do it?</span>
-            <span className="disclosure-sub">4 ways to practice the move</span>
-          </span>
-          <span className="chev" aria-hidden />
-        </summary>
-        <p className="muted">If after these tips you still can’t do it, try these:</p>
-        <ul>
-          <li>
-            <strong>Make it easier first.</strong> Use better holds or a lower wall angle. Keep a foot on an extra hold.
-            Have someone spot.
-          </li>
-          <li>
-            <strong>Start from the crux position.</strong> Start from right before you fall off. Use other holds to get
-            into position, so you save energy and can practice the crux.
-          </li>
-          <li>
-            <strong>Feel the end position.</strong> Get into the finish position from below and hang there.
-          </li>
-          <li>
-            <strong>Manage attempts.</strong> Rest 3 minutes. Stop when your tries get worse.
-          </li>
-        </ul>
-      </details>
+      <Section open={!!fill} className="stuck-tips" title="Still can’t do it?" sub="Practice, mindset and training tips">
+        <StuckTips />
+      </Section>
 
-      <details className="disclosure">
-        <summary>
-          <span className="disclosure-text">
-            <span className="disclosure-title">Analysis details</span>
-            <span className="disclosure-sub">
-              {tips.length === 0
-                ? 'Fall, wall, target hold and camera'
-                : holdChecksSkipped
-                  ? 'Filming tips, fall, wall and camera'
-                  : 'Fall, wall, camera and filming tips'}
-            </span>
-          </span>
-          <span className="chev" aria-hidden />
-        </summary>
+      <Section
+        open={!!fill}
+        title="Analysis details"
+        sub={
+          tips.length === 0
+            ? 'Fall, wall, target hold and camera'
+            : holdChecksSkipped
+              ? 'Filming tips, fall, wall and camera'
+              : 'Fall, wall, camera and filming tips'
+        }
+      >
         {tips.length > 0 && holdChecksSkipped && <FilmingTips tips={tips} first />}
         <dl className="details">
           {multi ? (
@@ -770,7 +744,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
           )}
         </dl>
         {tips.length > 0 && !holdChecksSkipped && <FilmingTips tips={tips} />}
-      </details>
+      </Section>
     </>
   )
 
@@ -1250,5 +1224,106 @@ function AlignHint({ al, senderOn, onToggle, onJump, showToggle }: {
       )}
       {scale && <p className="muted small">{scale}</p>}
     </div>
+  )
+}
+
+/**
+ * A titled block of the details. In the ⋯ Details sheet (`open`) it is a plain section with a heading, its content
+ * shown at once (2026-12-02); inline under the video (no sheet) it stays a closed disclosure, as before.
+ */
+function Section({ open, title, sub, className, children }: { open: boolean; title: string; sub: string; className?: string; children: ReactNode }) {
+  if (open)
+    return (
+      <section className={'details-section' + (className ? ` ${className}` : '')}>
+        <h3 className="details-section-title">{title}</h3>
+        {children}
+      </section>
+    )
+  return (
+    <details className={'disclosure' + (className ? ` ${className}` : '')}>
+      <summary>
+        <span className="disclosure-text">
+          <span className="disclosure-title">{title}</span>
+          <span className="disclosure-sub">{sub}</span>
+        </span>
+        <span className="chev" aria-hidden />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
+/** The coach's tips for a move that still won't go (2026-12-02: projecting, mindset, choosing climbs and training). */
+function StuckTips() {
+  return (
+    <>
+      <h4>Practice the move</h4>
+      <ul>
+        <li>
+          <strong>Make it easier first.</strong> Use better holds, a lower wall angle or an extra foothold, or have someone
+          spot you.
+        </li>
+        <li>
+          <strong>Start higher.</strong> If you keep falling on the first move, start from a later position and try the
+          moves after it. Use other holds to get there. When the rest goes, you stay motivated for the hard move.
+        </li>
+        <li>
+          <strong>Learn one position at a time.</strong> Try single moves, with a little help if you need it. If you can
+          hold a position, or nearly hold it, you can learn it.
+        </li>
+        <li>
+          <strong>Feel the end position.</strong> Get into the finish position from below and hang there.
+        </li>
+        <li>
+          <strong>Use a light spot, or add holds.</strong> A partner can take some of your weight while you learn the
+          move. Alone, pull into position on good holds along the path of your hands, then try the real move.
+        </li>
+        <li>
+          <strong>Feel a bad slab foothold first.</strong> Before you climb, feel it with your thumb. Find the small dish or
+          angle change you cannot see, and stand there.
+        </li>
+        <li>
+          <strong>Get the timing.</strong> Some moves, like a paddle dyno, are about timing. Practice until the timing feels
+          right. Do not force it with power.
+        </li>
+        <li>
+          <strong>Manage attempts.</strong> Rest 3 minutes. Stop when your tries get worse.
+        </li>
+      </ul>
+      <h4>Mindset</h4>
+      <ul>
+        <li>
+          <strong>Stay on it when it feels uncomfortable.</strong> One try teaches nothing. Each extra try gets you a
+          little closer.
+        </li>
+        <li>
+          <strong>Learn, don’t just top.</strong> On a climb that is not your style, aim to learn something. Be proud of
+          the time you spend on it.
+        </li>
+        <li>
+          <strong>Dislike a style? Work at it.</strong> You often dislike a style because you are not good at it yet. Work
+          at it, and you will likely start to enjoy it.
+        </li>
+        <li>
+          <strong>Expect it to feel hard.</strong> A send at your limit still feels like the hardest thing you have done.
+          Do not wait for a trick that makes it easy.
+        </li>
+      </ul>
+      <h4>Choosing climbs and training</h4>
+      <ul>
+        <li>
+          <strong>Pick climbs that look hard for you, not by the grade.</strong> A quick high-grade send teaches little.
+          After each climb, ask what you learned.
+        </li>
+        <li>
+          <strong>Mix it up.</strong> If you repeat climbs that suit your strengths, you stop getting better. Climbs that
+          challenge you, at any grade, make you a better climber.
+        </li>
+        <li>
+          <strong>Train what holds you back.</strong> Some moves are hard only because of flexibility or strength. Train
+          your flexibility, fingers or upper body, and the move can become easy.
+        </li>
+      </ul>
+    </>
   )
 }
