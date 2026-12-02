@@ -128,7 +128,7 @@ Signed in (2026-12-01): no top bar (no logo, no account button or Account menu).
 on Account; Admin left the website (a separate artifact; no admin code in the bundle).
 - Nav (`BottomNav`, `.bottom-nav`; tabs and placement in `lib/nav.ts`, node-tested). Four tabs (2026-12-01): "My
   climbs" (/jobs; also active on /groups/*), "Training plan" (/plan), "Recovery" (/recovery), "Account" (/account).
-  Icons: framed play, calendar, bandage at 45° with 4 dots, person (24 px line, `currentColor`).
+  Icons: framed play, calendar, medical cross ("+", outlined), person (24 px line, `currentColor`).
   - Phones and tablets (< 1024 px): fixed to the screen bottom, frosted like the old top bar (`--frost`, blur 14 px,
     `--border` top hairline), safe-area inset below. Four equal tabs (max 200 px each, centered); icon only, no
     visible label (the name is the tab's `aria-label` and tooltip), 56 px tall (`--nav-h`). Idle `--text-muted` (hover

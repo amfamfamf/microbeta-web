@@ -19,14 +19,10 @@ const ICONS: Record<TabId, () => React.JSX.Element> = {
       <path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6" />
     </svg>
   ),
-  // A bandage (an adhesive strip at 45°): injuries and recovery.
+  // A medical cross ("+", as on a hospital sign): injuries and recovery.
   recovery: () => (
     <svg {...ICON}>
-      <rect x="2.6" y="8.2" width="18.8" height="7.6" rx="3.8" transform="rotate(-45 12 12)" />
-      <circle cx="10.6" cy="12" r="0.6" fill="currentColor" />
-      <circle cx="12" cy="10.6" r="0.6" fill="currentColor" />
-      <circle cx="13.4" cy="12" r="0.6" fill="currentColor" />
-      <circle cx="12" cy="13.4" r="0.6" fill="currentColor" />
+      <path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z" />
     </svg>
   ),
   // A person: the account.
