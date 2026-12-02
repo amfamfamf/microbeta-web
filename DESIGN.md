@@ -922,13 +922,19 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   - Climbing: "Hardest grade you can send in 1–2 sessions" (hint "Your current level, not your all-time best"; VB–V17 select) and "Days a week you train": seven 40 px `.day-btn` buttons in
     one row (role radiogroup, the chosen one `--primary`; tap the chosen one again to clear; arrows move the choice,
     one tab stop).
-  - Strength (a normal section, no "optional"): muted "The plan compares these with rough targets for your grade.
-    Fill in any you have tested." Six tests (`TESTS` in `lib/profile.ts`, contract keys in one place), each: label,
-    a muted one-line how-to, then a 140 px box with its unit: Bar hang (s), L-sit (s), Max pull-ups, 1-rep-max
-    pull-up (added kg/lb, negative = assisted), Finger hang endurance 20 mm half crimp (s), 1-rep-max finger hang 20 mm half crimp 7 s
-    (added). With a weight, each 1RM shows "129% of bodyweight" (13 px semibold) beside its box: (bodyweight +
-    added) ÷ bodyweight. No lock-off, no "Tested on": `tested_at` becomes today when any test value differs from the
-    saved ones, else it keeps its date; no tests → `strength_tests` null.
+  - Strength ("optional"): muted "The plan compares these with rough targets for your grade. Fill in any you have
+    tested." Two tests only (v1.41, 2026-12-02; `TESTS` in `lib/profile.ts`), each: label, a muted how-to, then a
+    140 px box in kg/lb (added weight, negative = assisted):
+    - "1-rep-max finger hang": "Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added
+      (use a minus number if you used assistance)."
+    - "1-rep-max pull-up": "One strict pull-up with the most weight you can add (use a minus number if you used
+      assistance)."
+    With a weight, each shows "129% of bodyweight" (13 px semibold) beside its box: (bodyweight + added) ÷
+    bodyweight. Without a weight, a muted line under the two: "Add your weight to score these." `tested_at` becomes
+    today when either value differs from the saved one, else it keeps its date; no tests → `strength_tests` null.
+    The other v1.31 tests (bar hang, L-sit, max pull-ups, finger-hang endurance) are gone from the form and never
+    written (`LEGACY_TEST_KEYS`, stripped in `profileUpsert`, tested). `strength_tests` is one jsonb value, so a save
+    replaces it: old keys drop out of it on the user's next save.
     Strength badge (v1.39 `plan.strength`, passed in from the current plan): under each test that has a value, a small
     `--surface` box with a `--border` ring: "V8 1RM pull-up strength" (13/18 semibold `--accent`), "Stronger than
     about 90% of climbers" (12/16), and for a gap a muted "Target for your grade: 20 s". A "below V3" grade shows

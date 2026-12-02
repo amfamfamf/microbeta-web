@@ -1350,6 +1350,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .day-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Strength: six rows, each a field with its "how to test" line; a 1RM shows its % of bodyweight under it. */
 .strength-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.strength-need-weight { margin: 0; }
 .strength-input { display: flex; align-items: center; gap: 12px; }
 .strength-input .unit-input { flex: 0 1 140px; }
 .strength-pct { font: 600 13px/18px var(--font-ui); color: var(--text); font-variant-numeric: tabular-nums; }
