@@ -2,6 +2,7 @@ import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
 import { planError, type Plan } from './plan'
+import { recoveryError, type Extracted, type Injury, type injuryBody, type RecoveryPlanRow } from './recovery'
 import type { ResultJson } from './types'
 
 export class ApiError extends Error {
@@ -294,3 +295,34 @@ export async function makePlan(accessToken: string): Promise<{ plan_id: string; 
   if (res.ok) return (await res.json()) as { plan_id: string; plan: Plan }
   throw new ApiError(res.status, planError(res.status, (await readBody(res)).detail))
 }
+
+// ── Recovery (contract v1.38). Writes go through the API only; the page reads the tables directly. ──────────────
+
+async function recoveryCall<T>(method: string, path: string, accessToken: string, body?: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${accessToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, recoveryError(0, undefined))
+  }
+  if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T
+  const detail = (await readBody(res)).detail
+  const err = new ApiError(res.status, recoveryError(res.status, detail)) as ApiError & { detail?: string }
+  err.detail = detail
+  throw err
+}
+
+export const extractInjury = (token: string, text: string) => recoveryCall<Extracted>('POST', '/injuries/extract', token, { text })
+export const createInjury = (token: string, body: ReturnType<typeof injuryBody>) =>
+  recoveryCall<{ injury: Injury }>('POST', '/injuries', token, body).then((r) => r.injury)
+export const patchInjury = (token: string, id: string, body: object) =>
+  recoveryCall<{ injury: Injury }>('PATCH', `/injuries/${encodeURIComponent(id)}`, token, body).then((r) => r.injury)
+export const deleteInjury = (token: string, id: string) => recoveryCall<void>('DELETE', `/injuries/${encodeURIComponent(id)}`, token)
+export const makeRecoveryPlan = (token: string, injuryId: string) =>
+  recoveryCall<{ recovery_plan: RecoveryPlanRow }>('POST', `/injuries/${encodeURIComponent(injuryId)}/recovery-plan`, token, {}).then((r) => r.recovery_plan)
+export const patchRecoveryPlan = (token: string, id: string, body: { checks_done?: number[][]; phase_index?: number }) =>
+  recoveryCall<{ recovery_plan: RecoveryPlanRow }>('PATCH', `/recovery-plans/${encodeURIComponent(id)}`, token, body).then((r) => r.recovery_plan)

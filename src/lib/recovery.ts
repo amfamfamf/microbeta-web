@@ -1,0 +1,224 @@
+/**
+ * Recovery (contract v1.38): free-text injuries, confirmed fields, and a phased recovery plan per injury. Pure (no
+ * supabase, no env), node-tested: labels, the confirm-step draft, the phase stepper state and the check logic. The
+ * server is the judge (it refuses "next" with 409 checks_not_done); the web mirrors the rule so the button is honest.
+ */
+
+export const AREAS = ['finger', 'hand', 'wrist', 'elbow', 'shoulder', 'neck', 'back', 'hip', 'knee', 'ankle', 'foot', 'other'] as const
+export type Area = (typeof AREAS)[number]
+export const SIDES = ['left', 'right', 'both'] as const
+export type Side = (typeof SIDES)[number]
+export const SEVERITIES = ['mild', 'moderate', 'severe', 'unknown'] as const
+export type Severity = (typeof SEVERITIES)[number]
+export const STATUSES = ['current', 'past'] as const
+export type InjuryStatus = (typeof STATUSES)[number]
+
+export const AREA_LABEL: Record<Area, string> = {
+  finger: 'Finger', hand: 'Hand', wrist: 'Wrist', elbow: 'Elbow', shoulder: 'Shoulder', neck: 'Neck', back: 'Back',
+  hip: 'Hip', knee: 'Knee', ankle: 'Ankle', foot: 'Foot', other: 'Other',
+}
+export const SIDE_LABEL: Record<Side, string> = { left: 'Left', right: 'Right', both: 'Both' }
+export const SEVERITY_LABEL: Record<Severity, string> = { mild: 'Mild', moderate: 'Moderate', severe: 'Severe', unknown: 'Not sure' }
+export const STATUS_LABEL: Record<InjuryStatus, string> = { current: 'Hurts now', past: 'Healed' }
+
+export const TEXT_MAX = 1000
+export const TITLE_MAX = 40
+export const STORY_MAX = 160
+export const MOVEMENTS_MAX = 200
+export const RED_FLAG_TEXT = 'See a doctor or physiotherapist before you train this.'
+
+export interface Injury {
+  id: string
+  text: string
+  title: string
+  story: string | null
+  area: Area
+  side: Side | null
+  severity: Severity
+  movements: string | null
+  status: InjuryStatus
+  confirmed_at: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Phase {
+  name: string
+  weeks: string
+  do: string[]
+  avoid: string[]
+  prevention: string[]
+  checks: string[]
+}
+
+export interface RecoveryPlanRow {
+  id: string
+  injury_id: string
+  plan: { title: string; story: string | null; phases: Phase[] }
+  phase_index: number
+  checks_done: number[][]
+  red_flag: boolean
+  red_flag_text: string | null
+  disclaimer: string
+  text_source: 'llm' | 'template'
+  created_at: string
+  updated_at: string
+}
+
+/** POST /injuries/extract → 200. Every field may be null (unsure, or source "none" when the model failed). */
+export interface Extracted {
+  area: Area | null
+  side: Side | null
+  severity: Severity | null
+  movements: string | null
+  status: InjuryStatus | null
+  title: string | null
+  story: string | null
+  red_flag: boolean
+  source: 'llm' | 'none'
+}
+
+/** The confirm step's editable fields. `null` = not picked yet. */
+export interface Draft {
+  text: string
+  title: string
+  story: string | null
+  area: Area | null
+  side: Side | null
+  severity: Severity | null
+  movements: string
+  status: InjuryStatus | null
+}
+
+const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null =>
+  typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : null
+
+/** The draft from the user's words and the extract answer. Unknown values become "not picked"; text is clipped. */
+export function draftFromExtract(text: string, x: Partial<Extracted> | null): Draft {
+  const s = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+  const area = x?.area === undefined || x?.area === null ? null : (oneOf(AREAS, x.area) ?? 'other')
+  return {
+    text: text.trim().slice(0, TEXT_MAX),
+    title: s(x?.title, TITLE_MAX) || (area ? AREA_LABEL[area] : ''),
+    story: s(x?.story, STORY_MAX) || null,
+    area,
+    side: oneOf(SIDES, x?.side),
+    severity: oneOf(SEVERITIES, x?.severity),
+    movements: s(x?.movements, MOVEMENTS_MAX),
+    status: oneOf(STATUSES, x?.status) ?? 'current',
+  }
+}
+
+export function draftFromInjury(i: Injury): Draft {
+  return { text: i.text, title: i.title, story: i.story, area: i.area, side: i.side, severity: i.severity, movements: i.movements ?? '', status: i.status }
+}
+
+/** What the confirm step still needs before "Make my recovery plan" (in screen order); empty = ready. */
+export function draftMissing(d: Draft): string[] {
+  const out: string[] = []
+  if (!d.area) out.push('where it hurts')
+  if (!d.severity) out.push('how bad it is')
+  if (!d.status) out.push('now or healed')
+  if (!d.title.trim()) out.push('a name')
+  return out
+}
+
+/** The POST /injuries body. Call only when `draftMissing` is empty. */
+export function injuryBody(d: Draft) {
+  return {
+    text: d.text,
+    title: d.title.trim().slice(0, TITLE_MAX),
+    story: d.story,
+    area: d.area as Area,
+    side: d.side,
+    severity: d.severity as Severity,
+    movements: d.movements.trim() ? d.movements.trim().slice(0, MOVEMENTS_MAX) : null,
+    status: d.status as InjuryStatus,
+  }
+}
+
+/** The fields that changed (the PATCH body); empty object = nothing to send. */
+export function injuryPatch(before: Injury, d: Draft): Partial<ReturnType<typeof injuryBody>> {
+  const after = injuryBody(d)
+  const out: Record<string, unknown> = {}
+  for (const k of Object.keys(after) as (keyof typeof after)[]) if ((before[k] ?? null) !== (after[k] ?? null)) out[k] = after[k]
+  return out
+}
+
+/** A PATCH of these fields leaves the plan as it was: the web offers a new plan. */
+export const PLAN_FIELDS = ['text', 'area', 'side', 'severity', 'movements'] as const
+export const changesPlan = (patch: object) => PLAN_FIELDS.some((k) => k in patch)
+
+// ── The phase stepper ────────────────────────────────────────────────────────────────────────────────────────────
+
+export type StepState = 'done' | 'current' | 'future'
+
+export const isDone = (r: RecoveryPlanRow) => !r.red_flag && r.plan.phases.length > 0 && r.phase_index >= r.plan.phases.length
+
+/** One step per phase, then "Done". Steps before `phase_index` are done; the one at it is current. */
+export function steps(r: RecoveryPlanRow): { name: string; weeks: string; state: StepState }[] {
+  const list = r.plan.phases.map((p) => ({ name: p.name, weeks: p.weeks }))
+  list.push({ name: 'Done', weeks: 'Full climbing' })
+  return list.map((s, i) => ({ ...s, state: i < r.phase_index ? 'done' : i === r.phase_index ? 'current' : 'future' }))
+}
+
+/** "Phase 2 of 4 · Load it slowly", or "Done · Full climbing". */
+export function stepLabel(r: RecoveryPlanRow, i = r.phase_index): string {
+  const n = r.plan.phases.length
+  if (i >= n) return 'Done · Full climbing'
+  return `Phase ${i + 1} of ${n} · ${r.plan.phases[i].name}`
+}
+
+/** The ticked checks of phase `i` (missing or bad entries count as none). */
+export function ticked(r: RecoveryPlanRow, i: number): number[] {
+  const a = r.checks_done?.[i]
+  return Array.isArray(a) ? a.filter((x) => Number.isInteger(x)) : []
+}
+
+/** "Move to next phase" is on only when every check of the current phase is ticked. */
+export function canAdvance(r: RecoveryPlanRow): boolean {
+  if (r.red_flag || isDone(r)) return false
+  const phase = r.plan.phases[r.phase_index]
+  if (!phase) return false
+  const t = new Set(ticked(r, r.phase_index))
+  return phase.checks.every((_, k) => t.has(k))
+}
+
+export const canGoBack = (r: RecoveryPlanRow) => !r.red_flag && r.phase_index > 0
+
+/** checks_done with check `k` of phase `i` flipped: one sorted array per phase, only indexes that exist. */
+export function toggleCheck(r: RecoveryPlanRow, i: number, k: number): number[][] {
+  return r.plan.phases.map((p, j) => {
+    const set = new Set(ticked(r, j).filter((x) => x >= 0 && x < p.checks.length))
+    if (j === i) {
+      if (set.has(k)) set.delete(k)
+      else if (k >= 0 && k < p.checks.length) set.add(k)
+    }
+    return [...set].sort((a, b) => a - b)
+  })
+}
+
+/** How a card is drawn: the red-flag card, the done view, or a phase (read-only when it is not the current one). */
+export function viewOf(r: RecoveryPlanRow, picked: number | null): { kind: 'red_flag' } | { kind: 'done'; readOnly: boolean } | { kind: 'phase'; index: number; readOnly: boolean } {
+  if (r.red_flag || r.plan.phases.length === 0) return { kind: 'red_flag' }
+  const n = r.plan.phases.length
+  const i = picked === null ? Math.min(r.phase_index, n) : Math.max(0, Math.min(picked, n))
+  const readOnly = i !== Math.min(r.phase_index, n)
+  return i >= n ? { kind: 'done', readOnly } : { kind: 'phase', index: i, readOnly }
+}
+
+// ── Errors (every message says what to do next) ─────────────────────────────────────────────────────────────────
+
+export function recoveryError(status: number, detail: string | undefined): string {
+  if (status === 0) return 'Could not reach the server. Check your connection, then try again.'
+  if (status === 401) return 'Your sign-in expired. Sign out, sign in again, then try again.'
+  if (status === 403) return 'Your account is not on the invite list yet. Ask the owner for an invite.'
+  if (detail === 'plan_limit' || status === 429) return 'You reached today’s limit for recovery plans. Try again tomorrow.'
+  if (detail === 'too_many_injuries') return 'You have 20 injuries saved. Delete one you no longer need, then try again.'
+  if (detail === 'checks_not_done') return 'Tick every check for this phase first.'
+  if (detail === 'changed_meanwhile') return 'This plan changed on another screen. We loaded the latest version.'
+  if (detail === 'injury_not_found' || detail === 'plan_not_found') return 'We could not find this injury. Reload the page.'
+  if (detail === 'bad_text') return 'Write between 1 and 1,000 characters.'
+  if (detail?.startsWith('bad_')) return 'Some details were not accepted. Check them, then try again.'
+  return `The server had a problem (${status}). Wait a minute, then try again.`
+}

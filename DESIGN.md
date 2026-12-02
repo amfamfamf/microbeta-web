@@ -970,6 +970,43 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
     "Give feedback", "What would make Sendsei better for you?", body prefixed "[app] "). No new event name.
 - Under the cards: small ghost "Sign out", centered. Goes to "/".
 
-### Recovery (2026-12-01, `/recovery`; placeholder until contract v1.38)
-- Nav tab "Recovery". H1 "Recovery" and a card: "Tell us about an injury and get a recovery plan, phase by phase.
-  Coming next."
+### Recovery (2026-12-01, `/recovery`, contract v1.38)
+- Nav tab "Recovery". Reads `injuries` and `recovery_plans` directly; every write is an API call (`lib/api.ts`).
+  Pure logic (labels, draft, stepper state, checks) in `lib/recovery.ts`, node-tested. No analytics events; the
+  user's words never leave the API calls.
+- Empty (no injuries): H1 "Recovery", muted "Tell us what hurts. Sendsei writes a recovery plan, phase by phase.",
+  a card with the label "Tell us about your injury" (17/22 semibold), a 6-row textarea (`.rec-text`, 168 px min,
+  example placeholder), the hint "Where does it hurt, which moves hurt, and how did it happen?" (a counter shows
+  near 1,000), and "Continue" (POST /injuries/extract; "Reading…"). With injuries, "Add another injury" opens the
+  same step with a "Cancel".
+- Confirm ("Is this right?"; "Edit injury" from ⋯ Edit): the red-flag banner first when extract says so; "We could
+  not read the details. Pick them below." when source is "none". Card: "Your words" (italic) + "Change what I
+  wrote"; chip rows (`.rec-chips`, 44 px chips, single choice, `aria-pressed`): Where (12 areas), Side (Left / Right /
+  Both; tap again to clear), How bad (Mild / Moderate / Severe / Not sure), Now or before (Hurts now / Healed);
+  "What hurts" (≤ 200) and "Name" (≤ 40, prefilled from the title or the area). Wide "Make my recovery plan" (POST
+  /injuries, then POST /injuries/{id}/recovery-plan) or "Save changes" (PATCH with only the changed fields), and a
+  wide ghost "Cancel". Missing picks: "Pick where it hurts, how bad it is…".
+- Writing: the climbing sensei (`ss-job`), "Writing your recovery plan…" (18/24 semibold), muted "This takes up to
+  30 seconds.". Then the new card scrolls into view and its title takes focus. If the plan fails, the card says
+  "The plan was not made: …" with "Make a new plan".
+- Injury card (`.rec-card`, newest first): title (20/26 semibold) + muted story; ⋯ menu: Edit, Make a new plan
+  ("Starts again at phase 1"), Delete (confirm dialog: "“Name” and its recovery plan are deleted. You cannot undo
+  this."). After an edit of the words, area, side, how bad or what hurts: a warn banner "You changed the details.
+  The plan below was made from the old ones." + "Make a new plan". Last on every card, under a hairline: the
+  disclaimer (muted small, word for word).
+- Red flag (`red_flag = true`): only a `.banner.error` "See a doctor or physiotherapist before you train this." +
+  "Some of what you described needs a professional to look at it first.", and the disclaimer.
+- Stepper (`.rec-steps`): one step per phase plus "Done · Full climbing". Each step is a button: a 24 px dot (number,
+  or a check) + name (13/17 semibold) + weeks (12/16). Done: `--success` filled dot with a white check. Current: 2 px
+  `--accent` border, accent dot. Future: plain (`--border`, muted). Phones: a horizontal scroller (128 px steps,
+  snap), the current step scrolled in with half of the one before showing. From 768 px all five fit (96 px, dot
+  above the text).
+- Phase view: "Phase 2 of 4 · Name · Weeks 2–3" (16/22). Do / Avoid / Prevention as `--surface` panels with a 3 px
+  left edge (`--success` / `--warning` / `--accent`), caps label; stacked on phones and tablets, three columns from
+  1024 px (the Recovery column widens to 920 px there; Describe and Confirm stay 640). "Checks to move on":
+  checkboxes, 44 px rows, saved at once (PATCH `checks_done`, optimistic, put back on error). "Move to next phase"
+  is disabled until every check is ticked (hint "Tick every check to move on." / "All checks ticked. You can move
+  on."); ghost "Go back a phase" from phase 2. `409 changed_meanwhile` reloads the rows.
+- Tapping another step shows it to read only: "You are on Phase 2 of 4. This phase is read-only." + "Back to current
+  phase"; checks disabled, no buttons. Done view: "You finished every phase. Keep the prevention work going so it
+  stays healthy." + the last phase's Prevention + "Go back a phase".

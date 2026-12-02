@@ -1558,3 +1558,101 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 .account-row-title { font: 600 15px/20px var(--font-ui); }
 .account-row .btn { flex: none; }
 .account-signout { display: flex; justify-content: center; }
+
+/* Recovery (contract v1.38; DESIGN.md "Recovery"). Mono ice tokens only. */
+.rec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px; }
+.rec-head > h1 { flex: 1 1 200px; }
+.rec-head .btn { margin-top: 6px; }
+.rec-describe-label { font: 600 17px/22px var(--font-ui); }
+.rec-text {
+  width: 100%; min-height: 168px; resize: vertical; padding: 12px 14px; border-radius: var(--r-inner);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 400 16px/24px var(--font-ui);
+}
+.rec-text:focus-visible, .rec-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rec-hint { margin: 0; }
+.rec-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rec-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rec-chips .chip { min-height: var(--btn-md); box-shadow: inset 0 0 0 1px var(--border); font-size: 14px; }
+.rec-chips .chip.on { box-shadow: none; }
+.rec-words { display: flex; flex-direction: column; gap: 2px; }
+.rec-words p { margin: 0; }
+.rec-quote { font-style: italic; overflow-wrap: anywhere; }
+.rec-words .link-btn, .rec-note .link-btn, .rec-readonly .link-btn { align-self: flex-start; text-align: left; }
+.rec-redflag strong { font-weight: 600; }
+.rec-writing { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 12vh; }
+.rec-writing p { margin: 0; }
+.rec-writing-title { font: 600 18px/24px var(--font-ui); margin-top: 8px !important; }
+
+.rec-card { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
+.rec-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.rec-card-title { min-width: 0; }
+.rec-card-title h2 { margin: 0; font: 600 20px/26px var(--font-ui); }
+.rec-card-title h2:focus { outline: none; }
+.rec-card-title p { margin: 2px 0 0; }
+.rec-card > p[role="status"]:empty { margin-top: -12px; }
+/* Empty live regions keep their place in the DOM (so they announce) but take no space. */
+.recovery-page .stack > p[role="status"]:empty, .recovery-page > form > p[role="status"]:empty { margin: calc(-1 * var(--space-stack)) 0 0; }
+.rec-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.rec-note p { margin: 0; }
+.rec-noplan { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.rec-noplan p { margin: 0; }
+.rec-disclaimer { margin: 0; padding-top: 10px; border-top: 1px solid var(--border); }
+
+/* Phase stepper: a horizontal scroller on phones, a full row when it fits. Done = success, current = outlined. */
+.rec-steps {
+  list-style: none; margin: 0 calc(-1 * 16px); padding: 2px 16px 6px; display: flex; gap: 8px;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.rec-steps::-webkit-scrollbar { display: none; }
+.rec-steps > li { flex: 1 0 128px; scroll-snap-align: start; }
+@media (min-width: 768px) {
+  .rec-steps > li { flex-basis: 96px; }
+  .rec-step { flex-direction: column; gap: 6px; }
+}
+.rec-step-weeks { white-space: nowrap; }
+.rec-step {
+  width: 100%; height: 100%; display: flex; align-items: flex-start; gap: 8px; padding: 10px; text-align: left;
+  border-radius: var(--r-inner); border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+  font: inherit; cursor: pointer;
+}
+.rec-step:hover { background: var(--surface-hover); }
+.rec-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rec-step-dot {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font: 600 12px/1 var(--font-ui); border: 1.5px solid var(--border); color: var(--text-muted);
+}
+.rec-step-text { display: flex; flex-direction: column; min-width: 0; }
+.rec-step-name { font: 600 13px/17px var(--font-ui); }
+.rec-step-weeks { font: 400 12px/16px var(--font-ui); }
+.rec-step.done { color: var(--text); }
+.rec-step.done .rec-step-dot { background: var(--success); border-color: var(--success); color: var(--on-primary); }
+.rec-step.current { border: 2px solid var(--accent); padding: 9px; color: var(--text); }
+.rec-step.current .rec-step-dot { border-color: var(--accent); color: var(--accent); }
+.rec-step.shown:not(.current) { box-shadow: inset 0 0 0 1px var(--text-muted); }
+.rec-readonly { margin: 0; }
+
+.rec-phase { display: flex; flex-direction: column; gap: 12px; }
+.rec-phase h3 { margin: 0; font: 600 16px/22px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); }
+.rec-weeks { font-weight: 400; }
+.rec-phase > p { margin: 0; }
+.rec-cols { display: grid; gap: 10px; }
+.rec-col { background: var(--surface); border-radius: var(--r-inner); padding: 12px 14px; }
+.rec-col h4 { margin: 0 0 6px; font: 600 12px/16px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.rec-col ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 21px; }
+.rec-do { border-left: 3px solid var(--success); }
+.rec-avoid { border-left: 3px solid var(--warning); }
+.rec-prevention { border-left: 3px solid var(--accent); }
+.rec-checks { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
+.rec-checks legend { padding: 0; margin-bottom: 4px; font: 600 15px/20px var(--font-ui); }
+.rec-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.rec-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--primary); }
+.rec-phase.read-only .rec-check { cursor: default; color: var(--text-muted); }
+
+@media (min-width: 1024px) {
+  /* Desktop: a wider column so Do / Avoid / Prevention sit side by side. */
+  .app.has-nav .page:has(> .recovery-page) {
+    max-width: 920px; margin-left: calc(var(--rail-w) + max(0px, (100vw - var(--rail-w) - 920px) / 2));
+  }
+  .rec-cols { grid-template-columns: repeat(3, 1fr); }
+  .rec-describe, .rec-confirm { max-width: 640px; }
+}

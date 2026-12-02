@@ -1,0 +1,107 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  canAdvance,
+  canGoBack,
+  changesPlan,
+  draftFromExtract,
+  draftMissing,
+  injuryBody,
+  injuryPatch,
+  isDone,
+  stepLabel,
+  steps,
+  toggleCheck,
+  viewOf,
+  type Injury,
+  type Phase,
+  type RecoveryPlanRow,
+} from './recovery.ts'
+
+const phase = (name: string, checks: number): Phase => ({
+  name,
+  weeks: 'Weeks 1–2',
+  do: ['a', 'b'],
+  avoid: ['c', 'd'],
+  prevention: ['e', 'f'],
+  checks: Array.from({ length: checks }, (_, i) => `check ${i}`),
+})
+
+const row = (phase_index: number, checks_done: number[][], extra: Partial<RecoveryPlanRow> = {}): RecoveryPlanRow => ({
+  id: 'p1',
+  injury_id: 'i1',
+  plan: { title: 'Ankles', story: null, phases: [phase('Calm it down', 2), phase('Load it slowly', 3), phase('Back to climbing', 2)] },
+  phase_index,
+  checks_done,
+  red_flag: false,
+  red_flag_text: null,
+  disclaimer: 'x',
+  text_source: 'llm',
+  created_at: '',
+  updated_at: '',
+  ...extra,
+})
+
+test('steps: phases then Done; before the index done, at it current, after it future', () => {
+  assert.deepEqual(steps(row(1, [])).map((s) => `${s.name}:${s.state}`), [
+    'Calm it down:done',
+    'Load it slowly:current',
+    'Back to climbing:future',
+    'Done:future',
+  ])
+  assert.deepEqual(steps(row(3, [])).map((s) => s.state), ['done', 'done', 'done', 'current'])
+  assert.equal(stepLabel(row(1, [])), 'Phase 2 of 3 · Load it slowly')
+  assert.equal(stepLabel(row(3, [])), 'Done · Full climbing')
+  assert.ok(isDone(row(3, [])))
+  assert.ok(!isDone(row(2, [])))
+})
+
+test('canAdvance: only when every check of the current phase is ticked', () => {
+  assert.equal(canAdvance(row(0, [[0], [], []])), false)
+  assert.equal(canAdvance(row(0, [[1, 0], [], []])), true)
+  assert.equal(canAdvance(row(1, [[0, 1], [0, 2], []])), false)
+  assert.equal(canAdvance(row(0, [])), false) // missing checks_done
+  assert.equal(canAdvance(row(3, [[0, 1], [0, 1, 2], [0, 1]])), false) // done
+  assert.equal(canAdvance(row(0, [[0, 1]], { red_flag: true })), false)
+  assert.equal(canGoBack(row(0, [])), false)
+  assert.equal(canGoBack(row(3, [])), true)
+})
+
+test('toggleCheck: flips one index, keeps one sorted array per phase, drops indexes that do not exist', () => {
+  assert.deepEqual(toggleCheck(row(1, [[0, 1], [2]]), 1, 0), [[0, 1], [0, 2], []])
+  assert.deepEqual(toggleCheck(row(1, [[0, 1], [0, 2], []]), 1, 2), [[0, 1], [0], []])
+  assert.deepEqual(toggleCheck(row(0, [[0, 7], [9]]), 0, 5), [[0], [], []])
+})
+
+test('viewOf: current phase by default; another phase or Done is read-only; red flag has no phases', () => {
+  assert.deepEqual(viewOf(row(1, []), null), { kind: 'phase', index: 1, readOnly: false })
+  assert.deepEqual(viewOf(row(1, []), 0), { kind: 'phase', index: 0, readOnly: true })
+  assert.deepEqual(viewOf(row(1, []), 3), { kind: 'done', readOnly: true })
+  assert.deepEqual(viewOf(row(3, []), null), { kind: 'done', readOnly: false })
+  assert.deepEqual(viewOf(row(0, [], { red_flag: true, plan: { title: 't', story: null, phases: [] } }), null), { kind: 'red_flag' })
+})
+
+test('draftFromExtract: unknown values are not picked, unknown area is other, title falls back to the area', () => {
+  const d = draftFromExtract('  both ankles hurt  ', { area: 'ankle', side: 'both', severity: 'moderate', status: null, title: null, movements: 'Landing', story: null })
+  assert.equal(d.text, 'both ankles hurt')
+  assert.equal(d.title, 'Ankle')
+  assert.equal(d.status, 'current')
+  assert.deepEqual(draftMissing(d), [])
+  const none = draftFromExtract('ouch', { area: null, side: 'up' as never, severity: 'bad' as never, status: null, title: null })
+  assert.equal(none.area, null)
+  assert.equal(none.side, null)
+  assert.deepEqual(draftMissing(none), ['where it hurts', 'how bad it is', 'a name'])
+  assert.equal(draftFromExtract('x', { area: 'toe' as never }).area, 'other')
+})
+
+test('injuryBody / injuryPatch: empty movements is null; the patch has only changed fields', () => {
+  const d = draftFromExtract('left elbow', { area: 'elbow', side: 'left', severity: 'mild', status: 'current', title: 'Left elbow', movements: '  ' })
+  assert.equal(injuryBody(d).movements, null)
+  const before: Injury = { id: 'i', ...injuryBody(d), confirmed_at: '', created_at: '', updated_at: '' }
+  assert.deepEqual(injuryPatch(before, d), {})
+  const p = injuryPatch(before, { ...d, severity: 'moderate', title: 'Elbow' })
+  assert.deepEqual(p, { title: 'Elbow', severity: 'moderate' })
+  assert.ok(changesPlan(p))
+  assert.ok(!changesPlan({ title: 'x', status: 'past' }))
+})
