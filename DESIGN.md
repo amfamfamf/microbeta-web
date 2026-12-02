@@ -413,6 +413,15 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
+- In the Details sheet (2026-12-02) "Still can't do it?" and "Analysis details" are open sections, not disclosures:
+  `.details-section` (`--surface-2` card, 14/16 padding) with an h3 heading (16/22 semibold), content shown at once,
+  no chevron. Where the same block renders inline (no sheet), it stays a closed `.disclosure` with its sub line.
+- "Still can't do it?" (`StuckTips`, static copy from the coach's videos): three caps subheads (12/16 muted),
+  each a list with a bold lead-in per tip. Practice the move: Make it easier first · Start higher (merges the old
+  "Start from the crux position") · Learn one position at a time · Feel the end position · Use a light spot, or add
+  holds · Feel a bad slab foothold first · Get the timing · Manage attempts. Mindset: Stay on it when it feels
+  uncomfortable · Learn, don't just top · Dislike a style? Work at it · Expect it to feel hard. Choosing climbs and
+  training: Pick climbs that look hard for you, not by the grade · Mix it up · Train what holds you back.
 
 ### Homepage (the demo), demo clips and the waitlist
 Two doors: "Log in" (invited climbers, Google sign-in) and "Join waitlist" (everyone else: an email + phone sheet,
