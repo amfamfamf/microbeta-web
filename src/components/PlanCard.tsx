@@ -1,53 +1,95 @@
-import { useEffect } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { PLAN_CARD_ID } from '../lib/feedSlots'
+import { DEMO_CLIMBERS, KIND_LABEL } from '../lib/planDemo'
 import { trackOnce } from '../lib/track'
 import { JoinWaitlistButton } from './WaitlistSheet'
 
-/** Static demo week (not the viewer's data), in the Plan page's day-card style. */
-const WEEK: { day: number; title?: string; min?: number }[] = [
-  { day: 1, title: 'Feet and climbing', min: 75 },
-  { day: 2, title: 'Strength', min: 60 },
-  { day: 3 },
-  { day: 4, title: 'Feet and climbing', min: 75 },
-  { day: 5 },
-  { day: 6, title: 'Limit bouldering', min: 60 },
-  { day: 7 },
-]
-const PROOF = ['Built around your goals and grade', 'Works around injuries', 'Planned progression and rest']
-
 /**
- * Homepage demo feed (2026-12-01): one full item after the 4th clip that links the demo cues to a training week.
- * Counted once per page load (`plan_card_view`) when it becomes the current item. One call to action: Join waitlist.
+ * Homepage demo feed (2026-12-01 redesign): one full item after the 4th clip that shows the plan is PERSONAL. Two
+ * example climbers (tabs); for the one picked, "Because → So" rows (one input, the change it caused, as the plan
+ * rules would produce: lib/planDemo.ts), then their 7 days small. Counted once per page load (`plan_card_view`) when
+ * it becomes the current item; the switch is not counted (no new event names). One call to action: Join waitlist.
  */
 export function PlanCard({ active }: { active: boolean }) {
+  const [sel, setSel] = useState(0)
+  const base = useId()
   useEffect(() => {
     if (active) trackOnce('plan_card_view', PLAN_CARD_ID)
   }, [active])
+  const c = DEMO_CLIMBERS[sel]
+  const tabId = (i: number) => `${base}-tab-${i}`
+  const panelId = `${base}-panel`
+  // ←/→ move between the two tabs (automatic activation).
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    const next = (sel + (e.key === 'ArrowRight' ? 1 : -1) + DEMO_CLIMBERS.length) % DEMO_CLIMBERS.length
+    setSel(next)
+    document.getElementById(tabId(next))?.focus()
+  }
   return (
     <div className="plan-card">
       <div className="plan-card-head">
-        <h2 id="plan-card-h">From your climbs to your week</h2>
-        <p className="muted">Feet came up in your cues → 2 footwork sessions this week.</p>
+        <h2 id="plan-card-h">A plan built from you</h2>
+        <p className="muted">Same app, two climbers, two different weeks.</p>
       </div>
-      <ol className="plan-days plan-card-week" aria-label="Example week">
-        {WEEK.map((d) => (
-          <li key={d.day} className={'card plan-day' + (d.title ? '' : ' rest')}>
-            <div className="plan-day-head">
-              <span className="plan-day-n">Day {d.day}</span>
-              <span className="plan-card-title">{d.title ?? 'Rest'}</span>
-              {d.min && <span className="muted small">{d.min} min</span>}
-            </div>
-          </li>
+      <div className="plan-switch" role="tablist" aria-label="Example climbers" onKeyDown={onKey}>
+        {DEMO_CLIMBERS.map((x, i) => (
+          <button
+            key={x.id}
+            id={tabId(i)}
+            type="button"
+            role="tab"
+            aria-selected={i === sel}
+            aria-controls={panelId}
+            tabIndex={i === sel ? 0 : -1}
+            className="plan-tab"
+            onClick={() => setSel(i)}
+          >
+            {x.label}
+          </button>
         ))}
-      </ol>
-      <ul className="plan-card-proof">
-        {PROOF.map((p) => (
-          <li key={p}>{p}</li>
-        ))}
-      </ul>
+      </div>
+      {/* key: a new climber re-draws the panel, which fades in (CSS; none with reduced motion). */}
+      <div key={c.id} className="plan-panel" id={panelId} role="tabpanel" aria-labelledby={tabId(sel)}>
+        <ul className="plan-because">
+          {c.rows.map((r) => (
+            <li key={r.because}>
+              <span className="plan-input">
+                <span className="sr-only">Because </span>
+                {r.because}
+              </span>
+              <span className="plan-arrow" aria-hidden>
+                →
+              </span>
+              <span className="plan-change">
+                <span className="sr-only">, so </span>
+                {r.so}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <ol className="plan-strip" aria-label={`${c.label.split(' ·')[0]}'s week`}>
+          {c.week.map((d) => (
+            <li key={d.day} className={`plan-pill ${d.kind}`}>
+              <span className="plan-pill-d">D{d.day}</span>
+              <span className="plan-pill-k">{KIND_LABEL[d.kind]}</span>
+              {d.from && (
+                <span className="plan-pill-from">
+                  <span className="plan-dot" aria-hidden />
+                  {d.from}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
       <div className="plan-card-foot">
+        <p className="muted small">
+          Your plan uses your grade, training days, strength tests, injuries and your last 30 days of climbs.
+        </p>
         <JoinWaitlistButton source="homepage" clip={PLAN_CARD_ID} className="wide" />
-        <p className="muted small">General training information, not medical advice.</p>
+        <p className="muted small plan-fine">General training information, not medical advice.</p>
       </div>
     </div>
   )

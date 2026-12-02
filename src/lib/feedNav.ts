@@ -8,7 +8,7 @@ const FLICK_SPEED = 0.5
 /** Past the first or last slot the drag only follows the finger this much (rubber band). */
 const EDGE_DRAG = 0.3
 /** A pointer down on these does not start a feed drag (controls keep their own gestures). */
-const NO_DRAG = '.vc-bar, [role="slider"], .feed-end a, .feed-end button, .clip-steps, .climb-steps, .tips-list'
+const NO_DRAG = '.vc-bar, [role="slider"], .feed-end a, .feed-end button, .clip-steps, .climb-steps, .tips-list, .plan-switch'
 
 /**
  * The vertical feed's movement (demo feed, climb player): one item per screen in a fixed frame. A vertical drag moves

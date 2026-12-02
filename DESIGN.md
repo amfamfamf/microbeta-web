@@ -434,15 +434,17 @@ no sign-in).
   Log in and Join waitlist stay usable. A tap, click, wheel or key skips it at once and does not also move the feed.
   Not shown with reduced motion or on a `?clip=` deep link. A wall-clock backstop (3.3 s) ends it if animation
   frames are throttled.
-- Plan card (2026-12-01, `PlanCard`, `lib/feedSlots.ts`): one full feed item right after the 4th demo clip (or after
-  the last clip when there are fewer, so just before FeedEnd), same swipe/wheel/key behaviour, one gesture = one item.
-  Its id is `plan`: `?clip=plan` opens on it and the URL follows it like a clip. Centred, max 480 px wide: h2 "From your
-  climbs to your week", one muted line "Feet came up in your cues → 2 footwork sessions this week.", a static
-  example week in the Plan page's day cards (compact: one row per day, rest days as outline rows), three ✓ proof lines,
-  "Join waitlist" (wide, same action as the top bar, counted with clip `plan`) and the fine print "General training
-  information, not medical advice." under it. No inner scroll at 375×812, 375×667, 1280×800 and 1280×720 (compact
-  steps at max-height 760/740/680 px; scroll only as a fallback below that). Counted once per page load as
-  `plan_card_view` when it becomes the current item.
+- Plan card (2026-12-01, `PlanCard`, `lib/feedSlots.ts`, redesigned 2026-12-01 with `lib/planDemo.ts`): one full feed
+  item right after the 4th demo clip (or before FeedEnd when there are fewer), id `plan` (`?clip=plan`), counted once
+  per load as `plan_card_view` (the switch is not counted). It shows the plan is personal: h2 "A plan built from you",
+  "Same app, two climbers, two different weeks.", a segmented switch (role tablist, aria-selected, ←/→) "Maya · V6" |
+  "Sam · V3" (Maya first; `.plan-switch` never starts a feed drag), then for the picked climber four "Because → So"
+  rows (input chip on the left, the change on the right; screen readers hear "Because …, so …") and a small 7-day
+  strip (D1–D7 pills: Climb filled, Strength outlined, Rest faint, each with its word; a dot + short word on the days a
+  row put something into). The panel fades in on a switch (180 ms; none with reduced motion). Every pairing is what
+  `plan_rules.build_plan` (+ plans.py warm-up notes) gives for those profiles. Footer: what the plan uses, Join
+  waitlist (same action as the top bar), "General training information, not medical advice." No "goals" claim. No
+  inner scroll at 375×812, 375×667 and 1280×800 (compact steps at max-height 760/700 px).
 - "Night ice": the signed-out homepage is always dark, whatever the viewer's setting (`useDarkHome` in
   `lib/homeTheme.ts` sets `data-theme="dark"` and `data-home="dark"` on <html> while it is shown and restores the
   viewer's theme on leave; job, share and login pages are unchanged). A `--home-slate` (#1A3344) → `--home-ink`
