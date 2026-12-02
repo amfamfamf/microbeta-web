@@ -32,19 +32,34 @@ export interface StrengthTests {
   tested_at?: string | null
 }
 
-export type TestField = 'barHang' | 'lsit' | 'pullups' | 'pullup1rm' | 'hangEnd' | 'hang1rm'
+export type TestField = 'hang1rm' | 'pullup1rm'
 /**
- * The six tests in page order (2026-12-01, v1.31): the form field, the contract key, the kind of value and its range
- * (seconds, a whole count, or added kg where negative = assisted), the label and the one-line "how to test".
+ * The tests the form shows and writes (v1.41, 2026-12-02): only the two 1RM tests, finger hang first. Each value is
+ * added kg (negative = assisted), scored against body weight: (weight + added) ÷ weight. The other v1.31 keys stay in
+ * `StrengthTests` for reading old rows, but the web never writes them (`LEGACY_TEST_KEYS`).
  */
 export const TESTS: { field: TestField; key: Exclude<keyof StrengthTests, 'tested_at'>; kind: 'seconds' | 'count' | 'load'; lo: number; hi: number; label: string; how: string }[] = [
-  { field: 'barHang', key: 'bar_hang_s', kind: 'seconds', lo: 0, hi: 600, label: 'Bar hang', how: 'Hang from a pull-up bar, arms straight, as long as you can.' },
-  { field: 'lsit', key: 'lsit_s', kind: 'seconds', lo: 0, hi: 300, label: 'L-sit', how: 'Legs straight out in front, on the floor or on bars. Hold as long as you can.' },
-  { field: 'pullups', key: 'pullups_max', kind: 'count', lo: 0, hi: 60, label: 'Max pull-ups', how: 'Most pull-ups in a row, chin over the bar, full hang between.' },
-  { field: 'pullup1rm', key: 'pullup_1rm_added_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max pull-up', how: 'Most weight added for one pull-up. Negative if you need assistance.' },
-  { field: 'hangEnd', key: 'finger_hang_s', kind: 'seconds', lo: 0, hi: 600, label: 'Finger hang endurance, 20 mm, half crimp', how: 'Half crimp on a 20 mm edge, bodyweight. Hang as long as you can.' },
-  { field: 'hang1rm', key: 'finger_1rm_added_kg', kind: 'load', lo: -50, hi: 150, label: '1-rep-max finger hang, 20 mm, half crimp, 7 s', how: 'Most weight added that you can hold 7 s in a half crimp on a 20 mm edge.' },
+  {
+    field: 'hang1rm',
+    key: 'finger_1rm_added_kg',
+    kind: 'load',
+    lo: -50,
+    hi: 150,
+    label: '1-rep-max finger hang',
+    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added (use a minus number if you used assistance).',
+  },
+  {
+    field: 'pullup1rm',
+    key: 'pullup_1rm_added_kg',
+    kind: 'load',
+    lo: -50,
+    hi: 150,
+    label: '1-rep-max pull-up',
+    how: 'One strict pull-up with the most weight you can add (use a minus number if you used assistance).',
+  },
 ]
+/** v1.31 keys the plan rules ignore since v1.41: never written by the web. */
+export const LEGACY_TEST_KEYS = ['bar_hang_s', 'lsit_s', 'pullups_max', 'finger_hang_s'] as const
 /** v1.32: sets the strength targets. null = not set. */
 export type Sex = 'male' | 'female'
 
@@ -82,7 +97,7 @@ export interface ProfileForm {
   /** '' = not set. */
   sex: '' | Sex
   injuries: { area: Area; side: Side; status: Status; severity: Severity; note: string }[]
-  /** The six tests, as typed. Loads (1RMs) are in the form's units. */
+  /** The two 1RM tests, as typed, in the form's units. */
   tests: Record<TestField, string>
 }
 
@@ -122,7 +137,7 @@ const massKg = (s: string, units: Units): number | null | 'bad' => {
 }
 const massText = (kg: number | null | undefined, units: Units) => (kg == null ? '' : String(r1(units === 'metric' ? kg : kg / KG_PER_LB)))
 
-const emptyTests = (): Record<TestField, string> => ({ barHang: '', lsit: '', pullups: '', pullup1rm: '', hangEnd: '', hang1rm: '' })
+const emptyTests = (): Record<TestField, string> => ({ hang1rm: '', pullup1rm: '' })
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
   return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', sex: '', injuries: [], tests: emptyTests() }
@@ -250,11 +265,18 @@ export function pctOfBodyweight(f: ProfileForm, field: TestField): string | null
  */
 export function profileUpsert(row: ProfileRow): Omit<ProfileRow, 'injuries' | 'height_cm' | 'wingspan_cm'> {
   // 2026-12-01: injuries live in Recovery; height and wingspan are no longer asked (nothing uses them). The columns
-  // stay, untouched by this upsert.
+  // stay, untouched by this upsert. strength_tests is one jsonb value: an upsert replaces it, so keys left out here
+  // (the v1.41 legacy tests) are gone from it after the user's next save.
   const { injuries: _i, height_cm: _h, wingspan_cm: _w, ...rest } = row
   void _i
   void _h
   void _w
+  // v1.41: only the two 1RM keys (and tested_at) go out, whatever the row holds.
+  if (rest.strength_tests) {
+    const t: StrengthTests = { ...rest.strength_tests }
+    for (const k of LEGACY_TEST_KEYS) delete t[k]
+    rest.strength_tests = Object.keys(t).some((k) => k !== 'tested_at') ? t : null
+  }
   return rest
 }
 

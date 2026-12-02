@@ -159,6 +159,8 @@ export function ClimbingProfile({
             )
           })}
         </ul>
+        {/* v1.41: both tests are scored against body weight; without it the plan cannot score them. */}
+        {!form.weight.trim() && <p className="muted small strength-need-weight">Add your weight to score these.</p>}
       </section>
 
       <section className="card profile-section" aria-labelledby="pf-body">

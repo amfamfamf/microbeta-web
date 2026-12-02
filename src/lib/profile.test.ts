@@ -11,7 +11,7 @@ const row: ProfileRow = {
   days_per_week: 3,
   sex: 'female',
   injuries: [{ area: 'finger', side: 'left', status: 'current', severity: 'mild', note: null }],
-  strength_tests: { pullups_max: 10, pullup_1rm_added_kg: 20, tested_at: '2026-11-01' },
+  strength_tests: { pullup_1rm_added_kg: 20, tested_at: '2026-11-01' },
 }
 
 test('grades: VB, V0..V17', () => {
@@ -35,8 +35,8 @@ test('row → form → row, metric and imperial', () => {
 
 test('switching units keeps the values (and keeps half-typed text)', () => {
   const base = emptyForm('metric')
-  const f = switchUnits({ ...base, height: '170', weight: '60', tests: { ...base.tests, hang1rm: '-10', lsit: '15' } }, 'imperial')
-  assert.deepEqual([f.height, f.heightIn, f.weight, f.tests.hang1rm, f.tests.lsit], ['5', '7', '132.3', '-22', '15'])
+  const f = switchUnits({ ...base, height: '170', weight: '60', tests: { ...base.tests, hang1rm: '-10', pullup1rm: '1x' } }, 'imperial')
+  assert.deepEqual([f.height, f.heightIn, f.weight, f.tests.hang1rm, f.tests.pullup1rm], ['5', '7', '132.3', '-22', '1x'])
   assert.equal(switchUnits({ ...emptyForm('metric'), height: 'abc' }, 'imperial').height, 'abc')
 })
 
@@ -48,12 +48,11 @@ test('empty form is a valid, empty profile', () => {
 
 test('out of range and bad input give a message per field', () => {
   const { row: r, errors } = toRow(
-    { ...emptyForm('metric'), height: '90', weight: 'x', tests: { ...emptyForm().tests, pullups: '2.5', lsit: '400', pullup1rm: '200' }, injuries: [{ ...newInjury(), note: 'n'.repeat(201) }] },
+    { ...emptyForm('metric'), height: '90', weight: 'x', tests: { ...emptyForm().tests, hang1rm: '-60', pullup1rm: '200' }, injuries: [{ ...newInjury(), note: 'n'.repeat(201) }] },
     '2026-12-01',
   )
   assert.equal(r, null)
-  assert.deepEqual(Object.keys(errors).sort(), ['height', 'lsit', 'note0', 'pullup1rm', 'pullups', 'weight'])
-  assert.equal(errors.lsit, 'Enter 0–300 seconds.')
+  assert.deepEqual(Object.keys(errors).sort(), ['hang1rm', 'height', 'note0', 'pullup1rm', 'weight'])
   assert.equal(errors.height, 'Enter 100–230 cm.')
   assert.equal(toRow({ ...emptyForm('imperial'), height: '2' }).errors.height, 'Enter 3 ft 3 in to 7 ft 7 in.')
 })
@@ -64,12 +63,12 @@ test('injury notes are trimmed; empty note → null', () => {
 })
 
 test('tested_at: today when a test value changes, kept when none does, none without tests', () => {
-  const prev = { bar_hang_s: 45, tested_at: '2026-10-01' }
+  const prev = { finger_1rm_added_kg: 10, tested_at: '2026-10-01' }
   const f = formFromRow({ ...row, strength_tests: prev }, 'metric')
   assert.equal(toRow(f, '2026-12-01', prev).row!.strength_tests!.tested_at, '2026-10-01')
-  const g = { ...f, tests: { ...f.tests, barHang: '50' } }
-  assert.deepEqual(toRow(g, '2026-12-01', prev).row!.strength_tests, { bar_hang_s: 50, tested_at: '2026-12-01' })
-  const none = { ...f, tests: { ...f.tests, barHang: '' } }
+  const g = { ...f, tests: { ...f.tests, hang1rm: '12.5' } }
+  assert.deepEqual(toRow(g, '2026-12-01', prev).row!.strength_tests, { finger_1rm_added_kg: 12.5, tested_at: '2026-12-01' })
+  const none = { ...f, tests: { hang1rm: '', pullup1rm: '' } }
   assert.equal(toRow(none, '2026-12-01', prev).row!.strength_tests, null)
 })
 
@@ -101,4 +100,20 @@ test('profileUpsert: never writes injuries, height or wingspan; profileReady nee
   assert.equal(profileReady(null), false)
   assert.equal(profileReady({ max_grade: null, days_per_week: null }), false)
   assert.equal(profileReady({ max_grade: 'V5', days_per_week: null }), true)
+})
+
+test('v1.41: only the two 1RM tests are shown and written; legacy keys never go out', async () => {
+  const { profileUpsert, TESTS, LEGACY_TEST_KEYS } = await import('./profile.ts')
+  assert.deepEqual(TESTS.map((t) => t.key), ['finger_1rm_added_kg', 'pullup_1rm_added_kg'])
+  // A stored row with old tests: the form never holds them, toRow never writes them, and an unchanged 1RM keeps its date.
+  const stored = { bar_hang_s: 45, lsit_s: 20, pullups_max: 12, finger_hang_s: 30, pullup_1rm_added_kg: 15, tested_at: '2026-10-01' }
+  const f = formFromRow({ ...row, strength_tests: stored }, 'metric')
+  assert.deepEqual(Object.keys(f.tests).sort(), ['hang1rm', 'pullup1rm'])
+  const r = toRow(f, '2026-12-01', stored).row!
+  assert.deepEqual(r.strength_tests, { pullup_1rm_added_kg: 15, tested_at: '2026-10-01' })
+  // profileUpsert strips them even if a row carries them; only legacy keys left = no tests.
+  const up = profileUpsert({ ...r, strength_tests: stored })
+  for (const k of LEGACY_TEST_KEYS) assert.equal(k in (up.strength_tests ?? {}), false, k)
+  assert.deepEqual(up.strength_tests, { pullup_1rm_added_kg: 15, tested_at: '2026-10-01' })
+  assert.equal(profileUpsert({ ...r, strength_tests: { bar_hang_s: 45, tested_at: '2026-10-01' } }).strength_tests, null)
 })
