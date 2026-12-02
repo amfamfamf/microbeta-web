@@ -661,14 +661,6 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .more { position: relative; }
 
 /* Quality check failure */
-.quality-fail { display: flex; flex-direction: column; gap: 12px; }
-.quality-fail h2 { margin: 0; }
-.qc-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.qc-item { background: var(--surface); border-radius: var(--r-inner); padding: 12px 14px; border-left: 3px solid var(--danger); }
-.qc-item p { margin: 0; }
-.qc-item .qc-msg { font-weight: 600; }
-.qc-item .qc-msg::before { content: '⚠ '; color: var(--danger); }
-.qc-item .qc-tip { color: var(--text-muted); margin-top: 4px; }
 
 /* Analysis progress (estimated) */
 .analysis-progress { display: flex; flex-direction: column; gap: 8px; }
@@ -1489,3 +1481,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .clip-thumb:not(:has(> img, > video)) { animation: thumb-wait 1.4s ease-in-out infinite; }
 @keyframes thumb-wait { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .clip-thumb:not(:has(> img, > video)) { animation: none; } }
+/* v1.37 upload notes in Details (job page, climb player): quiet, like the other Details text; never on the video. */
+.filming-notes .eyebrow { margin: 0 0 6px; }
+.filming-notes ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.filming-notes p { margin: 0; font-size: 14px; line-height: 20px; }

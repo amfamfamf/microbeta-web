@@ -7,6 +7,7 @@ import { ShareButton } from '../components/ShareButton'
 import { ProgressLine } from '../components/Status'
 import { useAuth } from '../lib/auth'
 import { feedItemKeys, feedStart, feedVideos, type FeedVideo } from '../lib/climbFeed'
+import { qualityNotes } from '../lib/qualityNotes'
 import { useFirstFrame } from '../lib/firstFrame'
 import { useCueFeedback } from '../lib/cueFeedback'
 import { useFeedNav } from '../lib/feedNav'
@@ -216,6 +217,7 @@ function ClimbItem({
         preload={active ? 'auto' : 'metadata'}
         compact
         fill
+        filmingNotes={qualityNotes(job.quality)}
         active={active}
         back={BACK}
         clipSteps={steps}

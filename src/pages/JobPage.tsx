@@ -15,7 +15,8 @@ import { loadJobResult, originalVideoUrl, type LoadedResult } from '../lib/jobRe
 import { useJob } from '../lib/jobs'
 import { useCueFeedback } from '../lib/cueFeedback'
 import { deleteJob } from '../lib/thumbs'
-import type { Cue, FeedbackApi, Job, QualityReport } from '../lib/types'
+import type { Cue, FeedbackApi, Job } from '../lib/types'
+import { qualityNotes } from '../lib/qualityNotes'
 import { StatusPill } from '../components/Status'
 import { appState, progressPct, timeLeftText } from '../lib/status'
 import { LazyClimb, LazyFallButton } from '../components/sensei/lazy'
@@ -199,10 +200,9 @@ function StatusSteps({ job }: { job: Job }) {
       </ol>
       {/* One sensei slot (same 112 px box): climbing while analyzing, the fall once it failed (not for a retake). */}
       {st === 'analyzing' && <LazyClimb className="ss-job" />}
-      {st === 'failed' && !(job.quality && !job.quality.passed) && <LazyFallButton className="ss-job" />}
+      {st === 'failed' && <LazyFallButton className="ss-job" />}
       {st === 'analyzing' && <AnalysisProgress since={job.updated_at} durationS={job.duration_s} actual={progressPct(job.progress)} />}
-      {st === 'failed' && job.quality && !job.quality.passed && <QualityFailed report={job.quality} />}
-      {st === 'failed' && !(job.quality && !job.quality.passed) && (
+      {st === 'failed' && (
         <div className="banner error">
           <p>{job.error || 'The analysis failed.'}</p>
           <p className="small">Try again with a new video.</p>
@@ -281,26 +281,6 @@ function AnalysisProgress({ since, durationS, actual }: { since: string; duratio
   )
 }
 
-/** The only place filming tips appear: one per failed check (contract v1.2). */
-function QualityFailed({ report }: { report: QualityReport }) {
-  const failed = report.checks.filter((c) => !c.ok)
-  return (
-    <div className="quality-fail" role="alert">
-      <h2>This video needs a retake</h2>
-      <p className="muted">We checked it before the analysis. Fix {failed.length === 1 ? 'this' : 'these'}, then add a new video.</p>
-      <ul className="qc-list">
-        {failed.map((c) => (
-          <li key={c.id} className="qc-item">
-            <p className="qc-msg">{c.message}</p>
-            {c.tip && <p className="qc-tip small">{c.tip}</p>}
-          </li>
-        ))}
-      </ul>
-      <AddVideo size="wide" />
-    </div>
-  )
-}
-
 type Loaded = LoadedResult
 
 function ReadyResult({ job }: { job: Job }) {
@@ -342,6 +322,7 @@ function ReadyResult({ job }: { job: Job }) {
         videoUrl={data.videoUrl}
         poster={data.posterUrl}
         fill
+        filmingNotes={qualityNotes(job.quality)}
         back={job.group_id ? { to: `/climbs/${job.group_id}?v=${job.id}`, label: 'Back to the climb' } : { to: '/jobs', label: 'Back to My climbs' }}
         sound
         actions={(d) => (

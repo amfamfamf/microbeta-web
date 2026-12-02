@@ -247,6 +247,10 @@ is at the bottom of Profile; Admin left the website (a separate artifact; no adm
   `/jobs/:id` for an old single video, so Back is My climbs and a reload stays. Current ± 1 mounted (neighbors
   preload metadata and show their poster); the one that leaves pauses. `/jobs/:id` for a video in a route, or one
   still analyzing, keeps the job page. Full-screen layout keys on `.climb-player` (Layout only knows `/climbs/`).
+- Upload notes (v1.37, 2026-12-01, `lib/qualityNotes.ts`): the quality check never blocks the analysis. On a ready
+  result (job page, climb player) each `jobs.quality` check with a message is a quiet note in Details, right after
+  the safety note: eyebrow "About this video", the message, then the tip in muted text. Never on the video, never an
+  error colour. The old failed-check screen ("This video needs a retake") is gone; a failed job shows its error.
 - Tips list (2026-12-01, `TipsList.tsx`, `lib/tipsList.ts`; every one-screen result view: job page, climb player,
   share page, homepage clips): the why reason first (title, its fall time), then every tip; rows ≥ 44 px with title,
   m:ss and text clamped to 2 lines. A tap jumps to that moment and pauses (as m:ss does); the row is current (3 px

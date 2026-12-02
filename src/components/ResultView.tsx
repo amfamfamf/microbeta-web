@@ -13,6 +13,7 @@ import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { TipsList, useWideTips } from './TipsList'
 import { seeAllLabel, tipRows, type TipRow } from '../lib/tipsList'
+import type { QualityNote } from '../lib/qualityNotes'
 import { fmtClock } from '../lib/time'
 import { Link } from 'react-router-dom'
 
@@ -65,6 +66,8 @@ interface Props {
   compact?: boolean
   /** Drawn on top of everything inside the video box (homepage swipe hint). Not part of the tip swipe or play tap. */
   overlay?: ReactNode
+  /** v1.37 upload quality notes (job page, climb player): quiet notes in Details, never on the video. */
+  filmingNotes?: QualityNote[]
 }
 
 type VideoWithVfc = HTMLVideoElement & {
@@ -151,7 +154,7 @@ const SWIPE_PX = 40
 /** The first this-many px of a move decide its direction (sideways = tip, up/down = scroll). */
 const LOCK_PX = 10
 
-export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, topBar = true, sound = false, active = true, overlay, clipSteps, note }: Props) {
+export function ResultView({ result, features, videoUrl, poster, preload = 'auto', onPlay, videoNav, compact, fill, back, actions, topBar = true, sound = false, active = true, overlay, clipSteps, note, filmingNotes = [] }: Props) {
   const videoRef = useRef<VideoWithVfc>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -638,8 +641,9 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
 
   const below = (
     <>
-      {/* In the Details sheet the safety note comes first. */}
+      {/* In the Details sheet the safety note comes first, then the notes about the video itself (v1.37). */}
       {fill && safety}
+      {fill && filmingNotes.length > 0 && <FilmingNotes notes={filmingNotes} />}
       {pairs.length > 0 && (
         <CompareSection
           pairs={pairs}
@@ -1014,6 +1018,25 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
         below
       )}
     </div>
+  )
+}
+
+/** v1.37: the upload checks' notes on a ready result: each message, then its tip. Quiet (no warning colour). */
+function FilmingNotes({ notes }: { notes: QualityNote[] }) {
+  return (
+    <section className="filming-notes" aria-labelledby="filming-notes-h">
+      <p className="eyebrow" id="filming-notes-h">
+        About this video
+      </p>
+      <ul>
+        {notes.map((n) => (
+          <li key={n.id}>
+            <p>{n.message}</p>
+            {n.tip && <p className="muted">{n.tip}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
