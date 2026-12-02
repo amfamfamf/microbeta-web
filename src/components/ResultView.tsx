@@ -17,9 +17,13 @@ import type { QualityNote } from '../lib/qualityNotes'
 import { fmtClock } from '../lib/time'
 import { Link } from 'react-router-dom'
 
-/** What a signed-in page's ⋯ menu needs to offer Details (safety, practice ideas, analysis details). */
+/**
+ * What a signed-in page's ⋯ menu needs (2026-12-02: two items instead of "Details"): "Still can't do it?" (the safety
+ * note, then the tips) and "Analysis details" (filming notes, compare, then the analysis block), each in the sheet.
+ */
+export type DetailsSection = 'still' | 'analysis'
 export interface ResultDetails {
-  openDetails: () => void
+  open: (section: DetailsSection) => void
   safetyNote: boolean
 }
 
@@ -206,7 +210,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   }
   const [videoError, setVideoError] = useState(false)
   const [ghostOn, setGhostOn] = useState(readGhostOn)
-  const [detailsOpen, setDetailsOpen] = useState(false)
+  /** Which sheet is open: everything (the (i) button), one ⋯ section, or none. */
+  const [detailsOpen, setDetailsOpen] = useState<false | 'all' | DetailsSection>(false)
   // Sound (signed-in pages only): muted unless the viewer turned it on; a feed neighbor is always muted.
   const [soundOn, setSoundOn] = useState(readSoundOn)
   const [audio, setAudio] = useState<{ url: string; has: boolean | null }>({ url: videoUrl, has: null })
@@ -639,11 +644,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const holdChecksSkipped = result.camera?.moved === true && result.camera.tracked !== true
   const aspect = `${features.width} / ${features.height}`
 
-  const below = (
+  const compare = (
     <>
-      {/* In the Details sheet the safety note comes first, then the notes about the video itself (v1.37). */}
-      {fill && safety}
-      {fill && filmingNotes.length > 0 && <FilmingNotes notes={filmingNotes} />}
       {pairs.length > 0 && (
         <CompareSection
           pairs={pairs}
@@ -653,6 +655,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
           onJump={jumpTo}
         />
       )}
+    </>
+  )
+  const heroes = (
+    <>
       {!top && result.outcome === 'send' && (
         <article className="cue-card hero">
           <p className="eyebrow">Sent ✓</p>
@@ -671,80 +677,111 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
           <p className="muted small">Tip: film again with your whole body and the target hold in frame.</p>
         </article>
       )}
+    </>
+  )
+  const analysisSub =
+    tips.length === 0
+      ? 'Fall, wall, target hold and camera'
+      : holdChecksSkipped
+        ? 'Filming tips, fall, wall and camera'
+        : 'Fall, wall, camera and filming tips'
+  const analysisBody = (
+    <>
+      {tips.length > 0 && holdChecksSkipped && <FilmingTips tips={tips} first />}
+      <dl className="details">
+        {multi ? (
+          atts.map((a) => (
+            <div key={a.index} className="details-row">
+              <dt>Attempt {a.index + 1}</dt>
+              <dd>
+                {a.fall ? `${reasonText(a.fall, wallClass)} at ${fmtClock(a.fall.time)}` : 'No fall found'}
+                {` · ${a.cues.length} cue${a.cues.length === 1 ? '' : 's'}`}
+              </dd>
+            </div>
+          ))
+        ) : result.fall ? (
+          <>
+            <dt>Fall</dt>
+            <dd>{reasonText(result.fall, wallClass)}</dd>
+            {result.fall.kind_scores && (
+              <>
+                <dt>Reason scores</dt>
+                <dd>{scoresText(result.fall, wallClass)}</dd>
+              </>
+            )}
+            <dt>Fall time</dt>
+            <dd>{fmtClock(result.fall.time)} (frame {result.fall.frame}, drop {result.fall.drop_frame})</dd>
+            <dt>Fall time confidence</dt>
+            <dd>{Math.round(result.fall.confidence * 100)}%</dd>
+          </>
+        ) : (
+          <>
+            <dt>Fall</dt>
+            <dd>Not found</dd>
+          </>
+        )}
+        <dt>Wall</dt>
+        <dd>
+          {result.wall.class} ({result.wall.source === 'inferred' ? `guessed, ${Math.round(result.wall.confidence * 100)}%` : 'from your choice'})
+        </dd>
+        <dt>Target hold</dt>
+        <dd>
+          {result.target_hold ? `#${result.target_hold.id}` : 'Not found'}
+          {result.holds?.tapped_id != null && ` (you tapped #${result.holds.tapped_id})`}
+        </dd>
+        {result.camera && (
+          <>
+            <dt>Camera</dt>
+            <dd>
+              {result.camera.max_shift_px == null
+                ? 'Not checked (plain wall)'
+                : `${result.camera.moved ? (result.camera.tracked ? 'Moved, tracked' : 'Moved') : 'Steady'} (shift ${result.camera.max_shift_px.toFixed(1)} px)`}
+            </dd>
+          </>
+        )}
+      </dl>
+      {tips.length > 0 && !holdChecksSkipped && <FilmingTips tips={tips} />}
+    </>
+  )
+  const stillSection = (heading: boolean) => (
+    <Section open={!!fill} heading={heading} className="stuck-tips" title="Still can’t do it?" sub="Practice, mindset and training tips">
+      <StuckTips />
+    </Section>
+  )
+  const analysisSection = (heading: boolean) => (
+    <Section open={!!fill} heading={heading} title="Analysis details" sub={analysisSub}>
+      {analysisBody}
+    </Section>
+  )
+
+  /** Everything, in page order: inline under the video, or the (i) Details sheet. */
+  const below = (
+    <>
+      {/* In the Details sheet the safety note comes first, then the notes about the video itself (v1.37). */}
+      {fill && safety}
+      {fill && filmingNotes.length > 0 && <FilmingNotes notes={filmingNotes} />}
+      {compare}
+      {heroes}
       {fallLine}
       {!fill && safety}
-
-
-      <Section open={!!fill} className="stuck-tips" title="Still can’t do it?" sub="Practice, mindset and training tips">
-        <StuckTips />
-      </Section>
-
-      <Section
-        open={!!fill}
-        title="Analysis details"
-        sub={
-          tips.length === 0
-            ? 'Fall, wall, target hold and camera'
-            : holdChecksSkipped
-              ? 'Filming tips, fall, wall and camera'
-              : 'Fall, wall, camera and filming tips'
-        }
-      >
-        {tips.length > 0 && holdChecksSkipped && <FilmingTips tips={tips} first />}
-        <dl className="details">
-          {multi ? (
-            atts.map((a) => (
-              <div key={a.index} className="details-row">
-                <dt>Attempt {a.index + 1}</dt>
-                <dd>
-                  {a.fall ? `${reasonText(a.fall, wallClass)} at ${fmtClock(a.fall.time)}` : 'No fall found'}
-                  {` · ${a.cues.length} cue${a.cues.length === 1 ? '' : 's'}`}
-                </dd>
-              </div>
-            ))
-          ) : result.fall ? (
-            <>
-              <dt>Fall</dt>
-              <dd>{reasonText(result.fall, wallClass)}</dd>
-              {result.fall.kind_scores && (
-                <>
-                  <dt>Reason scores</dt>
-                  <dd>{scoresText(result.fall, wallClass)}</dd>
-                </>
-              )}
-              <dt>Fall time</dt>
-              <dd>{fmtClock(result.fall.time)} (frame {result.fall.frame}, drop {result.fall.drop_frame})</dd>
-              <dt>Fall time confidence</dt>
-              <dd>{Math.round(result.fall.confidence * 100)}%</dd>
-            </>
-          ) : (
-            <>
-              <dt>Fall</dt>
-              <dd>Not found</dd>
-            </>
-          )}
-          <dt>Wall</dt>
-          <dd>
-            {result.wall.class} ({result.wall.source === 'inferred' ? `guessed, ${Math.round(result.wall.confidence * 100)}%` : 'from your choice'})
-          </dd>
-          <dt>Target hold</dt>
-          <dd>
-            {result.target_hold ? `#${result.target_hold.id}` : 'Not found'}
-            {result.holds?.tapped_id != null && ` (you tapped #${result.holds.tapped_id})`}
-          </dd>
-          {result.camera && (
-            <>
-              <dt>Camera</dt>
-              <dd>
-                {result.camera.max_shift_px == null
-                  ? 'Not checked (plain wall)'
-                  : `${result.camera.moved ? (result.camera.tracked ? 'Moved, tracked' : 'Moved') : 'Steady'} (shift ${result.camera.max_shift_px.toFixed(1)} px)`}
-              </dd>
-            </>
-          )}
-        </dl>
-        {tips.length > 0 && !holdChecksSkipped && <FilmingTips tips={tips} />}
-      </Section>
+      {stillSection(true)}
+      {analysisSection(true)}
+    </>
+  )
+  /** ⋯ "Still can't do it?": the safety note (when there is one), then the tips. The sheet title is the heading. */
+  const stillSheet = (
+    <>
+      {safety}
+      {stillSection(false)}
+    </>
+  )
+  /** ⋯ "Analysis details": filming notes and compare (their old order), the no-cue / sent note, then the block. */
+  const analysisSheet = (
+    <>
+      {filmingNotes.length > 0 && <FilmingNotes notes={filmingNotes} />}
+      {compare}
+      {heroes}
+      {analysisSection(false)}
     </>
   )
 
@@ -919,7 +956,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
                   aria-label={result.safety_note ? 'Details (includes a safety note)' : 'Details'}
                   title="Safety, practice ideas, analysis details"
                   aria-haspopup="dialog"
-                  onClick={() => setDetailsOpen(true)}
+                  onClick={() => setDetailsOpen('all')}
                 >
                   <InfoIcon />
                 </button>
@@ -928,7 +965,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             <div className="vc-side end">
               {overlayOn &&
                 (typeof actions === 'function'
-                  ? actions({ openDetails: () => setDetailsOpen(true), safetyNote: !!result.safety_note })
+                  ? actions({ open: (section) => setDetailsOpen(section), safetyNote: !!result.safety_note })
                   : actions)}
             </div>
           </div>
@@ -984,8 +1021,12 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
 
       {fill ? (
         detailsOpen && (
-          <DetailsSheet onClose={() => setDetailsOpen(false)}>
-            {below}
+          <DetailsSheet
+            key={detailsOpen}
+            title={detailsOpen === 'still' ? 'Still can’t do it?' : detailsOpen === 'analysis' ? 'Analysis details' : 'Details'}
+            onClose={() => setDetailsOpen(false)}
+          >
+            {detailsOpen === 'still' ? stillSheet : detailsOpen === 'analysis' ? analysisSheet : below}
           </DetailsSheet>
         )
       ) : (
@@ -1083,7 +1124,7 @@ function FallReasonLine({
 }
 
 /** Feed: everything that sits under the video on a page (safety note first), in a bottom sheet. */
-function DetailsSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+function DetailsSheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -1102,7 +1143,7 @@ function DetailsSheet({ children, onClose }: { children: ReactNode; onClose: () 
       <div className="sheet-panel">
         <div className="row between">
           <h2 id="details-title" className="sheet-title">
-            Details
+            {title}
           </h2>
           <button type="button" className="btn ghost small" onClick={() => ref.current?.close()}>
             Close
@@ -1231,11 +1272,11 @@ function AlignHint({ al, senderOn, onToggle, onJump, showToggle }: {
  * A titled block of the details. In the ⋯ Details sheet (`open`) it is a plain section with a heading, its content
  * shown at once (2026-12-02); inline under the video (no sheet) it stays a closed disclosure, as before.
  */
-function Section({ open, title, sub, className, children }: { open: boolean; title: string; sub: string; className?: string; children: ReactNode }) {
+function Section({ open, heading = true, title, sub, className, children }: { open: boolean; heading?: boolean; title: string; sub: string; className?: string; children: ReactNode }) {
   if (open)
     return (
-      <section className={'details-section' + (className ? ` ${className}` : '')}>
-        <h3 className="details-section-title">{title}</h3>
+      <section className={'details-section' + (className ? ` ${className}` : '')} aria-label={heading ? undefined : title}>
+        {heading && <h3 className="details-section-title">{title}</h3>}
         {children}
       </section>
     )

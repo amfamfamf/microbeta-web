@@ -413,9 +413,15 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
 - Filming tips (`result.warnings`) only ever show inside Analysis details, under a "Filming tips" eyebrow. Never at
   the top of the page. They come first in Analysis details when hold checks were skipped (`camera.moved` with
   `camera.tracked` not true), else last.
+- Signed-in result pages (job page, climb player; 2026-12-02): the ⋯ menu has two items in place of "Details",
+  first in the list: "Still can't do it?" (hint "Includes a safety note" when the result has one) and "Analysis
+  details". Each opens the same Details sheet (one at a time) titled with the item name: "Still can't do it?" =
+  the safety note (if any), then the tips; "Analysis details" = filming notes, compare with your send, the sent /
+  no-cue note, then the analysis block. Neither is ever empty. No analytics event (the old item had none). Pages
+  with the (i) button (demo feed, share link) keep the one "Details" sheet with everything.
 - In the Details sheet (2026-12-02) "Still can't do it?" and "Analysis details" are open sections, not disclosures:
-  `.details-section` (`--surface-2` card, 14/16 padding) with an h3 heading (16/22 semibold), content shown at once,
-  no chevron. Where the same block renders inline (no sheet), it stays a closed `.disclosure` with its sub line.
+  `.details-section` (`--surface-2` card, 14/16 padding) with an h3 heading (16/22 semibold; left out in the
+  single-section sheets, where the sheet title says it), content shown at once, no chevron. Where the same block renders inline (no sheet), it stays a closed `.disclosure` with its sub line.
 - "Still can't do it?" (`StuckTips`, static copy from the coach's videos): three caps subheads (12/16 muted),
   each a list with a bold lead-in per tip. Practice the move: Make it easier first · Start higher (merges the old
   "Start from the crux position") · Learn one position at a time · Feel the end position · Use a light spot, or add

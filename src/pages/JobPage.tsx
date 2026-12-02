@@ -62,7 +62,7 @@ export function JobMore({
   onDeleted?: () => void
   /** The loaded result, for "Share as image"; absent before the result is loaded. */
   card?: LoadedResult
-  /** Details (safety note, practice ideas, analysis details), moved here from the (i) button on 2026-12-01. */
+  /** "Still can't do it?" and "Analysis details" (2026-12-02; was one "Details" item, from the (i) button). */
   details?: ResultDetails
 }) {
   const [deleting, setDeleting] = useState(false)
@@ -76,7 +76,14 @@ export function JobMore({
         buttonClass={buttonClass}
         items={[
           ...(details
-            ? [{ label: details.safetyNote ? 'Details and safety note' : 'Details', onSelect: details.openDetails }]
+            ? [
+                {
+                  label: 'Still can’t do it?',
+                  hint: details.safetyNote ? 'Includes a safety note' : undefined,
+                  onSelect: () => details.open('still'),
+                },
+                { label: 'Analysis details', onSelect: () => details.open('analysis') },
+              ]
             : []),
           {
             label: 'Share as image',
