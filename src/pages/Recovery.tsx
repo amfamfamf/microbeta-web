@@ -543,7 +543,11 @@ function InjuryCard({
     setError(null)
     try {
       onPlan(await patchRecoveryPlan(token, plan.id, body))
-      if (body.phase_index !== undefined) setPicked(null)
+      // A phase change can flip the injury between current and past (Done): re-read the rows.
+      if (body.phase_index !== undefined) {
+        setPicked(null)
+        onReload()
+      }
     } catch (e) {
       onPlan(before)
       setError(errMsg(e))
