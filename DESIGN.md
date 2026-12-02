@@ -124,14 +124,19 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 ## Components (class → spec)
 
 Signed in (2026-12-01): no top bar (no logo, no account button or Account menu). The signed-out top bar (logo,
-"Log in", "Join waitlist") is unchanged. Its old items moved: Climber profile and Training plan are nav tabs; Sign out
-is at the bottom of Profile; Admin left the website (a separate artifact; no admin code in the bundle).
-- Bottom nav (`BottomNav`, `.bottom-nav`): fixed to the screen bottom, frosted like the old top bar (`--frost`,
-  blur 14 px, `--border` top hairline), safe-area inset below. Three equal tabs (max 200 px each, centered): "My
-  climbs" (/jobs), "Training plan" (/plan), "Profile" (/profile); 24 px line icon only, no visible label (2026-12-01;
-  the name is the tab's `aria-label` and tooltip), 56 px tall (`--nav-h`). Idle `--text-muted` (hover `--text`); active
-  `--accent`, a 32×2 px `--accent` line at the top
-  edge, `aria-current="page"`. My climbs is also active on upload (/groups/new). Focus ring inset.
+"Log in", "Join waitlist") is unchanged. Its old items moved: the climbing profile is in Training plan; Sign out is
+on Account; Admin left the website (a separate artifact; no admin code in the bundle).
+- Nav (`BottomNav`, `.bottom-nav`; tabs and placement in `lib/nav.ts`, node-tested). Four tabs (2026-12-01): "My
+  climbs" (/jobs; also active on /groups/*), "Training plan" (/plan), "Recovery" (/recovery), "Account" (/account).
+  Icons: framed play, calendar, bandage at 45° with 4 dots, person (24 px line, `currentColor`).
+  - Phones and tablets (< 1024 px): fixed to the screen bottom, frosted like the old top bar (`--frost`, blur 14 px,
+    `--border` top hairline), safe-area inset below. Four equal tabs (max 200 px each, centered); icon only, no
+    visible label (the name is the tab's `aria-label` and tooltip), 56 px tall (`--nav-h`). Idle `--text-muted` (hover
+    `--text`); active `--accent`, a 32×2 px `--accent` line at the top edge, `aria-current="page"`. Focus ring inset.
+  - Desktop (≥ 1024 px, `RAIL_MIN`): a left rail, 208 px (`--rail-w`), full height, `--border` right hairline.
+    Tabs stack at the top: icon + label (`.nav-label`, 15 px semibold), 44 px min height, 8 px radius. Hover gets a
+    light tint; active gets `--accent` text, an accent tint and a 3 px `--accent` bar on the left. `--nav-h` is 0;
+    the page centers its 640 px column in the space right of the rail; the upload line starts at the rail edge.
 - Where: signed in and invited, on every page except the full-screen players (`/jobs/:id`, `/climbs/:id`, plus the
   share and demo clips), /login and /waitlisted. The players have a bottom scrubber and their own back control.
 - With the nav (`.app.has-nav`): the page gets `--nav-h` extra bottom padding; sticky bottom bars (`.profile-savebar`,
@@ -902,9 +907,13 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   og:title "Sendsei: free V13 AI coach". iMessage caches a preview per URL: after a change, test with a
   fresh URL (`?v=2`).
 
-### Climber profile (2026-12-01, `/profile`, contract v1.29 §1, strength v1.31; redesign 2026-12-01)
-- Nav tab "Profile". H1 "Climber profile", muted "Sendsei uses this to make your training plan."
-  Cards (`.card.profile-section`, h2 18/24), in order:
+### Climbing profile (2026-12-01, `ClimbingProfile`, contract v1.29 §1, strength v1.31; moved into Training plan 2026-12-01)
+- No page of its own: /profile redirects to /account. The form lives in Training plan (setup on a first visit, else
+  the "Edit climbing profile" sheet). Sections in order: Climbing, Strength ("optional"), Body ("optional"), then the
+  link "Injuries are in Recovery →" (/recovery) above the save bar. No injuries section, no Sign out.
+- The web no longer writes `profiles.injuries`: the upsert leaves that column out (`profileUpsert` in
+  `lib/profile.ts`, tested), so injuries saved before stay as they are. Injuries move to Recovery (contract v1.38).
+- Section details (`.card.profile-section`, h2 18/24):
   - Body: units chips "cm, kg" / "ft, lb" in the header (right). Height, Wingspan ("Fingertip to fingertip") and
     Weight on one row (`.profile-body-row`, flex-wrap, 84 px base; imperial ft + in fields 150 px, so they wrap
     two and one). Under it, "Sex" (v1.32, optional select: Not set / Male / Female; hint "Sets your strength
@@ -920,31 +929,47 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
     (added). With a weight, each 1RM shows "129% of bodyweight" (13 px semibold) beside its box: (bodyweight +
     added) ÷ bodyweight. No lock-off, no "Tested on": `tested_at` becomes today when any test value differs from the
     saved ones, else it keeps its date; no tests → `strength_tests` null.
-  - Injuries: header "Injuries" with a small ghost "Add injury" (up to 10); muted line; "None." when empty. Each
-    injury is a compact `--surface` card: "Injury N" and a 44 px ✕ ("Remove injury N") on top, Where / Side / "Now
-    or before" (Now / Healed) / "How bad" (Mild / Moderate / Severe / Not sure) two by two at every width, and "Add a
-    note" opening "Note (only you see it)" (shown when a note exists).
 - Checks before saving: each bad field gets its own `.err` line and a `--danger` border; the save bar says "Fix the
   fields marked above, then tap Save again."
 - `.profile-savebar` sticks to the bottom of the screen (`position: sticky`, page background, top border, safe area):
-  the status line ("Saved." + "See your training plan", or the error) over the wide "Save" button.
+  the status line (the error, or after a save "Saved." / the caller's text) over the wide submit button.
 - No "Delete profile" (removed 2026-12-01): deleting the account removes the profile.
-- Last on the page, 24 px under the Save bar's resting place: a small ghost "Sign out", centered (from the old Account
-  menu; apart from Save so it is not taken for it). Goes to "/".
 
-### Training plan (2026-12-01, `/plan`, contract v1.29 §2)
-- Nav tab "Training plan". Shows the newest `training_plans` row. No profile: a card "Save your climber
-  profile first…" with "Set up my profile". Profile but no plan: "Make my plan" (POST /plans; "Making your plan…" and
-  muted "This takes up to 30 seconds."; errors from `planError` as an `.err` line under the button).
-- Plan view, top to bottom: H1 + muted "Made {date} · N days a week"; `see_physio` lines in a `.banner.warn` (plus
+### Training plan (2026-12-01, `/plan`, contract v1.29 §2; profile merged in 2026-12-01)
+- Nav tab "Training plan". Shows the newest `training_plans` row.
+- No plan (zero state): H1 "Build your training plan", muted "A week of sessions from your grade, your training days
+  and the tips from your recent climbs. Start with your grade and days; the rest is optional.", then the climbing
+  profile form. Its button is "Make my plan" ("Making your plan… (up to 30 s)"): it saves the profile, then calls
+  POST /plans. If the plan fails, the save bar says "Your profile is saved, but the plan was not made: …".
+- With a plan: the head row is H1 + muted "Made {date} · N days a week" and, on the right, a small ghost "Edit
+  climbing profile" (it wraps under the title on phones). It opens the form in a `Sheet` (`.profile-sheet`, title
+  "Climbing profile"): a bottom sheet up to 92svh that scrolls, its save bar sticky on `--surface`; from 768 px a
+  right side panel, 440 px wide, full height. After Save the bar shows "Saved. Update my plan"; "Update my plan"
+  calls POST /plans, closes the sheet and shows the new plan.
+- Plan view, top to bottom: the head row; `see_physio` lines in a `.banner.warn` (plus
   "This plan has no climbing sessions until then." when status is `see_physio`); the disclaimer as a `.banner.info`
   on every view (never behind a tap); the summary; cards "What to work on" (focus), "Strength gaps"
   ("Pull-ups in a row: 6 (target 10 for V5)"), "Left out for safety" (name + reason); "Your week": 7 day cards
   (label "DAY N" muted caps, length right; title 16/22; blocks "name … 4 × 3 a side · rest 2 min"; muted note).
   Rest days are outlined (`--border`), not filled. Footer: "Changed your profile or climbed more? Make a new plan.
-  You can make 5 a day." + "Edit profile" link + ghost "Make a new plan".
+  You can make 5 a day." + ghost "Make a new plan".
 - Last, under a `--border` hairline: wide ghost "Give feedback" → the feature-request sheet in plan mode (title "Give
   feedback", placeholder "What would make your training plan better?"; `feature_requests` with job_id null and the
   body prefixed "[plan] "; "Thanks — we read all feedback.").
 - Events: `plan_made` {status, days, source}, `plan_view` {status} once per plan, `plan_feedback` {status} on send
   (never the text).
+
+### Account (2026-12-01, `/account`; /profile redirects here)
+- Nav tab "Account". H1 "Account". Card 1: the Google name (semibold; hidden when Google gives none), the email
+  (muted), "From your Google account." Nothing is editable here.
+- Card 2 (`.account-card`, rows split by a `--border` hairline, `.account-row`: title + muted line left, small
+  ghost button right):
+  - "Notify me when my videos are ready" (`NotifySetting`): "On for this browser." / "Blocked. Turn notifications on
+    in your browser settings." / "Off." + "Turn on" (asks the browser). Hidden when the browser has no notifications.
+  - "Feedback" / "Tell us what to make better." + "Give feedback" → the feature-request sheet in app mode (title
+    "Give feedback", "What would make Sendsei better for you?", body prefixed "[app] "). No new event name.
+- Under the cards: small ghost "Sign out", centered. Goes to "/".
+
+### Recovery (2026-12-01, `/recovery`; placeholder until contract v1.38)
+- Nav tab "Recovery". H1 "Recovery" and a card: "Tell us about an injury and get a recovery plan, phase by phase.
+  Coming next."

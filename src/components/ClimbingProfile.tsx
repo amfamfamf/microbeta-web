@@ -1,31 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ErrorBox, Spinner } from '../components/Layout'
+import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
-import { useAuth } from '../lib/auth'
-import {
-  AREAS,
-  cap,
-  formFromRow,
-  GRADES,
-  MAX_INJURIES,
-  newInjury,
-  NOTE_MAX,
-  pctOfBodyweight,
-  SEVERITIES,
-  SEVERITY_LABEL,
-  SIDE_LABEL,
-  SIDES,
-  STATUSES,
-  switchUnits,
-  TESTS,
-  toRow,
-  type FieldKey,
-  type ProfileForm,
-  type ProfileRow,
-  type StrengthTests,
-  type Units,
-} from '../lib/profile'
+import { formFromRow, GRADES, pctOfBodyweight, profileUpsert, switchUnits, TESTS, toRow, type FieldKey, type ProfileForm, type ProfileRow, type StrengthTests, type Units } from '../lib/profile'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
@@ -42,13 +19,26 @@ function startUnits(): Units {
 }
 
 /**
- * Climber profile `/profile` (contract v1.29 §1, 2026-12-01): body, climbing, injuries and optional strength tests,
- * in metric or imperial. Every field is optional. Save upserts the user's `profiles` row. No delete here (2026-12-01):
- * deleting the account removes the profile. The training plan reads it.
+ * Climbing profile form (2026-12-01; was the Profile page): grade and training days, then the optional strength tests
+ * and body, in metric or imperial. Lives on the Training plan page: the zero state is this form ("Make my plan"), and
+ * "Edit climbing profile" opens it in a sheet ("Save", then "Update my plan"). Save upserts the user's `profiles` row
+ * WITHOUT injuries (they are in Recovery). `onSaved` runs after a good save (e.g. make the plan); an Error it throws
+ * shows in the sticky bar.
  */
-export function Profile() {
-  const { session, signOut } = useAuth()
-  const uid = session!.user.id
+export function ClimbingProfile({
+  uid,
+  submitLabel,
+  busyLabel = 'Saving…',
+  onSaved,
+  done,
+}: {
+  uid: string
+  submitLabel: string
+  busyLabel?: string
+  onSaved?: (row: ProfileRow) => Promise<void> | void
+  /** Shown in the bar after a good save (edit mode: "Update my plan"). */
+  done?: ReactNode
+}) {
   const [form, setForm] = useState<ProfileForm | null>(null)
   // The tests as last saved: tested_at moves to today only when a value changes.
   const [savedTests, setSavedTests] = useState<StrengthTests | null>(null)
@@ -66,10 +56,11 @@ export function Profile() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (!live) return
-        if (error) setLoadError('We could not load your profile. Check your connection, then tap “Try again”.')
+        if (error) setLoadError('We could not load your climbing profile. Check your connection, then tap “Try again”.')
         else {
           setSavedTests((data as ProfileRow | null)?.strength_tests ?? null)
-          setForm(formFromRow((data as ProfileRow | null) ?? null, startUnits()))
+          // Injuries are not edited here any more (Recovery): the form starts with none and never sends them.
+          setForm({ ...formFromRow((data as ProfileRow | null) ?? null, startUnits()), injuries: [] })
         }
       })
     return () => {
@@ -87,7 +78,7 @@ export function Profile() {
         }}
       />
     )
-  if (!form) return <Spinner label="Loading your profile…" />
+  if (!form) return <Spinner label="Loading your climbing profile…" />
 
   const edit = (patch: Partial<ProfileForm>) => {
     setForm({ ...form, ...patch })
@@ -107,38 +98,69 @@ export function Profile() {
     const { row, errors: errs } = toRow(form, undefined, savedTests)
     setErrors(errs)
     if (!row) {
-      setStatus({ kind: 'error', text: 'Fix the fields marked above, then tap Save again.' })
+      setStatus({ kind: 'error', text: 'Fix the fields marked above, then try again.' })
       return
     }
     setStatus({ kind: 'saving' })
     const { error } = await requireSupabase()
       .from('profiles')
-      .upsert({ user_id: uid, ...row }, { onConflict: 'user_id' })
+      .upsert({ user_id: uid, ...profileUpsert(row) }, { onConflict: 'user_id' })
     if (error) {
-      setStatus({ kind: 'error', text: 'We could not save your profile. Check your connection, then tap Save again.' })
+      setStatus({ kind: 'error', text: 'We could not save your climbing profile. Check your connection, then try again.' })
       return
     }
     setSavedTests(row.strength_tests)
-    setStatus({ kind: 'saved' })
     const filled = [row.height_cm, row.weight_kg, row.wingspan_cm, row.max_grade, row.days_per_week].filter((v) => v != null).length
-    logEvent('profile_saved', { fields: filled, injuries: row.injuries.length, tests: !!row.strength_tests })
+    logEvent('profile_saved', { fields: filled, tests: !!row.strength_tests })
+    try {
+      await onSaved?.(row)
+      setStatus({ kind: 'saved' })
+    } catch (e) {
+      setStatus({ kind: 'error', text: e instanceof Error ? e.message : 'Something went wrong. Try again.' })
+    }
   }
-
-  const setInjury = (i: number, patch: Partial<ProfileForm['injuries'][number]>) =>
-    edit({ injuries: form.injuries.map((j, k) => (k === i ? { ...j, ...patch } : j)) })
 
   const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...form.tests, [field]: v } })
 
   return (
     <div className="stack profile-page">
-      <div>
-        <h1>Climber profile</h1>
-        <p className="muted">Sendsei uses this to make your training plan.</p>
-      </div>
+      <section className="card profile-section" aria-labelledby="pf-climb">
+        <h2 id="pf-climb">Climbing</h2>
+        <Pick label="Hardest grade you can send in 1–2 sessions" hint="Your current level, not your all-time best" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
+        <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
+      </section>
+
+      <section className="card profile-section" aria-labelledby="pf-strength">
+        <h2 id="pf-strength">
+          Strength <span className="muted profile-optional">optional</span>
+        </h2>
+        <p className="muted small">The plan compares these with rough targets for your grade. Fill in any you have tested.</p>
+        <ul className="strength-list">
+          {TESTS.map((t) => {
+            const pct = t.kind === 'load' ? pctOfBodyweight(form, t.field) : null
+            return (
+              <li key={t.field} className="strength-row">
+                <StrengthField
+                  label={t.label}
+                  how={t.how}
+                  unit={t.kind === 'seconds' ? 's' : t.kind === 'load' ? (imperial ? 'lb' : 'kg') : undefined}
+                  value={form.tests[t.field]}
+                  error={errors[t.field]}
+                  onChange={(v) => setTest(t.field, v)}
+                  inputMode={t.kind === 'count' ? 'numeric' : t.kind === 'load' ? 'text' : 'decimal'}
+                  after={pct}
+                />
+              </li>
+            )
+          })}
+        </ul>
+      </section>
 
       <section className="card profile-section" aria-labelledby="pf-body">
         <div className="profile-section-head">
-          <h2 id="pf-body">Body</h2>
+          <h2 id="pf-body">
+            Body <span className="muted profile-optional">optional</span>
+          </h2>
           <div className="units" role="radiogroup" aria-label="Units">
             {(['metric', 'imperial'] as const).map((u) => (
               <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
@@ -172,85 +194,19 @@ export function Profile() {
         </div>
       </section>
 
-      <section className="card profile-section" aria-labelledby="pf-climb">
-        <h2 id="pf-climb">Climbing</h2>
-        <Pick label="Hardest grade you can send in 1–2 sessions" hint="Your current level, not your all-time best" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
-        <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
-      </section>
-
-      <section className="card profile-section" aria-labelledby="pf-strength">
-        <h2 id="pf-strength">Strength</h2>
-        <p className="muted small">The plan compares these with rough targets for your grade. Fill in any you have tested.</p>
-        <ul className="strength-list">
-          {TESTS.map((t) => {
-            const pct = t.kind === 'load' ? pctOfBodyweight(form, t.field) : null
-            return (
-              <li key={t.field} className="strength-row">
-                <StrengthField
-                  label={t.label}
-                  how={t.how}
-                  unit={t.kind === 'seconds' ? 's' : t.kind === 'load' ? (imperial ? 'lb' : 'kg') : undefined}
-                  value={form.tests[t.field]}
-                  error={errors[t.field]}
-                  onChange={(v) => setTest(t.field, v)}
-                  inputMode={t.kind === 'count' ? 'numeric' : t.kind === 'load' ? 'text' : 'decimal'}
-                  after={pct}
-                />
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section className="card profile-section" aria-labelledby="pf-inj">
-        <div className="profile-section-head">
-          <h2 id="pf-inj">Injuries</h2>
-          {form.injuries.length < MAX_INJURIES && (
-            <button type="button" className="btn small ghost" onClick={() => edit({ injuries: [...form.injuries, newInjury()] })}>
-              Add injury
-            </button>
-          )}
-        </div>
-        <p className="muted small">The plan leaves out exercises that load an injured area. It does not treat injuries.</p>
-        {form.injuries.length === 0 ? (
-          <p className="small">None.</p>
-        ) : (
-          <ol className="injury-list">
-            {form.injuries.map((j, i) => (
-              <InjuryCard
-                key={i}
-                n={i + 1}
-                injury={j}
-                noteError={errors[`note${i}`]}
-                onChange={(patch) => setInjury(i, patch)}
-                onRemove={() => edit({ injuries: form.injuries.filter((_, k) => k !== i) })}
-              />
-            ))}
-          </ol>
-        )}
-      </section>
+      <p className="small profile-recovery">
+        <Link to="/recovery">Injuries are in Recovery →</Link>
+      </p>
 
       <div className="profile-savebar">
         <p className="small" role="status" aria-live="polite">
-          {status.kind === 'saved' && (
-            <>
-              <span className="ok">Saved.</span> <Link to="/plan">See your training plan</Link>
-            </>
-          )}
+          {status.kind === 'saved' && (done ?? <span className="ok">Saved.</span>)}
           {status.kind === 'error' && <span className="err">{status.text}</span>}
         </p>
         <button type="button" className="btn wide" onClick={save} disabled={status.kind === 'saving'}>
-          {status.kind === 'saving' ? 'Saving…' : 'Save'}
+          {status.kind === 'saving' ? busyLabel : submitLabel}
         </button>
       </div>
-
-      {/* Moved here from the old Account menu (2026-12-01). Under the Save bar, quiet, so it is not taken for Save. */}
-      <div className="profile-signout">
-        <button type="button" className="btn ghost small" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </div>
-
     </div>
   )
 }
@@ -404,50 +360,6 @@ function DaysPicker({ value, onChange }: { value: string; onChange: (v: string) 
         ))}
       </div>
     </div>
-  )
-}
-
-/** One injury: a compact card. Four short pickers two by two, an optional note, and ✕ to remove. */
-function InjuryCard({
-  n,
-  injury: j,
-  noteError,
-  onChange,
-  onRemove,
-}: {
-  n: number
-  injury: ProfileForm['injuries'][number]
-  noteError?: string
-  onChange: (patch: Partial<ProfileForm['injuries'][number]>) => void
-  onRemove: () => void
-}) {
-  const [noteOpen, setNoteOpen] = useState(!!j.note)
-  return (
-    <li className="injury">
-      <div className="injury-head">
-        <span className="injury-n">Injury {n}</span>
-        <button type="button" className="injury-remove" aria-label={`Remove injury ${n}`} onClick={onRemove}>
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </button>
-      </div>
-      <div className="profile-grid">
-        <Pick label="Where" value={j.area} onChange={(v) => onChange({ area: v as typeof j.area })} options={AREAS.map((a) => [a, cap(a)] as [string, string])} />
-        <Pick label="Side" value={j.side} onChange={(v) => onChange({ side: v as typeof j.side })} options={SIDES.map((s) => [s, SIDE_LABEL[s]] as [string, string])} />
-        <Pick label="Now or before" value={j.status} onChange={(v) => onChange({ status: v as typeof j.status })} options={STATUSES.map((s) => [s, s === 'current' ? 'Now' : 'Healed'] as [string, string])} />
-        <Pick label="How bad" value={j.severity} onChange={(v) => onChange({ severity: v as typeof j.severity })} options={SEVERITIES.map((s) => [s, SEVERITY_LABEL[s]] as [string, string])} />
-      </div>
-      {noteOpen || noteError ? (
-        <Field label="Note (only you see it)" error={noteError}>
-          {(id) => <input id={id} type="text" className="profile-input" maxLength={NOTE_MAX + 20} value={j.note} onChange={(e) => onChange({ note: e.target.value })} />}
-        </Field>
-      ) : (
-        <button type="button" className="link-btn small injury-add-note" onClick={() => setNoteOpen(true)}>
-          Add a note
-        </button>
-      )}
-    </li>
   )
 }
 

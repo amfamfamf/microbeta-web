@@ -88,3 +88,15 @@ test('sex (v1.32): optional; unknown values read as not set', () => {
   assert.equal(formFromRow({ ...row, sex: 'other' as never }, 'metric').sex, '')
   assert.equal(toRow({ ...emptyForm(), sex: 'male' }).row!.sex, 'male')
 })
+
+test('profileUpsert: never writes injuries; profileReady needs a grade or days', async () => {
+  const { profileUpsert, profileReady } = await import('./profile.ts')
+  const { row } = toRow({ ...emptyForm('metric'), grade: 'V5', days: '3' })
+  assert.ok(row)
+  const up = profileUpsert(row!)
+  assert.equal('injuries' in up, false)
+  assert.equal(up.max_grade, 'V5')
+  assert.equal(profileReady(null), false)
+  assert.equal(profileReady({ max_grade: null, days_per_week: null }), false)
+  assert.equal(profileReady({ max_grade: 'V5', days_per_week: null }), true)
+})

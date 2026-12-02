@@ -99,3 +99,27 @@ export function NotifyOptIn() {
     </button>
   )
 }
+
+/**
+ * Account page (2026-12-01): the same browser permission as a setting line. Off: a button that asks. On: says so.
+ * Blocked: where to change it. Hidden where the browser has no notifications.
+ */
+export function NotifySetting() {
+  const [perm, setPerm] = useState(() => (typeof Notification === 'function' ? Notification.permission : null))
+  if (perm === null) return null
+  return (
+    <div className="account-row">
+      <div>
+        <p className="account-row-title">Notify me when my videos are ready</p>
+        <p className="muted small">
+          {perm === 'granted' ? 'On for this browser.' : perm === 'denied' ? 'Blocked. Turn notifications on in your browser settings.' : 'Off.'}
+        </p>
+      </div>
+      {perm === 'default' && (
+        <button type="button" className="btn small ghost" onClick={() => Notification.requestPermission().then(setPerm)}>
+          Turn on
+        </button>
+      )}
+    </div>
+  )
+}

@@ -243,3 +243,16 @@ export function pctOfBodyweight(f: ProfileForm, field: TestField): string | null
   if (typeof w !== 'number' || typeof add !== 'number' || w <= 0) return null
   return `${Math.round(((w + add) / w) * 100)}% of bodyweight`
 }
+
+/**
+ * The columns the web writes to `profiles` (2026-12-01): everything but `injuries`. Injuries live in Recovery (the
+ * backend's injuries table feeds the plan rules), so a profile save never touches profiles.injuries.
+ */
+export function profileUpsert(row: ProfileRow): Omit<ProfileRow, 'injuries'> {
+  const { injuries: _drop, ...rest } = row
+  void _drop
+  return rest
+}
+
+/** The profile is enough for a plan once it has a grade or training days (the rest is optional). */
+export const profileReady = (row: Pick<ProfileRow, 'max_grade' | 'days_per_week'> | null) => !!row && (row.max_grade != null || row.days_per_week != null)

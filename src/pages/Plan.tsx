@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { ClimbingProfile } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
+import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { makePlan } from '../lib/api'
@@ -11,8 +12,10 @@ import { requireSupabase } from '../lib/supabase'
 type Loaded = { hasProfile: boolean; row: PlanRow | null }
 
 /**
- * Training plan `/plan` (contract v1.29 §2): the newest `training_plans` row, or a button that makes one from the
- * saved profile (POST /plans). The disclaimer shows on every plan view, never behind a tap.
+ * Training plan `/plan` (contract v1.29 §2; 2026-12-01 with the climbing profile): the newest `training_plans` row.
+ * No plan yet: the page IS the climbing profile form, as a short setup ending in "Make my plan" (saves the profile,
+ * then POST /plans). With a plan: "Edit climbing profile" opens the form in a sheet (a side panel from 768 px); after
+ * a save it offers "Update my plan". The disclaimer shows on every plan view, never behind a tap.
  */
 export function Plan() {
   const { session } = useAuth()
@@ -23,6 +26,7 @@ export function Plan() {
   const [making, setMaking] = useState(false)
   const [makeError, setMakeError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState(false)
+  const [editing, setEditing] = useState(false)
   const viewed = useRef<string | null>(null)
 
   useEffect(() => {
@@ -60,14 +64,19 @@ export function Plan() {
     )
   if (!data) return <Spinner label="Loading your plan…" />
 
+  /** POST /plans and show the new plan. Throws (with a message) when it fails. */
+  const makeNow = async () => {
+    const { plan_id, plan } = await makePlan(session!.access_token)
+    logEvent('plan_made', { status: plan.status, days: plan.days_per_week, source: plan.text_source })
+    setData({ hasProfile: true, row: { id: plan_id, plan, created_at: new Date().toISOString() } })
+    window.scrollTo({ top: 0 })
+  }
   const make = async () => {
     setMaking(true)
     setMakeError(null)
     try {
-      const { plan_id, plan } = await makePlan(session!.access_token)
-      logEvent('plan_made', { status: plan.status, days: plan.days_per_week, source: plan.text_source })
-      setData({ hasProfile: true, row: { id: plan_id, plan, created_at: new Date().toISOString() } })
-      window.scrollTo({ top: 0 })
+      await makeNow()
+      setEditing(false)
     } catch (e) {
       setMakeError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
     } finally {
@@ -87,26 +96,29 @@ export function Plan() {
     </div>
   )
 
+  // No plan yet: the setup form. "Make my plan" saves the profile, then makes the plan (up to 30 s).
   if (!data.row)
     return (
       <div className="stack plan-page">
         <div>
-          <h1>Training plan</h1>
-          <p className="muted">A week of sessions built from your climber profile and the cues from your recent climbs.</p>
+          <h1>Build your training plan</h1>
+          <p className="muted">
+            A week of sessions from your grade, your training days and the tips from your recent climbs. Start with your
+            grade and days; the rest is optional.
+          </p>
         </div>
-        {data.hasProfile ? (
-          <div className="card stack">
-            <p>Your profile is saved. Sendsei can make your first plan now.</p>
-            {makeButton('Make my plan')}
-          </div>
-        ) : (
-          <div className="card stack">
-            <p>Save your climber profile first. The plan uses your grade, training days and injuries.</p>
-            <Link to="/profile" className="btn wide">
-              Set up my profile
-            </Link>
-          </div>
-        )}
+        <ClimbingProfile
+          uid={uid}
+          submitLabel="Make my plan"
+          busyLabel="Making your plan… (up to 30 s)"
+          onSaved={async () => {
+            try {
+              await makeNow()
+            } catch (e) {
+              throw new Error(`Your profile is saved, but the plan was not made: ${e instanceof Error ? e.message : 'try again.'}`, { cause: e })
+            }
+          }}
+        />
       </div>
     )
 
@@ -115,11 +127,16 @@ export function Plan() {
 
   return (
     <div className="stack plan-page">
-      <div>
-        <h1>Training plan</h1>
-        <p className="muted small">
-          Made {made} · {plan.days_per_week} days a week
-        </p>
+      <div className="plan-head">
+        <div>
+          <h1>Training plan</h1>
+          <p className="muted small">
+            Made {made} · {plan.days_per_week} days a week
+          </p>
+        </div>
+        <button type="button" className="btn small ghost" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+          Edit climbing profile
+        </button>
       </div>
 
       {plan.see_physio.length > 0 && (
@@ -185,7 +202,7 @@ export function Plan() {
 
       <div className="plan-footer stack">
         <p className="muted small">
-          Changed your profile or climbed more? Make a new plan. You can make 5 a day. <Link to="/profile">Edit profile</Link>
+          Changed your profile or climbed more? Make a new plan. You can make 5 a day.
         </p>
         {makeButton('Make a new plan', true)}
       </div>
@@ -195,6 +212,23 @@ export function Plan() {
           Give feedback
         </button>
       </div>
+      {editing && (
+        <Sheet title="Climbing profile" className="profile-sheet" onClose={() => setEditing(false)}>
+          <ClimbingProfile
+            uid={uid}
+            submitLabel="Save"
+            done={
+              <span className="profile-update">
+                <span className="ok">Saved.</span>{' '}
+                <button type="button" className="link-btn" onClick={make} disabled={making}>
+                  {making ? 'Making your plan…' : 'Update my plan'}
+                </button>
+                {makeError && <span className="err"> {makeError}</span>}
+              </span>
+            }
+          />
+        </Sheet>
+      )}
       {feedback && (
         <FeatureRequestSheet
           kind="plan"

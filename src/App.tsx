@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Plan } from './pages/Plan'
-import { Profile } from './pages/Profile'
+import { Account } from './pages/Account'
+import { Recovery } from './pages/Recovery'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Layout, RequireInvite } from './components/Layout'
 import { AuthProvider } from './lib/auth'
@@ -39,7 +40,10 @@ export default function App() {
             {/* One element for both (2026-12-01): the My climbs feed moves between them without remounting. */}
             <Route path="/climbs/:id" element={<RequireInvite><ClimbsRoute /></RequireInvite>} />
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />
-            <Route path="/profile" element={<RequireInvite><Profile /></RequireInvite>} />
+            {/* Account replaces Profile (2026-12-01); the climbing profile moved into the Training plan page. */}
+            <Route path="/profile" element={<Navigate to="/account" replace />} />
+            <Route path="/account" element={<RequireInvite><Account /></RequireInvite>} />
+            <Route path="/recovery" element={<RequireInvite><Recovery /></RequireInvite>} />
             <Route path="/plan" element={<RequireInvite><Plan /></RequireInvite>} />
             <Route path="/jobs/:id" element={<RequireInvite><ClimbsRoute /></RequireInvite>} />
             <Route path="*" element={<NotFound />} />

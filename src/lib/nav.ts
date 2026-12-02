@@ -1,0 +1,22 @@
+/**
+ * Signed-in navigation (2026-12-01): four places. Phones: the bottom nav (icons only, each named by aria-label and
+ * title). From RAIL_MIN px: a left rail with icons and labels. Pure, node-tested.
+ */
+export type TabId = 'climbs' | 'plan' | 'recovery' | 'account'
+
+export const TABS: { id: TabId; to: string; label: string; also?: RegExp }[] = [
+  // Upload (/groups/new) starts from My climbs, so that tab stays active there.
+  { id: 'climbs', to: '/jobs', label: 'My climbs', also: /^\/groups\// },
+  { id: 'plan', to: '/plan', label: 'Training plan' },
+  { id: 'recovery', to: '/recovery', label: 'Recovery' },
+  { id: 'account', to: '/account', label: 'Account' },
+]
+
+/** Width from which the nav is a left rail with labels (CSS uses the same number). */
+export const RAIL_MIN = 1024
+
+/** The tab a path belongs to, or null (a page outside the four, e.g. a full-screen player). */
+export function activeTab(pathname: string): TabId | null {
+  for (const t of TABS) if (pathname === t.to || pathname.startsWith(t.to + '/') || t.also?.test(pathname)) return t.id
+  return null
+}

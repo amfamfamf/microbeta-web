@@ -8,6 +8,7 @@ const MAX = 2000
 const COPY = {
   feature: { title: 'Request a feature', ask: 'What would you like Sendsei to do?', prefix: '' },
   plan: { title: 'Give feedback', ask: 'What would make your training plan better?', prefix: '[plan] ' },
+  app: { title: 'Give feedback', ask: 'What would make Sendsei better for you?', prefix: '[app] ' },
 } as const
 
 /**
