@@ -66,7 +66,22 @@ export interface RecoveryPlanRow {
 }
 
 /** POST /injuries/extract → 200. Every field may be null (unsure, or source "none" when the model failed). */
+/** One injury read from the user's words (POST /injuries/extract, v1.43: a list; `complete` = area and title are set). */
+export interface ExtractedItem {
+  area: Area | null
+  side: Side | null
+  severity: Severity | null
+  movements: string | null
+  status: InjuryStatus | null
+  title: string | null
+  story: string | null
+  red_flag?: boolean
+  complete?: boolean
+}
+
 export interface Extracted {
+  /** v1.43: every injury found, in order. Absent in the old shape: the top-level fields are one injury. */
+  injuries?: ExtractedItem[]
   area: Area | null
   side: Side | null
   severity: Severity | null
@@ -111,6 +126,26 @@ export function draftFromExtract(text: string, x: Partial<Extracted> | null): Dr
 
 export function draftFromInjury(i: Injury): Draft {
   return { text: i.text, title: i.title, story: i.story, area: i.area, side: i.side, severity: i.severity, movements: i.movements ?? '', status: i.status }
+}
+
+/** The extract response as drafts: the new list, or (old shape) the top-level fields as a list of one. */
+export interface ReadExtract {
+  drafts: Draft[]
+  redFlag: boolean
+  /** Nothing could be read: Confirm shows the "could not read" line. */
+  unread: boolean
+  /** Confident and complete: save them and go straight to the plans, no Confirm. */
+  auto: boolean
+}
+
+export function readExtract(text: string, x: Extracted): ReadExtract {
+  const top: ExtractedItem = { ...x, complete: !!(x.area && x.title) }
+  const items: ExtractedItem[] = Array.isArray(x.injuries) ? x.injuries : x.source === 'none' && !x.area ? [] : [top]
+  const drafts = items.map((i) => draftFromExtract(text, i))
+  const redFlag = x.red_flag === true || items.some((i) => i.red_flag === true)
+  const auto =
+    x.source === 'llm' && !redFlag && drafts.length > 0 && items.every((i, n) => i.complete === true && draftMissing(drafts[n]).length === 0)
+  return { drafts: drafts.length ? drafts : [draftFromExtract(text, null)], redFlag, unread: items.length === 0 || x.source === 'none', auto }
 }
 
 /** What the confirm step still needs before "Make my recovery plan" (in screen order); empty = ready. */

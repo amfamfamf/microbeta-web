@@ -42,7 +42,7 @@ type Flow =
   | null
   | { step: 'describe'; text: string }
   | { step: 'reading'; text: string }
-  | { step: 'confirm'; draft: Draft; redFlag: boolean; unread: boolean; editing: Injury | null }
+  | { step: 'confirm'; drafts: Draft[]; redFlag: boolean; unread: boolean; editing: Injury | null; saving: boolean }
   | { step: 'writing' }
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.')
@@ -101,6 +101,13 @@ export function Recovery() {
   useEffect(() => {
     if (stale) recoveryDraft.clear(uid)
   }, [stale, uid])
+  // The store finished saving/writing while the page was away (or mounted from before): read the injuries and plans again.
+  const prevStep = useRef(kept.flow?.step)
+  useEffect(() => {
+    const was = prevStep.current
+    prevStep.current = kept.flow?.step
+    if (!kept.flow && (was === 'writing' || was === 'reading' || (was === 'confirm' && !kept.error))) setNonce((n) => n + 1)
+  }, [kept.flow, kept.error])
   const flow = writing || (kept.flow != null && !stale)
   useEffect(() => {
     if (!focusId || flow) return
@@ -144,30 +151,44 @@ export function Recovery() {
     setFocusId(injury.id)
   }
 
-  // The extract keeps running if the user leaves; its result lands in the store and shows on return.
-  const onContinue = (text: string) => {
-    void recoveryDraft.startExtract(uid, text, (t) => extractInjury(token, t))
+  /** What the store needs to save injuries and write their plans (it runs on even if the user leaves the page). */
+  const io = {
+    save: async (d: Draft) => {
+      const injury = await createInjury(token, injuryBody(d))
+      setInjuries((list) => [injury, ...(list ?? [])])
+      return injury
+    },
+    plan: async (list: Injury[]) => {
+      for (const injury of list) {
+        try {
+          setPlan(await makeRecoveryPlan(token, injury.id))
+          setNote(injury.id, null)
+        } catch (e) {
+          setNote(injury.id, `The plan was not made: ${errMsg(e)}`)
+        }
+      }
+      setFocusId(list[0].id)
+    },
   }
 
-  const onConfirm = async (draft: Draft, editing: Injury | null) => {
+  // The extract keeps running if the user leaves; its result lands in the store and shows on return. When every injury
+  // is clear and there is no red flag, they are saved and their plans written without the Confirm screen.
+  const onContinue = (text: string) => {
+    void recoveryDraft.startExtract(uid, text, { ...io, extract: (t) => extractInjury(token, t) })
+  }
+
+  /** Confirm for an existing injury (new injuries go through `recoveryDraft.submit`). */
+  const onSaveEdit = async (draft: Draft, editing: Injury) => {
     setBusy(true)
     setFlowError(null)
     try {
-      if (editing) {
-        const patch = injuryPatch(editing, draft)
-        const saved = Object.keys(patch).length ? await patchInjury(token, editing.id, patch) : editing
-        setInjuries((list) => (list ?? []).map((i) => (i.id === saved.id ? saved : i)))
-        if (changesPlan(patch) && plans[saved.id]) setNote(saved.id, 'You changed the details. The plan below was made from the old ones.')
-        setBusy(false)
-        recoveryDraft.clear(uid)
-        setFocusId(saved.id)
-        return
-      }
-      const injury = await createInjury(token, injuryBody(draft))
-      setInjuries((list) => [injury, ...(list ?? [])])
+      const patch = injuryPatch(editing, draft)
+      const saved = Object.keys(patch).length ? await patchInjury(token, editing.id, patch) : editing
+      setInjuries((list) => (list ?? []).map((i) => (i.id === saved.id ? saved : i)))
+      if (changesPlan(patch) && plans[saved.id]) setNote(saved.id, 'You changed the details. The plan below was made from the old ones.')
       setBusy(false)
       recoveryDraft.clear(uid)
-      await writePlan(injury)
+      setFocusId(saved.id)
     } catch (e) {
       setFlowError(errMsg(e))
       setBusy(false)
@@ -176,7 +197,7 @@ export function Recovery() {
 
   const empty = injuries.length === 0
   const keptEditing = kept.flow?.step === 'confirm' && kept.flow.editingId ? (injuries.find((i) => i.id === (kept.flow as { editingId: string }).editingId) ?? null) : null
-  const shownFlow: Flow = writing
+  const shownFlow: Flow = writing || kept.flow?.step === 'writing'
     ? { step: 'writing' }
     : kept.flow && !stale
       ? kept.flow.step === 'confirm'
@@ -208,10 +229,10 @@ export function Recovery() {
         <Confirm
           key={shownFlow.editing?.id ?? 'new'}
           flow={shownFlow}
-          busy={busy}
+          busy={busy || shownFlow.saving}
           error={flowError}
-          onDraft={(d) => recoveryDraft.setDraft(uid, d)}
-          onConfirm={onConfirm}
+          onDrafts={(d) => recoveryDraft.setDrafts(uid, d)}
+          onConfirm={(ds, editing) => (editing ? void onSaveEdit(ds[0], editing) : void recoveryDraft.submit(uid, io))}
           onRewrite={() => recoveryDraft.rewrite(uid)}
           onCancel={() => recoveryDraft.clear(uid)}
         />
@@ -361,12 +382,12 @@ function Chips<T extends string>({
   )
 }
 
-/** Step 2: check what we understood (or edit a saved injury). */
+/** Step 2: check what we understood (or edit a saved injury): one card per injury. */
 function Confirm({
   flow,
   busy,
   error,
-  onDraft,
+  onDrafts,
   onConfirm,
   onRewrite,
   onCancel,
@@ -374,27 +395,27 @@ function Confirm({
   flow: Extract<Flow, { step: 'confirm' }>
   busy: boolean
   error: string | null
-  onDraft: (d: Draft) => void
-  onConfirm: (d: Draft, editing: Injury | null) => void
+  onDrafts: (d: Draft[]) => void
+  onConfirm: (d: Draft[], editing: Injury | null) => void
   onRewrite: () => void
   onCancel: () => void
 }) {
-  const d = flow.draft
   const [tried, setTried] = useState(false)
   const head = useRef<HTMLHeadingElement>(null)
-  const titleId = useId()
-  const movesId = useId()
   useEffect(() => head.current?.focus(), [])
-  const set = (p: Partial<Draft>) => onDraft({ ...d, ...p })
-  const missing = draftMissing(d)
+  const ds = flow.drafts
+  const many = ds.length > 1
+  const missing = ds.map((d) => draftMissing(d))
+  const ready = missing.every((m) => m.length === 0)
   const editing = flow.editing
+  const words = ds[0]?.text ?? ''
   return (
     <form
       className="stack rec-confirm"
       onSubmit={(e) => {
         e.preventDefault()
         setTried(true)
-        if (missing.length === 0 && !busy) onConfirm(d, editing)
+        if (ready && !busy) onConfirm(ds, editing)
       }}
     >
       <h1 ref={head} tabIndex={-1}>
@@ -402,63 +423,115 @@ function Confirm({
       </h1>
       {flow.redFlag && <RedFlag />}
       {flow.unread && <p className="muted">We could not read the details. Pick them below.</p>}
-      <div className="card stack rec-confirm-card">
+      <div className="card stack rec-words-card">
         <div className="rec-words">
           <p className="muted small">Your words</p>
-          <p className="rec-quote">{d.text}</p>
+          <p className="rec-quote">{words}</p>
           {!editing && (
-            <button type="button" className="link-btn inline" onClick={onRewrite}>
+            <button type="button" className="link-btn inline" onClick={onRewrite} disabled={busy}>
               Change what I wrote
             </button>
           )}
         </div>
-        <Chips label="Where" options={AREAS} labels={AREA_LABEL} value={d.area} onChange={(area) => set({ area })} />
-        <Chips label="Side" options={SIDES} labels={SIDE_LABEL} value={d.side} onChange={(side) => set({ side })} allowClear />
-        <Chips label="How bad" options={SEVERITIES} labels={SEVERITY_LABEL} value={d.severity} onChange={(severity) => set({ severity })} />
-        <Chips label="Now or before" options={STATUSES} labels={STATUS_LABEL} value={d.status} onChange={(status) => set({ status })} />
-        <div className="field-stack">
-          <label className="field-label" htmlFor={movesId}>
-            What hurts
-          </label>
-          <input
-            id={movesId}
-            type="text"
-            className="profile-input"
-            maxLength={MOVEMENTS_MAX}
-            placeholder="e.g. Landing from jumps, drop knees"
-            value={d.movements}
-            onChange={(e) => set({ movements: e.target.value })}
-          />
-        </div>
-        <div className="field-stack">
-          <label className="field-label" htmlFor={titleId}>
-            Name
-          </label>
-          <input
-            id={titleId}
-            type="text"
-            className="profile-input"
-            maxLength={TITLE_MAX}
-            value={d.title}
-            aria-invalid={tried && !d.title.trim() ? true : undefined}
-            onChange={(e) => set({ title: e.target.value })}
-          />
-          <span className="muted small">Shown on the plan, e.g. “Left ring finger”.</span>
-        </div>
       </div>
+      {ds.map((d, n) => (
+        <DraftCard
+          key={n}
+          d={d}
+          label={many ? `Injury ${n + 1} of ${ds.length}` : null}
+          tried={tried}
+          onChange={(p) => onDrafts(ds.map((x, i) => (i === n ? { ...x, ...p } : x)))}
+          onRemove={many && !editing ? () => onDrafts(ds.filter((_, i) => i !== n)) : undefined}
+          busy={busy}
+        />
+      ))}
       <div className="rec-actions">
         <button type="submit" className="btn wide" disabled={busy}>
-          {busy ? 'Saving…' : editing ? 'Save changes' : 'Make my recovery plan'}
+          {busy ? 'Saving…' : editing ? 'Save changes' : many ? 'Make my recovery plans' : 'Make my recovery plan'}
         </button>
         <button type="button" className="btn ghost wide" onClick={onCancel} disabled={busy}>
           Cancel
         </button>
       </div>
       <p className="small" role="status" aria-live="polite">
-        {tried && missing.length > 0 && <span className="err">Pick {missing.join(', ')}.</span>}
+        {tried &&
+          missing.map((m, n) =>
+            m.length > 0 ? (
+              <span key={n} className="err">
+                {many ? `Injury ${n + 1}: p` : 'P'}ick {m.join(', ')}.{' '}
+              </span>
+            ) : null,
+          )}
         {error && <span className="err">{error}</span>}
       </p>
     </form>
+  )
+}
+
+/** One injury's fields on the Confirm step. */
+function DraftCard({
+  d,
+  label,
+  tried,
+  onChange,
+  onRemove,
+  busy,
+}: {
+  d: Draft
+  label: string | null
+  tried: boolean
+  onChange: (p: Partial<Draft>) => void
+  onRemove?: () => void
+  busy: boolean
+}) {
+  const titleId = useId()
+  const movesId = useId()
+  return (
+    <div className="card stack rec-confirm-card" role="group" aria-label={label ?? 'Injury'}>
+      {label && (
+        <div className="row between rec-card-head">
+          <p className="rec-card-label">{label}</p>
+          {onRemove && (
+            <button type="button" className="link-btn inline" onClick={onRemove} disabled={busy} aria-label={`Remove ${label.toLowerCase()}`}>
+              Remove
+            </button>
+          )}
+        </div>
+      )}
+      <Chips label="Where" options={AREAS} labels={AREA_LABEL} value={d.area} onChange={(area) => onChange({ area })} />
+      <Chips label="Side" options={SIDES} labels={SIDE_LABEL} value={d.side} onChange={(side) => onChange({ side })} allowClear />
+      <Chips label="How bad" options={SEVERITIES} labels={SEVERITY_LABEL} value={d.severity} onChange={(severity) => onChange({ severity })} />
+      <Chips label="Now or before" options={STATUSES} labels={STATUS_LABEL} value={d.status} onChange={(status) => onChange({ status })} />
+      <div className="field-stack">
+        <label className="field-label" htmlFor={movesId}>
+          What hurts
+        </label>
+        <input
+          id={movesId}
+          type="text"
+          className="profile-input"
+          maxLength={MOVEMENTS_MAX}
+          placeholder="e.g. Landing from jumps, drop knees"
+          value={d.movements}
+          onChange={(e) => onChange({ movements: e.target.value })}
+        />
+      </div>
+      <div className="field-stack">
+        <label className="field-label" htmlFor={titleId}>
+          Name
+        </label>
+        <input
+          id={titleId}
+          type="text"
+          className="profile-input"
+          maxLength={TITLE_MAX}
+          value={d.title}
+          aria-invalid={tried && !d.title.trim() ? true : undefined}
+          onChange={(e) => onChange({ title: e.target.value })}
+        />
+        <span className="muted small">Shown on the plan, e.g. “Left ring finger”.</span>
+      </div>
+    </div>
   )
 }
 

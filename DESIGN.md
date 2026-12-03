@@ -1059,3 +1059,11 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   the text and the error. A reload during Reading returns to Describe with the words (the request is gone).
 - Cleared when the injury is saved, on Cancel and on sign out. Plans, injury lists and red-flag results are never saved
   (only the one red-flag yes/no the Confirm banner needs).
+
+- Several injuries (contract v1.43, `/injuries/extract` returns `injuries[]`; the old single shape reads as a list of one):
+  when the read is `llm`, every injury is complete (area, severity, status, name) and there is no red flag, Continue
+  saves them and writes their plans with no Confirm screen ("Reading…", then the sensei "Writing your recovery plan…",
+  then the injury list). Otherwise Confirm shows "Your words" once and one card per injury (labelled "Injury 1 of N",
+  with Remove when N > 1); one "Make my recovery plans" saves all. A failed save returns to Confirm with the injuries
+  not yet saved and the error; ones already saved are never sent again. "We could not read the details" shows only when
+  the list is empty or the source is `none`.

@@ -1677,3 +1677,5 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
   .rec-cols { grid-template-columns: repeat(3, 1fr); }
   .rec-describe, .rec-confirm { max-width: 640px; }
 }
+.rec-card-head { align-items: center; }
+.rec-card-label { margin: 0; font: 600 13px/16px var(--font-ui); color: var(--text-muted); }

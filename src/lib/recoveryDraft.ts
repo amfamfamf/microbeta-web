@@ -1,4 +1,4 @@
-import { draftFromExtract, draftFromInjury, TEXT_MAX, type Draft, type Extracted, type Injury } from './recovery.ts'
+import { draftFromExtract, draftFromInjury, readExtract, TEXT_MAX, type Draft, type Extracted, type Injury } from './recovery.ts'
 
 /**
  * Recovery flow state that outlives the page (bottom-nav switch, reload): the text in "Describe", the extract that is
@@ -9,7 +9,9 @@ import { draftFromExtract, draftFromInjury, TEXT_MAX, type Draft, type Extracted
 export type RecoveryFlow =
   | { step: 'describe'; text: string }
   | { step: 'reading'; text: string }
-  | { step: 'confirm'; draft: Draft; redFlag: boolean; unread: boolean; editingId: string | null }
+  | { step: 'confirm'; drafts: Draft[]; redFlag: boolean; unread: boolean; editingId: string | null; saving: boolean }
+  /** The injuries are saved; their plans are being written. Never saved to storage. */
+  | { step: 'writing' }
 
 export interface RecoverySnap {
   flow: RecoveryFlow | null
@@ -30,10 +32,14 @@ function parse(raw: string | null): RecoveryFlow | null {
   try {
     const o = JSON.parse(raw)
     if (o?.step === 'describe' && typeof o.text === 'string') return { step: 'describe', text: text(o.text) }
-    if (o?.step === 'confirm' && o.draft && typeof o.draft.text === 'string')
+    // `draft` (one) is the first version of this value.
+    const list: unknown[] = Array.isArray(o?.drafts) ? o.drafts : o?.draft ? [o.draft] : []
+    const drafts = list.filter((d): d is Draft => typeof (d as Draft)?.text === 'string').map((d) => ({ ...draftFromExtract(d.text, null), ...d }))
+    if (o?.step === 'confirm' && drafts.length > 0)
       return {
         step: 'confirm',
-        draft: { ...draftFromExtract(o.draft.text, null), ...o.draft },
+        drafts,
+        saving: false,
         redFlag: o.redFlag === true,
         unread: o.unread === true,
         editingId: typeof o.editingId === 'string' ? o.editingId : null,
@@ -43,6 +49,13 @@ function parse(raw: string | null): RecoveryFlow | null {
   }
   return null
 }
+
+/** What the page gives the store: save one draft (returns the saved injury), then write the plans. */
+export interface Io {
+  save: (d: Draft) => Promise<Injury>
+  plan: (saved: Injury[]) => Promise<void>
+}
+const msg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.')
 
 export function createRecoveryStore(storage: () => Store | null) {
   const mem = new Map<string, RecoverySnap>()
@@ -62,8 +75,9 @@ export function createRecoveryStore(storage: () => Store | null) {
     try {
       const s = storage()
       if (!s) return
-      // "Reading" is saved as plain "describe": after a reload the request is gone, but the words are not.
-      const v = f?.step === 'reading' ? { step: 'describe', text: f.text } : f
+      // "Reading" is saved as plain "describe": after a reload the request is gone, but the words are not. "Writing"
+      // means the injuries are saved: nothing to keep.
+      const v = f?.step === 'reading' ? { step: 'describe', text: f.text } : f?.step === 'writing' ? null : f?.step === 'confirm' ? { ...f, saving: false } : f
       if (v) s.setItem(PREFIX + k, JSON.stringify(v))
       else s.removeItem(PREFIX + k)
     } catch {
@@ -86,6 +100,23 @@ export function createRecoveryStore(storage: () => Store | null) {
     return s
   }
 
+  /** Save the drafts one by one (a saved one is never sent again), then the plans. A failure keeps the rest. */
+  const saveAll = async (k: string, mine: number, drafts: Draft[], io: Io, fail: (left: Draft[], error: string) => RecoverySnap) => {
+    const saved: Injury[] = []
+    for (let n = 0; n < drafts.length; n++) {
+      try {
+        saved.push(await io.save(drafts[n]))
+      } catch (e) {
+        if (runs.get(k) === mine) set(k, fail(drafts.slice(n), msg(e)))
+        if (saved.length) await io.plan(saved).catch(() => undefined)
+        return
+      }
+    }
+    if (runs.get(k) === mine) set(k, { flow: { step: 'writing' }, error: null })
+    await io.plan(saved).catch(() => undefined)
+    if (runs.get(k) === mine) set(k, EMPTY)
+  }
+
   return {
     get,
     subscribe(f: () => void) {
@@ -101,33 +132,53 @@ export function createRecoveryStore(storage: () => Store | null) {
       if (get(k).flow?.step === 'reading') return
       set(k, { flow: { step: 'describe', text: t }, error: null })
     },
-    /** Continue: read the text. It keeps running when the page is gone; the result lands here. */
-    async startExtract(k: string, t: string, extract: (text: string) => Promise<Extracted>) {
+    /**
+     * Continue: read the text. It keeps running when the page is gone; the result lands here. When every injury is
+     * complete and there is no red flag, the injuries are saved and their plans written without Confirm; a failed save
+     * falls back to Confirm with what is left and the error.
+     */
+    async startExtract(k: string, t: string, io: Io & { extract: (text: string) => Promise<Extracted> }) {
       const mine = ++run
       runs.set(k, mine)
       set(k, { flow: { step: 'reading', text: t }, error: null })
+      let r
       try {
-        const x = await extract(t)
-        if (runs.get(k) !== mine) return
-        set(k, { flow: { step: 'confirm', draft: draftFromExtract(t, x), redFlag: x.red_flag, unread: x.source === 'none', editingId: null }, error: null })
+        r = readExtract(t, await io.extract(t))
       } catch (e) {
         if (runs.get(k) !== mine) return
-        set(k, { flow: { step: 'describe', text: t }, error: e instanceof Error ? e.message : 'Something went wrong. Try again.' })
+        set(k, { flow: { step: 'describe', text: t }, error: msg(e) })
+        return
       }
+      if (runs.get(k) !== mine) return
+      const confirm = (drafts: Draft[], error: string | null): RecoverySnap => ({
+        flow: { step: 'confirm', drafts, redFlag: r.redFlag, unread: r.unread, editingId: null, saving: false },
+        error,
+      })
+      if (!r.auto) return set(k, confirm(r.drafts, null))
+      await saveAll(k, mine, r.drafts, io, (left, e) => confirm(left, e))
     },
-    setDraft(k: string, draft: Draft) {
+    /** "Make my recovery plan" on Confirm (new injuries): save them all, then write the plans. */
+    async submit(k: string, io: Io) {
       const f = get(k).flow
-      if (f?.step === 'confirm') set(k, { flow: { ...f, draft }, error: null })
+      if (f?.step !== 'confirm' || f.editingId || f.saving) return
+      const mine = ++run
+      runs.set(k, mine)
+      set(k, { flow: { ...f, saving: true }, error: null })
+      await saveAll(k, mine, f.drafts, io, (left, e) => ({ flow: { ...f, drafts: left, saving: false }, error: e }))
+    },
+    setDrafts(k: string, drafts: Draft[]) {
+      const f = get(k).flow
+      if (f?.step === 'confirm' && !f.saving) set(k, { flow: { ...f, drafts }, error: null })
     },
     /** Edit an existing injury. */
     edit(k: string, injury: Injury) {
       runs.delete(k)
-      set(k, { flow: { step: 'confirm', draft: draftFromInjury(injury), redFlag: false, unread: false, editingId: injury.id }, error: null })
+      set(k, { flow: { step: 'confirm', drafts: [draftFromInjury(injury)], redFlag: false, unread: false, editingId: injury.id, saving: false }, error: null })
     },
     /** "Change what I wrote": back to Describe with the words. */
     rewrite(k: string) {
       const f = get(k).flow
-      if (f?.step === 'confirm') set(k, { flow: { step: 'describe', text: f.draft.text }, error: null })
+      if (f?.step === 'confirm' && !f.saving) set(k, { flow: { step: 'describe', text: f.drafts[0]?.text ?? '' }, error: null })
     },
     setError(k: string, error: string | null) {
       set(k, { ...get(k), error })
