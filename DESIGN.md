@@ -63,6 +63,10 @@ Rules:
 | Body | Barlow 400 | 16/24 | Artifact says 15/22.5; we use 16 to meet its own "body ≥ 16 px" rule |
 | Numbers | Barlow, `tabular-nums` | — | Ice drops mono type for numbers |
 
+**Card type scale** (Plan, Recovery; tokens in `tokens.css`, used as `font: var(--type-x) var(--font-ui)`):
+card title `--type-title` 600 18/24 · section label / sub-heading `--type-label` 600 15/20 · body and list rows `--type-body`
+400 16/24 · meta `--type-meta` 400 14/20 (muted). Do not set ad-hoc sizes on card headings.
+
 Columna and Friz Quadrata are commercial. **Buy desktop + web licenses before launch.** Until then the
 open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html`.
 
@@ -1040,8 +1044,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   `--accent` border, accent dot. Future: plain (`--border`, muted). Phones: a horizontal scroller (128 px steps,
   snap), the current step scrolled in with half of the one before showing. From 768 px all five fit (96 px, dot
   above the text).
-- Phase view: "Phase 2 of 4 · Name · Weeks 2–3" (16/22). AVOID and RECOVERY EXERCISES as `--surface` panels with a 3 px
-  left edge (`--warning` / `--accent`), caps label; the old `do` list is never shown (old plans still carry it); stacked
+- Phase view: "Phase 2 of 4 · Name · Weeks 2–3" (16/22). "Training plan avoids", "Recovery exercises" and "Checks" are three plain sections on the phase card (one label style
+  `--type-label`, body rows `--type-body`, 16 px between; no inner panels or coloured left edges); the old `do` list is never shown (old plans still carry it); stacked
   on phones, two columns from
   1024 px (the Recovery column widens to 920 px there; Describe and Confirm stay 640). "Checks to move on":
   checkboxes, 44 px rows, saved at once (PATCH `checks_done`, optimistic, put back on error). "Move to next phase"

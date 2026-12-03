@@ -1399,8 +1399,9 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 
 /* Training plan (2026-12-01; v1.39 rework; v1.42 pills). One pill per kind of session (Project, Kilter, Footwork drills,
    Strength…); its card says how many times a week. No split list, no rest cards. */
-.plan-page h2 { margin: 0; font: 600 18px/24px var(--font-ui); }
-.plan-page h3 { margin: 0; font: 600 16px/22px var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
+.plan-page h2 { margin: 0; font: var(--type-title) var(--font-ui); }
+.plan-page h3 { margin: 0; font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
+.plan-why strong { font: var(--type-label) var(--font-ui); }
 .plan-strength { display: flex; flex-direction: column; gap: 10px; }
 .plan-strength-row { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .plan-section { display: flex; flex-direction: column; gap: 10px; }
@@ -1408,14 +1409,16 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 .plan-list li { display: flex; flex-direction: column; gap: 2px; }
 .plan-week { display: flex; flex-direction: column; gap: 10px; }
 .plan-days { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.plan-personal { margin: 0; font: 400 15px/22px var(--font-ui); color: var(--text); }
+.plan-personal { margin: 0; font: var(--type-body) var(--font-ui); color: var(--text); }
 .plan-day { display: flex; flex-direction: column; gap: 12px; }
 .plan-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .plan-day-title { margin: 0; }
 .plan-day-times { margin: -6px 0 0; font: 600 14px/20px var(--font-ui); color: var(--accent); }
 .plan-sessions { display: flex; flex-direction: column; gap: 10px; }
 .plan-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.plan-blocks li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.plan-blocks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; }
+.plan-blocks li > span:first-child { overflow-wrap: anywhere; }
+.plan-blocks li > .muted { white-space: nowrap; text-align: right; }
 /* Strength badge (a small win): under a saved test in the profile form, and as chips on the plan page. */
 .strength-badge {
   align-self: flex-start; display: inline-flex; flex-direction: column; gap: 1px; margin-top: 2px; padding: 6px 12px;
@@ -1593,7 +1596,7 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 .rec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px; }
 .rec-head > h1 { flex: 1 1 200px; }
 .rec-head .btn { margin-top: 6px; }
-.rec-describe-label { font: 600 17px/22px var(--font-ui); }
+.rec-describe-label { font: var(--type-label) var(--font-ui); }
 .rec-text {
   width: 100%; min-height: 168px; resize: vertical; padding: 12px 14px; border-radius: var(--r-inner);
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 400 16px/24px var(--font-ui);
@@ -1611,12 +1614,12 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 .rec-redflag strong { font-weight: 600; }
 .rec-writing { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 12vh; }
 .rec-writing p { margin: 0; }
-.rec-writing-title { font: 600 18px/24px var(--font-ui); margin-top: 8px !important; }
+.rec-writing-title { font: var(--type-title) var(--font-ui); margin-top: 8px !important; }
 
 .rec-card { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
 .rec-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .rec-card-title { min-width: 0; }
-.rec-card-title h2 { margin: 0; font: 600 20px/26px var(--font-ui); }
+.rec-card-title h2 { margin: 0; font: var(--type-title) var(--font-ui); }
 .rec-card-title h2:focus { outline: none; }
 .rec-card-title p { margin: 2px 0 0; }
 .rec-card > p[role="status"]:empty { margin-top: -12px; }
@@ -1661,18 +1664,16 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 .rec-step.shown:not(.current) { box-shadow: inset 0 0 0 1px var(--text-muted); }
 .rec-readonly { margin: 0; }
 
-.rec-phase { display: flex; flex-direction: column; gap: 12px; }
-.rec-phase h3 { margin: 0; font: 600 16px/22px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); }
+.rec-phase { display: flex; flex-direction: column; gap: 16px; }
+.rec-phase h3 { margin: 0; font: var(--type-label) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
 .rec-weeks { font-weight: 400; }
 .rec-phase > p { margin: 0; }
-.rec-cols { display: grid; gap: 10px; }
-.rec-col { background: var(--surface); border-radius: var(--r-inner); padding: 12px 14px; }
-.rec-col h4 { margin: 0 0 6px; font: 600 12px/16px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-.rec-col ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 21px; }
-.rec-avoid { border-left: 3px solid var(--warning); }
-.rec-prevention { border-left: 3px solid var(--accent); }
+.rec-cols { display: grid; gap: 16px; }
+/* The three phase sections (avoids, exercises, checks) share one style: a label, then body-size rows; no inner cards. */
+.rec-col h4 { margin: 0 0 6px; font: var(--type-label) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
+.rec-col ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font: var(--type-body) var(--font-ui); }
 .rec-checks { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
-.rec-checks legend { padding: 0; margin-bottom: 4px; font: 600 15px/20px var(--font-ui); }
+.rec-checks legend { padding: 0; margin-bottom: 4px; font: var(--type-label) var(--font-ui); }
 .rec-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; cursor: pointer; }
 .rec-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--primary); }
 .rec-phase.read-only .rec-check { cursor: default; color: var(--text-muted); }

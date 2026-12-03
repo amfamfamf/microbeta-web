@@ -71,6 +71,11 @@
   --font-glyph: "Friz Quadrata", "Friz Quadrata Std", "Friz Quadrata ITC", "Marcellus", Georgia, serif;
   --body-size: 16px;      /* a11y rule: body text at least 16 px */
   --body-lh: 24px;
+  /* One type scale for cards and sections (font shorthand: weight size/line). Use these, not ad-hoc sizes. */
+  --type-title: 600 18px/24px;  /* card title (h2 on a card) */
+  --type-label: 600 15px/20px;  /* section label / sub-heading inside a card */
+  --type-body: 400 16px/24px;   /* body text and list rows */
+  --type-meta: 400 14px/20px;   /* muted detail: counts, dates, "1 x 30 min" */
 
   /* Shape and spacing */
   /* Shape rule v2: three radii only. */

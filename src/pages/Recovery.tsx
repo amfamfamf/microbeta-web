@@ -633,10 +633,10 @@ const CheckIcon = () => (
   </svg>
 )
 
-function List({ title, items, tone }: { title: string; items: string[]; tone: 'avoid' | 'prevention' }) {
+function List({ title, items }: { title: string; items: string[] }) {
   if (!items?.length) return null
   return (
-    <section className={`rec-col rec-${tone}`}>
+    <section className="rec-col">
       <h4>{title}</h4>
       <ul>
         {items.map((t) => (
@@ -845,8 +845,8 @@ function PhaseView({
         <span className="muted rec-weeks"> · {p.weeks}</span>
       </h3>
       <div className="rec-cols">
-        <List title="Training plan avoids" items={p.avoid} tone="avoid" />
-        <List title="Recovery exercises" items={p.prevention} tone="prevention" />
+        <List title="Training plan avoids" items={p.avoid} />
+        <List title="Recovery exercises" items={p.prevention} />
       </div>
       <fieldset className="rec-checks">
         <legend>Checks</legend>
