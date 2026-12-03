@@ -994,7 +994,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
     **Your recent attempts** (each focus category's "N of your cues in the last 30 days were about feet." plus "Your
     sessions have feet drills for that." only when a session title names it; else "no coaching tips from your recent
     attempts yet"); **Your strength** (how many tests are below the target for the grade, then the strength badges);
-    **Your injuries** (the injuries on file, and a bullet list, one per workout left out: "Hangboard excluded: phase 1 Right wrist and phase 2 Left hamstring injuries" (only workouts the injury-free plan would include; no list when none); or "No
+    **Your injuries** (the injuries on file, and a bullet list, one per workout left out: "Hangboard excluded: Right wrist injury, phase 1 of 3 and Left hamstring injury, phase 2 of 4" (only workouts the injury-free plan would include; no list when none); or "No
     injuries are on file. Add them on the Recovery plan page…"). Never a safety line.
   - No "What to work on", no "Left out for safety", no `see_physio` banner, no `rule_notes`, no summary paragraph and no
     disclaimer on this page: the Recovery plan page owns the warnings.

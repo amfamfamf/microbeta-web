@@ -98,19 +98,23 @@ test('whyPlan copy: matching days, injury titles, "other" dropped, long exclusio
 })
 
 test('excludedBullets: one line per workout, the injuries with their phase; none → no list', () => {
-  const inj = (title: string, phase: number) => ({ title, phase, phases: 4 })
+  const inj = (title: string, phase: number | null, phases: number | null = 4) => ({ title, phase, phases })
   assert.deepEqual(
     excludedBullets([
-      { exercise_id: 'h', name: 'Hangboard: 20 mm, 10 s hangs', injuries: [inj('Right wrist', 1), inj('Left hamstring', 2)] },
-      { exercise_id: 'h2', name: 'Hangboard: 20 mm, 7 s hangs', injuries: [inj('Right wrist', 1), inj('Left hamstring', 2)] },
-      { exercise_id: 'c', name: 'Campus board', injuries: [inj('Right wrist', 1)] },
-      { exercise_id: 'o', name: 'Board climbing', reason: 'Current finger injury' },
+      { exercise_id: 'h', name: 'Hangboard: 20 mm, 10 s hangs', injuries: [inj('Right wrist', 1, 3), inj('Left hamstring', 2)] },
+      { exercise_id: 'h2', name: 'Hangboard: 20 mm, 7 s hangs', injuries: [inj('Right wrist', 1, 3), inj('Left hamstring', 2)] },
+      { exercise_id: 'c', name: 'Campus board', injuries: [inj('Wrist injury', 1)] },
+      { exercise_id: 'b', name: 'Board climbing', injuries: [inj('Elbow', null, null)] },
+      { exercise_id: 'o', name: 'Limit boulders', reason: 'current wrist injury, recovery phase 1 of 3' },
+      { exercise_id: 'p', name: 'Pull-ups', reason: 'Current injury, recovery phase 1 of 4' },
       { exercise_id: 'n', name: '4x4s' },
     ]),
     [
-      'Hangboard excluded: phase 1 Right wrist and phase 2 Left hamstring injuries',
-      'Campus board excluded: phase 1 Right wrist injury',
-      'Board climbing excluded: current finger injury',
+      'Hangboard excluded: Right wrist injury, phase 1 of 3 and Left hamstring injury, phase 2 of 4',
+      'Campus board excluded: Wrist injury, phase 1 of 4',
+      'Board climbing excluded: Elbow injury',
+      'Limit boulders excluded: wrist injury, phase 1 of 3',
+      'Pull-ups excluded: injury, phase 1 of 4',
       '4x4s excluded',
     ],
   )

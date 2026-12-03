@@ -39,7 +39,7 @@ export interface Plan {
   focus: { category: string; count: number; why: string }[]
   gaps: { test: string; value: number; target: number; grade: string }[]
   /** v1.46: `injuries` names which injuries (and which recovery phase of each) keep the workout out. Older rows only have `reason`. */
-  excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number; phases: number }[] }[]
+  excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[] }[]
   see_physio: { area: string; side: string; text: string }[]
   /** v1.39: gone from new plans (older rows still have them; the page shows neither). */
   summary?: string
@@ -242,7 +242,7 @@ function injuryName(i: { area?: string; side?: string | null; title?: string }):
 const plainName = (n: string) => n.split(':')[0].trim()
 
 /**
- * One bullet per workout left out: "Hangboard excluded: phase 1 Right wrist and phase 2 Left hamstring injuries".
+ * One bullet per workout left out: "Hangboard excluded: Right wrist injury, phase 1 of 3 and Left hamstring injury, phase 2 of 4".
  * Same workout (e.g. two hangboard variants) once. Plans from before v1.46 have no `injuries`: the old `reason`, or just "excluded".
  */
 export function excludedBullets(excluded: Plan['excluded']): string[] {
@@ -250,7 +250,11 @@ export function excludedBullets(excluded: Plan['excluded']): string[] {
   for (const x of excluded) {
     const name = plainName(x.name)
     const inj = (x.injuries ?? []).filter((i) => i && i.title)
-    const why = inj.length ? `: ${list(inj.map((i) => `phase ${i.phase} ${i.title}`))} ${inj.length === 1 ? 'injury' : 'injuries'}` : x.reason ? `: ${x.reason.charAt(0).toLowerCase()}${x.reason.slice(1)}` : ''
+    const part = (i: { title: string; phase: number | null; phases: number | null }) =>
+      `${i.title}${/injury$/i.test(i.title.trim()) ? '' : ' injury'}${i.phase ? `, phase ${i.phase}${i.phases ? ` of ${i.phases}` : ''}` : ''}`
+    // Older plans only have `reason` ("current wrist injury, recovery phase 1 of 3"): say it the same short way.
+    const old = x.reason ? x.reason.replace(/\b(current|recovery)\s+/gi, '').trim() : ''
+    const why = inj.length ? `: ${inj.map(part).join(' and ')}` : old ? `: ${old}` : ''
     const line = `${name} excluded${why}`
     if (!out.includes(line)) out.push(line)
   }
