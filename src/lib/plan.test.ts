@@ -124,6 +124,14 @@ test('excludedBullets: one line per workout, the injuries with their phase; none
   assert.equal(none.find((x) => x.key === 'injuries')?.text, 'The plan takes your left wrist into account.')
 })
 
+test('sessionGroups: tabs order hard climbing, drills, strength; first day within a group', () => {
+  const b = (name: string) => ({ exercise_id: name, name, sets: 3, reps: '5', rest_s: 60 })
+  const s = (day: number, kind: PlanSession['kind'], title: string): PlanSession => ({ day, kind, title, minutes: 60, blocks: [b(title)], note: '' })
+  const g = sessionGroups([s(1, 'strength', 'Strength'), s(2, 'climb', 'Climbing + Footwork drills'), s(3, 'climb', 'Project session'), s(4, 'climb', 'Climbing + Reach drills'), s(5, 'climb', '4x4s'), s(6, 'rest', 'Rest')])
+  assert.deepEqual(g.map((x) => x.pill), ['Project', '4x4s', 'Footwork drills', 'Reach drills', 'Strength'])
+  assert.equal(g[0].key, '3')
+})
+
 test('sessionGroups: one pill per kind of session, with times a week', () => {
   const b = (name: string) => ({ exercise_id: name, name, sets: 3, reps: '5', rest_s: 60 })
   const s = (day: number, kind: PlanSession['kind'], title: string, blocks = [b('warmup')]): PlanSession => ({ day, kind, title, minutes: 60, blocks, note: '' })
@@ -135,14 +143,14 @@ test('sessionGroups: one pill per kind of session, with times a week', () => {
     s(5, 'climb', 'Climbing + footwork drills'),
     s(6, 'strength', 'Strength', [b('pullups')]),
   ])
-  assert.deepEqual(g.map((x) => [x.pill, x.times]), [['Project', 1], ['Strength', 2], ['Kilter', 1], ['Footwork drills', 1]])
+  assert.deepEqual(g.map((x) => [x.pill, x.times]), [['Project', 1], ['Kilter', 1], ['Footwork drills', 1], ['Strength', 2]])
   const two = sessionGroups([s(1, 'strength', 'Strength', [b('hangboard')]), s(3, 'strength', 'Strength', [b('pullups')])])
   assert.deepEqual(two.map((x) => x.pill), ['Strength 1', 'Strength 2'])
   const drills = sessionGroups([s(1, 'climb', 'Climbing + Footwork drills'), s(3, 'climb', 'Climbing + reach drills', [b('x')])])
   assert.deepEqual(drills.map((x) => x.pill), ['Footwork drills', 'Reach drills'])
   assert.equal(timesLabel(1), 'Once a week')
   assert.equal(timesLabel(2), '2× a week')
-  assert.equal(pillLabel(2, g[1]), '2 · Strength · 2×/wk')
+  assert.equal(pillLabel(4, g[3]), '4 · Strength · 2×/wk')
   assert.deepEqual(drills.map(tabLabel), ['Footwork', 'Reach'])
   assert.deepEqual(two.map(tabLabel), ['Strength 1', 'Strength 2'])
   assert.equal(tabLabel({ pill: 'Drills' }), 'Drills')

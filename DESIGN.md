@@ -1175,3 +1175,4 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   small ghost "Edit injuries" button under the H1 is gone.
 
 - Training plan rows: name + sets/rest + "How to ›" only. The per-exercise note ("Problems 2-3 grades below your max") shows at the top of the How to sheet (`.drill-for-you`); rows with no How to keep the note under the sets line.
+- Training plan tab order: hard climbing (Project, 4x4s, Board…), then drills, then strength; first day within a group. Derived from `kind` + title, so stored plans work. The first tab is selected by default; the fallback pill numbers follow this order.

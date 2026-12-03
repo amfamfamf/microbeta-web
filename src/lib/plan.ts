@@ -118,10 +118,17 @@ export interface SessionGroup {
   session: PlanSession
 }
 
+/** Tab order: 0 hard climbing, 1 drills, 2 strength (same title rules as `sessionPill`). */
+const sessionRank = (s: Pick<PlanSession, 'title' | 'kind'>): number => {
+  const t = s.title.toLowerCase()
+  if (s.kind === 'strength' || t.startsWith('strength')) return 2
+  return t.includes('drill') ? 1 : 0
+}
+
 /**
  * The week's training sessions as pills (v1.42): the same session done twice is one pill, "2× a week". Two
  * drill sessions are named by focus ("Footwork drills", "Reach drills"); other clashes get a number ("Strength 1",
- * "Strength 2"). Order = first day.
+ * "Strength 2"). Order: hard climbing, then drills, then strength; first day within each.
  */
 export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
   const sig = (s: PlanSession) => JSON.stringify([s.title, s.blocks.map((b) => [b.name, b.sets, b.reps])])
@@ -146,7 +153,7 @@ export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
       seen.set(g.pill, n)
       g.pill = `${g.pill} ${n}`
     }
-  return groups
+  return groups.map((g, i) => ({ g, i })).sort((a, b) => sessionRank(a.g.session) - sessionRank(b.g.session) || a.i - b.i).map((x) => x.g)
 }
 
 /** Pill label: "1 · Footwork drills · 2×/wk". */
