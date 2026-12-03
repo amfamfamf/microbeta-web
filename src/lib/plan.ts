@@ -43,6 +43,8 @@ export interface Plan {
   /** v1.46: `injuries` names which injuries (and which recovery phase of each) keep the workout out. Older rows only have `reason`. */
   excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[] }[]
   see_physio: { area: string; side: string; text: string }[]
+  /** v1.49/1.50: the same week as if every injury had healed. Missing on older plans. */
+  without_injuries?: { sessions: PlanSession[] } | null
   /** v1.39: gone from new plans (older rows still have them; the page shows neither). */
   summary?: string
   disclaimer?: string
@@ -119,6 +121,14 @@ export interface SessionGroup {
   pill: string
   times: number
   session: PlanSession
+}
+
+/** The healed view exists only when the backend sent sessions for it. */
+export const hasHealedView = (p: Pick<Plan, 'without_injuries'>): boolean => Array.isArray(p.without_injuries?.sessions) && p.without_injuries!.sessions.length > 0
+
+/** The plan to show: as if healed (its sessions, no exclusions) when asked and available, else the plan itself. */
+export function planView(p: Plan, healed: boolean): Plan {
+  return healed && hasHealedView(p) ? { ...p, sessions: p.without_injuries!.sessions, excluded: [] } : p
 }
 
 /** Tab order: 0 hard climbing, 1 drills, 2 strength (same title rules as `sessionPill`). */

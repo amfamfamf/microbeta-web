@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, gapText, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, gapText, hasHealedView, planView, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -126,6 +126,21 @@ test('excludedBullets: one line per workout, the injuries with their phase; none
   const none = whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left' }] } })
   assert.equal(none.find((x) => x.key === 'injuries')?.bullets, undefined)
   assert.equal(none.find((x) => x.key === 'injuries')?.text, 'The plan takes your left wrist into account.')
+})
+
+test('planView: the healed view only when the backend sent it and it is asked for', () => {
+  const sess = (title: string): PlanSession => ({ day: 1, kind: 'climb', title, minutes: 60, blocks: [], note: '' })
+  const base = mkPlan({ sessions: [sess('Now')], excluded: [{ exercise_id: 'h', name: 'Hangboard' }] })
+  assert.equal(hasHealedView(base), false)
+  assert.equal(planView(base, true), base)
+  const both = { ...base, without_injuries: { sessions: [sess('Healed')] } }
+  assert.equal(hasHealedView(both), true)
+  assert.equal(planView(both, false), both)
+  const h = planView(both, true)
+  assert.equal(h.sessions[0].title, 'Healed')
+  assert.deepEqual(h.excluded, [])
+  assert.equal(whyPlan(h, { profile: { max_grade: 'V5', injuries: [{ area: 'wrist' }] } }).find((x) => x.key === 'injuries')?.bullets, undefined)
+  assert.equal(hasHealedView({ ...base, without_injuries: { sessions: [] } }), false)
 })
 
 test('sessionGroups: tabs order hard climbing, drills, strength; first day within a group', () => {

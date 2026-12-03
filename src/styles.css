@@ -1742,3 +1742,14 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 .profile-weight-units > :first-child { flex: 1 1 140px; }
 .profile-weight-hint { margin: -4px 0 0; }
 .plan-updated { margin: 12px 0 0; }
+
+/* Plain on/off switch (training plan "See my plan without injuries"). */
+.plan-heal { display: flex; flex-direction: column; gap: 6px; }
+.plan-heal p { margin: 0; }
+.switch { display: flex; align-items: center; gap: 12px; min-height: var(--btn-md); padding: 0; border: 0; background: none; color: var(--text); font: var(--type-label) var(--font-ui); text-align: left; cursor: pointer; }
+.switch-track { flex: none; width: 44px; height: 26px; padding: 2px; border-radius: var(--r-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); transition: background 0.15s; }
+.switch-knob { display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--text-muted); transition: transform 0.15s, background 0.15s; }
+.switch[aria-checked="true"] .switch-track { background: var(--primary); box-shadow: none; }
+.switch[aria-checked="true"] .switch-knob { background: var(--on-primary); transform: translateX(18px); }
+.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .switch-track, .switch-knob { transition: none; } }

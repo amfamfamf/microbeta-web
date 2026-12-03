@@ -8,7 +8,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { blockText, MAX_TABS, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
+import { blockText, hasHealedView, MAX_TABS, planView, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 import type { Drill } from '../lib/drills'
 
@@ -33,6 +33,7 @@ export function Plan() {
   const [savedNote, setSavedNote] = useState('Saved.')
   const viewed = useRef<string | null>(null)
   const [drills, setDrills] = useState<Map<string, Drill>>(new Map())
+  const [healed, setHealed] = useState(false)
   const [openDrill, setOpenDrill] = useState<{ drill: Drill; note: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -130,7 +131,8 @@ export function Plan() {
       </div>
     )
 
-  const plan = row.plan
+  const plan = planView(row.plan, healed)
+  const canHeal = hasHealedView(row.plan)
   const d = new Date(row.created_at)
   const updated = `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
   const groups = sessionGroups(plan.sessions)
@@ -160,6 +162,18 @@ export function Plan() {
       </div>
 
       <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
+
+      {canHeal && (
+        <div className="plan-heal">
+          <button type="button" role="switch" aria-checked={healed} className="switch" onClick={() => setHealed((v) => !v)}>
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-knob" />
+            </span>
+            <span>See my plan without injuries</span>
+          </button>
+          {healed && <p className="muted small">This is your plan once your injuries have healed.</p>}
+        </div>
+      )}
 
       {!active && <p className="muted">No training days this week.</p>}
       {active && (
