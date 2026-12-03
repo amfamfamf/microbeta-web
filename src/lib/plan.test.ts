@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, gapText, pillLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, gapText, pillLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -67,7 +67,8 @@ test('whyPlan: grade, attempts, strength and injuries, each only from the data',
   assert.equal(w[0].text, 'The plan is built for V5. This week has 1 training day.')
   assert.equal(w[1].text, 'Most coaching tips from your last 30 days of attempts were about feet (4). Your sessions have feet drills for that.')
   assert.equal(w[2].text, '1 of your 2 tests is below the target for your grade, so the plan trains it.')
-  assert.equal(w[3].text, 'The plan takes your left wrist into account, so campus board is not in it.')
+  assert.equal(w[3].text, 'The plan takes your left wrist into account. These workouts are not in it:')
+  assert.deepEqual(w[3].bullets, ['Campus board excluded: x'])
 })
 
 test('whyPlan: no grade, no attempts, no strength, no inputs → only what is known; no safety words', () => {
@@ -88,11 +89,35 @@ test('whyPlan copy: matching days, injury titles, "other" dropped, long exclusio
   const w = whyPlan(plan, { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left' }, { area: 'ankle', side: 'right' }, { area: 'other' }, { area: 'other', title: 'Hamstring' }] } })
   assert.equal(w[0].text, 'The plan is built for V5 and your 1 training day a week.')
   assert.equal(w[1].text, 'Most coaching tips from your last 30 days of attempts were about feet (6) and reach (4). Your sessions have feet drills for that.')
-  assert.equal(w[3].text, 'The plan takes your left wrist, right ankle and hamstring into account, so hangboard, campus board, board climbing and 2 more are not in it.')
+  assert.equal(w[3].text, 'The plan takes your left wrist, right ankle and hamstring into account. These workouts are not in it:')
+  assert.deepEqual(w[3].bullets, ['Hangboard excluded: x', 'Campus board excluded: x', 'Board climbing excluded: x', '4x4s excluded: x', 'Limit boulders excluded: x'])
   assert.doesNotMatch(w.map((x) => x.text).join(' '), /\bcues?\b|other/i)
   // Only vague injuries: no name is printed, and it does not claim "no injuries".
   const v = whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries: [{ area: 'other' }] } })
   assert.equal(v.find((x) => x.key === 'injuries')?.text, 'The plan takes your injuries into account.')
+})
+
+test('excludedBullets: one line per workout, the injuries with their phase; none → no list', () => {
+  const inj = (title: string, phase: number) => ({ title, phase, phases: 4 })
+  assert.deepEqual(
+    excludedBullets([
+      { exercise_id: 'h', name: 'Hangboard: 20 mm, 10 s hangs', injuries: [inj('Right wrist', 1), inj('Left hamstring', 2)] },
+      { exercise_id: 'h2', name: 'Hangboard: 20 mm, 7 s hangs', injuries: [inj('Right wrist', 1), inj('Left hamstring', 2)] },
+      { exercise_id: 'c', name: 'Campus board', injuries: [inj('Right wrist', 1)] },
+      { exercise_id: 'o', name: 'Board climbing', reason: 'Current finger injury' },
+      { exercise_id: 'n', name: '4x4s' },
+    ]),
+    [
+      'Hangboard excluded: phase 1 Right wrist and phase 2 Left hamstring injuries',
+      'Campus board excluded: phase 1 Right wrist injury',
+      'Board climbing excluded: current finger injury',
+      '4x4s excluded',
+    ],
+  )
+  assert.deepEqual(excludedBullets([]), [])
+  const none = whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left' }] } })
+  assert.equal(none.find((x) => x.key === 'injuries')?.bullets, undefined)
+  assert.equal(none.find((x) => x.key === 'injuries')?.text, 'The plan takes your left wrist into account.')
 })
 
 test('sessionGroups: one pill per kind of session, with times a week', () => {

@@ -231,6 +231,13 @@ export function Plan() {
               <li key={w.key}>
                 <strong>{w.title}</strong>
                 <span>{w.text}</span>
+                {w.bullets && w.bullets.length > 0 && (
+                  <ul className="plan-excluded">
+                    {w.bullets.map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                )}
                 <Link className="btn small ghost plan-why-cta" to="/recovery?edit=1">
                   Edit injuries
                 </Link>

@@ -1676,7 +1676,6 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 
 .rec-phase { display: flex; flex-direction: column; gap: 16px; }
 .rec-phase h3 { margin: 0; font: var(--type-label) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
-.rec-weeks { font-weight: 400; }
 .rec-phase > p { margin: 0; }
 .rec-cols { display: grid; gap: 16px; }
 /* The three phase sections (avoids, exercises, checks) share one style: a label, then body-size rows; no inner cards. */
@@ -1707,6 +1706,8 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 
 /* Why this plan fits you: light CTAs under an item. */
 .plan-why-cta { align-self: flex-start; margin-top: 6px; }
+.plan-excluded { margin: 6px 0 0; padding-left: 20px; list-style: disc; font: var(--type-body) var(--font-ui); }
+.plan-excluded li { display: list-item; margin: 0 0 6px; padding: 0; }
 
 /* "Move to next phase" stays on screen once every check is ticked: above the bottom nav and the safe area. */
 .rec-actions.rec-pinned {

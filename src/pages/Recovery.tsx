@@ -53,7 +53,7 @@ const errDetail = (e: unknown) => (e as { detail?: string } | null)?.detail
 
 /**
  * Recovery (contract v1.38): tell us about an injury in your own words → confirm the fields → a phased recovery plan
- * per injury (stepper, Avoid / Recovery exercises, checks to move on). Reads `injuries` and `recovery_plans` directly;
+ * per injury (stepper, Recovery exercises, checks to move on). Reads `injuries` and `recovery_plans` directly;
  * every write goes through the API. No analytics events (none exist for this yet, and the text is never sent).
  */
 export function Recovery() {
@@ -819,7 +819,7 @@ function InjuryCard({
   )
 }
 
-/** The phase shown: Avoid / Recovery exercises (the old `do` list is never shown), then its checks (editable only on the current phase). */
+/** The phase shown: Recovery exercises (the old `do` and `avoid` lists are never shown), then its checks (editable only on the current phase). */
 function PhaseView({
   plan,
   index,
@@ -838,12 +838,7 @@ function PhaseView({
   const ready = canAdvance(plan)
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
-      <h3>
-        {stepLabel(plan, index)}
-        <span className="muted rec-weeks"> · {p.weeks}</span>
-      </h3>
       <div className="rec-cols">
-        <List title="Training plan avoids" items={p.avoid} />
         <List title="Recovery exercises" items={p.prevention} />
       </div>
       <fieldset className="rec-checks">

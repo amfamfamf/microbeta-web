@@ -994,7 +994,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
     **Your recent attempts** (each focus category's "N of your cues in the last 30 days were about feet." plus "Your
     sessions have feet drills for that." only when a session title names it; else "no coaching tips from your recent
     attempts yet"); **Your strength** (how many tests are below the target for the grade, then the strength badges);
-    **Your injuries** (the injuries on file, and the exercises left out because of them, by name, no reasons; or "No
+    **Your injuries** (the injuries on file, and a bullet list, one per workout left out: "Hangboard excluded: phase 1 Right wrist and phase 2 Left hamstring injuries" (only workouts the injury-free plan would include; no list when none); or "No
     injuries are on file. Add them on the Recovery plan page…"). Never a safety line.
   - No "What to work on", no "Left out for safety", no `see_physio` banner, no `rule_notes`, no summary paragraph and no
     disclaimer on this page: the Recovery plan page owns the warnings.
@@ -1044,7 +1044,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   `--accent` border, accent dot. Future: plain (`--border`, muted). Phones: a horizontal scroller (128 px steps,
   snap), the current step scrolled in with half of the one before showing. From 768 px all five fit (96 px, dot
   above the text).
-- Phase view: "Phase 2 of 4 · Name · Weeks 2–3" (16/22). "Training plan avoids", "Recovery exercises" and "Checks" are three plain sections on the phase card (one label style
+- Phase view: no heading line (the stepper above already says the phase and weeks). "Recovery exercises" and "Checks" are two plain sections on the phase card (one label style
   `--type-label`, body rows `--type-body`, 16 px between; no inner panels or coloured left edges); the old `do` list is never shown (old plans still carry it); stacked
   on phones, two columns from
   1024 px (the Recovery column widens to 920 px there; Describe and Confirm stay 640). "Checks to move on":
@@ -1129,8 +1129,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Training plan: "Your split" stays as a summary; below it one pill tab per session ("Day N", remembered per user in
   `ss-plan-tab:<uid>`). The top "Edit climbing profile" button is removed (the CTA lives in "Why this plan fits you").
 - Recovery plan: each tab shows its phase ("Wrist · 1/4", "Wrist · Done"; just the name with no plan or on a red flag).
-  "Move to next phase" is pinned above the bottom nav (nav height + safe area) once every check is ticked. The avoid
-  list is titled "Training plan avoids".
+  "Move to next phase" is pinned above the bottom nav (nav height + safe area) once every check is ticked.  The phase view shows no avoid list.
 - First-visit empty states, short and friendly, one CTA, no safety note: Training plan ("Your training plan starts here",
   CTA "Fill in your climbing profile"); Recovery plan ("Hurt something? Tell us what and how it happened…", the text
   field); My climbs keeps "No climbs yet" with its add-videos CTA.

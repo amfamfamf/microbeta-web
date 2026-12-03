@@ -38,7 +38,8 @@ export interface Plan {
   sessions: PlanSession[]
   focus: { category: string; count: number; why: string }[]
   gaps: { test: string; value: number; target: number; grade: string }[]
-  excluded: { exercise_id: string; name: string; reason: string }[]
+  /** v1.46: `injuries` names which injuries (and which recovery phase of each) keep the workout out. Older rows only have `reason`. */
+  excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number; phases: number }[] }[]
   see_physio: { area: string; side: string; text: string }[]
   /** v1.39: gone from new plans (older rows still have them; the page shows neither). */
   summary?: string
@@ -222,6 +223,8 @@ export interface WhyItem {
   key: 'grade' | 'attempts' | 'strength' | 'injuries'
   title: string
   text: string
+  /** One line per workout the plan leaves out because of an injury (only on 'injuries'). */
+  bullets?: string[]
 }
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
@@ -237,12 +240,21 @@ function injuryName(i: { area?: string; side?: string | null; title?: string }):
 
 /** "Hangboard: 20 mm, 10 s hangs" → "Hangboard". */
 const plainName = (n: string) => n.split(':')[0].trim()
-/** Mid-sentence: lowercase the first letter, unless the word is an acronym or has inner capitals (e.g. "V5", "TFCC"). */
-const midSentence = (n: string) => (/^[A-Z][a-z]*(\W|$)/.test(n) ? n[0].toLowerCase() + n.slice(1) : n)
 
-/** Up to three names, then "and N more". */
-function shortList(xs: string[]): string {
-  return xs.length <= 3 ? list(xs) : `${xs.slice(0, 3).join(', ')} and ${xs.length - 3} more`
+/**
+ * One bullet per workout left out: "Hangboard excluded: phase 1 Right wrist and phase 2 Left hamstring injuries".
+ * Same workout (e.g. two hangboard variants) once. Plans from before v1.46 have no `injuries`: the old `reason`, or just "excluded".
+ */
+export function excludedBullets(excluded: Plan['excluded']): string[] {
+  const out: string[] = []
+  for (const x of excluded) {
+    const name = plainName(x.name)
+    const inj = (x.injuries ?? []).filter((i) => i && i.title)
+    const why = inj.length ? `: ${list(inj.map((i) => `phase ${i.phase} ${i.title}`))} ${inj.length === 1 ? 'injury' : 'injuries'}` : x.reason ? `: ${x.reason.charAt(0).toLowerCase()}${x.reason.slice(1)}` : ''
+    const line = `${name} excluded${why}`
+    if (!out.includes(line)) out.push(line)
+  }
+  return out
 }
 
 /**
@@ -287,14 +299,15 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
   const inj = rawInj.map(injuryName).filter((x): x is string => !!x)
   if (inputs) {
     const names = [...new Set(inj)]
-    const left = [...new Set(plan.excluded.map((x) => midSentence(plainName(x.name))))]
+    const bullets = excludedBullets(plan.excluded)
     out.push({
       key: 'injuries',
       title: 'Your injuries',
       text:
         rawInj.length === 0
           ? 'No injuries are on file. Add them on the Recovery plan page and this plan adjusts.'
-          : `The plan takes your ${names.length ? list(names) : 'injuries'} into account${left.length ? `, so ${shortList(left)} ${left.length === 1 ? 'is' : 'are'} not in it` : ''}.`,
+          : `The plan takes your ${names.length ? list(names) : 'injuries'} into account${bullets.length ? '. These workouts are not in it:' : '.'}`,
+      ...(rawInj.length && bullets.length ? { bullets } : {}),
     })
   }
   return out
