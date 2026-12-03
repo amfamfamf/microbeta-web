@@ -560,6 +560,7 @@ const CheckIcon = () => (
 )
 
 function List({ title, items, tone }: { title: string; items: string[]; tone: 'do' | 'avoid' | 'prevention' }) {
+  if (!items?.length) return null // new plans have no Do list
   return (
     <section className={`rec-col rec-${tone}`}>
       <h4>{title}</h4>
