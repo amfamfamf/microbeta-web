@@ -45,7 +45,7 @@ export const TESTS: { field: TestField; key: Exclude<keyof StrengthTests, 'teste
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: '1-rep-max finger hang',
+    label: '1 rep max hang (20mm edge, 7 seconds)',
     how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added (use a minus number if you used assistance).',
   },
   {
@@ -54,7 +54,7 @@ export const TESTS: { field: TestField; key: Exclude<keyof StrengthTests, 'teste
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: '1-rep-max pull-up',
+    label: '1 rep max pull-up',
     how: 'One strict pull-up with the most weight you can add (use a minus number if you used assistance).',
   },
 ]

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createViewStore, parseView, pickPhase, pickTab } from './recoveryView.ts'
+import { createTabStore, createViewStore, parseView, pickPhase, pickTab } from './recoveryView.ts'
 
 const mem = () => {
   const m = new Map<string, string>()
@@ -35,4 +35,15 @@ test('blocked storage never throws', () => {
   const s = createViewStore(() => ({ getItem: () => { throw new Error('x') }, setItem: () => { throw new Error('x') } }))
   s.setTab('u1', 'a')
   assert.deepEqual(s.get('u1'), { tab: null, phases: {} })
+})
+
+test('createTabStore: one tab per user; blocked storage is fine', () => {
+  const st = mem()
+  const a = createTabStore(() => st, 'p:')
+  a.set('u1', '4')
+  assert.equal(createTabStore(() => st, 'p:').get('u1'), '4')
+  assert.equal(a.get('u2'), null)
+  const bad = createTabStore(() => ({ getItem: () => { throw new Error('x') }, setItem: () => { throw new Error('x') } }), 'p:')
+  bad.set('u1', 'a')
+  assert.equal(bad.get('u1'), null)
 })

@@ -70,3 +70,31 @@ export const viewStore = createViewStore(() => {
     return null
   }
 })
+
+/** A single remembered tab id per user (the Training plan page's session tab). */
+export function createTabStore(storage: () => Store | null, prefix: string) {
+  return {
+    get(uid: string): string | null {
+      try {
+        return storage()?.getItem(prefix + uid) ?? null
+      } catch {
+        return null
+      }
+    },
+    set(uid: string, id: string) {
+      try {
+        storage()?.setItem(prefix + uid, id)
+      } catch {
+        // Not remembered: fine.
+      }
+    },
+  }
+}
+
+export const planTabStore = createTabStore(() => {
+  try {
+    return localStorage
+  } catch {
+    return null
+  }
+}, 'ss-plan-tab:')

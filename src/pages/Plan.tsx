@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { planTabStore } from '../lib/recoveryView'
 import { ClimbingProfile, StrengthBadge } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
@@ -30,6 +31,8 @@ export function Plan() {
   /** What the edit sheet's bar says after a save. */
   const [savedNote, setSavedNote] = useState('Saved.')
   const viewed = useRef<string | null>(null)
+  /** The session tab (its day number), remembered per user. */
+  const [tabDay, setTabDay] = useState<string | null>(() => planTabStore.get(uid))
 
   useEffect(() => {
     let live = true
@@ -84,29 +87,36 @@ export function Plan() {
     setNonce((n) => n + 1) // the POST answer has no `inputs`: read the row again for the "why"
   }
 
-  // No plan yet: the setup form. "Make my plan" saves the profile, then builds the plan.
+  // First visit: a friendly start. The CTA opens the climbing profile; saving it builds the first plan.
   if (!row)
     return (
       <div className="stack plan-page">
-        <div>
-          <h1>Build your training plan</h1>
-          <p className="muted">
-            A week of sessions from your grade, your training days and the tips from your recent climbs.
-          </p>
+        <h1>Training plan</h1>
+        <div className="card center-text empty-card">
+          <h2>Your training plan starts here</h2>
+          <p className="muted">Tell us your grade and how often you climb. We’ll build a week of sessions around you.</p>
+          <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+            Fill in your climbing profile
+          </button>
         </div>
-        <ClimbingProfile
-          uid={uid}
-          submitLabel="Make my plan"
-          busyLabel="Making your plan…"
-          onSaved={async () => {
-            try {
-              await buildNow()
-              window.scrollTo({ top: 0 })
-            } catch (e) {
-              throw new Error(`Your profile is saved, but the plan was not made: ${e instanceof Error ? e.message : 'try again.'} It also appears here by itself within a minute.`, { cause: e })
-            }
-          }}
-        />
+        {editing && (
+          <Sheet title="Climbing profile" className="profile-sheet" onClose={() => setEditing(false)}>
+            <ClimbingProfile
+              uid={uid}
+              submitLabel="Save and make my plan"
+              busyLabel="Making your plan…"
+              onSaved={async () => {
+                try {
+                  await buildNow()
+                  setEditing(false)
+                  window.scrollTo({ top: 0 })
+                } catch (e) {
+                  throw new Error(`Your profile is saved, but the plan was not made: ${e instanceof Error ? e.message : 'try again.'} It also appears here by itself within a minute.`, { cause: e })
+                }
+              }}
+            />
+          </Sheet>
+        )}
       </div>
     )
 
@@ -116,6 +126,20 @@ export function Plan() {
   const training = plan.sessions.filter((s) => s.kind !== 'rest').sort((a, b) => a.day - b.day)
   const strength = plan.strength ?? null
   const why = whyPlan(plan, row.inputs)
+  const active = training.find((t) => String(t.day) === tabDay) ?? training[0] ?? null
+  const chooseDay = (day: number) => {
+    setTabDay(String(day))
+    planTabStore.set(uid, String(day))
+  }
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!d || !active) return
+    e.preventDefault()
+    const i = training.findIndex((t) => t.day === active.day)
+    const next = training[(i + d + training.length) % training.length]
+    chooseDay(next.day)
+    document.getElementById(`pl-tab-${next.day}`)?.focus()
+  }
 
   return (
     <div className="stack plan-page">
@@ -126,34 +150,56 @@ export function Plan() {
             Updated {updated} · {plan.days_per_week} days a week
           </p>
         </div>
-        <button
-          type="button"
-          className="btn small ghost"
-          aria-haspopup="dialog"
-          onClick={() => {
-            setSavedNote('Saved.')
-            setEditing(true)
-          }}
-        >
-          Edit climbing profile
-        </button>
       </div>
 
       <p className="plan-personal">This plan is personalized to your grade, strength, injuries and recently uploaded attempts.</p>
 
-      <section className="plan-week" aria-labelledby="pl-week">
+      <section className="card plan-summary-card" aria-labelledby="pl-week">
         <h2 id="pl-week">Your split</h2>
         {training.length > 0 ? (
-          <ol className="plan-days">
-            {training.map((s) => (
-              <Session key={s.day} s={s} />
+          <ul className="plan-daylist">
+            {training.map((d) => (
+              <li key={d.day}>
+                <span className="plan-daylist-n">Day {d.day}</span>
+                <span className="plan-daylist-dash" aria-hidden>
+                  –
+                </span>
+                <span>{d.title}</span>
+                <span className="muted small plan-daylist-len">{sessionLength(d)}</span>
+              </li>
             ))}
-          </ol>
+          </ul>
         ) : (
           <p className="muted">No training days this week.</p>
         )}
         {rest && <p className="muted small plan-rest">{rest}</p>}
       </section>
+
+      {active && (
+        <section className="plan-sessions" aria-label="Sessions">
+          <div className="pill-tabs" role="tablist" aria-label="Sessions">
+            {training.map((t) => (
+              <button
+                key={t.day}
+                id={`pl-tab-${t.day}`}
+                type="button"
+                role="tab"
+                className="chip"
+                aria-selected={t.day === active.day}
+                aria-controls="pl-panel"
+                tabIndex={t.day === active.day ? 0 : -1}
+                onClick={() => chooseDay(t.day)}
+                onKeyDown={onTabKey}
+              >
+                Day {t.day}
+              </button>
+            ))}
+          </div>
+          <div id="pl-panel" role="tabpanel" aria-labelledby={`pl-tab-${active.day}`}>
+            <Session s={active} />
+          </div>
+        </section>
+      )}
 
       {why.length > 0 && (
         <section className="card plan-section plan-why" aria-labelledby="pl-why">
@@ -205,7 +251,7 @@ export function Plan() {
         <Sheet title="Climbing profile" className="profile-sheet" onClose={() => setEditing(false)}>
           <ClimbingProfile
             uid={uid}
-            submitLabel="Save"
+            submitLabel="Save and update plan"
             busyLabel="Updating your plan…"
             strength={strength}
             onSaved={async () => {
@@ -234,32 +280,26 @@ export function Plan() {
   )
 }
 
-/** One training session as a summary row (day, title, length) that opens to its blocks. */
+/** One training session: its title and length, then its blocks. */
 function Session({ s }: { s: PlanData['sessions'][number] }) {
   return (
-    <li>
-      <details className="card plan-day">
-        <summary className="plan-day-head">
-          <span className="plan-day-n">Day {s.day}</span>
-          <span className="plan-day-title">{s.title}</span>
-          <span className="muted small plan-day-len">{sessionLength(s)}</span>
-          <svg className="plan-day-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </summary>
-        {s.blocks.length > 0 ? (
-          <ul className="plan-blocks">
-            {s.blocks.map((b, i) => (
-              <li key={i}>
-                <span>{b.name}</span>
-                <span className="muted small">{blockText(b)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted small">No exercises listed.</p>
-        )}
-      </details>
-    </li>
+    <div className="card plan-day">
+      <div className="plan-day-head">
+        <h3 className="plan-day-title">{s.title}</h3>
+        <span className="muted small plan-day-len">{sessionLength(s)}</span>
+      </div>
+      {s.blocks.length > 0 ? (
+        <ul className="plan-blocks">
+          {s.blocks.map((b, i) => (
+            <li key={i}>
+              <span>{b.name}</span>
+              <span className="muted small">{blockText(b)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">No exercises listed.</p>
+      )}
+    </div>
   )
 }

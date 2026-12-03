@@ -22,6 +22,7 @@ import {
   STATUS_LABEL,
   STATUSES,
   stepLabel,
+  tabLabel,
   steps,
   TEXT_MAX,
   TITLE_MAX,
@@ -241,7 +242,7 @@ export function Recovery() {
   return (
     <div className="stack recovery-page">
       <h1>Recovery plan</h1>
-      {empty && <p className="muted">Tell us what hurts. Sendsei writes a recovery plan, phase by phase.</p>}
+      {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
       {showField ? (
         <Describe
           has={!empty}
@@ -266,21 +267,21 @@ export function Recovery() {
         </button>
       )}
       {injuries.length > 1 && (
-        <div className="rec-tabs" role="tablist" aria-label="Injuries">
+        <div className="pill-tabs" role="tablist" aria-label="Injuries">
           {injuries.map((i) => (
             <button
               key={i.id}
               id={`rec-tab-${i.id}`}
               type="button"
               role="tab"
-              className="rec-tab"
+              className="chip"
               aria-selected={i.id === activeId}
               aria-controls="rec-panel"
               tabIndex={i.id === activeId ? 0 : -1}
               onClick={() => chooseTab(i.id)}
               onKeyDown={onTabKey}
             >
-              {i.title}
+              {tabLabel(i.title, plans[i.id])}
             </button>
           ))}
         </div>
@@ -792,7 +793,7 @@ function PhaseView({
         <span className="muted rec-weeks"> · {p.weeks}</span>
       </h3>
       <div className="rec-cols">
-        <List title="Avoid" items={p.avoid} tone="avoid" />
+        <List title="Training plan avoids" items={p.avoid} tone="avoid" />
         <List title="Recovery exercises" items={p.prevention} tone="prevention" />
       </div>
       <fieldset className="rec-checks" aria-describedby={readOnly ? undefined : checksId}>
@@ -814,7 +815,7 @@ function PhaseView({
       </fieldset>
       {!readOnly && (
         <>
-          <div className="rec-actions">
+          <div className={'rec-actions' + (ready ? ' rec-pinned' : '')}>
             <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
               Move to next phase
             </button>

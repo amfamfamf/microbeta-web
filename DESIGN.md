@@ -1115,3 +1115,19 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Scroll cue: while more of the form is below, a 28 px fade (`--surface` in the sheet, `--bg` on the page) sits just above
   the sticky Save bar (`.profile-savebar.has-more`); it fades out at the bottom. The next card peeks under the fade. No
   "scroll" text.
+
+## Design batch: one pill, tabs per session, first-visit states (2026-12-02)
+- One pill for chips and tabs: `.chip` (min 44 px, 16 px side padding, 14/20, `--border` inset ring; selected = filled
+  `--primary`, also `aria-selected="true"`). Tab rows are `.pill-tabs` (role tablist, wraps, arrow keys). `.rec-tab` is gone.
+- Climbing profile: subhead "We'll use this to personalize your training plan." Order: Body, Climbing, Strength. Body has
+  a "cm, kg" / "ft, lb" pill toggle (remembered per user in localStorage `ss-units:<uid>`; the DB stays metric).
+  Grade label "Hardest grade you can currently send in 1 session". Strength labels "1 rep max hang (20mm edge, 7 seconds)"
+  and "1 rep max pull-up" (label text only). Edit sheet button "Save and update plan"; first visit "Save and make my plan".
+- Training plan: "Your split" stays as a summary; below it one pill tab per session ("Day N", remembered per user in
+  `ss-plan-tab:<uid>`). The top "Edit climbing profile" button is removed (the CTA lives in "Why this plan fits you").
+- Recovery plan: each tab shows its phase ("Wrist · 1/4", "Wrist · Done"; just the name with no plan or on a red flag).
+  "Move to next phase" is pinned above the bottom nav (nav height + safe area) once every check is ticked. The avoid
+  list is titled "Training plan avoids".
+- First-visit empty states, short and friendly, one CTA, no safety note: Training plan ("Your training plan starts here",
+  CTA "Fill in your climbing profile"); Recovery plan ("Hurt something? Tell us what and how it happened…", the text
+  field); My climbs keeps "No climbs yet" with its add-videos CTA.

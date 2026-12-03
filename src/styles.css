@@ -169,11 +169,16 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 .icon-btn:active { transform: scale(0.98); }
 .icon-btn:disabled { opacity: 0.4; cursor: progress; }
 .icon-btn.on { background: var(--primary); color: var(--on-primary); }
+/* One pill for every chip and tab (DESIGN.md "Pills"): 44 px tall, a 1 px border, the selected one filled. */
 .chip {
-  min-height: var(--btn-sm); padding: 0 14px; border-radius: var(--r-pill); border: 0;
-  background: var(--surface); color: var(--text); font: 500 13px/16px var(--font-ui); cursor: pointer;
+  min-height: var(--btn-md); padding: 0 16px; border-radius: var(--r-pill); border: 0; flex: none;
+  background: var(--surface); color: var(--text); font: 500 14px/20px var(--font-ui); cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--border); white-space: nowrap;
 }
-.chip.on { background: var(--primary); color: var(--on-primary); }
+.chip.on, .chip[aria-selected="true"] { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+.chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pill-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.pill-tabs::-webkit-scrollbar { display: none; }
 
 input[type='email'], input[type='tel'], .waitlist-form input[type='text'], select, .share-url {
   width: 100%; min-height: var(--btn-md); padding: 0 18px; border-radius: var(--r-pill);
@@ -1410,18 +1415,11 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 .plan-week { display: flex; flex-direction: column; gap: 10px; }
 .plan-days { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .plan-personal { margin: 0; font: 400 15px/22px var(--font-ui); color: var(--text); }
-.plan-day { padding-block: 0; }
-.plan-day[open] { padding-bottom: 14px; }
-.plan-day-head { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; list-style: none; }
-.plan-day-head::-webkit-details-marker { display: none; }
-.plan-day-head:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
-.plan-day-n { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-.plan-day-title { flex: 1; min-width: 0; font: 600 16px/22px var(--font-ui); }
-.plan-day-len { flex: none; }
-.plan-day-chev { flex: none; color: var(--text-muted); transition: transform var(--motion-fast, 120ms) var(--ease-standard); }
-.plan-day[open] .plan-day-chev { transform: rotate(180deg); }
-.plan-day .plan-blocks { padding-top: 4px; border-top: 1px solid var(--border); margin-top: 0; padding-top: 12px; }
-@media (prefers-reduced-motion: reduce) { .plan-day-chev { transition: none; } }
+.plan-day { display: flex; flex-direction: column; gap: 12px; }
+.plan-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.plan-day-title { margin: 0; }
+.plan-sessions { display: flex; flex-direction: column; gap: 10px; }
+.plan-daylist-len { margin-left: auto; }
 .plan-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .plan-blocks li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 /* Strength badge (a small win): under a saved test in the profile form, and as chips on the plan page. */
@@ -1698,14 +1696,13 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 
 /* Recovery plan: the "Edit injuries" button and one tab per injury. */
 .rec-edit-cta { align-self: flex-start; }
-.rec-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
-.rec-tabs::-webkit-scrollbar { display: none; }
-.rec-tab {
-  flex: none; min-height: var(--btn-md); padding: 0 18px; border-radius: var(--r-pill); border: 0; cursor: pointer;
-  background: var(--surface); color: var(--text); font: 500 15px/20px var(--font-ui); box-shadow: inset 0 0 0 1px var(--border);
-}
-.rec-tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); box-shadow: none; }
-.rec-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Why this plan fits you: light CTAs under an item. */
 .plan-why-cta { align-self: flex-start; margin-top: 6px; }
+
+/* "Move to next phase" stays on screen once every check is ticked: above the bottom nav and the safe area. */
+.rec-actions.rec-pinned {
+  position: sticky; bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom) + 8px); z-index: 4;
+  margin: 0 calc(-1 * var(--gutter, 16px)); padding: 10px var(--gutter, 16px); background: var(--bg);
+  box-shadow: 0 -10px 12px -8px var(--bg);
+}

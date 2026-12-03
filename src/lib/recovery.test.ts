@@ -12,6 +12,7 @@ import {
   isDone,
   stepLabel,
   steps,
+  tabLabel,
   toggleCheck,
   viewOf,
   type Injury,
@@ -104,4 +105,13 @@ test('injuryBody / injuryPatch: empty movements is null; the patch has only chan
   assert.deepEqual(p, { title: 'Elbow', severity: 'moderate' })
   assert.ok(changesPlan(p))
   assert.ok(!changesPlan({ title: 'x', status: 'past' }))
+})
+
+test('tabLabel: the phase on each tab ("Wrist · 1/4"), Done, and plain without a plan', () => {
+  const four = { ...row(0, [[]]), plan: { ...row(0, [[]]).plan, phases: [phase('a', 1), phase('b', 1), phase('c', 1), phase('d', 1)] } } as RecoveryPlanRow
+  assert.equal(tabLabel('Wrist', four), 'Wrist · 1/4')
+  assert.equal(tabLabel('Wrist', { ...four, phase_index: 2 }), 'Wrist · 3/4')
+  assert.equal(tabLabel('Wrist', { ...four, phase_index: 4 }), 'Wrist · Done')
+  assert.equal(tabLabel('Wrist', { ...four, red_flag: true }), 'Wrist')
+  assert.equal(tabLabel('Wrist', undefined), 'Wrist')
 })

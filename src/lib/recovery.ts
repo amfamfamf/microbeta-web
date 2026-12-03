@@ -260,3 +260,11 @@ export function recoveryError(status: number, detail: string | undefined): strin
   if (detail?.startsWith('bad_')) return 'Some details were not accepted. Check them, then try again.'
   return `The server had a problem (${status}). Wait a minute, then try again.`
 }
+
+/** "Wrist · 1/4": the injury's name and where its plan is, so every tab shows progress. "Done" once every phase is. */
+export function tabLabel(title: string, plan: RecoveryPlanRow | undefined): string {
+  const n = plan?.plan.phases.length ?? 0
+  if (!plan || plan.red_flag || n === 0) return title
+  return plan.phase_index >= n ? `${title} · Done` : `${title} · ${plan.phase_index + 1}/${n}`
+}
+
