@@ -45,7 +45,7 @@ export interface Plan {
 }
 /** `training_plans.inputs`: what the rebuild used (the profile, with its injuries, and the recent cue counts). */
 export interface PlanInputs {
-  profile?: { max_grade?: string | null; injuries?: { area?: string; side?: string | null; status?: string }[] | null }
+  profile?: { max_grade?: string | null; injuries?: { area?: string; side?: string | null; status?: string; title?: string }[] | null }
   cue_counts?: Record<string, number>
 }
 export interface PlanRow {
@@ -163,11 +163,21 @@ export interface WhyItem {
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
-/** "left wrist" / "wrist" from an injury row; null when it has no area. */
-function injuryName(i: { area?: string; side?: string | null }): string | null {
-  if (!i || typeof i.area !== 'string' || !i.area) return null
+/** "left wrist" from an injury row: its own title when it has one; nothing for the vague area "other". */
+function injuryName(i: { area?: string; side?: string | null; title?: string }): string | null {
+  if (!i) return null
+  if (typeof i.title === 'string' && i.title.trim()) return i.title.trim().toLowerCase()
+  if (typeof i.area !== 'string' || !i.area || i.area === 'other') return null
   const side = i.side === 'left' || i.side === 'right' ? `${i.side} ` : ''
   return `${side}${i.area.replace(/_/g, ' ')}`
+}
+
+/** "Hangboard: 20 mm, 10 s hangs" → "Hangboard". */
+const plainName = (n: string) => n.split(':')[0].trim()
+
+/** Up to three names, then "and N more". */
+function shortList(xs: string[]): string {
+  return xs.length <= 3 ? list(xs) : `${xs.slice(0, 3).join(', ')} and ${xs.length - 3} more`
 }
 
 /**
@@ -178,15 +188,19 @@ function injuryName(i: { area?: string; side?: string | null }): string | null {
 export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
   const out: WhyItem[] = []
   const grade = inputs?.profile?.max_grade
-  if (grade) out.push({ key: 'grade', title: 'Your grade', text: `The plan is built for ${grade} and your ${plan.days_per_week} training days a week.` })
+  const n = plan.sessions.filter((s) => s.kind !== 'rest').length
+  const days = `${n} training day${n === 1 ? '' : 's'}`
+  // The plan can have fewer sessions than the days the user asked for (injuries): say what the plan really has.
+  if (grade) out.push({ key: 'grade', title: 'Your grade', text: n === plan.days_per_week ? `The plan is built for ${grade} and your ${days} a week.` : `The plan is built for ${grade}. This week has ${days}.` })
 
   if (plan.focus.length > 0) {
     const cats = plan.focus.map((f) => f.category.toLowerCase())
     const drills = plan.focus.filter((f) => plan.sessions.some((s) => s.title.toLowerCase().includes(f.category.toLowerCase()))).map((f) => f.category.toLowerCase())
+    const about = list(plan.focus.map((f) => `${f.category.toLowerCase()} (${f.count})`))
     out.push({
       key: 'attempts',
       title: 'Your recent attempts',
-      text: `${plan.focus.map((f) => f.why).join(' ')}${drills.length ? ` Your sessions have ${list(drills)} drills for that.` : ` That points the plan at ${list(cats)}.`}`,
+      text: `Most coaching tips from your last 30 days of attempts were about ${about}. ${drills.length ? `Your sessions have ${list(drills)} drills for that.` : `That points the plan at ${list(cats)}.`}`,
     })
   } else {
     out.push({ key: 'attempts', title: 'Your recent attempts', text: 'There are no coaching tips from your recent attempts yet. Upload attempts and your plan will adjust.' })
@@ -204,17 +218,18 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
     out.push({ key: 'strength', title: 'Your strength', text: 'Add your strength tests in your climbing profile and the plan will use them.' })
   }
 
-  const inj = (inputs?.profile?.injuries ?? []).map(injuryName).filter((x): x is string => !!x)
+  const rawInj = inputs?.profile?.injuries ?? []
+  const inj = rawInj.map(injuryName).filter((x): x is string => !!x)
   if (inputs) {
     const names = [...new Set(inj)]
-    const left = plan.excluded.map((x) => x.name)
+    const left = [...new Set(plan.excluded.map((x) => plainName(x.name)))]
     out.push({
       key: 'injuries',
       title: 'Your injuries',
       text:
-        names.length === 0
+        rawInj.length === 0
           ? 'No injuries are on file. Add them on the Recovery plan page and this plan adjusts.'
-          : `The plan takes your ${list(names)} into account${left.length ? `, so ${list(left)} ${left.length === 1 ? 'is' : 'are'} not in it` : ''}.`,
+          : `The plan takes your ${names.length ? list(names) : 'injuries'} into account${left.length ? `, so ${shortList(left)} ${left.length === 1 ? 'is' : 'are'} not in it` : ''}.`,
     })
   }
   return out

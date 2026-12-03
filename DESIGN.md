@@ -1100,3 +1100,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Remembered per user in localStorage (`src/lib/recoveryView.ts`, ids and numbers only): the selected tab, and per
   injury the phase being viewed in the stepper (not the progress). It survives a reload, closing the app and a nav
   switch. A tab or phase that no longer exists (after a resave) falls back to the first tab / the current phase.
+- "Why this plan fits you" copy: the grade line says the sessions the plan really has ("This week has 1 training
+  day.") when they differ from the days a week; the attempts line is one sentence ("Most coaching tips from your last 30
+  days of attempts were about feet (6) and reach (4).", never the word "cues"); injuries use their title or "left
+  wrist", never "other"; left-out exercises show their plain name (before any colon), at most three, then "and N more".
