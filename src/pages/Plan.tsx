@@ -150,7 +150,7 @@ export function Plan() {
         </div>
       </div>
 
-      <p className="plan-personal">This plan is personalized to your grade, strength, injuries and recently uploaded attempts.</p>
+      <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
 
       <section className="card plan-summary-card" aria-labelledby="pl-week">
         <h2 id="pl-week">Your split</h2>

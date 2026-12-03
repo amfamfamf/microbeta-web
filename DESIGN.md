@@ -980,8 +980,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   strength badges in the form refresh from the new plan.
 - Plan view, top to bottom:
   - the head row;
-  - one line (15/22): "This plan is personalized to your grade, strength, injuries and recently uploaded
-    attempts.";
+  - one line (15/22): "Personalized to your strength, injuries, and recent attempts.";
   - "Your split": one row per training day (rest days left out) as a `<details>` card, closed at first: "Day 1" (semibold),
     the session title (16/22 semibold), the length on the right (muted) and a chevron. Opening shows the blocks ("name …
     4 × 3 a side · rest 2 min") under a hairline. Under the list, a muted "3 rest days" ("1 rest day"). No training
