@@ -778,7 +778,7 @@ function InjuryCard({
               <h3>Done · Full climbing</h3>
               <p>You finished every phase. Keep the prevention work going so it stays healthy.</p>
               {plan.plan.phases.length > 0 && (
-                <List title="Recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} tone="prevention" />
+                <List title="Recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} />
               )}
               {!view.readOnly && canGoBack(plan) && (
                 <div className="rec-actions">
