@@ -419,6 +419,9 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   the safety note (if any), then the tips; "Analysis details" = filming notes, compare with your send, the sent /
   no-cue note, then the analysis block. Neither is ever empty. No analytics event (the old item had none). Pages
   with the (i) button (demo feed, share link) keep the one "Details" sheet with everything.
+  Clean send (`attempt.send`, or a send job): the sheet shows "Sent ✓ / Clean send." and no tips of any kind: no
+  "Still can't do it?" item or section. Cues with an `anchor` (a moment: bail, stall…) on an attempt with no fall
+  show like any tip (card on the video, dot on the scrubber); there is no "Why you fell" card without a fall.
 - In the Details sheet (2026-12-02) "Still can't do it?" and "Analysis details" are open sections, not disclosures:
   `.details-section` (`--surface-2` card, 14/16 padding) with an h3 heading (16/22 semibold; left out in the
   single-section sheets, where the sheet title says it), content shown at once, no chevron. Where the same block renders inline (no sheet), it stays a closed `.disclosure` with its sub line.

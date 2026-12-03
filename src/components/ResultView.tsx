@@ -25,6 +25,8 @@ export type DetailsSection = 'still' | 'analysis'
 export interface ResultDetails {
   open: (section: DetailsSection) => void
   safetyNote: boolean
+  /** A clean send: no tips of any kind, so no "Still can’t do it?" item. */
+  clean: boolean
 }
 
 interface Props {
@@ -256,6 +258,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   // A send plays its whole video (2026-12-01): its attempt window comes from fall detection, which can be a few
   // seconds of a long send (0–2.8 s of 52 s on a real one). Coaching windows are for attempts only.
   const isSend = result.outcome === 'send'
+  // A clean send: the job is a send, or the attempt on screen is (attempt.send). Then no tips of any kind.
+  const clean = isSend || cur.send === true
   const trimmed = !isSend && (multi || cur.start > 0.05 || cur.end < duration - 0.05)
   const lo = trimmed && !full ? cur.start : 0
   const hi = trimmed && !full ? Math.min(cur.end, duration) : duration
@@ -659,13 +663,13 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   )
   const heroes = (
     <>
-      {!top && result.outcome === 'send' && (
+      {!top && clean && (
         <article className="cue-card hero">
           <p className="eyebrow">Sent ✓</p>
-          <p className="cue-text">You sent it. No tips on a send: open an attempt from this route to compare it with this send.</p>
+          <p className="cue-text">Clean send.</p>
         </article>
       )}
-      {!top && result.outcome !== 'send' && (
+      {!top && !clean && (
         <article className="cue-card hero">
           <p className="eyebrow">No cue this time</p>
           <p className="cue-text">
@@ -764,7 +768,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
       {heroes}
       {fallLine}
       {!fill && safety}
-      {stillSection(true)}
+      {!clean && stillSection(true)}
       {analysisSection(true)}
     </>
   )
@@ -772,7 +776,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const stillSheet = (
     <>
       {safety}
-      {stillSection(false)}
+      {!clean && stillSection(false)}
     </>
   )
   /** ⋯ "Analysis details": filming notes and compare (their old order), the no-cue / sent note, then the block. */
@@ -965,7 +969,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             <div className="vc-side end">
               {overlayOn &&
                 (typeof actions === 'function'
-                  ? actions({ open: (section) => setDetailsOpen(section), safetyNote: !!result.safety_note })
+                  ? actions({ open: (section) => setDetailsOpen(section), safetyNote: !!result.safety_note, clean })
                   : actions)}
             </div>
           </div>

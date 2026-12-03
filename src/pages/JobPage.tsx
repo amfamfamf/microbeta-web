@@ -77,11 +77,15 @@ export function JobMore({
         items={[
           ...(details
             ? [
-                {
-                  label: 'Still can’t do it?',
-                  hint: details.safetyNote ? 'Includes a safety note' : undefined,
-                  onSelect: () => details.open('still'),
-                },
+                ...(details.clean
+                  ? []
+                  : [
+                      {
+                        label: 'Still can’t do it?',
+                        hint: details.safetyNote ? 'Includes a safety note' : undefined,
+                        onSelect: () => details.open('still'),
+                      },
+                    ]),
                 { label: 'Analysis details', onSelect: () => details.open('analysis') },
               ]
             : []),

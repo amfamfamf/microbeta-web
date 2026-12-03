@@ -98,6 +98,8 @@ export interface Cue {
   attempt?: number
   /** v1.5 (top-level cues only): every attempt where this rule fired at or above min_confidence (0.4), in time order. */
   occurrences?: CueOccurrence[]
+  /** Moment cue: where it comes from when the attempt has no fall and no send (a bail, a stall, a hard move). */
+  anchor?: { kind: 'bail' | 'stall' | 'hard_move' | 'recatch' | 'foot_set'; time: number }
 }
 
 export interface CueOccurrence {
@@ -139,6 +141,8 @@ export interface Attempt {
   target_hold: (Box & { id: number }) | null
   cues: Cue[]
   no_cue_reason: string | null
+  /** True when this attempt is a send: no fall, no cues, `no_cue_reason` is "Clean send." */
+  send?: boolean
 }
 
 export interface ResultJson {
