@@ -10,6 +10,8 @@ import { DISCLAIMER } from '../lib/plan'
 import {
   canAdvance,
   canGoBack,
+  movedText,
+  tapTarget,
   draftMissing,
   injuryBody,
   MOVEMENTS_MAX,
@@ -675,6 +677,13 @@ function InjuryCard({
     onPhaseView(n)
   }
   const [busy, setBusy] = useState(false)
+  /** Toast after a tap on a phase card; `back` is the phase Undo returns to. */
+  const [moved, setMoved] = useState<{ text: string; back: number } | null>(null)
+  useEffect(() => {
+    if (!moved) return
+    const t = setTimeout(() => setMoved(null), 8000)
+    return () => clearTimeout(t)
+  }, [moved])
   const [error, setError] = useState<string | null>(null)
   const stepsRef = useRef<HTMLOListElement>(null)
   const headId = useId()
@@ -709,7 +718,7 @@ function InjuryCard({
   }
   const [sync] = useState(() => createPlanSync<RecoveryPlanRow>(syncOpts))
   useEffect(() => sync.update(syncOpts))
-  const patch = async (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow) => {
+  const patch = async (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow): Promise<boolean | void> => {
     if (!plan) return
     setError(null)
     if (body.checks_done) {
@@ -718,8 +727,23 @@ function InjuryCard({
       return
     }
     setBusy(true)
-    await sync.phase(body.phase_index as number, plan)
+    const ok = await sync.phase(body.phase_index as number, plan)
     setBusy(false)
+    return ok
+  }
+  /** A tap on a phase card: one tap moves there (no confirm), then a toast with Undo. */
+  const jump = async (i: number) => {
+    if (!plan) return
+    const to = tapTarget(plan, i)
+    if (to === null || busy) return
+    const back = plan.phase_index
+    setMoved(null)
+    if (await patch({ phase_index: to })) setMoved({ text: movedText(plan, to), back })
+  }
+  const undo = async () => {
+    const m = moved
+    setMoved(null)
+    if (m) await patch({ phase_index: m.back })
   }
 
   let body: ReactNode
@@ -738,7 +762,6 @@ function InjuryCard({
     else {
       const all = steps(plan)
       const shown = view.kind === 'done' ? plan.plan.phases.length : view.index
-      const current = Math.min(plan.phase_index, plan.plan.phases.length)
       body = (
         <>
           <ol className="rec-steps" ref={stepsRef} aria-label="Phases">
@@ -750,7 +773,8 @@ function InjuryCard({
                   aria-current={s.state === 'current' ? 'step' : undefined}
                   aria-pressed={i === shown}
                   aria-label={`${stepLabel(plan, i)}, ${s.weeks}${s.state === 'done' ? ', done' : s.state === 'current' ? ', current' : ''}`}
-                  onClick={() => setPicked(i === current ? null : i)}
+                  disabled={busy}
+                  onClick={() => void jump(i)}
                 >
                   <span className="rec-step-dot" aria-hidden>
                     {s.state === 'done' ? <CheckIcon /> : i < plan.plan.phases.length ? i + 1 : <CheckIcon />}
@@ -815,6 +839,14 @@ function InjuryCard({
       <p className="small" role="status" aria-live="polite">
         {error && <span className="err">{error}</span>}
       </p>
+      {moved && (
+        <div className="toast" role="status">
+          <p>{moved.text}</p>
+          <button type="button" className="link-btn" onClick={() => void undo()}>
+            Undo
+          </button>
+        </div>
+      )}
     </article>
   )
 }

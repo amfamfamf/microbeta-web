@@ -199,6 +199,19 @@ export function stepLabel(r: RecoveryPlanRow, i = r.phase_index): string {
   return `Phase ${i + 1} of ${n} · ${r.plan.phases[i].name}`
 }
 
+/** The toast after a tap on a phase card: "Moved to phase 2 of 4", or "Moved to Done" past the last phase. */
+export function movedText(r: RecoveryPlanRow, to: number): string {
+  const n = r.plan.phases.length
+  return to >= n ? 'Moved to Done · Full climbing' : `Moved to phase ${to + 1} of ${n}`
+}
+
+/** The phase a tap on card `i` moves to, or null when nothing should happen (the current card, a red flag, no phases). */
+export function tapTarget(r: RecoveryPlanRow, i: number): number | null {
+  const n = r.plan.phases.length
+  if (r.red_flag || n === 0 || i < 0 || i > n) return null
+  return i === Math.min(r.phase_index, n) ? null : i
+}
+
 /** The ticked checks of phase `i` (missing or bad entries count as none). */
 export function ticked(r: RecoveryPlanRow, i: number): number[] {
   const a = r.checks_done?.[i]

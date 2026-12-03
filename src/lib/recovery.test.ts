@@ -11,6 +11,8 @@ import {
   injuryBody,
   injuryPatch,
   isDone,
+  movedText,
+  tapTarget,
   stepLabel,
   steps,
   tabLabel,
@@ -123,4 +125,23 @@ test('tabLabel: the phase on each tab ("Wrist · 1/4"), Done, and plain without 
   assert.equal(tabLabel('Wrist', { ...four, phase_index: 4 }), 'Wrist · Done')
   assert.equal(tabLabel('Wrist', { ...four, red_flag: true }), 'Wrist')
   assert.equal(tabLabel('Wrist', undefined), 'Wrist')
+})
+
+test('tapTarget: any other card is a move (forward, back, Done); the current card, a red flag and bad indexes are not', () => {
+  const r = row(1, [])
+  assert.equal(tapTarget(r, 1), null)
+  assert.equal(tapTarget(r, 0), 0)
+  assert.equal(tapTarget(r, 2), 2)
+  assert.equal(tapTarget(r, 3), 3)
+  assert.equal(tapTarget(r, 4), null)
+  assert.equal(tapTarget(r, -1), null)
+  assert.equal(tapTarget(row(3, []), 3), null)
+  assert.equal(tapTarget(row(5, []), 3), null)
+  assert.equal(tapTarget(row(1, [], { red_flag: true }), 2), null)
+})
+
+test('movedText: "Moved to phase X of Y", or Done past the last phase', () => {
+  assert.equal(movedText(row(0, []), 1), 'Moved to phase 2 of 3')
+  assert.equal(movedText(row(0, []), 0), 'Moved to phase 1 of 3')
+  assert.equal(movedText(row(0, []), 3), 'Moved to Done · Full climbing')
 })

@@ -1051,8 +1051,11 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   checkboxes, 44 px rows, saved at once (PATCH `checks_done`, optimistic, put back on error). "Move to next phase"
   is disabled until every check is ticked (hint "Tick every check to move on." / "All checks ticked. You can move
   on."); ghost "Go back a phase" from phase 2. `409 changed_meanwhile` reloads the rows.
-- Tapping another step shows it to read only: "You are on Phase 2 of 4. This phase is read-only." + "Back to current
-  phase"; checks disabled, no buttons. Done view: "You finished every phase. Keep the prevention work going so it
+- Tapping a step that is not the current one moves the injury there (v1.51, PATCH `phase_index`, any phase or Done; one tap,
+  no confirm; forward jumps tick the skipped checks, backward keep them). The step is disabled while it saves. A toast
+  (`.toast`) says "Moved to phase X of Y" with Undo (back to the previous phase, 8 s). The current step does nothing; a red
+  flag shows no stepper. A failed move puts the card back and shows the error under the card. (The read-only phase view
+  now only appears from a remembered selection.) Done view: "You finished every phase. Keep the prevention work going so it
   stays healthy." + the last phase's Recovery exercises + "Go back a phase".
 
 
