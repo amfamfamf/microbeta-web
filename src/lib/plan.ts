@@ -91,6 +91,58 @@ export function blockText(b: PlanBlock): string {
 /** "75 min" / "Rest". */
 export const sessionLength = (s: PlanSession) => (s.kind === 'rest' || !s.minutes ? 'Rest' : `${s.minutes} min`)
 
+/** The short pill name for a session title ("Climbing + footwork drills" -> "Drills"). */
+export function sessionPill(s: Pick<PlanSession, 'title' | 'kind'>): string {
+  const t = s.title.toLowerCase()
+  if (s.kind === 'strength' || t.startsWith('strength')) return 'Strength'
+  if (t.startsWith('project')) return 'Project'
+  if (t.startsWith('board')) return 'Kilter'
+  if (t.startsWith('4x4')) return '4x4s'
+  if (t.includes('drill')) return 'Drills'
+  return s.title
+}
+
+/** One kind of session and how many times a week to do it. */
+export interface SessionGroup {
+  key: string
+  pill: string
+  times: number
+  session: PlanSession
+}
+
+/**
+ * The week's training sessions as pills (v1.42): the same session done twice is one pill, "2× a week". Two
+ * different sessions with the same pill name get a number ("Strength 1", "Strength 2"). Order = first day.
+ */
+export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
+  const sig = (s: PlanSession) => JSON.stringify([s.title, s.blocks.map((b) => [b.name, b.sets, b.reps])])
+  const groups: SessionGroup[] = []
+  const bySig = new Map<string, SessionGroup>()
+  for (const s of [...sessions].filter((x) => x.kind !== 'rest').sort((a, b) => a.day - b.day)) {
+    const k = sig(s)
+    const g = bySig.get(k)
+    if (g) g.times++
+    else {
+      const ng = { key: String(s.day), pill: sessionPill(s), times: 1, session: s }
+      bySig.set(k, ng)
+      groups.push(ng)
+    }
+  }
+  const counts = new Map<string, number>()
+  for (const g of groups) counts.set(g.pill, (counts.get(g.pill) ?? 0) + 1)
+  const seen = new Map<string, number>()
+  for (const g of groups)
+    if ((counts.get(g.pill) ?? 0) > 1) {
+      const n = (seen.get(g.pill) ?? 0) + 1
+      seen.set(g.pill, n)
+      g.pill = `${g.pill} ${n}`
+    }
+  return groups
+}
+
+/** "Once a week", "2× a week". */
+export const timesLabel = (n: number) => (n === 1 ? 'Once a week' : `${n}× a week`)
+
 /** What the API's errors mean for the user (POST /plans). */
 export function planError(status: number, detail: string | undefined): string {
   if (status === 0) return 'Could not reach the server. Check your connection, then tap “Make my plan” again.'

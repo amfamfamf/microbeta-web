@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { Sheet } from '../components/Sheet'
 import { LazyClimb } from '../components/sensei/lazy'
 import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -225,7 +226,12 @@ export function Recovery() {
   const ids = injuries.map((i) => i.id)
   const activeId = pickTab(tabId, ids)
   const active = injuries.find((i) => i.id === activeId) ?? null
-  const showField = empty || editOpen || typing != null
+  // v1.42: "Edit injuries" is the last pill; the field opens in a bottom sheet (inline only when there are none yet).
+  const sheetOpen = !empty && (editOpen || typing != null)
+  const closeSheet = () => {
+    setEditOpen(false)
+    if (!reading) recoveryDraft.clear(uid) // a running read carries on; its result lands on the page
+  }
   const chooseTab = (id: string) => {
     setTabId(id)
     viewStore.setTab(uid, id)
@@ -243,51 +249,51 @@ export function Recovery() {
     <div className="stack recovery-page">
       <h1>Recovery plan</h1>
       {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
-      {showField ? (
-        <Describe
-          has={!empty}
-          text={text}
-          unchanged={!empty && sameWords(text, latest)}
-          busy={reading}
-          error={flowError}
-          onText={(t) => recoveryDraft.setText(uid, t)}
-          onContinue={onContinue}
-          onClose={
-            empty
-              ? undefined
-              : () => {
-                  setEditOpen(false)
-                  recoveryDraft.clear(uid)
-                }
-          }
-        />
-      ) : (
-        <button type="button" className="btn small ghost rec-edit-cta" onClick={() => setEditOpen(true)}>
-          Edit injuries
-        </button>
+      {empty && (
+        <Describe has={false} text={text} unchanged={false} busy={reading} error={flowError} onText={(t) => recoveryDraft.setText(uid, t)} onContinue={onContinue} />
       )}
-      {injuries.length > 1 && (
-        <div className="pill-tabs" role="tablist" aria-label="Injuries">
-          {injuries.map((i) => (
-            <button
-              key={i.id}
-              id={`rec-tab-${i.id}`}
-              type="button"
-              role="tab"
-              className="chip"
-              aria-selected={i.id === activeId}
-              aria-controls="rec-panel"
-              tabIndex={i.id === activeId ? 0 : -1}
-              onClick={() => chooseTab(i.id)}
-              onKeyDown={onTabKey}
-            >
-              {tabLabel(i.title, plans[i.id])}
-            </button>
-          ))}
+      {!empty && (
+        <div className="pill-tabs rec-pills">
+          <div role="tablist" aria-label="Injuries">
+            {injuries.map((i) => (
+              <button
+                key={i.id}
+                id={`rec-tab-${i.id}`}
+                type="button"
+                role="tab"
+                className="chip"
+                aria-selected={i.id === activeId}
+                aria-controls="rec-panel"
+                tabIndex={i.id === activeId ? 0 : -1}
+                onClick={() => chooseTab(i.id)}
+                onKeyDown={onTabKey}
+              >
+                {tabLabel(i.title, plans[i.id])}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="chip rec-edit-pill" aria-haspopup="dialog" onClick={() => setEditOpen(true)}>
+            Edit injuries
+          </button>
         </div>
       )}
+      {sheetOpen && (
+        // Keyed by the flow step: a reading error (back to "describe") opens the sheet again even after Escape.
+        <Sheet key={kept.flow?.step ?? 'edit'} title="Edit injuries" className="rec-edit-sheet" noClose onClose={closeSheet}>
+          <Describe
+            has
+            text={text}
+            unchanged={sameWords(text, latest)}
+            busy={reading}
+            error={flowError}
+            onText={(t) => recoveryDraft.setText(uid, t)}
+            onContinue={onContinue}
+            onClose={closeSheet}
+          />
+        </Sheet>
+      )}
       {active && (
-        <div id="rec-panel" role={injuries.length > 1 ? 'tabpanel' : undefined} aria-labelledby={injuries.length > 1 ? `rec-tab-${active.id}` : undefined}>
+        <div id="rec-panel" role="tabpanel" aria-labelledby={`rec-tab-${active.id}`}>
           <InjuryCard
             key={active.id}
             injury={active}
@@ -307,7 +313,7 @@ export function Recovery() {
   )
 }
 
-/** The top section: the user's own words. "Edit injuries" once there are plans; saving writes a new plan from the words. */
+/** The user's own words: inline before the first injury, then in the "Edit injuries" sheet. Saving writes new plans. */
 function Describe({
   has,
   text,
@@ -340,7 +346,7 @@ function Describe({
     >
       <div className="card stack rec-describe-card">
         <label className="rec-describe-label" htmlFor={id}>
-          {has ? 'Edit injuries' : 'Tell us about your injury'}
+          {has ? 'Your injuries, in your words' : 'Tell us about your injury'}
         </label>
         <p id={`${id}-hint`} className="muted small rec-hint">
           Where does it hurt, which moves hurt, and how did it happen?
@@ -732,7 +738,7 @@ function InjuryCard({
               {!view.readOnly && canGoBack(plan) && (
                 <div className="rec-actions">
                   <button type="button" className="btn ghost" disabled={busy} onClick={() => patch({ phase_index: plan.phase_index - 1 })}>
-                    Go back a phase
+                    Last phase
                   </button>
                 </div>
               )}
@@ -817,15 +823,15 @@ function PhaseView({
       </fieldset>
       {!readOnly && (
         <>
-          <div className={'rec-actions' + (ready ? ' rec-pinned' : '')}>
-            <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
-              Move to next phase
-            </button>
+          <div className={'rec-actions rec-phase-nav' + (ready ? ' rec-pinned' : '')}>
             {canGoBack(plan) && (
               <button type="button" className="btn ghost" disabled={busy} onClick={() => onPatch({ phase_index: plan.phase_index - 1 })}>
-                Go back a phase
+                Last phase
               </button>
             )}
+            <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
+              Next phase
+            </button>
           </div>
           <p id={checksId} className="muted small rec-hint">
             Ticking the checks is optional. They help you see when you are ready.

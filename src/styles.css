@@ -1397,16 +1397,10 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 /* Sign out: below the Save bar's resting place, centered, ghost. */
 .profile-signout { display: flex; justify-content: center; padding-top: 24px; }
 
-/* Training plan (2026-12-01; v1.39 rework). Top: the training days and the rest-day count; strength badges; sections
-   are cards; "Session details" lists training days only (no rest cards, no descriptions). */
+/* Training plan (2026-12-01; v1.39 rework; v1.42 pills). One pill per kind of session (Project, Kilter, Drills,
+   Strength…); its card says how many times a week. No split list, no rest cards. */
 .plan-page h2 { margin: 0; font: 600 18px/24px var(--font-ui); }
 .plan-page h3 { margin: 0; font: 600 16px/22px var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
-.plan-summary-card { display: flex; flex-direction: column; gap: 10px; }
-.plan-daylist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 22px; }
-.plan-daylist li { display: flex; gap: 8px; }
-.plan-daylist-n { flex: none; min-width: 48px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.plan-daylist-dash { color: var(--text-muted); }
-.plan-rest { margin: 0; padding-top: 8px; border-top: 1px solid var(--border); }
 .plan-strength { display: flex; flex-direction: column; gap: 10px; }
 .plan-strength-row { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .plan-section { display: flex; flex-direction: column; gap: 10px; }
@@ -1418,8 +1412,8 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 .plan-day { display: flex; flex-direction: column; gap: 12px; }
 .plan-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .plan-day-title { margin: 0; }
+.plan-day-times { margin: -6px 0 0; font: 600 14px/20px var(--font-ui); color: var(--accent); }
 .plan-sessions { display: flex; flex-direction: column; gap: 10px; }
-.plan-daylist-len { margin-left: auto; }
 .plan-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .plan-blocks li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 /* Strength badge (a small win): under a saved test in the profile form, and as chips on the plan page. */
@@ -1695,7 +1689,10 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 .rec-card-label { margin: 0; font: 600 13px/16px var(--font-ui); color: var(--text-muted); }
 
 /* Recovery plan: the "Edit injuries" button and one tab per injury. */
-.rec-edit-cta { align-self: flex-start; }
+.rec-pills [role='tablist'] { display: flex; gap: 8px; }
+.rec-pills .rec-edit-pill { flex: none; background: transparent; box-shadow: inset 0 0 0 1px var(--border); color: var(--text); }
+.rec-edit-sheet .rec-describe-card { padding: 0; background: none; box-shadow: none; }
+.rec-phase-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 
 /* Why this plan fits you: light CTAs under an item. */
 .plan-why-cta { align-self: flex-start; margin-top: 6px; }

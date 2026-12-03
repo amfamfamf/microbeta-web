@@ -8,7 +8,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { blockText, restDaysLabel, sessionLength, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
+import { blockText, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 
 /**
@@ -17,8 +17,8 @@ import { requireSupabase } from '../lib/supabase'
  * - With a plan: the server rebuilds it whenever an input changes, so there is no "make a new plan" button. After a
  *   save in "Edit climbing profile" the page calls POST /plans at once ("Updating your plan…") and shows the result;
  *   a rebuild from elsewhere (a new climb, an injury) arrives over Realtime.
- * - Top: one line saying the plan is personalized (grade, strength, injuries, recent attempts); then the sessions as
- *   a summary list, each opening to its breakdown; last, "Why this plan fits you". No warnings here: Recovery owns them.
+ * - Top: one line saying the plan is personalized; then one pill per kind of session (Project, Kilter, Drills,
+ *   Strength…), each opening to its breakdown with "2× a week"; last, "Why this plan fits you". No warnings here: Recovery owns them.
  */
 export function Plan() {
   const { session } = useAuth()
@@ -123,23 +123,22 @@ export function Plan() {
   const plan = row.plan
   const d = new Date(row.created_at)
   const updated = `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
-  const rest = restDaysLabel(plan)
-  const training = plan.sessions.filter((s) => s.kind !== 'rest').sort((a, b) => a.day - b.day)
+  const groups = sessionGroups(plan.sessions)
   const strength = plan.strength ?? null
   const why = whyPlan(plan, row.inputs)
-  const active = training.find((t) => String(t.day) === tabDay) ?? training[0] ?? null
-  const chooseDay = (day: number) => {
-    setTabDay(String(day))
-    planTabStore.set(uid, String(day))
+  const active = groups.find((g) => g.key === tabDay) ?? groups[0] ?? null
+  const choose = (key: string) => {
+    setTabDay(key)
+    planTabStore.set(uid, key)
   }
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!d || !active) return
     e.preventDefault()
-    const i = training.findIndex((t) => t.day === active.day)
-    const next = training[(i + d + training.length) % training.length]
-    chooseDay(next.day)
-    document.getElementById(`pl-tab-${next.day}`)?.focus()
+    const i = groups.findIndex((g) => g.key === active.key)
+    const next = groups[(i + d + groups.length) % groups.length]
+    choose(next.key)
+    document.getElementById(`pl-tab-${next.key}`)?.focus()
   }
 
   return (
@@ -152,49 +151,29 @@ export function Plan() {
 
       <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
 
-      <section className="card plan-summary-card" aria-labelledby="pl-week">
-        <h2 id="pl-week">Your split</h2>
-        {training.length > 0 ? (
-          <ul className="plan-daylist">
-            {training.map((d) => (
-              <li key={d.day}>
-                <span className="plan-daylist-n">Day {d.day}</span>
-                <span className="plan-daylist-dash" aria-hidden>
-                  –
-                </span>
-                <span>{d.title}</span>
-                <span className="muted small plan-daylist-len">{sessionLength(d)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">No training days this week.</p>
-        )}
-        {rest && <p className="muted small plan-rest">{rest}</p>}
-      </section>
-
+      {!active && <p className="muted">No training days this week.</p>}
       {active && (
         <section className="plan-sessions" aria-label="Sessions">
           <div className="pill-tabs" role="tablist" aria-label="Sessions">
-            {training.map((t) => (
+            {groups.map((g) => (
               <button
-                key={t.day}
-                id={`pl-tab-${t.day}`}
+                key={g.key}
+                id={`pl-tab-${g.key}`}
                 type="button"
                 role="tab"
                 className="chip"
-                aria-selected={t.day === active.day}
+                aria-selected={g.key === active.key}
                 aria-controls="pl-panel"
-                tabIndex={t.day === active.day ? 0 : -1}
-                onClick={() => chooseDay(t.day)}
+                tabIndex={g.key === active.key ? 0 : -1}
+                onClick={() => choose(g.key)}
                 onKeyDown={onTabKey}
               >
-                Day {t.day}
+                {g.pill}
               </button>
             ))}
           </div>
-          <div id="pl-panel" role="tabpanel" aria-labelledby={`pl-tab-${active.day}`}>
-            <Session s={active} />
+          <div id="pl-panel" role="tabpanel" aria-labelledby={`pl-tab-${active.key}`}>
+            <Session s={active.session} times={active.times} />
           </div>
         </section>
       )}
@@ -290,14 +269,15 @@ export function Plan() {
   )
 }
 
-/** One training session: its title and length, then its blocks. */
-function Session({ s }: { s: PlanData['sessions'][number] }) {
+/** One training session: its title, length and times a week, then its blocks. */
+function Session({ s, times }: { s: PlanData['sessions'][number]; times: number }) {
   return (
     <div className="card plan-day">
       <div className="plan-day-head">
         <h3 className="plan-day-title">{s.title}</h3>
         <span className="muted small plan-day-len">{sessionLength(s)}</span>
       </div>
+      <p className="plan-day-times">{timesLabel(times)}</p>
       {s.blocks.length > 0 ? (
         <ul className="plan-blocks">
           {s.blocks.map((b, i) => (

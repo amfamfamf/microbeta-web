@@ -1150,3 +1150,16 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   leaves the ticks as they are.
 - Why this plan fits you, "Your recent attempts": a small ghost "Add attempts" link to /groups/new (the add-videos flow),
   shown with or without recent attempts.
+
+## Training plan pills, Recovery phase buttons and Edit injuries sheet (2026-12-03)
+- Training plan: "Your split" is gone (and the rest-day count). Under the "Personalized…" line, one pill per kind of
+  session (`sessionGroups` in `lib/plan.ts`): Project, Kilter (board climbing), 4x4s, Drills ("Climbing + … drills"),
+  Strength. The same session on two days is one pill; two different sessions with one name are numbered ("Strength 1",
+  "Strength 2"). The selected pill's card shows the title, length, then "Once a week" / "2× a week" (14/20 semibold,
+  `--accent`), then the blocks. The selected pill is remembered per user.
+- Recovery: "Last phase" (ghost, from phase 2) and "Next phase" (primary) sit side by side in equal columns; one
+  button alone takes the full width. The Done view's back button also says "Last phase".
+- Recovery: the injury pills show from one injury up, and their last pill is an outlined "Edit injuries" (not a tab).
+  It opens a bottom sheet titled "Edit injuries" with the words field ("Your injuries, in your words"), "Update my
+  plan" and "Cancel". `/recovery?edit=1` opens the sheet. First visit (no injuries): the field stays inline. The old
+  small ghost "Edit injuries" button under the H1 is gone.

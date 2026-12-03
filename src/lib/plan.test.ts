@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, gapText, planError, restDaysLabel, ruleNotes, sessionLength, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, gapText, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -93,4 +93,22 @@ test('whyPlan copy: matching days, injury titles, "other" dropped, long exclusio
   // Only vague injuries: no name is printed, and it does not claim "no injuries".
   const v = whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries: [{ area: 'other' }] } })
   assert.equal(v.find((x) => x.key === 'injuries')?.text, 'The plan takes your injuries into account.')
+})
+
+test('sessionGroups: one pill per kind of session, with times a week', () => {
+  const b = (name: string) => ({ exercise_id: name, name, sets: 3, reps: '5', rest_s: 60 })
+  const s = (day: number, kind: PlanSession['kind'], title: string, blocks = [b('warmup')]): PlanSession => ({ day, kind, title, minutes: 60, blocks, note: '' })
+  const g = sessionGroups([
+    s(1, 'climb', 'Projecting'),
+    s(2, 'strength', 'Strength', [b('pullups')]),
+    s(3, 'climb', 'Board climbing'),
+    s(4, 'rest', 'Rest', []),
+    s(5, 'climb', 'Climbing + footwork drills'),
+    s(6, 'strength', 'Strength', [b('pullups')]),
+  ])
+  assert.deepEqual(g.map((x) => [x.pill, x.times]), [['Project', 1], ['Strength', 2], ['Kilter', 1], ['Drills', 1]])
+  const two = sessionGroups([s(1, 'strength', 'Strength', [b('hangboard')]), s(3, 'strength', 'Strength', [b('pullups')])])
+  assert.deepEqual(two.map((x) => x.pill), ['Strength 1', 'Strength 2'])
+  assert.equal(timesLabel(1), 'Once a week')
+  assert.equal(timesLabel(2), '2× a week')
 })
