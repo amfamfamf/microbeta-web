@@ -1050,3 +1050,12 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Tapping another step shows it to read only: "You are on Phase 2 of 4. This phase is read-only." + "Back to current
   phase"; checks disabled, no buttons. Done view: "You finished every phase. Keep the prevention work going so it
   stays healthy." + the last phase's Prevention + "Go back a phase".
+
+
+## Recovery: keep what the user wrote
+- Describe text, a running "Reading…" and the "Is this right?" draft (new or editing one injury) live in
+  `src/lib/recoveryDraft.ts`, outside the page, per user, mirrored to sessionStorage. A bottom-nav switch or a reload
+  keeps them. Leaving during "Reading…" keeps the extract running; on return: Confirm with the draft, or Describe with
+  the text and the error. A reload during Reading returns to Describe with the words (the request is gone).
+- Cleared when the injury is saved, on Cancel and on sign out. Plans, injury lists and red-flag results are never saved
+  (only the one red-flag yes/no the Confirm banner needs).

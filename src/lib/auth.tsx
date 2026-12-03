@@ -3,6 +3,7 @@ import { logEvent } from './analytics'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { siteRoot } from './env'
+import { recoveryDraft } from './recoveryDraft'
 
 type InviteState = 'unknown' | 'checking' | 'invited' | 'not_invited' | 'error'
 
@@ -104,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [signedOut, setSignedOut] = useState(false)
   const signOut = useCallback(async () => {
     setSignedOut(true)
+    recoveryDraft.clearAll() // an unsent injury description must not outlive the session
     await supabase?.auth.signOut()
   }, [])
   const clearSignedOut = useCallback(() => setSignedOut(false), [])

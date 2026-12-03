@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { MoreMenu } from '../components/MoreMenu'
@@ -12,8 +12,6 @@ import {
   canAdvance,
   canGoBack,
   changesPlan,
-  draftFromExtract,
-  draftFromInjury,
   draftMissing,
   injuryBody,
   injuryPatch,
@@ -36,11 +34,14 @@ import {
   type Injury,
   type RecoveryPlanRow,
 } from '../lib/recovery'
+import { recoveryDraft } from '../lib/recoveryDraft'
 import { requireSupabase } from '../lib/supabase'
 
+/** What the page shows instead of the list. Describe, Reading and Confirm live in `recoveryDraft` (they survive a nav switch). */
 type Flow =
   | null
   | { step: 'describe'; text: string }
+  | { step: 'reading'; text: string }
   | { step: 'confirm'; draft: Draft; redFlag: boolean; unread: boolean; editing: Injury | null }
   | { step: 'writing' }
 
@@ -59,9 +60,13 @@ export function Recovery() {
   const [plans, setPlans] = useState<Record<string, RecoveryPlanRow>>({})
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
-  const [flow, setFlow] = useState<Flow>(null)
-  const [flowError, setFlowError] = useState<string | null>(null)
+  const uid = session!.user.id
+  // Describe text, the running extract and the Confirm draft are kept outside the page (see recoveryDraft.ts).
+  const kept = useSyncExternalStore(recoveryDraft.subscribe, () => recoveryDraft.get(uid))
+  const [writing, setWriting] = useState(false)
   const [busy, setBusy] = useState(false)
+  const flowError = kept.error
+  const setFlowError = (e: string | null) => recoveryDraft.setError(uid, e)
   /** Per injury: why its plan is missing or stale (shown on its card with a "make" button). */
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [focusId, setFocusId] = useState<string | null>(null)
@@ -90,6 +95,13 @@ export function Recovery() {
   }, [nonce])
 
   // After a plan is written, bring its card into view and put focus on its title.
+  // A saved edit of an injury that is gone (deleted elsewhere): drop it.
+  const savedEditId = kept.flow?.step === 'confirm' ? kept.flow.editingId : null
+  const stale = savedEditId != null && injuries != null && !injuries.some((i) => i.id === savedEditId)
+  useEffect(() => {
+    if (stale) recoveryDraft.clear(uid)
+  }, [stale, uid])
+  const flow = writing || (kept.flow != null && !stale)
   useEffect(() => {
     if (!focusId || flow) return
     const el = document.getElementById(`injury-${focusId}`)
@@ -121,27 +133,20 @@ export function Recovery() {
 
   /** POST the plan with the sensei on screen; on failure the card keeps a note and a retry button. */
   const writePlan = async (injury: Injury) => {
-    setFlow({ step: 'writing' })
+    setWriting(true)
     try {
       setPlan(await makeRecoveryPlan(token, injury.id))
       setNote(injury.id, null)
     } catch (e) {
       setNote(injury.id, `The plan was not made: ${errMsg(e)}`)
     }
-    setFlow(null)
+    setWriting(false)
     setFocusId(injury.id)
   }
 
-  const onContinue = async (text: string) => {
-    setBusy(true)
-    setFlowError(null)
-    try {
-      const x = await extractInjury(token, text)
-      setFlow({ step: 'confirm', draft: draftFromExtract(text, x), redFlag: x.red_flag, unread: x.source === 'none', editing: null })
-    } catch (e) {
-      setFlowError(errMsg(e))
-    }
-    setBusy(false)
+  // The extract keeps running if the user leaves; its result lands in the store and shows on return.
+  const onContinue = (text: string) => {
+    void recoveryDraft.startExtract(uid, text, (t) => extractInjury(token, t))
   }
 
   const onConfirm = async (draft: Draft, editing: Injury | null) => {
@@ -154,13 +159,14 @@ export function Recovery() {
         setInjuries((list) => (list ?? []).map((i) => (i.id === saved.id ? saved : i)))
         if (changesPlan(patch) && plans[saved.id]) setNote(saved.id, 'You changed the details. The plan below was made from the old ones.')
         setBusy(false)
-        setFlow(null)
+        recoveryDraft.clear(uid)
         setFocusId(saved.id)
         return
       }
       const injury = await createInjury(token, injuryBody(draft))
       setInjuries((list) => [injury, ...(list ?? [])])
       setBusy(false)
+      recoveryDraft.clear(uid)
       await writePlan(injury)
     } catch (e) {
       setFlowError(errMsg(e))
@@ -169,7 +175,16 @@ export function Recovery() {
   }
 
   const empty = injuries.length === 0
-  const shownFlow: Flow = flow ?? (empty ? { step: 'describe', text: '' } : null)
+  const keptEditing = kept.flow?.step === 'confirm' && kept.flow.editingId ? (injuries.find((i) => i.id === (kept.flow as { editingId: string }).editingId) ?? null) : null
+  const shownFlow: Flow = writing
+    ? { step: 'writing' }
+    : kept.flow && !stale
+      ? kept.flow.step === 'confirm'
+        ? { ...kept.flow, editing: keptEditing }
+        : kept.flow
+      : empty
+        ? { step: 'describe', text: '' }
+        : null
 
   return (
     <div className="stack recovery-page">
@@ -179,21 +194,15 @@ export function Recovery() {
           <p className="rec-writing-title">Writing your recovery plan…</p>
           <p className="muted small">This takes up to 30 seconds.</p>
         </div>
-      ) : shownFlow?.step === 'describe' ? (
+      ) : shownFlow?.step === 'describe' || shownFlow?.step === 'reading' ? (
         <Describe
           first={empty}
-          initial={shownFlow.text}
-          busy={busy}
+          text={shownFlow.text}
+          busy={shownFlow.step === 'reading'}
           error={flowError}
+          onText={(t) => recoveryDraft.setText(uid, t)}
           onContinue={onContinue}
-          onCancel={
-            empty
-              ? undefined
-              : () => {
-                  setFlow(null)
-                  setFlowError(null)
-                }
-          }
+          onCancel={empty ? undefined : () => recoveryDraft.clear(uid)}
         />
       ) : shownFlow?.step === 'confirm' ? (
         <Confirm
@@ -201,28 +210,16 @@ export function Recovery() {
           flow={shownFlow}
           busy={busy}
           error={flowError}
+          onDraft={(d) => recoveryDraft.setDraft(uid, d)}
           onConfirm={onConfirm}
-          onRewrite={() => {
-            setFlowError(null)
-            setFlow({ step: 'describe', text: shownFlow.draft.text })
-          }}
-          onCancel={() => {
-            setFlow(null)
-            setFlowError(null)
-          }}
+          onRewrite={() => recoveryDraft.rewrite(uid)}
+          onCancel={() => recoveryDraft.clear(uid)}
         />
       ) : (
         <>
           <div className="rec-head">
             <h1>Recovery</h1>
-            <button
-              type="button"
-              className="btn small ghost"
-              onClick={() => {
-                setFlowError(null)
-                setFlow({ step: 'describe', text: '' })
-              }}
-            >
+            <button type="button" className="btn small ghost" onClick={() => recoveryDraft.open(uid)}>
               Add another injury
             </button>
           </div>
@@ -236,10 +233,7 @@ export function Recovery() {
               onPlan={setPlan}
               onReload={reload}
               onMakePlan={() => writePlan(i)}
-              onEdit={() => {
-                setFlowError(null)
-                setFlow({ step: 'confirm', draft: draftFromInjury(i), redFlag: false, unread: false, editing: i })
-              }}
+              onEdit={() => recoveryDraft.edit(uid, i)}
               onDeleted={() => {
                 setInjuries((list) => (list ?? []).filter((x) => x.id !== i.id))
                 setPlans((m) => {
@@ -259,20 +253,21 @@ export function Recovery() {
 /** Step 1: the user's own words. */
 function Describe({
   first,
-  initial,
+  text,
   busy,
   error,
+  onText,
   onContinue,
   onCancel,
 }: {
   first: boolean
-  initial: string
+  text: string
   busy: boolean
   error: string | null
+  onText: (text: string) => void
   onContinue: (text: string) => void
   onCancel?: () => void
 }) {
-  const [text, setText] = useState(initial)
   const id = useId()
   const head = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -303,7 +298,7 @@ function Describe({
           value={text}
           placeholder="e.g. I fell off a boulder and landed on one leg. Both ankles hurt when I land or drop-knee."
           aria-describedby={`${id}-hint`}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => onText(e.target.value)}
         />
         <p id={`${id}-hint`} className="muted small rec-hint">
           Where does it hurt, which moves hurt, and how did it happen?
@@ -371,6 +366,7 @@ function Confirm({
   flow,
   busy,
   error,
+  onDraft,
   onConfirm,
   onRewrite,
   onCancel,
@@ -378,17 +374,18 @@ function Confirm({
   flow: Extract<Flow, { step: 'confirm' }>
   busy: boolean
   error: string | null
+  onDraft: (d: Draft) => void
   onConfirm: (d: Draft, editing: Injury | null) => void
   onRewrite: () => void
   onCancel: () => void
 }) {
-  const [d, setD] = useState(flow.draft)
+  const d = flow.draft
   const [tried, setTried] = useState(false)
   const head = useRef<HTMLHeadingElement>(null)
   const titleId = useId()
   const movesId = useId()
   useEffect(() => head.current?.focus(), [])
-  const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }))
+  const set = (p: Partial<Draft>) => onDraft({ ...d, ...p })
   const missing = draftMissing(d)
   const editing = flow.editing
   return (
