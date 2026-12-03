@@ -264,3 +264,27 @@ test('sameWords: unchanged text (ignoring outer spaces) is a no-op', () => {
   assert.equal(sameWords('my ankle', 'my ankle hurts'), false)
   assert.equal(sameWords('', ''), false) // nothing to resave
 })
+
+test('clearInjuries: writing while it runs, then empty; no extract call', async () => {
+  const st = mkStorage()
+  const s = createRecoveryStore(() => st as never)
+  const d = later<void>()
+  const run = s.clearInjuries('u1', () => d.p)
+  assert.deepEqual(s.get('u1').flow, { step: 'writing' })
+  assert.equal(st._m.size, 0) // "writing" is never saved
+  d.ok()
+  await run
+  assert.deepEqual(s.get('u1'), { flow: null, error: null })
+})
+
+test('clearInjuries: a failure goes back to an empty Describe with the error; a newer start voids a late result', async () => {
+  const s = createRecoveryStore(() => mkStorage() as never)
+  await s.clearInjuries('u1', async () => { throw new Error('Delete failed') })
+  assert.deepEqual(s.get('u1'), { flow: { step: 'describe', text: '' }, error: 'Delete failed' })
+  const d = later<void>()
+  const first = s.clearInjuries('u1', () => d.p)
+  s.open('u1') // voids the running clear
+  d.ok()
+  await first
+  assert.deepEqual(s.get('u1').flow, { step: 'describe', text: '' })
+})

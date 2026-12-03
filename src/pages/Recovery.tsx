@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Sheet } from '../components/Sheet'
 import { LazyClimb } from '../components/sensei/lazy'
 import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
@@ -73,6 +74,7 @@ export function Recovery() {
   // "Edit injuries" from the Training plan page arrives as /recovery?edit=1: the field starts open.
   const [params] = useSearchParams()
   const [editOpen, setEditOpen] = useState(() => params.has('edit'))
+  const [confirmClear, setConfirmClear] = useState(false)
   const flowError = kept.error
   /** Per injury: why its plan is missing or stale (shown on its card with a "make" button). */
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -189,6 +191,21 @@ export function Recovery() {
     void recoveryDraft.startExtract(uid, text, { ...io, extract: (t) => extractInjury(token, t), replaces: (injuries ?? []).map((i) => i.id) })
   }
 
+  /** Empty field + "Update my plan": remove every injury and plan (no extract); the server rebuilds the training plan. */
+  const clearAll = () => {
+    setConfirmClear(false)
+    setEditOpen(false)
+    const ids = (injuries ?? []).map((i) => i.id)
+    void recoveryDraft.clearInjuries(uid, async () => {
+      const results = await Promise.allSettled(ids.map((id) => deleteInjury(token, id)))
+      const gone = ids.filter((_, n) => results[n].status === 'fulfilled')
+      setInjuries((list) => (list ?? []).filter((i) => !gone.includes(i.id)))
+      setPlans((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !gone.includes(id))))
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+      if (failed) throw failed.reason
+    })
+  }
+
   const empty = injuries.length === 0
   // The text box shows what the user typed, else what they last wrote (the newest injury's words; one save shares them).
   const latest = injuries[0]?.text ?? ''
@@ -291,16 +308,20 @@ export function Recovery() {
             error={flowError}
             onText={(t) => recoveryDraft.setText(uid, t)}
             onContinue={onContinue}
+            onClear={() => setConfirmClear(true)}
             onClose={closeSheet}
           />
         </Sheet>
       )}
+      <ConfirmDialog open={confirmClear} title="Clear all injuries?" confirmLabel="Clear injuries" onConfirm={clearAll} onCancel={() => setConfirmClear(false)}>
+        Your training plan will be updated.
+      </ConfirmDialog>
       {retryable && (
         <div className="card rec-retry" role="alert">
           <p className="rec-retry-title">Your plan was not updated</p>
           <p className="muted small">{flowError}</p>
           <div className="rec-actions">
-            <button type="button" className="btn" onClick={() => onContinue(text)}>
+            <button type="button" className="btn" onClick={() => (text.trim() === '' ? clearAll() : onContinue(text))}>
               Try again
             </button>
             <button type="button" className="btn ghost" onClick={() => setEditOpen(true)}>
@@ -342,6 +363,7 @@ function Describe({
   error,
   onText,
   onContinue,
+  onClear,
   onClose,
 }: {
   has: boolean
@@ -351,17 +373,20 @@ function Describe({
   error: string | null
   onText: (text: string) => void
   onContinue: (text: string) => void
+  /** Empty field with injuries saved: asks to clear them all. */
+  onClear?: () => void
   /** Closes the field (when it was opened by "Edit injuries"). */
   onClose?: () => void
 }) {
   const id = useId()
-  const ok = text.trim().length > 0 && text.trim().length <= TEXT_MAX && !unchanged
+  const clearing = has && !!onClear && text.trim().length === 0
+  const ok = clearing || (text.trim().length > 0 && text.trim().length <= TEXT_MAX && !unchanged)
   return (
     <form
       className="stack rec-describe"
       onSubmit={(e) => {
         e.preventDefault()
-        if (ok && !busy) onContinue(text)
+        if (ok && !busy) (clearing ? onClear : onContinue)(text)
       }}
     >
       <div className="card stack rec-describe-card">

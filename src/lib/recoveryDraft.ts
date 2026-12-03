@@ -169,6 +169,22 @@ export function createRecoveryStore(storage: () => Store | null) {
       set(k, { flow: { ...f, saving: true }, error: null })
       await saveAll(k, mine, f.drafts, io, (left, e) => ({ flow: { ...f, drafts: left, saving: false }, error: e }), f.replaces)
     },
+    /**
+     * "Update my plan" with an empty field: remove every injury (their plans go with them; the server rebuilds the
+     * training plan). No extract call. Runs on if the page is gone; a failure goes back to an empty Describe with the error.
+     */
+    async clearInjuries(k: string, remove: () => Promise<void>) {
+      const mine = ++run
+      runs.set(k, mine)
+      set(k, { flow: { step: 'writing' }, error: null })
+      try {
+        await remove()
+      } catch (e) {
+        if (runs.get(k) === mine) set(k, { flow: { step: 'describe', text: '' }, error: msg(e) })
+        return
+      }
+      if (runs.get(k) === mine) set(k, EMPTY)
+    },
     setDrafts(k: string, drafts: Draft[]) {
       const f = get(k).flow
       if (f?.step === 'confirm' && !f.saving) set(k, { flow: { ...f, drafts }, error: null })
