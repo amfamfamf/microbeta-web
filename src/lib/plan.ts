@@ -5,6 +5,8 @@ export interface PlanBlock {
   sets: number
   reps: string
   rest_s: number
+  /** v1.49: rest as a range without the word "rest" ("3-5 min"). Shown in place of `rest_s` when present. */
+  rest_text?: string | null
   focus?: string | null
   /** Key into GET /drills (how-to); missing for exercises without one. */
   drill_id?: string
@@ -90,7 +92,8 @@ export function gapText(g: Plan['gaps'][number]): string {
 /** "4 × 3 a side · rest 2 min". */
 export function blockText(b: PlanBlock): string {
   const rest = b.rest_s >= 60 ? `${Math.round((b.rest_s / 60) * 10) / 10} min` : `${b.rest_s} s`
-  return `${b.sets} × ${b.reps}${b.rest_s ? ` · rest ${rest}` : ''}`
+  const text = b.rest_text?.trim()
+  return `${b.sets} × ${b.reps}${text ? ` · rest ${text}` : b.rest_s ? ` · rest ${rest}` : ''}`
 }
 
 /** "75 min" / "Rest". */
