@@ -112,7 +112,8 @@ export interface SessionGroup {
 
 /**
  * The week's training sessions as pills (v1.42): the same session done twice is one pill, "2× a week". Two
- * different sessions with the same pill name get a number ("Strength 1", "Strength 2"). Order = first day.
+ * different drill sessions are named by focus ("Footwork", "Reach"); other clashes get a number ("Strength 1",
+ * "Strength 2"). Order = first day.
  */
 export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
   const sig = (s: PlanSession) => JSON.stringify([s.title, s.blocks.map((b) => [b.name, b.sets, b.reps])])
@@ -129,6 +130,13 @@ export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
     }
   }
   const counts = new Map<string, number>()
+  for (const g of groups) counts.set(g.pill, (counts.get(g.pill) ?? 0) + 1)
+  // Two drill sessions: name each by its focus ("Climbing + footwork drills" -> "Footwork").
+  for (const g of groups) {
+    const m = /\+\s*(.+?)\s+drills/i.exec(g.session.title)
+    if (g.pill === 'Drills' && (counts.get('Drills') ?? 0) > 1 && m) g.pill = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase()
+  }
+  counts.clear()
   for (const g of groups) counts.set(g.pill, (counts.get(g.pill) ?? 0) + 1)
   const seen = new Map<string, number>()
   for (const g of groups)

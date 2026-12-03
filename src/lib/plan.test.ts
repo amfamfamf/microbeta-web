@@ -109,6 +109,8 @@ test('sessionGroups: one pill per kind of session, with times a week', () => {
   assert.deepEqual(g.map((x) => [x.pill, x.times]), [['Project', 1], ['Strength', 2], ['Kilter', 1], ['Drills', 1]])
   const two = sessionGroups([s(1, 'strength', 'Strength', [b('hangboard')]), s(3, 'strength', 'Strength', [b('pullups')])])
   assert.deepEqual(two.map((x) => x.pill), ['Strength 1', 'Strength 2'])
+  const drills = sessionGroups([s(1, 'climb', 'Climbing + Footwork drills'), s(3, 'climb', 'Climbing + reach drills', [b('x')])])
+  assert.deepEqual(drills.map((x) => x.pill), ['Footwork', 'Reach'])
   assert.equal(timesLabel(1), 'Once a week')
   assert.equal(timesLabel(2), '2× a week')
 })
