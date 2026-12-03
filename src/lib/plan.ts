@@ -176,6 +176,9 @@ export const pillLabel = (n: number, g: Pick<SessionGroup, 'pill' | 'times'>) =>
 export const tabLabel = (g: Pick<SessionGroup, 'pill'>) => g.pill.replace(/^(.+?)\s+drills$/i, '$1')
 
 /** Up to this many sessions fit as equal-width tabs; more fall back to scrolling pills. */
+/** Smooth scrolling unless the user asked for reduced motion (then it jumps). */
+export const scrollBehavior = (reducedMotion: boolean): 'auto' | 'smooth' => (reducedMotion ? 'auto' : 'smooth')
+
 export const MAX_TABS = 4
 
 /** "Once a week", "2× a week". */

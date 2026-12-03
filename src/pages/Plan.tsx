@@ -8,7 +8,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { blockText, hasHealedView, MAX_TABS, planView, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
+import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 import type { Drill } from '../lib/drills'
 
@@ -34,6 +34,18 @@ export function Plan() {
   const viewed = useRef<string | null>(null)
   const [drills, setDrills] = useState<Map<string, Drill>>(new Map())
   const [healed, setHealed] = useState(false)
+  const tabsRef = useRef<HTMLDivElement>(null)
+  /** After the switch flips (and the new sessions are drawn), bring the tab bar to the top, below the sticky header. Focus stays on the switch. */
+  const flipped = useRef(false)
+  useEffect(() => {
+    if (!flipped.current) return
+    flipped.current = false
+    tabsRef.current?.scrollIntoView({ block: 'start', behavior: scrollBehavior(window.matchMedia('(prefers-reduced-motion: reduce)').matches) })
+  }, [healed])
+  const flipHealed = () => {
+    flipped.current = true
+    setHealed((v) => !v)
+  }
   const [openDrill, setOpenDrill] = useState<{ drill: Drill; note: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -135,7 +147,7 @@ export function Plan() {
   const canHeal = hasHealedView(row.plan)
   // The switch sits with the "Your injuries" actions, beside Edit injuries (under it when the row is full).
   const healSwitch = canHeal ? (
-    <button type="button" role="switch" aria-checked={healed} className="switch" onClick={() => setHealed((v) => !v)}>
+    <button type="button" role="switch" aria-checked={healed} className="switch" onClick={flipHealed}>
       <span className="switch-track" aria-hidden="true">
         <span className="switch-knob" />
       </span>
@@ -177,7 +189,7 @@ export function Plan() {
       {active && (
         <section className="plan-sessions" aria-label="Sessions">
           {/* Up to four sessions: equal-width tabs, no scroll. More: scrolling pills with a fade on the right edge. */}
-          <div className={groups.length <= MAX_TABS ? 'seg-tabs' : 'pill-tabs-wrap'}>
+          <div ref={tabsRef} className={(groups.length <= MAX_TABS ? 'seg-tabs' : 'pill-tabs-wrap') + ' plan-tabs-anchor'}>
             <div className={groups.length <= MAX_TABS ? 'seg-tabs-list' : 'pill-tabs'} role="tablist" aria-label="Sessions" style={groups.length <= MAX_TABS ? { gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` } : undefined}>
               {groups.map((g, gi) => (
                 <button

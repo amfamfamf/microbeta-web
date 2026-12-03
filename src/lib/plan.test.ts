@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, gapText, hasHealedView, planView, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -174,4 +174,9 @@ test('sessionGroups: one pill per kind of session, with times a week', () => {
   assert.deepEqual(two.map(tabLabel), ['Strength 1', 'Strength 2'])
   assert.equal(tabLabel({ pill: 'Drills' }), 'Drills')
   assert.equal(tabLabel({ pill: 'Project' }), 'Project')
+})
+
+test('scrollBehavior: smooth, or an instant jump with reduced motion', () => {
+  assert.equal(scrollBehavior(false), 'smooth')
+  assert.equal(scrollBehavior(true), 'auto')
 })

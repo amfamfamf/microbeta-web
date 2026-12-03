@@ -182,6 +182,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 .pill-tabs .chip { flex: none; white-space: nowrap; }
 /* More than four sessions: the pills scroll; a fade on the right edge says there is more. */
 .pill-tabs-wrap { position: relative; }
+.plan-tabs-anchor { scroll-margin-top: 72px; } /* clear the sticky header when the switch scrolls the tabs into view */
 .pill-tabs-wrap::after { content: ""; position: absolute; top: 0; right: 0; bottom: 6px; width: 24px; pointer-events: none; background: linear-gradient(to right, transparent, var(--bg)); }
 /* Up to four sessions: one joined bar, equal-width tabs across the card, labels cut with an ellipsis. */
 .seg-tabs-list {
