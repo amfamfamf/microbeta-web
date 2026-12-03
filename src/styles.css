@@ -1699,10 +1699,16 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 
 /* "Move to next phase" stays on screen once every check is ticked: above the bottom nav and the safe area. */
 .rec-actions.rec-pinned {
-  position: sticky; bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom) + 8px); z-index: 4;
+  position: sticky; bottom: var(--nav-h, 0px); z-index: 4;
   margin: 0 calc(-1 * var(--gutter, 16px)); padding: 10px var(--gutter, 16px); background: var(--bg);
   box-shadow: 0 -10px 12px -8px var(--bg);
 }
+/* The bar runs flush down to the nav (no gap). The nav covers the safe area, so the bar needs no inset of its own. */
+.rec-actions.rec-pinned { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.app.has-nav .rec-actions.rec-pinned { padding-bottom: 10px; }
+.rec-retry { display: flex; flex-direction: column; gap: 8px; }
+.rec-retry p { margin: 0; }
+.rec-retry-title { font: 600 16px/22px var(--font-ui); }
 .profile-weight-units { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .profile-weight-units > :first-child { flex: 1 1 140px; }
 .profile-weight-hint { margin: -4px 0 0; }

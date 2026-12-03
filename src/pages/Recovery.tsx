@@ -196,7 +196,8 @@ export function Recovery() {
   const text = typing?.text ?? latest
   const reading = kept.flow?.step === 'reading'
 
-  if (writing || kept.flow?.step === 'writing')
+  // Writing the plans, or reading the words of an edit (the sheet closed at once): one loading screen in place of the plan.
+  if (writing || kept.flow?.step === 'writing' || (!empty && reading))
     return (
       <div className="stack recovery-page">
         <div className="rec-writing" role="status" aria-live="polite">
@@ -227,7 +228,9 @@ export function Recovery() {
   const activeId = pickTab(tabId, ids)
   const active = injuries.find((i) => i.id === activeId) ?? null
   // v1.42: "Edit injuries" is the last pill; the field opens in a bottom sheet (inline only when there are none yet).
-  const sheetOpen = !empty && (editOpen || typing != null)
+  // A failed read leaves the sheet shut: the error and a retry show on the page (the words are kept).
+  const retryable = !empty && !editOpen && kept.flow?.step === 'describe' && flowError != null
+  const sheetOpen = !empty && (editOpen || (kept.flow?.step === 'describe' && flowError == null))
   const closeSheet = () => {
     setEditOpen(false)
     if (!reading) recoveryDraft.clear(uid) // a running read carries on; its result lands on the page
@@ -292,7 +295,24 @@ export function Recovery() {
           />
         </Sheet>
       )}
-      {active && (
+      {retryable && (
+        <div className="card rec-retry" role="alert">
+          <p className="rec-retry-title">Your plan was not updated</p>
+          <p className="muted small">{flowError}</p>
+          <div className="rec-actions">
+            <button type="button" className="btn" onClick={() => onContinue(text)}>
+              Try again
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setEditOpen(true)}>
+              Edit my words
+            </button>
+            <button type="button" className="btn ghost" onClick={() => recoveryDraft.clear(uid)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+      {active && !retryable && (
         <div id="rec-panel" role="tabpanel" aria-labelledby={`rec-tab-${active.id}`}>
           <InjuryCard
             key={active.id}
