@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, gapText, pillLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, gapText, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -143,4 +143,8 @@ test('sessionGroups: one pill per kind of session, with times a week', () => {
   assert.equal(timesLabel(1), 'Once a week')
   assert.equal(timesLabel(2), '2× a week')
   assert.equal(pillLabel(2, g[1]), '2 · Strength · 2×/wk')
+  assert.deepEqual(drills.map(tabLabel), ['Footwork', 'Reach'])
+  assert.deepEqual(two.map(tabLabel), ['Strength 1', 'Strength 2'])
+  assert.equal(tabLabel({ pill: 'Drills' }), 'Drills')
+  assert.equal(tabLabel({ pill: 'Project' }), 'Project')
 })

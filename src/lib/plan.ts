@@ -152,6 +152,12 @@ export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
 /** Pill label: "1 · Footwork drills · 2×/wk". */
 export const pillLabel = (n: number, g: Pick<SessionGroup, 'pill' | 'times'>) => `${n} · ${g.pill} · ${g.times}×/wk`
 
+/** Tab label: the short session name ("Footwork drills" → "Footwork"; a bare "Drills" stays). */
+export const tabLabel = (g: Pick<SessionGroup, 'pill'>) => g.pill.replace(/^(.+?)\s+drills$/i, '$1')
+
+/** Up to this many sessions fit as equal-width tabs; more fall back to scrolling pills. */
+export const MAX_TABS = 4
+
 /** "Once a week", "2× a week". */
 export const timesLabel = (n: number) => (n === 1 ? 'Once a week' : `${n}× a week`)
 

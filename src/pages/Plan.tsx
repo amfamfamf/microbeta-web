@@ -8,7 +8,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { blockText, pillLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
+import { blockText, MAX_TABS, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 import type { Drill } from '../lib/drills'
 
@@ -164,23 +164,27 @@ export function Plan() {
       {!active && <p className="muted">No training days this week.</p>}
       {active && (
         <section className="plan-sessions" aria-label="Sessions">
-          <div className="pill-tabs" role="tablist" aria-label="Sessions">
-            {groups.map((g, gi) => (
-              <button
-                key={g.key}
-                id={`pl-tab-${g.key}`}
-                type="button"
-                role="tab"
-                className="chip"
-                aria-selected={g.key === active.key}
-                aria-controls="pl-panel"
-                tabIndex={g.key === active.key ? 0 : -1}
-                onClick={() => choose(g.key)}
-                onKeyDown={onTabKey}
-              >
-                {pillLabel(gi + 1, g)}
-              </button>
-            ))}
+          {/* Up to four sessions: equal-width tabs, no scroll. More: scrolling pills with a fade on the right edge. */}
+          <div className={groups.length <= MAX_TABS ? 'seg-tabs' : 'pill-tabs-wrap'}>
+            <div className={groups.length <= MAX_TABS ? 'seg-tabs-list' : 'pill-tabs'} role="tablist" aria-label="Sessions" style={groups.length <= MAX_TABS ? { gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` } : undefined}>
+              {groups.map((g, gi) => (
+                <button
+                  key={g.key}
+                  id={`pl-tab-${g.key}`}
+                  type="button"
+                  role="tab"
+                  className={groups.length <= MAX_TABS ? 'seg-tab' : 'chip'}
+                  aria-selected={g.key === active.key}
+                  aria-controls="pl-panel"
+                  tabIndex={g.key === active.key ? 0 : -1}
+                  title={groups.length <= MAX_TABS ? tabLabel(g) : undefined}
+                  onClick={() => choose(g.key)}
+                  onKeyDown={onTabKey}
+                >
+                  {groups.length <= MAX_TABS ? <span>{tabLabel(g)}</span> : pillLabel(gi + 1, g)}
+                </button>
+              ))}
+            </div>
           </div>
           <div id="pl-panel" role="tabpanel" aria-labelledby={`pl-tab-${active.key}`}>
             <Session s={active.session} times={active.times} drills={drills} onDrill={setOpenDrill} />

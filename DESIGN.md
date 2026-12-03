@@ -1119,6 +1119,13 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   the sticky Save bar (`.profile-savebar.has-more`); it fades out at the bottom. The next card peeks under the fade. No
   "scroll" text.
 
+## Training plan session tabs (segmented bar)
+- Up to 4 sessions: `.seg-tabs-list`, one joined bar (surface, 1 px `--border` ring, pill) across the card, equal-width tabs
+  (`.seg-tab`, `--type-label`, selected = `--primary` fill), no scroll. Labels are the short session name only ("Footwork",
+  "Strength", "Reach"; no number, no times a week), one line, ellipsis when too long. role tablist / tab, arrow keys.
+- More than 4 sessions: the old scrolling `.chip` pills ("1 · Name · 2×/wk") with a fade (`.pill-tabs-wrap::after`) on the right edge.
+- Recovery step pills are not changed.
+
 ## Design batch: one pill, tabs per session, first-visit states (2026-12-02)
 - One pill for chips and tabs: `.chip` (min 44 px, 16 px side padding, 14/20, `--border` inset ring; selected = filled
   `--primary`, also `aria-selected="true"`). Tab rows are `.pill-tabs` (role tablist, wraps, arrow keys). `.rec-tab` is gone.
