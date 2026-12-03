@@ -133,6 +133,16 @@ export function Plan() {
 
   const plan = planView(row.plan, healed)
   const canHeal = hasHealedView(row.plan)
+  // The switch sits with the "Your injuries" actions, beside Edit injuries (under it when the row is full).
+  const healSwitch = canHeal ? (
+    <button type="button" role="switch" aria-checked={healed} className="switch" onClick={() => setHealed((v) => !v)}>
+      <span className="switch-track" aria-hidden="true">
+        <span className="switch-knob" />
+      </span>
+      <span>See my plan without injuries</span>
+    </button>
+  ) : null
+  const healNote = canHeal && healed ? <span className="muted small">This is your plan once your injuries have healed.</span> : null
   const d = new Date(row.created_at)
   const updated = `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
   const groups = sessionGroups(plan.sessions)
@@ -162,18 +172,6 @@ export function Plan() {
       </div>
 
       <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
-
-      {canHeal && (
-        <div className="plan-heal">
-          <button type="button" role="switch" aria-checked={healed} className="switch" onClick={() => setHealed((v) => !v)}>
-            <span className="switch-track" aria-hidden="true">
-              <span className="switch-knob" />
-            </span>
-            <span>See my plan without injuries</span>
-          </button>
-          {healed && <p className="muted small">This is your plan once your injuries have healed.</p>}
-        </div>
-      )}
 
       {!active && <p className="muted">No training days this week.</p>}
       {active && (
@@ -256,11 +254,21 @@ export function Plan() {
                     ))}
                   </ul>
                 )}
-                <Link className="btn small ghost plan-why-cta" to="/recovery?edit=1">
-                  Edit injuries
-                </Link>
+                <div className="plan-why-actions">
+                  <Link className="btn small ghost" to="/recovery?edit=1">
+                    Edit injuries
+                  </Link>
+                  {healSwitch}
+                </div>
+                {healNote}
               </li>
             ))}
+            {canHeal && !why.some((w) => w.key === 'injuries') && (
+              <li>
+                <div className="plan-why-actions">{healSwitch}</div>
+                {healNote}
+              </li>
+            )}
           </ul>
           <p className="muted small plan-updated">Last updated {updated}</p>
         </section>
