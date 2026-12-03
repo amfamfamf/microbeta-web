@@ -4,8 +4,8 @@
  * server is the judge (it refuses "next" with 409 checks_not_done); the web mirrors the rule so the button is honest.
  */
 
-export const AREAS = ['finger', 'hand', 'wrist', 'elbow', 'shoulder', 'neck', 'back', 'hip', 'knee', 'ankle', 'foot', 'other'] as const
-export type Area = (typeof AREAS)[number]
+/** v1.45: injuries are free text (the title is the body part). `area` is only read from old rows; the web never sends it. */
+export type Area = string
 export const SIDES = ['left', 'right', 'both'] as const
 export type Side = (typeof SIDES)[number]
 export const SEVERITIES = ['mild', 'moderate', 'severe', 'unknown'] as const
@@ -13,10 +13,6 @@ export type Severity = (typeof SEVERITIES)[number]
 export const STATUSES = ['current', 'past'] as const
 export type InjuryStatus = (typeof STATUSES)[number]
 
-export const AREA_LABEL: Record<Area, string> = {
-  finger: 'Finger', hand: 'Hand', wrist: 'Wrist', elbow: 'Elbow', shoulder: 'Shoulder', neck: 'Neck', back: 'Back',
-  hip: 'Hip', knee: 'Knee', ankle: 'Ankle', foot: 'Foot', other: 'Other',
-}
 export const SIDE_LABEL: Record<Side, string> = { left: 'Left', right: 'Right', both: 'Both' }
 export const SEVERITY_LABEL: Record<Severity, string> = { mild: 'Mild', moderate: 'Moderate', severe: 'Severe', unknown: 'Not sure' }
 export const STATUS_LABEL: Record<InjuryStatus, string> = { current: 'Hurts now', past: 'Healed' }
@@ -25,7 +21,7 @@ export const TEXT_MAX = 1000
 export const TITLE_MAX = 40
 export const STORY_MAX = 160
 export const MOVEMENTS_MAX = 200
-export const RED_FLAG_TEXT = 'See a doctor or physiotherapist before you train this.'
+export const RED_FLAG_TEXT = 'Do not train this yet.'
 
 export interface Injury {
   id: string
@@ -66,9 +62,10 @@ export interface RecoveryPlanRow {
 }
 
 /** POST /injuries/extract → 200. Every field may be null (unsure, or source "none" when the model failed). */
-/** One injury read from the user's words (POST /injuries/extract, v1.43: a list; `complete` = area and title are set). */
+/** One injury read from the user's words (POST /injuries/extract, v1.43: a list; v1.45: one per body part, `complete` = title is set). */
 export interface ExtractedItem {
-  area: Area | null
+  /** Deprecated (v1.45): always "other". Ignored. */
+  area?: Area | null
   side: Side | null
   severity: Severity | null
   movements: string | null
@@ -82,7 +79,7 @@ export interface ExtractedItem {
 export interface Extracted {
   /** v1.43: every injury found, in order. Absent in the old shape: the top-level fields are one injury. */
   injuries?: ExtractedItem[]
-  area: Area | null
+  area?: Area | null
   side: Side | null
   severity: Severity | null
   movements: string | null
@@ -98,7 +95,6 @@ export interface Draft {
   text: string
   title: string
   story: string | null
-  area: Area | null
   side: Side | null
   severity: Severity | null
   movements: string
@@ -111,12 +107,10 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null =>
 /** The draft from the user's words and the extract answer. Unknown values become "not picked"; text is clipped. */
 export function draftFromExtract(text: string, x: Partial<Extracted> | null): Draft {
   const s = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
-  const area = x?.area === undefined || x?.area === null ? null : (oneOf(AREAS, x.area) ?? 'other')
   return {
     text: text.trim().slice(0, TEXT_MAX),
-    title: s(x?.title, TITLE_MAX) || (area ? AREA_LABEL[area] : ''),
+    title: s(x?.title, TITLE_MAX),
     story: s(x?.story, STORY_MAX) || null,
-    area,
     side: oneOf(SIDES, x?.side),
     severity: oneOf(SEVERITIES, x?.severity),
     movements: s(x?.movements, MOVEMENTS_MAX),
@@ -125,7 +119,7 @@ export function draftFromExtract(text: string, x: Partial<Extracted> | null): Dr
 }
 
 export function draftFromInjury(i: Injury): Draft {
-  return { text: i.text, title: i.title, story: i.story, area: i.area, side: i.side, severity: i.severity, movements: i.movements ?? '', status: i.status }
+  return { text: i.text, title: i.title, story: i.story, side: i.side, severity: i.severity, movements: i.movements ?? '', status: i.status }
 }
 
 /** The extract response as drafts: the new list, or (old shape) the top-level fields as a list of one. */
@@ -139,8 +133,8 @@ export interface ReadExtract {
 }
 
 export function readExtract(text: string, x: Extracted): ReadExtract {
-  const top: ExtractedItem = { ...x, complete: !!(x.area && x.title) }
-  const items: ExtractedItem[] = Array.isArray(x.injuries) ? x.injuries : x.source === 'none' && !x.area ? [] : [top]
+  const top: ExtractedItem = { ...x, complete: !!x.title?.trim() }
+  const items: ExtractedItem[] = Array.isArray(x.injuries) ? x.injuries : x.source === 'none' && !x.title ? [] : [top]
   const drafts = items.map((i) => draftFromExtract(text, i))
   const redFlag = x.red_flag === true || items.some((i) => i.red_flag === true)
   const auto =
@@ -154,10 +148,9 @@ export const sameWords = (a: string, b: string) => a.trim() !== '' && a.trim() =
 /** What the confirm step still needs before "Make my recovery plan" (in screen order); empty = ready. */
 export function draftMissing(d: Draft): string[] {
   const out: string[] = []
-  if (!d.area) out.push('where it hurts')
+  if (!d.title.trim()) out.push('the body part')
   if (!d.severity) out.push('how bad it is')
   if (!d.status) out.push('now or healed')
-  if (!d.title.trim()) out.push('a name')
   return out
 }
 
@@ -167,7 +160,6 @@ export function injuryBody(d: Draft) {
     text: d.text,
     title: d.title.trim().slice(0, TITLE_MAX),
     story: d.story,
-    area: d.area as Area,
     side: d.side,
     severity: d.severity as Severity,
     movements: d.movements.trim() ? d.movements.trim().slice(0, MOVEMENTS_MAX) : null,
@@ -184,7 +176,7 @@ export function injuryPatch(before: Injury, d: Draft): Partial<ReturnType<typeof
 }
 
 /** A PATCH of these fields leaves the plan as it was: the web offers a new plan. */
-export const PLAN_FIELDS = ['text', 'area', 'side', 'severity', 'movements'] as const
+export const PLAN_FIELDS = ['text', 'title', 'side', 'severity', 'movements'] as const
 export const changesPlan = (patch: object) => PLAN_FIELDS.some((k) => k in patch)
 
 // ── The phase stepper ────────────────────────────────────────────────────────────────────────────────────────────

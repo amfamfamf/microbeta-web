@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  readExtract,
   canAdvance,
   canGoBack,
   changesPlan,
@@ -82,28 +83,37 @@ test('viewOf: current phase by default; another phase or Done is read-only; red 
   assert.deepEqual(viewOf(row(0, [], { red_flag: true, plan: { title: 't', story: null, phases: [] } }), null), { kind: 'red_flag' })
 })
 
-test('draftFromExtract: unknown values are not picked, unknown area is other, title falls back to the area', () => {
-  const d = draftFromExtract('  both ankles hurt  ', { area: 'ankle', side: 'both', severity: 'moderate', status: null, title: null, movements: 'Landing', story: null })
+test('draftFromExtract: unknown values are not picked; the title is the body part, no area fallback', () => {
+  const d = draftFromExtract('  both ankles hurt  ', { area: 'other', side: 'both', severity: 'moderate', status: null, title: 'Both ankles', movements: 'Landing', story: null })
   assert.equal(d.text, 'both ankles hurt')
-  assert.equal(d.title, 'Ankle')
+  assert.equal(d.title, 'Both ankles')
   assert.equal(d.status, 'current')
   assert.deepEqual(draftMissing(d), [])
-  const none = draftFromExtract('ouch', { area: null, side: 'up' as never, severity: 'bad' as never, status: null, title: null })
-  assert.equal(none.area, null)
+  assert.ok(!('area' in d))
+  const none = draftFromExtract('ouch', { area: 'ankle', side: 'up' as never, severity: 'bad' as never, status: null, title: null })
+  assert.equal(none.title, '')
   assert.equal(none.side, null)
-  assert.deepEqual(draftMissing(none), ['where it hurts', 'how bad it is', 'a name'])
-  assert.equal(draftFromExtract('x', { area: 'toe' as never }).area, 'other')
+  assert.deepEqual(draftMissing(none), ['the body part', 'how bad it is'])
+})
+
+test('readExtract: complete = title set (area ignored)', () => {
+  const it = (title: string | null) => ({ area: 'other', side: null, severity: 'mild', movements: null, status: 'current', title, story: null, complete: !!title }) as never
+  const x = (injuries: never[]) => ({ injuries, side: null, severity: null, movements: null, status: null, title: null, story: null, red_flag: false, source: 'llm' }) as never
+  assert.equal(readExtract('x', x([it('Left hamstring')])).auto, true)
+  assert.equal(readExtract('x', x([it('Left hamstring'), it(null)])).auto, false)
 })
 
 test('injuryBody / injuryPatch: empty movements is null; the patch has only changed fields', () => {
-  const d = draftFromExtract('left elbow', { area: 'elbow', side: 'left', severity: 'mild', status: 'current', title: 'Left elbow', movements: '  ' })
+  const d = draftFromExtract('left elbow', { side: 'left', severity: 'mild', status: 'current', title: 'Left elbow', movements: '  ' })
   assert.equal(injuryBody(d).movements, null)
-  const before: Injury = { id: 'i', ...injuryBody(d), confirmed_at: '', created_at: '', updated_at: '' }
+  const before: Injury = { id: 'i', area: 'other', ...injuryBody(d), confirmed_at: '', created_at: '', updated_at: '' }
   assert.deepEqual(injuryPatch(before, d), {})
   const p = injuryPatch(before, { ...d, severity: 'moderate', title: 'Elbow' })
   assert.deepEqual(p, { title: 'Elbow', severity: 'moderate' })
   assert.ok(changesPlan(p))
-  assert.ok(!changesPlan({ title: 'x', status: 'past' }))
+  assert.ok(!changesPlan({ status: 'past' }))
+  const body = injuryBody(d) as Record<string, unknown>
+  assert.ok(!('area' in body))
 })
 
 test('tabLabel: the phase on each tab ("Wrist · 1/4"), Done, and plain without a plan', () => {

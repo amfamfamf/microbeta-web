@@ -8,8 +8,6 @@ import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecov
 import { useAuth } from '../lib/auth'
 import { DISCLAIMER } from '../lib/plan'
 import {
-  AREA_LABEL,
-  AREAS,
   canAdvance,
   canGoBack,
   draftMissing,
@@ -579,7 +577,22 @@ function DraftCard({
           )}
         </div>
       )}
-      <Chips label="Where" options={AREAS} labels={AREA_LABEL} value={d.area} onChange={(area) => onChange({ area })} />
+      <div className="field-stack">
+        <label className="field-label" htmlFor={titleId}>
+          Body part
+        </label>
+        <input
+          id={titleId}
+          type="text"
+          className="profile-input"
+          maxLength={TITLE_MAX}
+          placeholder="Left hamstring"
+          value={d.title}
+          aria-invalid={tried && !d.title.trim() ? true : undefined}
+          onChange={(e) => onChange({ title: e.target.value })}
+        />
+        <span className="muted small">In your words. Shown on the plan; each body part gets its own plan.</span>
+      </div>
       <Chips label="Side" options={SIDES} labels={SIDE_LABEL} value={d.side} onChange={(side) => onChange({ side })} allowClear />
       <Chips label="How bad" options={SEVERITIES} labels={SEVERITY_LABEL} value={d.severity} onChange={(severity) => onChange({ severity })} />
       <Chips label="Now or before" options={STATUSES} labels={STATUS_LABEL} value={d.status} onChange={(status) => onChange({ status })} />
@@ -596,21 +609,6 @@ function DraftCard({
           value={d.movements}
           onChange={(e) => onChange({ movements: e.target.value })}
         />
-      </div>
-      <div className="field-stack">
-        <label className="field-label" htmlFor={titleId}>
-          Name
-        </label>
-        <input
-          id={titleId}
-          type="text"
-          className="profile-input"
-          maxLength={TITLE_MAX}
-          value={d.title}
-          aria-invalid={tried && !d.title.trim() ? true : undefined}
-          onChange={(e) => onChange({ title: e.target.value })}
-        />
-        <span className="muted small">Shown on the plan, e.g. “Left ring finger”.</span>
       </div>
     </div>
   )
