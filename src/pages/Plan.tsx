@@ -17,7 +17,7 @@ import { requireSupabase } from '../lib/supabase'
  * - With a plan: the server rebuilds it whenever an input changes, so there is no "make a new plan" button. After a
  *   save in "Edit climbing profile" the page calls POST /plans at once ("Updating your plan…") and shows the result;
  *   a rebuild from elsewhere (a new climb, an injury) arrives over Realtime.
- * - Top: one line saying the plan is personalized; then one pill per kind of session (Project, Kilter, Drills,
+ * - Top: one line saying the plan is personalized; then one pill per kind of session (Project, Kilter, Footwork drills,
  *   Strength…), each opening to its breakdown with "2× a week"; last, "Why this plan fits you". No warnings here: Recovery owns them.
  */
 export function Plan() {

@@ -1397,7 +1397,7 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 /* Sign out: below the Save bar's resting place, centered, ghost. */
 .profile-signout { display: flex; justify-content: center; padding-top: 24px; }
 
-/* Training plan (2026-12-01; v1.39 rework; v1.42 pills). One pill per kind of session (Project, Kilter, Drills,
+/* Training plan (2026-12-01; v1.39 rework; v1.42 pills). One pill per kind of session (Project, Kilter, Footwork drills,
    Strength…); its card says how many times a week. No split list, no rest cards. */
 .plan-page h2 { margin: 0; font: 600 18px/24px var(--font-ui); }
 .plan-page h3 { margin: 0; font: 600 16px/22px var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }

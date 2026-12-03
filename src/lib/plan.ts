@@ -91,14 +91,17 @@ export function blockText(b: PlanBlock): string {
 /** "75 min" / "Rest". */
 export const sessionLength = (s: PlanSession) => (s.kind === 'rest' || !s.minutes ? 'Rest' : `${s.minutes} min`)
 
-/** The short pill name for a session title ("Climbing + footwork drills" -> "Drills"). */
+/** The short pill name for a session title ("Climbing + footwork drills" -> "Footwork drills"). */
 export function sessionPill(s: Pick<PlanSession, 'title' | 'kind'>): string {
   const t = s.title.toLowerCase()
   if (s.kind === 'strength' || t.startsWith('strength')) return 'Strength'
   if (t.startsWith('project')) return 'Project'
   if (t.startsWith('board')) return 'Kilter'
   if (t.startsWith('4x4')) return '4x4s'
-  if (t.includes('drill')) return 'Drills'
+  if (t.includes('drill')) {
+    const m = /\+\s*(.+?)\s+drills/i.exec(s.title)
+    return m ? `${m[1].charAt(0).toUpperCase()}${m[1].slice(1).toLowerCase()} drills` : 'Drills'
+  }
   return s.title
 }
 
@@ -112,7 +115,7 @@ export interface SessionGroup {
 
 /**
  * The week's training sessions as pills (v1.42): the same session done twice is one pill, "2× a week". Two
- * different drill sessions are named by focus ("Footwork", "Reach"); other clashes get a number ("Strength 1",
+ * drill sessions are named by focus ("Footwork drills", "Reach drills"); other clashes get a number ("Strength 1",
  * "Strength 2"). Order = first day.
  */
 export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
@@ -130,13 +133,6 @@ export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
     }
   }
   const counts = new Map<string, number>()
-  for (const g of groups) counts.set(g.pill, (counts.get(g.pill) ?? 0) + 1)
-  // Two drill sessions: name each by its focus ("Climbing + footwork drills" -> "Footwork").
-  for (const g of groups) {
-    const m = /\+\s*(.+?)\s+drills/i.exec(g.session.title)
-    if (g.pill === 'Drills' && (counts.get('Drills') ?? 0) > 1 && m) g.pill = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase()
-  }
-  counts.clear()
   for (const g of groups) counts.set(g.pill, (counts.get(g.pill) ?? 0) + 1)
   const seen = new Map<string, number>()
   for (const g of groups)
