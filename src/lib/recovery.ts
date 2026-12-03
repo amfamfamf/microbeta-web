@@ -148,6 +148,9 @@ export function readExtract(text: string, x: Extracted): ReadExtract {
   return { drafts: drafts.length ? drafts : [draftFromExtract(text, null)], redFlag, unread: items.length === 0 || x.source === 'none', auto }
 }
 
+/** The words are the same as the ones the plans were made from (a resave would do nothing). */
+export const sameWords = (a: string, b: string) => a.trim() !== '' && a.trim() === b.trim()
+
 /** What the confirm step still needs before "Make my recovery plan" (in screen order); empty = ready. */
 export function draftMissing(d: Draft): string[] {
   const out: string[] = []
