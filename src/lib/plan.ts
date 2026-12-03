@@ -6,6 +6,8 @@ export interface PlanBlock {
   reps: string
   rest_s: number
   focus?: string | null
+  /** Key into GET /drills (how-to); missing for exercises without one. */
+  drill_id?: string
 }
 export interface PlanSession {
   day: number
@@ -143,6 +145,9 @@ export function sessionGroups(sessions: PlanSession[]): SessionGroup[] {
     }
   return groups
 }
+
+/** Pill label: "1 · Footwork drills · 2×/wk". */
+export const pillLabel = (n: number, g: Pick<SessionGroup, 'pill' | 'times'>) => `${n} · ${g.pill} · ${g.times}×/wk`
 
 /** "Once a week", "2× a week". */
 export const timesLabel = (n: number) => (n === 1 ? 'Once a week' : `${n}× a week`)

@@ -179,6 +179,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 .chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .pill-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 .pill-tabs::-webkit-scrollbar { display: none; }
+.pill-tabs .chip { flex: none; white-space: nowrap; }
 
 input[type='email'], input[type='tel'], .waitlist-form input[type='text'], select, .share-url {
   width: 100%; min-height: var(--btn-md); padding: 0 18px; border-radius: var(--r-pill);
@@ -1415,10 +1416,19 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 .plan-day-title { margin: 0; }
 .plan-day-times { margin: -6px 0 0; font: 600 14px/20px var(--font-ui); color: var(--accent); }
 .plan-sessions { display: flex; flex-direction: column; gap: 10px; }
-.plan-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.plan-blocks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; }
-.plan-blocks li > span:first-child { overflow-wrap: anywhere; }
-.plan-blocks li > .muted { white-space: nowrap; text-align: right; }
+.plan-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+/* Every drill row: name (body) on line 1, sets/rest (meta, muted) on line 2. A row with a how-to is a 44 px button. */
+.plan-block { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; text-align: left; }
+.plan-block-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.plan-block-name { font: var(--type-body) var(--font-ui); color: var(--text); overflow-wrap: anywhere; }
+.plan-block-meta { font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
+.plan-block-tap { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-inner); }
+.plan-block-hint { flex: none; font: var(--type-meta) var(--font-ui); color: var(--accent); }
+/* Drill how-to sheet. */
+.drill-sheet .sheet-panel { max-height: 85svh; overflow-y: auto; }
+.drill-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font: var(--type-body) var(--font-ui); }
+.drill-note { margin: 0; display: flex; flex-direction: column; font: var(--type-body) var(--font-ui); }
+.drill-note strong { font: var(--type-label) var(--font-ui); }
 /* Strength badge (a small win): under a saved test in the profile form, and as chips on the plan page. */
 .strength-badge {
   align-self: flex-start; display: inline-flex; flex-direction: column; gap: 1px; margin-top: 2px; padding: 6px 12px;

@@ -6,10 +6,11 @@ import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
-import { makePlan } from '../lib/api'
+import { loadDrills, makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { blockText, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
+import { blockText, pillLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
+import type { Drill } from '../lib/drills'
 
 /**
  * Training plan `/plan` (contract v1.29 §2, v1.39 auto-rebuild): the newest `training_plans` row.
@@ -31,6 +32,15 @@ export function Plan() {
   /** What the edit sheet's bar says after a save. */
   const [savedNote, setSavedNote] = useState('Saved.')
   const viewed = useRef<string | null>(null)
+  const [drills, setDrills] = useState<Map<string, Drill>>(new Map())
+  const [openDrill, setOpenDrill] = useState<Drill | null>(null)
+  useEffect(() => {
+    let live = true
+    void loadDrills().then((m) => live && setDrills(m))
+    return () => {
+      live = false
+    }
+  }, [])
   /** The session tab (its day number), remembered per user. */
   const [tabDay, setTabDay] = useState<string | null>(() => planTabStore.get(uid))
 
@@ -155,7 +165,7 @@ export function Plan() {
       {active && (
         <section className="plan-sessions" aria-label="Sessions">
           <div className="pill-tabs" role="tablist" aria-label="Sessions">
-            {groups.map((g) => (
+            {groups.map((g, gi) => (
               <button
                 key={g.key}
                 id={`pl-tab-${g.key}`}
@@ -168,12 +178,12 @@ export function Plan() {
                 onClick={() => choose(g.key)}
                 onKeyDown={onTabKey}
               >
-                {g.pill}
+                {pillLabel(gi + 1, g)}
               </button>
             ))}
           </div>
           <div id="pl-panel" role="tabpanel" aria-labelledby={`pl-tab-${active.key}`}>
-            <Session s={active.session} times={active.times} />
+            <Session s={active.session} times={active.times} drills={drills} onDrill={setOpenDrill} />
           </div>
         </section>
       )}
@@ -236,6 +246,7 @@ export function Plan() {
           Give feedback
         </button>
       </div>
+      {openDrill && <DrillSheet drill={openDrill} onClose={() => setOpenDrill(null)} />}
       {editing && (
         <Sheet title="Climbing profile" className="profile-sheet" onClose={() => setEditing(false)}>
           <ClimbingProfile
@@ -269,8 +280,8 @@ export function Plan() {
   )
 }
 
-/** One training session: its title, length and times a week, then its blocks. */
-function Session({ s, times }: { s: PlanData['sessions'][number]; times: number }) {
+/** One training session: its title, length and times a week, then its blocks (two lines each; a drill with a how-to opens its sheet). */
+function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number]; times: number; drills: Map<string, Drill>; onDrill: (d: Drill) => void }) {
   return (
     <div className="card plan-day">
       <div className="plan-day-head">
@@ -280,16 +291,65 @@ function Session({ s, times }: { s: PlanData['sessions'][number]; times: number 
       <p className="plan-day-times">{timesLabel(times)}</p>
       {s.blocks.length > 0 ? (
         <ul className="plan-blocks">
-          {s.blocks.map((b, i) => (
-            <li key={i}>
-              <span>{b.name}</span>
-              <span className="muted small">{blockText(b)}</span>
-            </li>
-          ))}
+          {s.blocks.map((b, i) => {
+            const drill = b.drill_id ? drills.get(b.drill_id) : undefined
+            const text = (
+              <>
+                <span className="plan-block-name">{b.name}</span>
+                <span className="plan-block-meta">{blockText(b)}</span>
+              </>
+            )
+            return (
+              <li key={i}>
+                {drill ? (
+                  <button type="button" className="plan-block plan-block-tap" aria-haspopup="dialog" onClick={() => onDrill(drill)}>
+                    <span className="plan-block-text">{text}</span>
+                    <span className="plan-block-hint" aria-hidden="true">
+                      How to ›
+                    </span>
+                  </button>
+                ) : (
+                  <div className="plan-block">
+                    <span className="plan-block-text">{text}</span>
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <p className="muted small">No exercises listed.</p>
       )}
     </div>
+  )
+}
+
+/** The how-to for one drill: numbered steps, key cue, common mistake, and a YouTube link when there is one. */
+function DrillSheet({ drill, onClose }: { drill: Drill; onClose: () => void }) {
+  return (
+    <Sheet title={drill.name} className="drill-sheet" onClose={onClose}>
+      <ol className="drill-steps">
+        {drill.steps.slice(0, 4).map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ol>
+      {drill.cue && (
+        <p className="drill-note">
+          <strong>Key cue</strong>
+          {drill.cue}
+        </p>
+      )}
+      {drill.mistake && (
+        <p className="drill-note">
+          <strong>Common mistake</strong>
+          {drill.mistake}
+        </p>
+      )}
+      {drill.video_url && (
+        <a className="btn wide" href={drill.video_url} target="_blank" rel="noopener noreferrer">
+          Watch on YouTube
+        </a>
+      )}
+    </Sheet>
   )
 }

@@ -1,6 +1,7 @@
 import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
+import { parseDrills, type Drill } from './drills'
 import { planError, type Plan } from './plan'
 import { recoveryError, type Extracted, type Injury, type injuryBody, type RecoveryPlanRow } from './recovery'
 import type { ResultJson } from './types'
@@ -326,3 +327,14 @@ export const makeRecoveryPlan = (token: string, injuryId: string) =>
   recoveryCall<{ recovery_plan: RecoveryPlanRow }>('POST', `/injuries/${encodeURIComponent(injuryId)}/recovery-plan`, token, {}).then((r) => r.recovery_plan)
 export const patchRecoveryPlan = (token: string, id: string, body: { checks_done?: number[][]; phase_index?: number }) =>
   recoveryCall<{ recovery_plan: RecoveryPlanRow }>('PATCH', `/recovery-plans/${encodeURIComponent(id)}`, token, body).then((r) => r.recovery_plan)
+
+let drillsCache: Promise<Map<string, Drill>> | null = null
+
+/** GET /drills (public), once per app load. A failure gives an empty map (rows just have no how-to). */
+export function loadDrills(): Promise<Map<string, Drill>> {
+  drillsCache ??= fetch(`${API_URL}/drills`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then(parseDrills)
+    .catch(() => new Map<string, Drill>())
+  return drillsCache
+}
