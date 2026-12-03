@@ -1711,8 +1711,9 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 /* "Move to next phase" stays on screen once every check is ticked: above the bottom nav and the safe area. */
 .rec-actions.rec-pinned {
   position: sticky; bottom: var(--nav-h, 0px); z-index: 4;
-  margin: 0 calc(-1 * var(--gutter, 16px)); padding: 10px var(--gutter, 16px); background: var(--bg);
-  box-shadow: 0 -10px 12px -8px var(--bg);
+  /* Same colour and width as the card (16px card padding), so it reads as part of the card, not a band across it. */
+  margin: 0 -16px; padding: 10px 16px; background: var(--surface-2);
+  box-shadow: 0 -10px 12px -8px var(--surface-2);
 }
 /* The bar runs flush down to the nav (no gap). The nav covers the safe area, so the bar needs no inset of its own. */
 .rec-actions.rec-pinned { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
