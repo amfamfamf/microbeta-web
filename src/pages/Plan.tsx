@@ -297,6 +297,7 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
               <>
                 <span className="plan-block-name">{b.name}</span>
                 <span className="plan-block-meta">{blockText(b)}</span>
+                {b.note?.trim() && <span className="plan-block-meta">{b.note.trim()}</span>}
               </>
             )
             return (

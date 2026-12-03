@@ -8,6 +8,8 @@ export interface PlanBlock {
   focus?: string | null
   /** Key into GET /drills (how-to); missing for exercises without one. */
   drill_id?: string
+  /** v1.43: the detail moved out of the name ("Problems 2-3 grades below your max"). Null or missing on older plans. */
+  note?: string | null
 }
 export interface PlanSession {
   day: number
