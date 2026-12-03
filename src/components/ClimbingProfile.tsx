@@ -160,7 +160,6 @@ export function ClimbingProfile({
         <div className="profile-body-row profile-weight-units">
           <Num
             label="Weight"
-            hint="Used to score your 1 rep max pull-up and hang against your body weight."
             unit={imperial ? 'lb' : 'kg'}
             value={form.weight}
             error={errors.weight}
@@ -174,6 +173,7 @@ export function ClimbingProfile({
             ))}
           </div>
         </div>
+        <p className="muted small profile-weight-hint">Used to score your 1 rep max pull-up and hang against your body weight.</p>
         <div className="profile-grid">
           <Pick
             label="Sex"

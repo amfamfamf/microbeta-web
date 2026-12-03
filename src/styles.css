@@ -1708,4 +1708,5 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 }
 .profile-weight-units { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .profile-weight-units > :first-child { flex: 1 1 140px; }
+.profile-weight-hint { margin: -4px 0 0; }
 .plan-updated { margin: 12px 0 0; }

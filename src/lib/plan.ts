@@ -174,6 +174,8 @@ function injuryName(i: { area?: string; side?: string | null; title?: string }):
 
 /** "Hangboard: 20 mm, 10 s hangs" → "Hangboard". */
 const plainName = (n: string) => n.split(':')[0].trim()
+/** Mid-sentence: lowercase the first letter, unless the word is an acronym or has inner capitals (e.g. "V5", "TFCC"). */
+const midSentence = (n: string) => (/^[A-Z][a-z]*(\W|$)/.test(n) ? n[0].toLowerCase() + n.slice(1) : n)
 
 /** Up to three names, then "and N more". */
 function shortList(xs: string[]): string {
@@ -222,7 +224,7 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
   const inj = rawInj.map(injuryName).filter((x): x is string => !!x)
   if (inputs) {
     const names = [...new Set(inj)]
-    const left = [...new Set(plan.excluded.map((x) => plainName(x.name)))]
+    const left = [...new Set(plan.excluded.map((x) => midSentence(plainName(x.name))))]
     out.push({
       key: 'injuries',
       title: 'Your injuries',

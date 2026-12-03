@@ -67,7 +67,7 @@ test('whyPlan: grade, attempts, strength and injuries, each only from the data',
   assert.equal(w[0].text, 'The plan is built for V5. This week has 1 training day.')
   assert.equal(w[1].text, 'Most coaching tips from your last 30 days of attempts were about feet (4). Your sessions have feet drills for that.')
   assert.equal(w[2].text, '1 of your 2 tests is below the target for your grade, so the plan trains it.')
-  assert.equal(w[3].text, 'The plan takes your left wrist into account, so Campus board is not in it.')
+  assert.equal(w[3].text, 'The plan takes your left wrist into account, so campus board is not in it.')
 })
 
 test('whyPlan: no grade, no attempts, no strength, no inputs → only what is known; no safety words', () => {
@@ -88,7 +88,7 @@ test('whyPlan copy: matching days, injury titles, "other" dropped, long exclusio
   const w = whyPlan(plan, { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left' }, { area: 'ankle', side: 'right' }, { area: 'other' }, { area: 'other', title: 'Hamstring' }] } })
   assert.equal(w[0].text, 'The plan is built for V5 and your 1 training day a week.')
   assert.equal(w[1].text, 'Most coaching tips from your last 30 days of attempts were about feet (6) and reach (4). Your sessions have feet drills for that.')
-  assert.equal(w[3].text, 'The plan takes your left wrist, right ankle and hamstring into account, so Hangboard, Campus board, Board climbing and 2 more are not in it.')
+  assert.equal(w[3].text, 'The plan takes your left wrist, right ankle and hamstring into account, so hangboard, campus board, board climbing and 2 more are not in it.')
   assert.doesNotMatch(w.map((x) => x.text).join(' '), /\bcues?\b|other/i)
   // Only vague injuries: no name is printed, and it does not claim "no injuries".
   const v = whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries: [{ area: 'other' }] } })
