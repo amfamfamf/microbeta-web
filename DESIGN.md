@@ -982,7 +982,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   - the head row;
   - one line (15/22): "This plan is personalized to your grade, strength, injuries and recently uploaded
     attempts.";
-  - "Your week": one row per training day (rest days left out) as a `<details>` card, closed at first: "Day 1" (semibold),
+  - "Your split": one row per training day (rest days left out) as a `<details>` card, closed at first: "Day 1" (semibold),
     the session title (16/22 semibold), the length on the right (muted) and a chevron. Opening shows the blocks ("name …
     4 × 3 a side · rest 2 min") under a hairline. Under the list, a muted "3 rest days" ("1 rest day"). No training
     days: "No training days this week.";
@@ -1104,3 +1104,14 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   day.") when they differ from the days a week; the attempts line is one sentence ("Most coaching tips from your last 30
   days of attempts were about feet (6) and reach (4).", never the word "cues"); injuries use their title or "left
   wrist", never "other"; left-out exercises show their plain name (before any colon), at most three, then "and N more".
+
+## Training plan: CTAs, split, scroll cue (2026-12-02)
+- "Your week" is now "Your split".
+- "Why this plan fits you": a small ghost "Edit climbing profile" button under Your strength (opens the profile sheet) and
+  a ghost "Edit injuries" link under Your injuries (goes to `/recovery?edit=1`, where the "Edit injuries" field starts
+  open).
+- Climbing profile form: no "optional" labels anywhere (the whole form is optional). One muted line on top: "Fill in what
+  you know. Each part makes the plan more personal." The setup page's intro no longer says "the rest is optional".
+- Scroll cue: while more of the form is below, a 28 px fade (`--surface` in the sheet, `--bg` on the page) sits just above
+  the sticky Save bar (`.profile-savebar.has-more`); it fades out at the bottom. The next card peeks under the fade. No
+  "scroll" text.

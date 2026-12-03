@@ -43,6 +43,32 @@ export function ClimbingProfile({
   /** v1.39 `plan.strength` of the current plan: a grade badge under each entered test. */
   strength?: StrengthGrade[] | null
 }) {
+  // A fade above the Save bar while more of the form is below (the sheet or the page scrolls); gone at the bottom.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    if (!root) return
+    const box = root.closest<HTMLElement>('.sheet-panel')
+    const target: HTMLElement | Window = box ?? window
+    const check = () => {
+      if (box) setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 8)
+      else {
+        const d = document.documentElement
+        setMore(d.scrollHeight - window.scrollY - window.innerHeight > 8)
+      }
+    }
+    check()
+    target.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', check)
+    const ro = new ResizeObserver(check)
+    ro.observe(root)
+    return () => {
+      target.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+      ro.disconnect()
+    }
+  }, [root])
+
   const [form, setForm] = useState<ProfileForm | null>(null)
   // The tests as last saved: tested_at moves to today only when a value changes.
   const [savedTests, setSavedTests] = useState<StrengthTests | null>(null)
@@ -127,7 +153,8 @@ export function ClimbingProfile({
   const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...form.tests, [field]: v } })
 
   return (
-    <div className="stack profile-page">
+    <div className="stack profile-page" ref={setRoot}>
+      <p className="muted profile-intro">Fill in what you know. Each part makes the plan more personal.</p>
       <section className="card profile-section" aria-labelledby="pf-climb">
         <h2 id="pf-climb">Climbing</h2>
         <Pick label="Hardest grade you can send in 1–2 sessions" hint="Your current level, not your all-time best" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
@@ -135,9 +162,7 @@ export function ClimbingProfile({
       </section>
 
       <section className="card profile-section" aria-labelledby="pf-strength">
-        <h2 id="pf-strength">
-          Strength <span className="muted profile-optional">optional</span>
-        </h2>
+        <h2 id="pf-strength">Strength</h2>
         <p className="muted small">The plan compares these with rough targets for your grade. Fill in any you have tested.</p>
         <ul className="strength-list">
           {TESTS.map((t) => {
@@ -165,9 +190,7 @@ export function ClimbingProfile({
 
       <section className="card profile-section" aria-labelledby="pf-body">
         <div className="profile-section-head">
-          <h2 id="pf-body">
-            Body <span className="muted profile-optional">optional</span>
-          </h2>
+          <h2 id="pf-body">Body</h2>
           <div className="units" role="radiogroup" aria-label="Units">
             {(['metric', 'imperial'] as const).map((u) => (
               <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
@@ -198,10 +221,10 @@ export function ClimbingProfile({
       </section>
 
       <p className="small profile-recovery">
-        <Link to="/recovery">Injuries are in Recovery →</Link>
+        <Link to="/recovery">Injuries are in Recovery plan →</Link>
       </p>
 
-      <div className="profile-savebar">
+      <div className={'profile-savebar' + (more ? ' has-more' : '')}>
         <p className="small" role="status" aria-live="polite">
           {status.kind === 'saved' && (done ?? <span className="ok">Saved.</span>)}
           {status.kind === 'error' && <span className="err">{status.text}</span>}

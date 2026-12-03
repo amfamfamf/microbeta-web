@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ClimbingProfile, StrengthBadge } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
@@ -90,8 +91,7 @@ export function Plan() {
         <div>
           <h1>Build your training plan</h1>
           <p className="muted">
-            A week of sessions from your grade, your training days and the tips from your recent climbs. Start with your
-            grade and days; the rest is optional.
+            A week of sessions from your grade, your training days and the tips from your recent climbs.
           </p>
         </div>
         <ClimbingProfile
@@ -142,7 +142,7 @@ export function Plan() {
       <p className="plan-personal">This plan is personalized to your grade, strength, injuries and recently uploaded attempts.</p>
 
       <section className="plan-week" aria-labelledby="pl-week">
-        <h2 id="pl-week">Your week</h2>
+        <h2 id="pl-week">Your split</h2>
         {training.length > 0 ? (
           <ol className="plan-days">
             {training.map((s) => (
@@ -171,6 +171,24 @@ export function Plan() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {w.key === 'strength' && (
+                  <button
+                    type="button"
+                    className="btn small ghost plan-why-cta"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setSavedNote('Saved.')
+                      setEditing(true)
+                    }}
+                  >
+                    Edit climbing profile
+                  </button>
+                )}
+                {w.key === 'injuries' && (
+                  <Link className="btn small ghost plan-why-cta" to="/recovery?edit=1">
+                    Edit injuries
+                  </Link>
                 )}
               </li>
             ))}

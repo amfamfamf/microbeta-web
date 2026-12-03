@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { LazyClimb } from '../components/sensei/lazy'
 import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
@@ -67,7 +68,9 @@ export function Recovery() {
   const [writing, setWriting] = useState(false)
   /** Which injury tab, and the "Edit injuries" field open or closed (kept per user: tab only). */
   const [tabId, setTabId] = useState<string | null>(() => viewStore.get(uid).tab)
-  const [editOpen, setEditOpen] = useState(false)
+  // "Edit injuries" from the Training plan page arrives as /recovery?edit=1: the field starts open.
+  const [params] = useSearchParams()
+  const [editOpen, setEditOpen] = useState(() => params.has('edit'))
   const flowError = kept.error
   /** Per injury: why its plan is missing or stale (shown on its card with a "make" button). */
   const [notes, setNotes] = useState<Record<string, string>>({})

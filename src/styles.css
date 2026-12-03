@@ -1378,6 +1378,15 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
   margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
   background: var(--bg); border-top: 1px solid var(--border);
 }
+/* More below: a soft fade just above the bar (it sits in the bar, so it follows it). Gone at the bottom. */
+.profile-savebar::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none; opacity: 0;
+  background: linear-gradient(to top, var(--bg), transparent); transition: opacity var(--motion-fast, 120ms) var(--ease-standard);
+}
+.profile-savebar.has-more::before { opacity: 1; }
+dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradient(to top, var(--surface), transparent); }
+@media (prefers-reduced-motion: reduce) { .profile-savebar::before { transition: none; } }
+.profile-intro { margin: 0; }
 .profile-savebar p { margin: 0; text-align: center; }
 .profile-savebar p:empty { display: none; }
 /* Sign out: below the Save bar's resting place, centered, ghost. */
@@ -1567,7 +1576,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .plan-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px; }
 .plan-head > div { flex: 1 1 240px; min-width: 0; }
 .plan-head .btn { flex: none; margin-top: 6px; }
-.profile-optional { font: 400 14px/20px var(--font-ui); margin-left: 6px; }
 .profile-recovery { margin: 0; }
 dialog.sheet.profile-sheet { max-width: 640px; max-height: 92svh; }
 dialog.sheet.profile-sheet .sheet-panel { max-height: 92svh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; }
@@ -1698,3 +1706,6 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 }
 .rec-tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 .rec-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Why this plan fits you: light CTAs under an item. */
+.plan-why-cta { align-self: flex-start; margin-top: 6px; }
