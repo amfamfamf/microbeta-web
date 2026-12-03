@@ -1442,6 +1442,7 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 /* Drill how-to sheet. */
 .drill-sheet .sheet-panel { max-height: 85svh; overflow-y: auto; }
 .drill-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font: var(--type-body) var(--font-ui); }
+.drill-for-you { margin: 0; font: var(--type-label) var(--font-ui); }
 .drill-note { margin: 0; display: flex; flex-direction: column; font: var(--type-body) var(--font-ui); }
 .drill-note strong { font: var(--type-label) var(--font-ui); }
 /* Strength badge (a small win): under a saved test in the profile form, and as chips on the plan page. */

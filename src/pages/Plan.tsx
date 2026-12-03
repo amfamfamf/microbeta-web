@@ -33,7 +33,7 @@ export function Plan() {
   const [savedNote, setSavedNote] = useState('Saved.')
   const viewed = useRef<string | null>(null)
   const [drills, setDrills] = useState<Map<string, Drill>>(new Map())
-  const [openDrill, setOpenDrill] = useState<Drill | null>(null)
+  const [openDrill, setOpenDrill] = useState<{ drill: Drill; note: string } | null>(null)
   useEffect(() => {
     let live = true
     void loadDrills().then((m) => live && setDrills(m))
@@ -257,7 +257,7 @@ export function Plan() {
           Give feedback
         </button>
       </div>
-      {openDrill && <DrillSheet drill={openDrill} onClose={() => setOpenDrill(null)} />}
+      {openDrill && <DrillSheet drill={openDrill.drill} note={openDrill.note} onClose={() => setOpenDrill(null)} />}
       {editing && (
         <Sheet title="Climbing profile" className="profile-sheet" onClose={() => setEditing(false)}>
           <ClimbingProfile
@@ -292,7 +292,7 @@ export function Plan() {
 }
 
 /** One training session: its title, length and times a week, then its blocks (two lines each; a drill with a how-to opens its sheet). */
-function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number]; times: number; drills: Map<string, Drill>; onDrill: (d: Drill) => void }) {
+function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number]; times: number; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
   return (
     <div className="card plan-day">
       <div className="plan-day-head">
@@ -304,17 +304,19 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
         <ul className="plan-blocks">
           {s.blocks.map((b, i) => {
             const drill = b.drill_id ? drills.get(b.drill_id) : undefined
+            const note = b.note?.trim() ?? ''
             const text = (
               <>
                 <span className="plan-block-name">{b.name}</span>
                 <span className="plan-block-meta">{blockText(b)}</span>
-                {b.note?.trim() && <span className="plan-block-meta">{b.note.trim()}</span>}
+                {/* With a How to, the note lives in the sheet; without one it stays here so it is not lost. */}
+                {!drill && note && <span className="plan-block-meta">{note}</span>}
               </>
             )
             return (
               <li key={i}>
                 {drill ? (
-                  <button type="button" className="plan-block plan-block-tap" aria-haspopup="dialog" onClick={() => onDrill(drill)}>
+                  <button type="button" className="plan-block plan-block-tap" aria-haspopup="dialog" onClick={() => onDrill({ drill, note })}>
                     <span className="plan-block-text">{text}</span>
                     <span className="plan-block-hint" aria-hidden="true">
                       How to ›
@@ -337,9 +339,10 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
 }
 
 /** The how-to for one drill: numbered steps, key cue, common mistake, and a YouTube link when there is one. */
-function DrillSheet({ drill, onClose }: { drill: Drill; onClose: () => void }) {
+function DrillSheet({ drill, note, onClose }: { drill: Drill; note: string; onClose: () => void }) {
   return (
     <Sheet title={drill.name} className="drill-sheet" onClose={onClose}>
+      {note && <p className="drill-for-you">{note}</p>}
       <ol className="drill-steps">
         {drill.steps.slice(0, 4).map((t, i) => (
           <li key={i}>{t}</li>

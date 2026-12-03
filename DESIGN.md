@@ -1173,3 +1173,5 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   It opens a bottom sheet titled "Edit injuries" with the words field ("Your injuries, in your words"), "Update my
   plan" and "Cancel". `/recovery?edit=1` opens the sheet. First visit (no injuries): the field stays inline. The old
   small ghost "Edit injuries" button under the H1 is gone.
+
+- Training plan rows: name + sets/rest + "How to ›" only. The per-exercise note ("Problems 2-3 grades below your max") shows at the top of the How to sheet (`.drill-for-you`); rows with no How to keep the note under the sets line.
