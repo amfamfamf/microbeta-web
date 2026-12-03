@@ -192,3 +192,30 @@ test('Confirm drafts (several) survive nav and reload; the old one-draft value s
   const g = r.get('u2').flow
   assert.equal(g?.step === 'confirm' && g.drafts[0].title, 'T')
 })
+
+test('injuries are saved together (not one after another); order kept; only the failed ones stay', async () => {
+  const s = createRecoveryStore(() => mkStorage() as never)
+  const started: string[] = []
+  const finished: string[] = []
+  const slow = (ms: number, fail = false) => async (d: { title: string }) => {
+    started.push(d.title)
+    await new Promise((r) => setTimeout(r, ms))
+    if (fail) throw new Error('nope')
+    finished.push(d.title)
+    return { id: d.title, title: d.title } as unknown as Injury
+  }
+  const planned: string[][] = []
+  const run = s.startExtract('u1', 'x', {
+    extract: async () => resp([item('A'), item('B'), item('C')]),
+    save: (d) => ({ A: slow(30), B: slow(5), C: slow(15, true) })[d.title as 'A']!(d),
+    plan: async (l) => void planned.push(l.map((i) => i.id)),
+  })
+  await new Promise((r) => setTimeout(r, 2))
+  await new Promise((r) => setTimeout(r, 2))
+  assert.deepEqual(started, ['A', 'B', 'C']) // all started before any finished
+  await run
+  assert.deepEqual(finished, ['B', 'A']) // B finished first
+  assert.deepEqual(planned, [['A', 'B']]) // plans for the saved ones, in draft order
+  const f = s.get('u1').flow
+  assert.deepEqual(f?.step === 'confirm' && f.drafts.map((d) => d.title), ['C'])
+})

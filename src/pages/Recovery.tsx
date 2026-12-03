@@ -35,6 +35,7 @@ import {
   type RecoveryPlanRow,
 } from '../lib/recovery'
 import { recoveryDraft } from '../lib/recoveryDraft'
+import { createPlanSync } from '../lib/planSync'
 import { requireSupabase } from '../lib/supabase'
 
 /** What the page shows instead of the list. Describe, Reading and Confirm live in `recoveryDraft` (they survive a nav switch). */
@@ -45,6 +46,8 @@ type Flow =
   | { step: 'confirm'; drafts: Draft[]; redFlag: boolean; unread: boolean; editing: Injury | null; saving: boolean }
   | { step: 'writing' }
 
+/** One label for the whole wait (reading, saving, writing the plans): the sensei screen says the same. */
+const WRITING = 'Writing your recovery plan…'
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.')
 const errDetail = (e: unknown) => (e as { detail?: string } | null)?.detail
 
@@ -158,15 +161,18 @@ export function Recovery() {
       setInjuries((list) => [injury, ...(list ?? [])])
       return injury
     },
+    // One LLM call each (about 10 s): run them together, not one after another.
     plan: async (list: Injury[]) => {
-      for (const injury of list) {
-        try {
-          setPlan(await makeRecoveryPlan(token, injury.id))
-          setNote(injury.id, null)
-        } catch (e) {
-          setNote(injury.id, `The plan was not made: ${errMsg(e)}`)
-        }
-      }
+      await Promise.allSettled(
+        list.map(async (injury) => {
+          try {
+            setPlan(await makeRecoveryPlan(token, injury.id))
+            setNote(injury.id, null)
+          } catch (e) {
+            setNote(injury.id, `The plan was not made: ${errMsg(e)}`)
+          }
+        }),
+      )
       setFocusId(list[0].id)
     },
   }
@@ -212,7 +218,7 @@ export function Recovery() {
       {shownFlow?.step === 'writing' ? (
         <div className="rec-writing" role="status" aria-live="polite">
           <LazyClimb className="ss-job" />
-          <p className="rec-writing-title">Writing your recovery plan…</p>
+          <p className="rec-writing-title">{WRITING}</p>
           <p className="muted small">This takes up to 30 seconds.</p>
         </div>
       ) : shownFlow?.step === 'describe' || shownFlow?.step === 'reading' ? (
@@ -265,6 +271,7 @@ export function Recovery() {
               }}
             />
           ))}
+          <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>
         </>
       )}
     </div>
@@ -311,6 +318,10 @@ function Describe({
         <label className="rec-describe-label" htmlFor={id}>
           Tell us about your injury
         </label>
+        <p id={`${id}-hint`} className="muted small rec-hint">
+          Where does it hurt, which moves hurt, and how did it happen?
+          {text.length > TEXT_MAX - 100 && ` ${text.length} / ${TEXT_MAX}`}
+        </p>
         <textarea
           id={id}
           className="rec-text"
@@ -321,13 +332,9 @@ function Describe({
           aria-describedby={`${id}-hint`}
           onChange={(e) => onText(e.target.value)}
         />
-        <p id={`${id}-hint`} className="muted small rec-hint">
-          Where does it hurt, which moves hurt, and how did it happen?
-          {text.length > TEXT_MAX - 100 && ` ${text.length} / ${TEXT_MAX}`}
-        </p>
         <div className="rec-actions">
           <button type="submit" className="btn" disabled={!ok || busy}>
-            {busy ? 'Reading…' : 'Continue'}
+            {busy ? WRITING : 'Continue'}
           </button>
           {onCancel && (
             <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>
@@ -447,7 +454,7 @@ function Confirm({
       ))}
       <div className="rec-actions">
         <button type="submit" className="btn wide" disabled={busy}>
-          {busy ? 'Saving…' : editing ? 'Save changes' : many ? 'Make my recovery plans' : 'Make my recovery plan'}
+          {busy ? (editing ? 'Saving…' : WRITING) : editing ? 'Save changes' : many ? 'Make my recovery plans' : 'Make my recovery plan'}
         </button>
         <button type="button" className="btn ghost wide" onClick={onCancel} disabled={busy}>
           Cancel
@@ -605,24 +612,35 @@ function InjuryCard({
     if (ol && cur) ol.scrollLeft = cur.offsetLeft - ol.offsetLeft - 16 - (cur.parentElement?.previousElementSibling ? 72 : 0)
   }, [phaseIndex])
 
-  const patch = async (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow) => {
-    if (!plan) return
-    const before = plan
-    if (optimistic) onPlan(optimistic)
-    setBusy(true)
-    setError(null)
-    try {
-      onPlan(await patchRecoveryPlan(token, plan.id, body))
+  // Ticks apply at once and are sent in order (see planSync.ts); only a phase move waits, with its buttons disabled.
+  const syncOpts = {
+    send: (body: { checks_done: number[][] } | { phase_index: number }) => patchRecoveryPlan(token, plan!.id, body),
+    onServer: (row: RecoveryPlanRow, kind: 'checks' | 'phase') => {
+      onPlan(row)
       // A phase change can flip the injury between current and past (Done): re-read the rows.
-      if (body.phase_index !== undefined) {
+      if (kind === 'phase') {
         setPicked(null)
         onReload()
       }
-    } catch (e) {
-      onPlan(before)
+    },
+    onFail: (e: unknown, server: RecoveryPlanRow) => {
+      onPlan(server)
       setError(errMsg(e))
       if (errDetail(e) === 'changed_meanwhile') onReload()
+    },
+  }
+  const [sync] = useState(() => createPlanSync<RecoveryPlanRow>(syncOpts))
+  useEffect(() => sync.update(syncOpts))
+  const patch = async (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow) => {
+    if (!plan) return
+    setError(null)
+    if (body.checks_done) {
+      sync.checks(body.checks_done, plan)
+      if (optimistic) onPlan(optimistic)
+      return
     }
+    setBusy(true)
+    await sync.phase(body.phase_index as number, plan)
     setBusy(false)
   }
 
@@ -727,7 +745,6 @@ function InjuryCard({
       <p className="small" role="status" aria-live="polite">
         {error && <span className="err">{error}</span>}
       </p>
-      <p className="muted small rec-disclaimer">{plan?.disclaimer || DISCLAIMER}</p>
       <ConfirmDialog
         open={confirmDelete}
         title="Delete this injury?"

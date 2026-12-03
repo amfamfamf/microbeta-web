@@ -1067,3 +1067,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   with Remove when N > 1); one "Make my recovery plans" saves all. A failed save returns to Confirm with the injuries
   not yet saved and the error; ones already saved are never sent again. "We could not read the details" shows only when
   the list is empty or the source is `none`.
+- Recovery polish: Describe's hint ("Where does it hurt…") sits above the text field. One label for the whole wait,
+  "Writing your recovery plan…" (Describe button, Confirm button, sensei screen). Injuries are saved together and their
+  plans written together. The disclaimer shows once, after the last injury. Checks never disable: ticks apply at once and
+  go out in order (coalesced to the latest, `src/lib/planSync.ts`); "Move to next phase" is chained after them; on a
+  failure the card goes back to the last state the server confirmed. Only a phase move waits (its buttons and the
+  checks are disabled for that moment).

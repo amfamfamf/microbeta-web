@@ -100,17 +100,16 @@ export function createRecoveryStore(storage: () => Store | null) {
     return s
   }
 
-  /** Save the drafts one by one (a saved one is never sent again), then the plans. A failure keeps the rest. */
+  /** Save the drafts together (a saved one is never sent again), then the plans. A failure keeps the ones that failed. */
   const saveAll = async (k: string, mine: number, drafts: Draft[], io: Io, fail: (left: Draft[], error: string) => RecoverySnap) => {
-    const saved: Injury[] = []
-    for (let n = 0; n < drafts.length; n++) {
-      try {
-        saved.push(await io.save(drafts[n]))
-      } catch (e) {
-        if (runs.get(k) === mine) set(k, fail(drafts.slice(n), msg(e)))
-        if (saved.length) await io.plan(saved).catch(() => undefined)
-        return
-      }
+    // Saved together; the ones that worked are kept (in order) and never sent again.
+    const results = await Promise.allSettled(drafts.map((d) => io.save(d)))
+    const saved = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+    const failed = results.flatMap((r, n) => (r.status === 'rejected' ? [{ d: drafts[n], e: r.reason }] : []))
+    if (failed.length) {
+      if (runs.get(k) === mine) set(k, fail(failed.map((f) => f.d), msg(failed[0].e)))
+      if (saved.length) await io.plan(saved).catch(() => undefined)
+      return
     }
     if (runs.get(k) === mine) set(k, { flow: { step: 'writing' }, error: null })
     await io.plan(saved).catch(() => undefined)
