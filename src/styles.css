@@ -1687,3 +1687,14 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
 }
 .rec-card-head { align-items: center; }
 .rec-card-label { margin: 0; font: 600 13px/16px var(--font-ui); color: var(--text-muted); }
+
+/* Recovery plan: the "Edit injuries" button and one tab per injury. */
+.rec-edit-cta { align-self: flex-start; }
+.rec-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.rec-tabs::-webkit-scrollbar { display: none; }
+.rec-tab {
+  flex: none; min-height: var(--btn-md); padding: 0 18px; border-radius: var(--r-pill); border: 0; cursor: pointer;
+  background: var(--surface); color: var(--text); font: 500 15px/20px var(--font-ui); box-shadow: inset 0 0 0 1px var(--border);
+}
+.rec-tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+.rec-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

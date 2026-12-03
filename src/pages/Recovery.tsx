@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { LazyClimb } from '../components/sensei/lazy'
 import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
@@ -32,6 +32,7 @@ import {
   type RecoveryPlanRow,
 } from '../lib/recovery'
 import { recoveryDraft } from '../lib/recoveryDraft'
+import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
 import { createPlanSync } from '../lib/planSync'
 import { requireSupabase } from '../lib/supabase'
 
@@ -64,6 +65,9 @@ export function Recovery() {
   // Describe text, the running extract and the Confirm draft are kept outside the page (see recoveryDraft.ts).
   const kept = useSyncExternalStore(recoveryDraft.subscribe, () => recoveryDraft.get(uid))
   const [writing, setWriting] = useState(false)
+  /** Which injury tab, and the "Edit injuries" field open or closed (kept per user: tab only). */
+  const [tabId, setTabId] = useState<string | null>(() => viewStore.get(uid).tab)
+  const [editOpen, setEditOpen] = useState(false)
   const flowError = kept.error
   /** Per injury: why its plan is missing or stale (shown on its card with a "make" button). */
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -176,6 +180,7 @@ export function Recovery() {
   // The extract keeps running if the user leaves; its result lands in the store and shows on return. When every injury
   // is clear and there is no red flag, they are saved and their plans written without the Confirm screen.
   const onContinue = (text: string) => {
+    setEditOpen(false)
     void recoveryDraft.startExtract(uid, text, { ...io, extract: (t) => extractInjury(token, t), replaces: (injuries ?? []).map((i) => i.id) })
   }
 
@@ -213,29 +218,86 @@ export function Recovery() {
       </div>
     )
 
+  const ids = injuries.map((i) => i.id)
+  const activeId = pickTab(tabId, ids)
+  const active = injuries.find((i) => i.id === activeId) ?? null
+  const showField = empty || editOpen || typing != null
+  const chooseTab = (id: string) => {
+    setTabId(id)
+    viewStore.setTab(uid, id)
+  }
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!d || !activeId) return
+    e.preventDefault()
+    const next = ids[(ids.indexOf(activeId) + d + ids.length) % ids.length]
+    chooseTab(next)
+    document.getElementById(`rec-tab-${next}`)?.focus()
+  }
+
   return (
     <div className="stack recovery-page">
-      <Describe
-        has={!empty}
-        text={text}
-        unchanged={!empty && sameWords(text, latest)}
-        busy={reading}
-        error={flowError}
-        onText={(t) => recoveryDraft.setText(uid, t)}
-        onContinue={onContinue}
-      />
-      {injuries.map((i) => (
-        <InjuryCard
-          key={i.id}
-          injury={i}
-          plan={plans[i.id] ?? null}
-          note={notes[i.id] ?? null}
-          token={token}
-          onPlan={setPlan}
-          onReload={reload}
-          onMakePlan={() => writePlan(i)}
+      <h1>Recovery plan</h1>
+      {empty && <p className="muted">Tell us what hurts. Sendsei writes a recovery plan, phase by phase.</p>}
+      {showField ? (
+        <Describe
+          has={!empty}
+          text={text}
+          unchanged={!empty && sameWords(text, latest)}
+          busy={reading}
+          error={flowError}
+          onText={(t) => recoveryDraft.setText(uid, t)}
+          onContinue={onContinue}
+          onClose={
+            empty
+              ? undefined
+              : () => {
+                  setEditOpen(false)
+                  recoveryDraft.clear(uid)
+                }
+          }
         />
-      ))}
+      ) : (
+        <button type="button" className="btn small ghost rec-edit-cta" onClick={() => setEditOpen(true)}>
+          Edit injuries
+        </button>
+      )}
+      {injuries.length > 1 && (
+        <div className="rec-tabs" role="tablist" aria-label="Injuries">
+          {injuries.map((i) => (
+            <button
+              key={i.id}
+              id={`rec-tab-${i.id}`}
+              type="button"
+              role="tab"
+              className="rec-tab"
+              aria-selected={i.id === activeId}
+              aria-controls="rec-panel"
+              tabIndex={i.id === activeId ? 0 : -1}
+              onClick={() => chooseTab(i.id)}
+              onKeyDown={onTabKey}
+            >
+              {i.title}
+            </button>
+          ))}
+        </div>
+      )}
+      {active && (
+        <div id="rec-panel" role={injuries.length > 1 ? 'tabpanel' : undefined} aria-labelledby={injuries.length > 1 ? `rec-tab-${active.id}` : undefined}>
+          <InjuryCard
+            key={active.id}
+            injury={active}
+            plan={plans[active.id] ?? null}
+            note={notes[active.id] ?? null}
+            token={token}
+            savedPhase={viewStore.get(uid).phases[active.id]}
+            onPhaseView={(n) => viewStore.setPhase(uid, active.id, n)}
+            onPlan={setPlan}
+            onReload={reload}
+            onMakePlan={() => writePlan(active)}
+          />
+        </div>
+      )}
       {!empty && <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>}
     </div>
   )
@@ -250,6 +312,7 @@ function Describe({
   error,
   onText,
   onContinue,
+  onClose,
 }: {
   has: boolean
   text: string
@@ -258,6 +321,8 @@ function Describe({
   error: string | null
   onText: (text: string) => void
   onContinue: (text: string) => void
+  /** Closes the field (when it was opened by "Edit injuries"). */
+  onClose?: () => void
 }) {
   const id = useId()
   const ok = text.trim().length > 0 && text.trim().length <= TEXT_MAX && !unchanged
@@ -269,8 +334,6 @@ function Describe({
         if (ok && !busy) onContinue(text)
       }}
     >
-      <h1>Recovery plan</h1>
-      {!has && <p className="muted">Tell us what hurts. Sendsei writes a recovery plan, phase by phase.</p>}
       <div className="card stack rec-describe-card">
         <label className="rec-describe-label" htmlFor={id}>
           {has ? 'Edit injuries' : 'Tell us about your injury'}
@@ -286,6 +349,7 @@ function Describe({
           maxLength={TEXT_MAX}
           value={text}
           readOnly={busy}
+          autoFocus={has}
           placeholder="e.g. I fell off a boulder and landed on one leg. Both ankles hurt when I land or drop-knee."
           aria-describedby={`${id}-hint`}
           onChange={(e) => onText(e.target.value)}
@@ -294,10 +358,12 @@ function Describe({
           <button type="submit" className="btn" disabled={!ok || busy}>
             {busy ? WRITING : has ? 'Update my plan' : 'Continue'}
           </button>
+          {onClose && (
+            <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
+              Cancel
+            </button>
+          )}
         </div>
-        {has && (
-          <p className="muted small">{unchanged ? 'Change your words to get an updated plan. Progress on checks starts again.' : 'This replaces your current plan. Progress on checks starts again.'}</p>
-        )}
         <p className="small" role="status" aria-live="polite">
           {error && <span className="err">{error}</span>}
         </p>
@@ -535,6 +601,8 @@ function InjuryCard({
   onPlan,
   onReload,
   onMakePlan,
+  savedPhase,
+  onPhaseView,
 }: {
   injury: Injury
   plan: RecoveryPlanRow | null
@@ -543,8 +611,16 @@ function InjuryCard({
   onPlan: (r: RecoveryPlanRow) => void
   onReload: () => void
   onMakePlan: () => void
+  /** The phase the user was viewing last time (the stepper's selection), and a callback to remember it. */
+  savedPhase?: number
+  onPhaseView: (index: number | null) => void
 }) {
-  const [picked, setPicked] = useState<number | null>(null)
+  // The stepper has the phases plus "Done"; a saved phase that no longer exists (a resave) means the current phase.
+  const [picked, setPickedState] = useState<number | null>(() => pickPhase(savedPhase, (plan?.plan.phases.length ?? 0) + 1))
+  const setPicked = (n: number | null) => {
+    setPickedState(n)
+    onPhaseView(n)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const stepsRef = useRef<HTMLOListElement>(null)

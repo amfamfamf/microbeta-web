@@ -1088,3 +1088,15 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Confirm is only the fallback after reading (red flag or a missing detail): "Your words", one card per injury,
   "Make my recovery plan(s)"; Cancel and "Change what I wrote" return to the text field with the words. Saved
   injuries cannot be edited anywhere else.
+
+## Recovery plan: tabs and a closed "Edit injuries" (2026-12-02)
+- Under the H1: a small ghost button "Edit injuries" (the field is closed by default). Tapping it opens the card with
+  the user's words, "Update my plan" and a ghost "Cancel" (closes it, drops typed text). It also stays open while text
+  is being typed or saved, and after a nav switch with unsent text. First visit (no injuries): the field is shown
+  directly. The old hint lines under the button are gone.
+- With two or more injuries: a row of tabs (`.rec-tabs`, pill chips, scrolls sideways; the selected one is `--primary`),
+  one per injury name ("Hamstring", "Right ankle", "Wrist"); only that injury's plan is shown. Arrow keys move between
+  tabs. One injury: no tabs.
+- Remembered per user in localStorage (`src/lib/recoveryView.ts`, ids and numbers only): the selected tab, and per
+  injury the phase being viewed in the stepper (not the progress). It survives a reload, closing the app and a nav
+  switch. A tab or phase that no longer exists (after a resave) falls back to the first tab / the current phase.
