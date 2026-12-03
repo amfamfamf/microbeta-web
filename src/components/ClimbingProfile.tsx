@@ -326,7 +326,7 @@ function DaysPicker({ value, onChange }: { value: string; onChange: (v: string) 
   return (
     <div className="field-stack">
       <span className="field-label" id={id}>
-        Days a week you train
+        Days a week you climb
       </span>
       <div className="days-picker" role="radiogroup" aria-labelledby={id}>
         {[1, 2, 3, 4, 5, 6, 7].map((d) => (

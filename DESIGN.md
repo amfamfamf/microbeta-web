@@ -937,7 +937,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
     your 1-rep-max pull-up and finger hang against your body weight.". Under it, "Sex" (v1.32, optional select: Not set / Male / Female; hint "Sets your strength
     targets"; half width). Units default to ft/lb for US English, else cm/kg; the last choice is remembered (`ss-units`);
     switching converts every value, the 1RM loads included.
-  - Climbing: "Hardest grade you can send in 1–2 sessions" (hint "Your current level, not your all-time best"; VB–V17 select) and "Days a week you train": seven 40 px `.day-btn` buttons in
+  - Climbing: "Hardest grade you can send in 1–2 sessions" (hint "Your current level, not your all-time best"; VB–V17 select) and "Days a week you climb": seven 40 px `.day-btn` buttons in
     one row (role radiogroup, the chosen one `--primary`; tap the chosen one again to clear; arrows move the choice,
     one tab stop).
   - Strength ("optional"): muted "The plan compares these with rough targets for your grade. Fill in any you have
