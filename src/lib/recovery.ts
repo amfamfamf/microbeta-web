@@ -213,13 +213,12 @@ export function ticked(r: RecoveryPlanRow, i: number): number[] {
   return Array.isArray(a) ? a.filter((x) => Number.isInteger(x)) : []
 }
 
-/** "Move to next phase" is on only when every check of the current phase is ticked. */
+/** "Move to next phase" is always on while there is a phase (checks are optional; a red flag turns it off). */
 export function canAdvance(r: RecoveryPlanRow): boolean {
   if (r.red_flag || isDone(r)) return false
   const phase = r.plan.phases[r.phase_index]
   if (!phase) return false
-  const t = new Set(ticked(r, r.phase_index))
-  return phase.checks.every((_, k) => t.has(k))
+  return true
 }
 
 export const canGoBack = (r: RecoveryPlanRow) => !r.red_flag && r.phase_index > 0

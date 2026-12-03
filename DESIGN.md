@@ -1138,3 +1138,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Why this plan fits you, in order: Your recent attempts; Your climbing profile (grade and days text, strength text and
   badges, "Edit climbing profile"); Your injuries ("Edit injuries"); then "Last updated <date> at <time>" in local time.
 - The "Updated … · N days a week" line under the Training plan title is removed.
+
+### Recovery: move freely between phases (2026-12-03)
+- "Move to next phase" is always enabled (not on a red flag). The checks are optional tick boxes under the legend
+  "Checks"; the hint says ticking is optional. The pinned bar holds "Move to next phase" (primary) and, from phase 2,
+  a ghost "Go back a phase". On the last phase, next marks the injury done; from done, "Go back a phase" returns to the
+  last phase. This replaces the "Tick every check to move on" rule above (the backend accepts next without all checks).

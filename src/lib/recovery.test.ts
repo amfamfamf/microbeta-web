@@ -58,11 +58,10 @@ test('steps: phases then Done; before the index done, at it current, after it fu
   assert.ok(!isDone(row(2, [])))
 })
 
-test('canAdvance: only when every check of the current phase is ticked', () => {
-  assert.equal(canAdvance(row(0, [[0], [], []])), false)
+test('canAdvance: any phase, ticked or not; not when done or red flag', () => {
+  assert.equal(canAdvance(row(0, [[0], [], []])), true)
   assert.equal(canAdvance(row(0, [[1, 0], [], []])), true)
-  assert.equal(canAdvance(row(1, [[0, 1], [0, 2], []])), false)
-  assert.equal(canAdvance(row(0, [])), false) // missing checks_done
+  assert.equal(canAdvance(row(0, [])), true) // missing checks_done
   assert.equal(canAdvance(row(3, [[0, 1], [0, 1, 2], [0, 1]])), false) // done
   assert.equal(canAdvance(row(0, [[0, 1]], { red_flag: true })), false)
   assert.equal(canGoBack(row(0, [])), false)

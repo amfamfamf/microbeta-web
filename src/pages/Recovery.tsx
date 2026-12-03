@@ -797,7 +797,7 @@ function PhaseView({
         <List title="Recovery exercises" items={p.prevention} tone="prevention" />
       </div>
       <fieldset className="rec-checks" aria-describedby={readOnly ? undefined : checksId}>
-        <legend>Checks to move on</legend>
+        <legend>Checks</legend>
         {p.checks.map((c, k) => (
           <label key={k} className="rec-check">
             <input
@@ -826,7 +826,7 @@ function PhaseView({
             )}
           </div>
           <p id={checksId} className="muted small rec-hint">
-            {ready ? 'All checks ticked. You can move on.' : 'Tick every check to move on.'}
+            Ticking the checks is optional. They help you see when you are ready.
           </p>
         </>
       )}
