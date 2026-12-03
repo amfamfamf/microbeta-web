@@ -793,7 +793,6 @@ function PhaseView({
   const p = plan.plan.phases[index]
   const done = new Set(ticked(plan, index))
   const ready = canAdvance(plan)
-  const checksId = useId()
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
       <h3>
@@ -804,7 +803,7 @@ function PhaseView({
         <List title="Training plan avoids" items={p.avoid} tone="avoid" />
         <List title="Recovery exercises" items={p.prevention} tone="prevention" />
       </div>
-      <fieldset className="rec-checks" aria-describedby={readOnly ? undefined : checksId}>
+      <fieldset className="rec-checks">
         <legend>Checks</legend>
         {p.checks.map((c, k) => (
           <label key={k} className="rec-check">
@@ -833,9 +832,6 @@ function PhaseView({
               Next phase
             </button>
           </div>
-          <p id={checksId} className="muted small rec-hint">
-            Ticking the checks is optional. They help you see when you are ready.
-          </p>
         </>
       )}
     </div>
