@@ -624,11 +624,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const tipsOnVideo = top != null
   // Every result view: video (open cue on it), then "Why you fell" and the safety note, so the cue's title and
   // text are visible without scrolling.
-  const safety = result.safety_note ? (
-    <div className="banner warn" role="note">
-      <strong>Safety:</strong> {result.safety_note}
-    </div>
-  ) : null
+  // User (2026-12-02): never show the safety note, on sends or attempts; everyone already knows it.
+  const safety = null
   // The Details sheet (fill) has no "Why you fell": the why card on the video says it.
   const fallLine =
     !fill && !(full && multi) && cur.fall ? (
@@ -956,9 +953,9 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               {fill && typeof actions !== 'function' && (
                 <button
                   type="button"
-                  className={'vc-icon' + (result.safety_note ? ' has-note' : '') + (overlayOn ? '' : ' vc-gone')}
-                  aria-label={result.safety_note ? 'Details (includes a safety note)' : 'Details'}
-                  title="Safety, practice ideas, analysis details"
+                  className={'vc-icon' + (overlayOn ? '' : ' vc-gone')}
+                  aria-label="Details"
+                  title="Practice ideas, analysis details"
                   aria-haspopup="dialog"
                   onClick={() => setDetailsOpen('all')}
                 >
@@ -969,7 +966,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             <div className="vc-side end">
               {overlayOn &&
                 (typeof actions === 'function'
-                  ? actions({ open: (section) => setDetailsOpen(section), safetyNote: !!result.safety_note, clean })
+                  ? actions({ open: (section) => setDetailsOpen(section), safetyNote: false, clean })
                   : actions)}
             </div>
           </div>
