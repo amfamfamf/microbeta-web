@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, gapText, planError, restDaysLabel, ruleNotes, sessionLength, strengthChip, trainingDays, type PlanSession } from './plan.ts'
+import { blockText, gapText, planError, restDaysLabel, ruleNotes, sessionLength, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -48,4 +48,32 @@ test('v1.39 strength chip: grade + percentile; below a band shows the grade only
   })
   assert.equal(strengthChip({ test: 'finger_1rm_added_kg', value: 1.1, grade: 'V5', percentile: 40, gap: true, target_for_your_grade: 1.25 }).target, 'Target for your grade: 1.25 × bodyweight')
   assert.equal(strengthChip({ test: 'pullups_max', value: 6, grade: 'V4', percentile: 55, gap: true, target_for_your_grade: 10 }).target, 'Target for your grade: 10 in a row')
+})
+
+const mkPlan = (over: Partial<Plan> = {}): Plan => ({
+  version: 1, status: 'full', days_per_week: 3, text_source: 'template', focus: [], gaps: [], excluded: [], see_physio: [],
+  sessions: [{ day: 1, kind: 'climb', title: 'Climbing + Feet drills', minutes: 60, blocks: [], note: '' }],
+  ...over,
+})
+
+test('whyPlan: grade, attempts, strength and injuries, each only from the data', () => {
+  const plan = mkPlan({
+    focus: [{ category: 'Feet', count: 4, why: '4 of your cues in the last 30 days were about feet.' }],
+    strength: [{ test: 'pullup_1rm_added_kg', value: 1.2, grade: 'V6', percentile: 70, gap: true, target_for_your_grade: 1.3 }, { test: 'finger_1rm_added_kg', value: 1, grade: 'V4', percentile: 40, gap: false, target_for_your_grade: null }],
+    excluded: [{ exercise_id: 'c', name: 'Campus board', reason: 'x' }],
+  })
+  const w = whyPlan(plan, { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left', status: 'current' }] } })
+  assert.deepEqual(w.map((x) => x.key), ['grade', 'attempts', 'strength', 'injuries'])
+  assert.equal(w[0].text, 'The plan is built for V5 and your 3 training days a week.')
+  assert.equal(w[1].text, '4 of your cues in the last 30 days were about feet. Your sessions have feet drills for that.')
+  assert.equal(w[2].text, '1 of your 2 tests is below the target for your grade, so the plan trains it.')
+  assert.equal(w[3].text, 'The plan takes your left wrist into account, so Campus board is not in it.')
+})
+
+test('whyPlan: no grade, no attempts, no strength, no inputs → only what is known; no safety words', () => {
+  const w = whyPlan(mkPlan(), null)
+  assert.deepEqual(w.map((x) => x.key), ['attempts', 'strength']) // no grade and no inputs: no grade, no injuries line
+  const none = whyPlan(mkPlan(), { profile: { max_grade: 'V3', injuries: [] } })
+  assert.equal(none.find((x) => x.key === 'injuries')?.text, 'No injuries are on file. Add them on the Recovery plan page and this plan adjusts.')
+  for (const x of [...w, ...none]) assert.doesNotMatch(x.text, /physio|doctor|warm up|safety|careful/i)
 })

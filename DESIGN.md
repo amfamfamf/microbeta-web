@@ -979,20 +979,22 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   then "Saved. Your plan is up to date." (or "Saved. Your plan updates within a minute." if the call failed). The
   strength badges in the form refresh from the new plan.
 - Plan view, top to bottom:
-  - the head row; `see_physio` lines in a `.banner.warn` (plus "This plan has no climbing sessions until then." when
-    status is `see_physio`);
-  - "Your week" card: one line per training day, "Day 1 – Feet and climbing" (day number semibold, muted dash, the
-    session title), rest days left out; under a hairline, muted "3 rest days" ("1 rest day"; 7 minus the training
-    days). No training days: "No training days this week." (`trainingDays`, `restDaysLabel` in `lib/plan.ts`).
-  - "Your strength": one compact badge per entered test (`--surface-2`, wrapping row). Older plans without
-    `strength` show the old "Strength gaps" card instead.
-  - cards "What to work on" (focus) and "Left out for safety" (name + reason);
-  - "Session details": training days only, in day order. Each card: the session title (16/22) with its length on the
-    right, the blocks ("name … 4 × 3 a side · rest 2 min"), and under a hairline the fixed safety lines
-    (`session.rule_notes`: "Leave 48 h between hangboard days.", "Warm up your right shoulder well.", physio lines)
-    as small muted lines. No day label, no description text, no rest-day cards; no lines when there are none.
-  - No summary paragraph and no disclaimer box on this page (v1.39 plans have neither; old rows are ignored). Recovery
-    plans keep their disclaimer.
+  - the head row;
+  - one line (15/22): "This plan is personalized to your grade, strength, injuries and recently uploaded
+    attempts.";
+  - "Your week": one row per training day (rest days left out) as a `<details>` card, closed at first: "Day 1" (semibold),
+    the session title (16/22 semibold), the length on the right (muted) and a chevron. Opening shows the blocks ("name …
+    4 × 3 a side · rest 2 min") under a hairline. Under the list, a muted "3 rest days" ("1 rest day"). No training
+    days: "No training days this week.";
+  - card "Why this plan fits you" (`.plan-why`), from the plan and `training_plans.inputs` only (`whyPlan` in
+    `lib/plan.ts`): **Your grade** ("built for V5 and your 4 training days a week", needs `inputs.profile.max_grade`);
+    **Your recent attempts** (each focus category's "N of your cues in the last 30 days were about feet." plus "Your
+    sessions have feet drills for that." only when a session title names it; else "no coaching tips from your recent
+    attempts yet"); **Your strength** (how many tests are below the target for the grade, then the strength badges);
+    **Your injuries** (the injuries on file, and the exercises left out because of them, by name, no reasons; or "No
+    injuries are on file. Add them on the Recovery plan page…"). Never a safety line.
+  - No "What to work on", no "Left out for safety", no `see_physio` banner, no `rule_notes`, no summary paragraph and no
+    disclaimer on this page: the Recovery plan page owns the warnings.
 - Last, under a `--border` hairline: wide ghost "Give feedback" → the feature-request sheet in plan mode (title "Give
   feedback", placeholder "What would make your training plan better?"; `feature_requests` with job_id null and the
   body prefixed "[plan] "; "Thanks — we read all feedback.").

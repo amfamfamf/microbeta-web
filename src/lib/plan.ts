@@ -43,10 +43,17 @@ export interface Plan {
   /** v1.39. Missing on older rows. */
   strength?: StrengthGrade[]
 }
+/** `training_plans.inputs`: what the rebuild used (the profile, with its injuries, and the recent cue counts). */
+export interface PlanInputs {
+  profile?: { max_grade?: string | null; injuries?: { area?: string; side?: string | null; status?: string }[] | null }
+  cue_counts?: Record<string, number>
+}
 export interface PlanRow {
   id: string
   plan: Plan
   created_at: string
+  /** Missing on rows read without it. */
+  inputs?: PlanInputs | null
 }
 
 /** The fixed disclaimer, shown when a plan somehow lacks it (every plan view shows one). */
@@ -144,4 +151,71 @@ export function strengthChip(s: StrengthGrade): { title: string; percentile: str
     percentile: !below && s.percentile != null ? `Stronger than about ${Math.round(s.percentile)}% of climbers` : null,
     target: s.gap && s.target_for_your_grade != null ? `Target for your grade: ${strengthTarget(s.test, s.target_for_your_grade)}` : null,
   }
+}
+
+// ── "Why this plan fits you" ─────────────────────────────────────────────────────────────────────────────────────
+
+export interface WhyItem {
+  key: 'grade' | 'attempts' | 'strength' | 'injuries'
+  title: string
+  text: string
+}
+
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
+/** "left wrist" / "wrist" from an injury row; null when it has no area. */
+function injuryName(i: { area?: string; side?: string | null }): string | null {
+  if (!i || typeof i.area !== 'string' || !i.area) return null
+  const side = i.side === 'left' || i.side === 'right' ? `${i.side} ` : ''
+  return `${side}${i.area.replace(/_/g, ' ')}`
+}
+
+/**
+ * Why the plan fits this climber, from what the plan and its inputs actually say: the grade and days, the cue
+ * categories of the last 30 days of attempts (and whether a session has drills for them), the strength tests, and the
+ * injuries on file. Nothing is said that the data does not back; no safety lines (Recovery owns those).
+ */
+export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
+  const out: WhyItem[] = []
+  const grade = inputs?.profile?.max_grade
+  if (grade) out.push({ key: 'grade', title: 'Your grade', text: `The plan is built for ${grade} and your ${plan.days_per_week} training days a week.` })
+
+  if (plan.focus.length > 0) {
+    const cats = plan.focus.map((f) => f.category.toLowerCase())
+    const drills = plan.focus.filter((f) => plan.sessions.some((s) => s.title.toLowerCase().includes(f.category.toLowerCase()))).map((f) => f.category.toLowerCase())
+    out.push({
+      key: 'attempts',
+      title: 'Your recent attempts',
+      text: `${plan.focus.map((f) => f.why).join(' ')}${drills.length ? ` Your sessions have ${list(drills)} drills for that.` : ` That points the plan at ${list(cats)}.`}`,
+    })
+  } else {
+    out.push({ key: 'attempts', title: 'Your recent attempts', text: 'There are no coaching tips from your recent attempts yet. Upload attempts and your plan will adjust.' })
+  }
+
+  const st = plan.strength ?? []
+  if (st.length > 0) {
+    const gaps = st.filter((g) => g.gap).length
+    out.push({
+      key: 'strength',
+      title: 'Your strength',
+      text: gaps > 0 ? `${gaps === st.length ? (gaps === 1 ? 'Your test is' : 'Your tests are') : `${gaps} of your ${st.length} tests ${gaps === 1 ? 'is' : 'are'}`} below the target for your grade, so the plan trains ${gaps === 1 ? 'it' : 'them'}.` : 'Your tests meet the target for your grade.',
+    })
+  } else {
+    out.push({ key: 'strength', title: 'Your strength', text: 'Add your strength tests in your climbing profile and the plan will use them.' })
+  }
+
+  const inj = (inputs?.profile?.injuries ?? []).map(injuryName).filter((x): x is string => !!x)
+  if (inputs) {
+    const names = [...new Set(inj)]
+    const left = plan.excluded.map((x) => x.name)
+    out.push({
+      key: 'injuries',
+      title: 'Your injuries',
+      text:
+        names.length === 0
+          ? 'No injuries are on file. Add them on the Recovery plan page and this plan adjusts.'
+          : `The plan takes your ${list(names)} into account${left.length ? `, so ${list(left)} ${left.length === 1 ? 'is' : 'are'} not in it` : ''}.`,
+    })
+  }
+  return out
 }

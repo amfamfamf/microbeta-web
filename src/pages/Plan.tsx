@@ -6,7 +6,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { blockText, gapText, restDaysLabel, ruleNotes, sessionLength, trainingDays, type Plan as PlanData, type PlanRow } from '../lib/plan'
+import { blockText, restDaysLabel, sessionLength, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 
 /**
@@ -15,8 +15,8 @@ import { requireSupabase } from '../lib/supabase'
  * - With a plan: the server rebuilds it whenever an input changes, so there is no "make a new plan" button. After a
  *   save in "Edit climbing profile" the page calls POST /plans at once ("Updating your plan…") and shows the result;
  *   a rebuild from elsewhere (a new climb, an injury) arrives over Realtime.
- * - Top: the training days ("Day 1 – Feet and climbing") and the rest-day count; then strength badges, what to work
- *   on, what was left out, and "Session details" (training days only: title, length, blocks, the safety lines).
+ * - Top: one line saying the plan is personalized (grade, strength, injuries, recent attempts); then the sessions as
+ *   a summary list, each opening to its breakdown; last, "Why this plan fits you". No warnings here: Recovery owns them.
  */
 export function Plan() {
   const { session } = useAuth()
@@ -34,7 +34,7 @@ export function Plan() {
     let live = true
     const sb = requireSupabase()
     sb.from('training_plans')
-      .select('id, plan, created_at')
+      .select('id, plan, created_at, inputs')
       .order('created_at', { ascending: false })
       .limit(1)
       .then((t) => {
@@ -47,7 +47,7 @@ export function Plan() {
       .channel(`plans-${uid}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'training_plans', filter: `user_id=eq.${uid}` }, (payload) => {
         const r = payload.new as PlanRow
-        if (r?.id && r.plan) setRow((prev) => (prev && prev.created_at > r.created_at ? prev : { id: r.id, plan: r.plan, created_at: r.created_at }))
+        if (r?.id && r.plan) setRow((prev) => (prev && prev.created_at > r.created_at ? prev : { id: r.id, plan: r.plan, created_at: r.created_at, inputs: r.inputs }))
       })
       .subscribe()
     return () => {
@@ -80,6 +80,7 @@ export function Plan() {
     const { plan_id, plan } = await makePlan(session!.access_token)
     logEvent('plan_made', { status: plan.status, days: plan.days_per_week, source: plan.text_source })
     setRow((prev) => (prev?.id === plan_id ? prev && { ...prev, plan } : { id: plan_id, plan, created_at: new Date().toISOString() }))
+    setNonce((n) => n + 1) // the POST answer has no `inputs`: read the row again for the "why"
   }
 
   // No plan yet: the setup form. "Make my plan" saves the profile, then builds the plan.
@@ -111,9 +112,10 @@ export function Plan() {
 
   const plan = row.plan
   const updated = new Date(row.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-  const days = trainingDays(plan)
   const rest = restDaysLabel(plan)
+  const training = plan.sessions.filter((s) => s.kind !== 'rest').sort((a, b) => a.day - b.day)
   const strength = plan.strength ?? null
+  const why = whyPlan(plan, row.inputs)
 
   return (
     <div className="stack plan-page">
@@ -137,100 +139,42 @@ export function Plan() {
         </button>
       </div>
 
-      {plan.see_physio.length > 0 && (
-        <div className="banner warn" role="note">
-          {plan.see_physio.map((s, i) => (
-            <p key={i}>{s.text}</p>
-          ))}
-          {plan.status === 'see_physio' && <p>This plan has no climbing sessions until then.</p>}
-        </div>
-      )}
+      <p className="plan-personal">This plan is personalized to your grade, strength, injuries and recently uploaded attempts.</p>
 
-      <section className="card plan-summary-card" aria-labelledby="pl-days">
-        <h2 id="pl-days">Your week</h2>
-        {days.length > 0 ? (
-          <ul className="plan-daylist">
-            {days.map((d) => (
-              <li key={d.day}>
-                <span className="plan-daylist-n">Day {d.day}</span>
-                <span className="plan-daylist-dash" aria-hidden>
-                  –
-                </span>
-                <span>{d.title}</span>
-              </li>
+      <section className="plan-week" aria-labelledby="pl-week">
+        <h2 id="pl-week">Your week</h2>
+        {training.length > 0 ? (
+          <ol className="plan-days">
+            {training.map((s) => (
+              <Session key={s.day} s={s} />
             ))}
-          </ul>
+          </ol>
         ) : (
           <p className="muted">No training days this week.</p>
         )}
         {rest && <p className="muted small plan-rest">{rest}</p>}
       </section>
 
-      {strength && strength.length > 0 ? (
-        <section className="plan-strength" aria-labelledby="pl-strength">
-          <h2 id="pl-strength">Your strength</h2>
-          <ul className="plan-strength-row">
-            {strength.map((g) => (
-              <li key={g.test}>
-                <StrengthBadge g={g} compact />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        // Older plans (before v1.39) have no `strength`: their gap list, as before.
-        !strength &&
-        plan.gaps.length > 0 && (
-          <section className="card plan-section" aria-labelledby="pl-gaps">
-            <h2 id="pl-gaps">Strength gaps</h2>
-            <ul className="plan-list">
-              {plan.gaps.map((g) => (
-                <li key={g.test}>{gapText(g)}</li>
-              ))}
-            </ul>
-          </section>
-        )
-      )}
-
-      {plan.focus.length > 0 && (
-        <section className="card plan-section" aria-labelledby="pl-focus">
-          <h2 id="pl-focus">What to work on</h2>
+      {why.length > 0 && (
+        <section className="card plan-section plan-why" aria-labelledby="pl-why">
+          <h2 id="pl-why">Why this plan fits you</h2>
           <ul className="plan-list">
-            {plan.focus.map((f) => (
-              <li key={f.category}>
-                <strong>{f.category}</strong>
-                <span className="muted small">{f.why}</span>
+            {why.map((w) => (
+              <li key={w.key}>
+                <strong>{w.title}</strong>
+                <span>{w.text}</span>
+                {w.key === 'strength' && strength && strength.length > 0 && (
+                  <ul className="plan-strength-row">
+                    {strength.map((g) => (
+                      <li key={g.test}>
+                        <StrengthBadge g={g} compact />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {plan.excluded.length > 0 && (
-        <section className="card plan-section" aria-labelledby="pl-excl">
-          <h2 id="pl-excl">Left out for safety</h2>
-          <ul className="plan-list">
-            {plan.excluded.map((x) => (
-              <li key={x.exercise_id}>
-                <strong>{x.name}</strong>
-                <span className="muted small">{x.reason}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {days.length > 0 && (
-        <section className="plan-week" aria-labelledby="pl-week">
-          <h2 id="pl-week">Session details</h2>
-          <ol className="plan-days">
-            {plan.sessions
-              .filter((s) => s.kind !== 'rest')
-              .sort((a, b) => a.day - b.day)
-              .map((s) => (
-                <Session key={s.day} s={s} />
-              ))}
-          </ol>
         </section>
       )}
 
@@ -272,32 +216,32 @@ export function Plan() {
   )
 }
 
-/** One training session: title and length, the exercise blocks, and only the fixed safety lines (no description). */
+/** One training session as a summary row (day, title, length) that opens to its blocks. */
 function Session({ s }: { s: PlanData['sessions'][number] }) {
-  const notes = ruleNotes(s)
   return (
-    <li className="card plan-day">
-      <div className="plan-day-head">
-        <h3>{s.title}</h3>
-        <span className="muted small">{sessionLength(s)}</span>
-      </div>
-      {s.blocks.length > 0 && (
-        <ul className="plan-blocks">
-          {s.blocks.map((b, i) => (
-            <li key={i}>
-              <span>{b.name}</span>
-              <span className="muted small">{blockText(b)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {notes.length > 0 && (
-        <ul className="plan-rules small">
-          {notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      )}
+    <li>
+      <details className="card plan-day">
+        <summary className="plan-day-head">
+          <span className="plan-day-n">Day {s.day}</span>
+          <span className="plan-day-title">{s.title}</span>
+          <span className="muted small plan-day-len">{sessionLength(s)}</span>
+          <svg className="plan-day-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </summary>
+        {s.blocks.length > 0 ? (
+          <ul className="plan-blocks">
+            {s.blocks.map((b, i) => (
+              <li key={i}>
+                <span>{b.name}</span>
+                <span className="muted small">{blockText(b)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted small">No exercises listed.</p>
+        )}
+      </details>
     </li>
   )
 }

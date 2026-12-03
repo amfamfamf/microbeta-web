@@ -1400,12 +1400,21 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .plan-list li { display: flex; flex-direction: column; gap: 2px; }
 .plan-week { display: flex; flex-direction: column; gap: 10px; }
 .plan-days { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.plan-day { display: flex; flex-direction: column; gap: 8px; }
-.plan-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.plan-personal { margin: 0; font: 400 15px/22px var(--font-ui); color: var(--text); }
+.plan-day { padding-block: 0; }
+.plan-day[open] { padding-bottom: 14px; }
+.plan-day-head { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; list-style: none; }
+.plan-day-head::-webkit-details-marker { display: none; }
+.plan-day-head:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+.plan-day-n { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.plan-day-title { flex: 1; min-width: 0; font: 600 16px/22px var(--font-ui); }
+.plan-day-len { flex: none; }
+.plan-day-chev { flex: none; color: var(--text-muted); transition: transform var(--motion-fast, 120ms) var(--ease-standard); }
+.plan-day[open] .plan-day-chev { transform: rotate(180deg); }
+.plan-day .plan-blocks { padding-top: 4px; border-top: 1px solid var(--border); margin-top: 0; padding-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .plan-day-chev { transition: none; } }
 .plan-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .plan-blocks li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-/* The fixed safety lines (v1.39 rule_notes): small, muted, a hairline above. */
-.plan-rules { margin: 0; padding: 8px 0 0; list-style: none; border-top: 1px solid var(--border); color: var(--text-muted); display: flex; flex-direction: column; gap: 2px; }
 /* Strength badge (a small win): under a saved test in the profile form, and as chips on the plan page. */
 .strength-badge {
   align-self: flex-start; display: inline-flex; flex-direction: column; gap: 1px; margin-top: 2px; padding: 6px 12px;
