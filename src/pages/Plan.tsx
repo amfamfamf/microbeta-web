@@ -207,6 +207,9 @@ export function Plan() {
               <li key={w.key}>
                 <strong>{w.title}</strong>
                 <span>{w.text}</span>
+                <Link className="btn small ghost plan-why-cta" to="/groups/new">
+                  Add attempts
+                </Link>
               </li>
             ))}
             <li key="profile">

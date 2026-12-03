@@ -1144,3 +1144,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   "Checks"; the hint says ticking is optional. The pinned bar holds "Move to next phase" (primary) and, from phase 2,
   a ghost "Go back a phase". On the last phase, next marks the injury done; from done, "Go back a phase" returns to the
   last phase. This replaces the "Tick every check to move on" rule above (the backend accepts next without all checks).
+
+### Next phase ticks the checks; "Add attempts" (2026-12-03)
+- "Move to next phase": the server ticks every check of the phase being left (contract v1.41) and returns `checks_done`;
+  the page takes the returned row, shows the new current phase (not a picked past phase) and scrolls to its top. Back
+  leaves the ticks as they are.
+- Why this plan fits you, "Your recent attempts": a small ghost "Add attempts" link to /groups/new (the add-videos flow),
+  shown with or without recent attempts.

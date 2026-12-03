@@ -648,6 +648,8 @@ function InjuryCard({
       if (kind === 'phase') {
         setPicked(null)
         onReload()
+        // Show the new phase from its top.
+        requestAnimationFrame(() => document.getElementById(headId)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
       }
     },
     onFail: (e: unknown, server: RecoveryPlanRow) => {
