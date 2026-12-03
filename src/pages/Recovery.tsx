@@ -1,9 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBox, Spinner } from '../components/Layout'
-import { MoreMenu } from '../components/MoreMenu'
 import { LazyClimb } from '../components/sensei/lazy'
-import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchInjury, patchRecoveryPlan } from '../lib/api'
+import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { DISCLAIMER } from '../lib/plan'
 import {
@@ -11,12 +9,11 @@ import {
   AREAS,
   canAdvance,
   canGoBack,
-  changesPlan,
   draftMissing,
   injuryBody,
-  injuryPatch,
   MOVEMENTS_MAX,
   RED_FLAG_TEXT,
+  sameWords,
   SEVERITIES,
   SEVERITY_LABEL,
   SIDE_LABEL,
@@ -43,7 +40,7 @@ type Flow =
   | null
   | { step: 'describe'; text: string }
   | { step: 'reading'; text: string }
-  | { step: 'confirm'; drafts: Draft[]; redFlag: boolean; unread: boolean; editing: Injury | null; saving: boolean }
+  | { step: 'confirm'; drafts: Draft[]; redFlag: boolean; unread: boolean; replaces: string[]; saving: boolean }
   | { step: 'writing' }
 
 /** One label for the whole wait (reading, saving, writing the plans): the sensei screen says the same. */
@@ -53,7 +50,7 @@ const errDetail = (e: unknown) => (e as { detail?: string } | null)?.detail
 
 /**
  * Recovery (contract v1.38): tell us about an injury in your own words → confirm the fields → a phased recovery plan
- * per injury (stepper, Do / Avoid / Prevention, checks to move on). Reads `injuries` and `recovery_plans` directly;
+ * per injury (stepper, Avoid / Recovery exercises, checks to move on). Reads `injuries` and `recovery_plans` directly;
  * every write goes through the API. No analytics events (none exist for this yet, and the text is never sent).
  */
 export function Recovery() {
@@ -67,15 +64,13 @@ export function Recovery() {
   // Describe text, the running extract and the Confirm draft are kept outside the page (see recoveryDraft.ts).
   const kept = useSyncExternalStore(recoveryDraft.subscribe, () => recoveryDraft.get(uid))
   const [writing, setWriting] = useState(false)
-  const [busy, setBusy] = useState(false)
   const flowError = kept.error
-  const setFlowError = (e: string | null) => recoveryDraft.setError(uid, e)
   /** Per injury: why its plan is missing or stale (shown on its card with a "make" button). */
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [focusId, setFocusId] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = 'Recovery · Sendsei'
+    document.title = 'Recovery plan · Sendsei'
   }, [])
 
   useEffect(() => {
@@ -98,12 +93,6 @@ export function Recovery() {
   }, [nonce])
 
   // After a plan is written, bring its card into view and put focus on its title.
-  // A saved edit of an injury that is gone (deleted elsewhere): drop it.
-  const savedEditId = kept.flow?.step === 'confirm' ? kept.flow.editingId : null
-  const stale = savedEditId != null && injuries != null && !injuries.some((i) => i.id === savedEditId)
-  useEffect(() => {
-    if (stale) recoveryDraft.clear(uid)
-  }, [stale, uid])
   // The store finished saving/writing while the page was away (or mounted from before): read the injuries and plans again.
   const prevStep = useRef(kept.flow?.step)
   useEffect(() => {
@@ -111,7 +100,7 @@ export function Recovery() {
     prevStep.current = kept.flow?.step
     if (!kept.flow && (was === 'writing' || was === 'reading' || (was === 'confirm' && !kept.error))) setNonce((n) => n + 1)
   }, [kept.flow, kept.error])
-  const flow = writing || (kept.flow != null && !stale)
+  const flow = writing || kept.flow?.step === 'confirm'
   useEffect(() => {
     if (!focusId || flow) return
     const el = document.getElementById(`injury-${focusId}`)
@@ -161,6 +150,13 @@ export function Recovery() {
       setInjuries((list) => [injury, ...(list ?? [])])
       return injury
     },
+    // The new injuries are saved: the old ones and their plans go (a resave replaces them).
+    replace: async (ids: string[]) => {
+      if (ids.length === 0) return
+      await Promise.allSettled(ids.map((id) => deleteInjury(token, id)))
+      setInjuries((list) => (list ?? []).filter((i) => !ids.includes(i.id)))
+      setPlans((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !ids.includes(id))))
+    },
     // One LLM call each (about 10 s): run them together, not one after another.
     plan: async (list: Injury[]) => {
       await Promise.allSettled(
@@ -180,128 +176,91 @@ export function Recovery() {
   // The extract keeps running if the user leaves; its result lands in the store and shows on return. When every injury
   // is clear and there is no red flag, they are saved and their plans written without the Confirm screen.
   const onContinue = (text: string) => {
-    void recoveryDraft.startExtract(uid, text, { ...io, extract: (t) => extractInjury(token, t) })
-  }
-
-  /** Confirm for an existing injury (new injuries go through `recoveryDraft.submit`). */
-  const onSaveEdit = async (draft: Draft, editing: Injury) => {
-    setBusy(true)
-    setFlowError(null)
-    try {
-      const patch = injuryPatch(editing, draft)
-      const saved = Object.keys(patch).length ? await patchInjury(token, editing.id, patch) : editing
-      setInjuries((list) => (list ?? []).map((i) => (i.id === saved.id ? saved : i)))
-      if (changesPlan(patch) && plans[saved.id]) setNote(saved.id, 'You changed the details. The plan below was made from the old ones.')
-      setBusy(false)
-      recoveryDraft.clear(uid)
-      setFocusId(saved.id)
-    } catch (e) {
-      setFlowError(errMsg(e))
-      setBusy(false)
-    }
+    void recoveryDraft.startExtract(uid, text, { ...io, extract: (t) => extractInjury(token, t), replaces: (injuries ?? []).map((i) => i.id) })
   }
 
   const empty = injuries.length === 0
-  const keptEditing = kept.flow?.step === 'confirm' && kept.flow.editingId ? (injuries.find((i) => i.id === (kept.flow as { editingId: string }).editingId) ?? null) : null
-  const shownFlow: Flow = writing || kept.flow?.step === 'writing'
-    ? { step: 'writing' }
-    : kept.flow && !stale
-      ? kept.flow.step === 'confirm'
-        ? { ...kept.flow, editing: keptEditing }
-        : kept.flow
-      : empty
-        ? { step: 'describe', text: '' }
-        : null
+  // The text box shows what the user typed, else what they last wrote (the newest injury's words; one save shares them).
+  const latest = injuries[0]?.text ?? ''
+  const typing = kept.flow?.step === 'describe' || kept.flow?.step === 'reading' ? kept.flow : null
+  const text = typing?.text ?? latest
+  const reading = kept.flow?.step === 'reading'
 
-  return (
-    <div className="stack recovery-page">
-      {shownFlow?.step === 'writing' ? (
+  if (writing || kept.flow?.step === 'writing')
+    return (
+      <div className="stack recovery-page">
         <div className="rec-writing" role="status" aria-live="polite">
           <LazyClimb className="ss-job" />
           <p className="rec-writing-title">{WRITING}</p>
           <p className="muted small">This takes up to 30 seconds.</p>
         </div>
-      ) : shownFlow?.step === 'describe' || shownFlow?.step === 'reading' ? (
-        <Describe
-          first={empty}
-          text={shownFlow.text}
-          busy={shownFlow.step === 'reading'}
-          error={flowError}
-          onText={(t) => recoveryDraft.setText(uid, t)}
-          onContinue={onContinue}
-          onCancel={empty ? undefined : () => recoveryDraft.clear(uid)}
-        />
-      ) : shownFlow?.step === 'confirm' ? (
+      </div>
+    )
+
+  // Fallback only: a red flag or a missing detail after reading the words.
+  if (kept.flow?.step === 'confirm')
+    return (
+      <div className="stack recovery-page">
         <Confirm
-          key={shownFlow.editing?.id ?? 'new'}
-          flow={shownFlow}
-          busy={busy || shownFlow.saving}
+          flow={kept.flow}
+          busy={kept.flow.saving}
           error={flowError}
           onDrafts={(d) => recoveryDraft.setDrafts(uid, d)}
-          onConfirm={(ds, editing) => (editing ? void onSaveEdit(ds[0], editing) : void recoveryDraft.submit(uid, io))}
+          onConfirm={() => void recoveryDraft.submit(uid, io)}
           onRewrite={() => recoveryDraft.rewrite(uid)}
-          onCancel={() => recoveryDraft.clear(uid)}
+          onCancel={() => recoveryDraft.rewrite(uid)}
         />
-      ) : (
-        <>
-          <div className="rec-head">
-            <h1>Recovery</h1>
-            <button type="button" className="btn small ghost" onClick={() => recoveryDraft.open(uid)}>
-              Add another injury
-            </button>
-          </div>
-          {injuries.map((i) => (
-            <InjuryCard
-              key={i.id}
-              injury={i}
-              plan={plans[i.id] ?? null}
-              note={notes[i.id] ?? null}
-              token={token}
-              onPlan={setPlan}
-              onReload={reload}
-              onMakePlan={() => writePlan(i)}
-              onEdit={() => recoveryDraft.edit(uid, i)}
-              onDeleted={() => {
-                setInjuries((list) => (list ?? []).filter((x) => x.id !== i.id))
-                setPlans((m) => {
-                  const next = { ...m }
-                  delete next[i.id]
-                  return next
-                })
-              }}
-            />
-          ))}
-          <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>
-        </>
-      )}
+      </div>
+    )
+
+  return (
+    <div className="stack recovery-page">
+      <Describe
+        has={!empty}
+        text={text}
+        unchanged={!empty && sameWords(text, latest)}
+        busy={reading}
+        error={flowError}
+        onText={(t) => recoveryDraft.setText(uid, t)}
+        onContinue={onContinue}
+      />
+      {injuries.map((i) => (
+        <InjuryCard
+          key={i.id}
+          injury={i}
+          plan={plans[i.id] ?? null}
+          note={notes[i.id] ?? null}
+          token={token}
+          onPlan={setPlan}
+          onReload={reload}
+          onMakePlan={() => writePlan(i)}
+        />
+      ))}
+      {!empty && <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>}
     </div>
   )
 }
 
-/** Step 1: the user's own words. */
+/** The top section: the user's own words. "Edit injuries" once there are plans; saving writes a new plan from the words. */
 function Describe({
-  first,
+  has,
   text,
+  unchanged,
   busy,
   error,
   onText,
   onContinue,
-  onCancel,
 }: {
-  first: boolean
+  has: boolean
   text: string
+  unchanged: boolean
   busy: boolean
   error: string | null
   onText: (text: string) => void
   onContinue: (text: string) => void
-  onCancel?: () => void
 }) {
   const id = useId()
-  const head = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    if (!first) head.current?.focus()
-  }, [first])
-  const ok = text.trim().length > 0 && text.trim().length <= TEXT_MAX
+  const ok = text.trim().length > 0 && text.trim().length <= TEXT_MAX && !unchanged
   return (
     <form
       className="stack rec-describe"
@@ -310,13 +269,11 @@ function Describe({
         if (ok && !busy) onContinue(text)
       }}
     >
-      <h1 ref={head} tabIndex={-1}>
-        Recovery
-      </h1>
-      {first && <p className="muted">Tell us what hurts. Sendsei writes a recovery plan, phase by phase.</p>}
+      <h1>Recovery plan</h1>
+      {!has && <p className="muted">Tell us what hurts. Sendsei writes a recovery plan, phase by phase.</p>}
       <div className="card stack rec-describe-card">
         <label className="rec-describe-label" htmlFor={id}>
-          Tell us about your injury
+          {has ? 'Edit injuries' : 'Tell us about your injury'}
         </label>
         <p id={`${id}-hint`} className="muted small rec-hint">
           Where does it hurt, which moves hurt, and how did it happen?
@@ -328,20 +285,19 @@ function Describe({
           rows={6}
           maxLength={TEXT_MAX}
           value={text}
+          readOnly={busy}
           placeholder="e.g. I fell off a boulder and landed on one leg. Both ankles hurt when I land or drop-knee."
           aria-describedby={`${id}-hint`}
           onChange={(e) => onText(e.target.value)}
         />
         <div className="rec-actions">
           <button type="submit" className="btn" disabled={!ok || busy}>
-            {busy ? WRITING : 'Continue'}
+            {busy ? WRITING : has ? 'Update my plan' : 'Continue'}
           </button>
-          {onCancel && (
-            <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>
-              Cancel
-            </button>
-          )}
         </div>
+        {has && (
+          <p className="muted small">{unchanged ? 'Change your words to get an updated plan. Progress on checks starts again.' : 'This replaces your current plan. Progress on checks starts again.'}</p>
+        )}
         <p className="small" role="status" aria-live="polite">
           {error && <span className="err">{error}</span>}
         </p>
@@ -403,7 +359,7 @@ function Confirm({
   busy: boolean
   error: string | null
   onDrafts: (d: Draft[]) => void
-  onConfirm: (d: Draft[], editing: Injury | null) => void
+  onConfirm: (d: Draft[]) => void
   onRewrite: () => void
   onCancel: () => void
 }) {
@@ -414,7 +370,6 @@ function Confirm({
   const many = ds.length > 1
   const missing = ds.map((d) => draftMissing(d))
   const ready = missing.every((m) => m.length === 0)
-  const editing = flow.editing
   const words = ds[0]?.text ?? ''
   return (
     <form
@@ -422,11 +377,11 @@ function Confirm({
       onSubmit={(e) => {
         e.preventDefault()
         setTried(true)
-        if (ready && !busy) onConfirm(ds, editing)
+        if (ready && !busy) onConfirm(ds)
       }}
     >
       <h1 ref={head} tabIndex={-1}>
-        {editing ? 'Edit injury' : 'Is this right?'}
+        Is this right?
       </h1>
       {flow.redFlag && <RedFlag />}
       {flow.unread && <p className="muted">We could not read the details. Pick them below.</p>}
@@ -434,11 +389,9 @@ function Confirm({
         <div className="rec-words">
           <p className="muted small">Your words</p>
           <p className="rec-quote">{words}</p>
-          {!editing && (
-            <button type="button" className="link-btn inline" onClick={onRewrite} disabled={busy}>
-              Change what I wrote
-            </button>
-          )}
+          <button type="button" className="link-btn inline" onClick={onRewrite} disabled={busy}>
+            Change what I wrote
+          </button>
         </div>
       </div>
       {ds.map((d, n) => (
@@ -448,13 +401,13 @@ function Confirm({
           label={many ? `Injury ${n + 1} of ${ds.length}` : null}
           tried={tried}
           onChange={(p) => onDrafts(ds.map((x, i) => (i === n ? { ...x, ...p } : x)))}
-          onRemove={many && !editing ? () => onDrafts(ds.filter((_, i) => i !== n)) : undefined}
+          onRemove={many ? () => onDrafts(ds.filter((_, i) => i !== n)) : undefined}
           busy={busy}
         />
       ))}
       <div className="rec-actions">
         <button type="submit" className="btn wide" disabled={busy}>
-          {busy ? (editing ? 'Saving…' : WRITING) : editing ? 'Save changes' : many ? 'Make my recovery plans' : 'Make my recovery plan'}
+          {busy ? WRITING : many ? 'Make my recovery plans' : 'Make my recovery plan'}
         </button>
         <button type="button" className="btn ghost wide" onClick={onCancel} disabled={busy}>
           Cancel
@@ -559,8 +512,8 @@ const CheckIcon = () => (
   </svg>
 )
 
-function List({ title, items, tone }: { title: string; items: string[]; tone: 'do' | 'avoid' | 'prevention' }) {
-  if (!items?.length) return null // new plans have no Do list
+function List({ title, items, tone }: { title: string; items: string[]; tone: 'avoid' | 'prevention' }) {
+  if (!items?.length) return null
   return (
     <section className={`rec-col rec-${tone}`}>
       <h4>{title}</h4>
@@ -573,7 +526,7 @@ function List({ title, items, tone }: { title: string; items: string[]; tone: 'd
   )
 }
 
-/** One injury: title, story, then its plan (stepper + the phase shown), or the red-flag card, or a "make" button. */
+/** One injury: a short heading, then its plan (stepper + the phase shown), or the red-flag card, or a "make" button. */
 function InjuryCard({
   injury,
   plan,
@@ -582,8 +535,6 @@ function InjuryCard({
   onPlan,
   onReload,
   onMakePlan,
-  onEdit,
-  onDeleted,
 }: {
   injury: Injury
   plan: RecoveryPlanRow | null
@@ -592,15 +543,10 @@ function InjuryCard({
   onPlan: (r: RecoveryPlanRow) => void
   onReload: () => void
   onMakePlan: () => void
-  onEdit: () => void
-  onDeleted: () => void
 }) {
   const [picked, setPicked] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
   const stepsRef = useRef<HTMLOListElement>(null)
   const headId = useId()
 
@@ -644,12 +590,6 @@ function InjuryCard({
     await sync.phase(body.phase_index as number, plan)
     setBusy(false)
   }
-
-  const items = [
-    { label: 'Edit', onSelect: onEdit },
-    ...(plan ? [{ label: 'Make a new plan', onSelect: onMakePlan, hint: 'Starts again at phase 1' }] : []),
-    { label: 'Delete', onSelect: () => setConfirmDelete(true), danger: true },
-  ]
 
   let body: ReactNode
   if (!plan) {
@@ -705,7 +645,7 @@ function InjuryCard({
               <h3>Done · Full climbing</h3>
               <p>You finished every phase. Keep the prevention work going so it stays healthy.</p>
               {plan.plan.phases.length > 0 && (
-                <List title="Prevention" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} tone="prevention" />
+                <List title="Recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} tone="prevention" />
               )}
               {!view.readOnly && canGoBack(plan) && (
                 <div className="rec-actions">
@@ -728,11 +668,9 @@ function InjuryCard({
       <div className="rec-card-head">
         <div className="rec-card-title">
           <h2 id={headId} tabIndex={-1}>
-            {plan?.plan.title || injury.title}
+            {injury.title}
           </h2>
-          {(plan?.plan.story || injury.story) && <p className="muted small">{plan?.plan.story || injury.story}</p>}
         </div>
-        <MoreMenu items={items} label={`More for ${injury.title}`} />
       </div>
       {note && (
         <div className="banner warn rec-note">
@@ -746,36 +684,11 @@ function InjuryCard({
       <p className="small" role="status" aria-live="polite">
         {error && <span className="err">{error}</span>}
       </p>
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Delete this injury?"
-        confirmLabel="Delete"
-        busy={deleting}
-        error={deleteError}
-        onCancel={() => {
-          setConfirmDelete(false)
-          setDeleteError(null)
-        }}
-        onConfirm={async () => {
-          setDeleting(true)
-          setDeleteError(null)
-          try {
-            await deleteInjury(token, injury.id)
-            setConfirmDelete(false)
-            onDeleted()
-          } catch (e) {
-            setDeleteError(errMsg(e))
-          }
-          setDeleting(false)
-        }}
-      >
-        <p>“{injury.title}” and its recovery plan are deleted. You cannot undo this.</p>
-      </ConfirmDialog>
     </article>
   )
 }
 
-/** The phase shown: Do / Avoid / Prevention, then its checks (editable only on the current phase). */
+/** The phase shown: Avoid / Recovery exercises (the old `do` list is never shown), then its checks (editable only on the current phase). */
 function PhaseView({
   plan,
   index,
@@ -800,9 +713,8 @@ function PhaseView({
         <span className="muted rec-weeks"> · {p.weeks}</span>
       </h3>
       <div className="rec-cols">
-        <List title="Do" items={p.do} tone="do" />
         <List title="Avoid" items={p.avoid} tone="avoid" />
-        <List title="Prevention" items={p.prevention} tone="prevention" />
+        <List title="Recovery exercises" items={p.prevention} tone="prevention" />
       </div>
       <fieldset className="rec-checks" aria-describedby={readOnly ? undefined : checksId}>
         <legend>Checks to move on</legend>

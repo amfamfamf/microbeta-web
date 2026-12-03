@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createRecoveryStore } from './recoveryDraft.ts'
-import type { Extracted, Injury } from './recovery.ts'
+import { sameWords, type Extracted, type Injury } from './recovery.ts'
 
 const mkStorage = () => {
   const m = new Map<string, string>()
@@ -30,7 +30,6 @@ const item = (title: string, over: object = {}) => ({ area: 'ankle', side: 'left
 const resp = (injuries: unknown[], over: object = {}) => ({ ...X, injuries, ...over }) as unknown as Extracted
 const fresh = () => { calls.saved = []; calls.planned = [] }
 const later = <T,>() => { let ok!: (v: T) => void; let no!: (e: unknown) => void; const p = new Promise<T>((a, b) => ((ok = a), (no = b))); return { p, ok, no } }
-const inj = { id: 'i1', title: 'Left ankle', text: 'it hurts', story: null, area: 'ankle', side: 'left', severity: 'mild', movements: null, status: 'current' } as unknown as Injury
 
 test('typed text survives leaving the page, also after a reload (new store, same storage)', () => {
   const st = mkStorage()
@@ -85,11 +84,8 @@ test('Confirm keeps the draft and edits across a nav switch and a reload; editin
   s.setDrafts('u1', [{ ...f.drafts[0], title: 'My title' }])
   const back = createRecoveryStore(() => st as never).get('u1').flow
   assert.equal(back?.step === 'confirm' && back.drafts[0].title, 'My title')
-  s.edit('u1', inj)
-  const e = createRecoveryStore(() => st as never).get('u1').flow
-  assert.equal(e?.step === 'confirm' && e.editingId, 'i1')
-  s.rewrite('u1') // no-op for edit? it goes to describe with the words
-  assert.equal(s.get('u1').flow?.step, 'describe')
+  s.rewrite('u1') // "Change what I wrote" / Cancel: back to the words
+  assert.deepEqual(s.get('u1').flow, { step: 'describe', text: 'ankle hurts' })
 })
 
 test('clear (saved / cancel) and clearAll (sign out) remove the saved flow', () => {
@@ -185,9 +181,7 @@ test('save failure: Confirm with the drafts that are left and the error; a saved
 
 test('Confirm drafts (several) survive nav and reload; the old one-draft value still loads', () => {
   const st = mkStorage()
-  const s = createRecoveryStore(() => st as never)
-  s.edit('u1', inj)
-  st.setItem('ss-recovery-draft:u2', JSON.stringify({ step: 'confirm', draft: { text: 'old', title: 'T' }, redFlag: false, unread: false, editingId: null }))
+  st.setItem('ss-recovery-draft:u2', JSON.stringify({ step: 'confirm', draft: { text: 'old', title: 'T' }, redFlag: false, unread: false }))
   const r = createRecoveryStore(() => st as never)
   const g = r.get('u2').flow
   assert.equal(g?.step === 'confirm' && g.drafts[0].title, 'T')
@@ -218,4 +212,55 @@ test('injuries are saved together (not one after another); order kept; only the 
   assert.deepEqual(planned, [['A', 'B']]) // plans for the saved ones, in draft order
   const f = s.get('u1').flow
   assert.deepEqual(f?.step === 'confirm' && f.drafts.map((d) => d.title), ['C'])
+})
+
+test('resave replaces: the old injuries are dropped after the new ones save, before the plans', async () => {
+  fresh()
+  const order: string[] = []
+  const s = createRecoveryStore(() => mkStorage() as never)
+  await s.startExtract('u1', 'new words', {
+    extract: async () => resp([item('New')]),
+    save: async (d) => (order.push('save ' + d.title), { id: 'n1', title: d.title } as unknown as Injury),
+    replace: async (ids) => void order.push('replace ' + ids.join(',')),
+    plan: async (l) => void order.push('plan ' + l.map((i) => i.id).join(',')),
+    replaces: ['old1', 'old2'],
+  })
+  assert.deepEqual(order, ['save New', 'replace old1,old2', 'plan n1'])
+  assert.equal(s.get('u1').flow, null)
+})
+
+test('a failed save keeps the old plans (nothing is dropped) and Confirm resave replaces them later', async () => {
+  const order: string[] = []
+  const s = createRecoveryStore(() => mkStorage() as never)
+  const base = {
+    save: async (d: { title: string }) => {
+      if (order.includes('fail')) return { id: 'n-' + d.title, title: d.title } as unknown as Injury
+      order.push('fail')
+      throw new Error('Save failed')
+    },
+    replace: async (ids: string[]) => void order.push('replace ' + ids.join(',')),
+    plan: async () => undefined,
+  }
+  await s.startExtract('u1', 'x', { ...base, extract: async () => resp([item('A')]), replaces: ['old1'] })
+  assert.deepEqual(order, ['fail']) // old ones untouched
+  const f = s.get('u1').flow
+  assert.equal(f?.step === 'confirm' && f.replaces.join(), 'old1') // remembered, also after a reload
+  await s.submit('u1', base)
+  assert.deepEqual(order, ['fail', 'replace old1'])
+})
+
+test('red flag from a resave: Confirm first, the old plans stay until Make my plan', async () => {
+  const order: string[] = []
+  const s = createRecoveryStore(() => mkStorage() as never)
+  const io2 = { save: async (d: { title: string }) => ({ id: 'n', title: d.title }) as unknown as Injury, replace: async (ids: string[]) => void order.push('replace ' + ids), plan: async () => undefined }
+  await s.startExtract('u1', 'x', { ...io2, extract: async () => redX, replaces: ['old1'] })
+  assert.deepEqual(order, [])
+  await s.submit('u1', io2)
+  assert.deepEqual(order, ['replace old1'])
+})
+
+test('sameWords: unchanged text (ignoring outer spaces) is a no-op', () => {
+  assert.equal(sameWords('  my ankle ', 'my ankle'), true)
+  assert.equal(sameWords('my ankle', 'my ankle hurts'), false)
+  assert.equal(sameWords('', ''), false) // nothing to resave
 })

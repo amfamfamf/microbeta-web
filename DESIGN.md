@@ -1029,11 +1029,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Writing: the climbing sensei (`ss-job`), "Writing your recovery plan…" (18/24 semibold), muted "This takes up to
   30 seconds.". Then the new card scrolls into view and its title takes focus. If the plan fails, the card says
   "The plan was not made: …" with "Make a new plan".
-- Injury card (`.rec-card`, newest first): title (20/26 semibold) + muted story; ⋯ menu: Edit, Make a new plan
-  ("Starts again at phase 1"), Delete (confirm dialog: "“Name” and its recovery plan are deleted. You cannot undo
-  this."). After an edit of the words, area, side, how bad or what hurts: a warn banner "You changed the details.
-  The plan below was made from the old ones." + "Make a new plan". Last on every card, under a hairline: the
-  disclaimer (muted small, word for word).
+- Injury card (`.rec-card`, newest first): only a plain short heading (20/26 semibold, the injury's name, e.g.
+  "Wrist"), then its plan. No story, no ⋯ menu, no edit or delete. The disclaimer shows once, under a hairline, after
+  the last card (muted small, word for word).
 - Red flag (`red_flag = true`): only a `.banner.error` "See a doctor or physiotherapist before you train this." +
   "Some of what you described needs a professional to look at it first.", and the disclaimer.
 - Stepper (`.rec-steps`): one step per phase plus "Done · Full climbing". Each step is a button: a 24 px dot (number,
@@ -1041,15 +1039,16 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   `--accent` border, accent dot. Future: plain (`--border`, muted). Phones: a horizontal scroller (128 px steps,
   snap), the current step scrolled in with half of the one before showing. From 768 px all five fit (96 px, dot
   above the text).
-- Phase view: "Phase 2 of 4 · Name · Weeks 2–3" (16/22). Do / Avoid / Prevention as `--surface` panels with a 3 px
-  left edge (`--success` / `--warning` / `--accent`), caps label; stacked on phones and tablets, three columns from
+- Phase view: "Phase 2 of 4 · Name · Weeks 2–3" (16/22). AVOID and RECOVERY EXERCISES as `--surface` panels with a 3 px
+  left edge (`--warning` / `--accent`), caps label; the old `do` list is never shown (old plans still carry it); stacked
+  on phones, two columns from
   1024 px (the Recovery column widens to 920 px there; Describe and Confirm stay 640). "Checks to move on":
   checkboxes, 44 px rows, saved at once (PATCH `checks_done`, optimistic, put back on error). "Move to next phase"
   is disabled until every check is ticked (hint "Tick every check to move on." / "All checks ticked. You can move
   on."); ghost "Go back a phase" from phase 2. `409 changed_meanwhile` reloads the rows.
 - Tapping another step shows it to read only: "You are on Phase 2 of 4. This phase is read-only." + "Back to current
   phase"; checks disabled, no buttons. Done view: "You finished every phase. Keep the prevention work going so it
-  stays healthy." + the last phase's Prevention + "Go back a phase".
+  stays healthy." + the last phase's Recovery exercises + "Go back a phase".
 
 
 ## Recovery: keep what the user wrote
@@ -1073,3 +1072,17 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   go out in order (coalesced to the latest, `src/lib/planSync.ts`); "Move to next phase" is chained after them; on a
   failure the card goes back to the last state the server confirmed. Only a phase move waits (its buttons and the
   checks are disabled for that moment).
+
+## Recovery plan page (renamed from Recovery; nav label, title and tab say "Recovery plan")
+- Top section (always open): "Edit injuries" with the hint above a textarea holding the words the user last wrote (the
+  newest injury's text; typed text and nav/reload survive in `recoveryDraft`). One button, "Update my plan", disabled
+  while the words are unchanged ("Change your words to get an updated plan. Progress on checks starts again.").
+  First visit: "Tell us about your injury" + "Continue" (same field). Saving reads the words and takes the same path
+  as before: complete and no red flag → saved and planned at once, else the Confirm screen; "Writing your recovery
+  plan…" for the wait.
+- A resave replaces: after every new injury is saved, the old injuries (and their plans) are deleted through the API
+  (`DELETE /injuries/{id}`), then the new plans are written. A failed save leaves the old plans as they were. Progress
+  on checks is lost on a resave.
+- Confirm is only the fallback after reading (red flag or a missing detail): "Your words", one card per injury,
+  "Make my recovery plan(s)"; Cancel and "Change what I wrote" return to the text field with the words. Saved
+  injuries cannot be edited anywhere else.
