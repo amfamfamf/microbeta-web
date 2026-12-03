@@ -121,7 +121,8 @@ export function Plan() {
     )
 
   const plan = row.plan
-  const updated = new Date(row.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  const d = new Date(row.created_at)
+  const updated = `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
   const rest = restDaysLabel(plan)
   const training = plan.sessions.filter((s) => s.kind !== 'rest').sort((a, b) => a.day - b.day)
   const strength = plan.strength ?? null
@@ -146,9 +147,6 @@ export function Plan() {
       <div className="plan-head">
         <div>
           <h1>Training plan</h1>
-          <p className="muted small">
-            Updated {updated} · {plan.days_per_week} days a week
-          </p>
         </div>
       </div>
 
@@ -205,40 +203,49 @@ export function Plan() {
         <section className="card plan-section plan-why" aria-labelledby="pl-why">
           <h2 id="pl-why">Why this plan fits you</h2>
           <ul className="plan-list">
-            {why.map((w) => (
+            {why.filter((w) => w.key === 'attempts').map((w) => (
               <li key={w.key}>
                 <strong>{w.title}</strong>
                 <span>{w.text}</span>
-                {w.key === 'strength' && strength && strength.length > 0 && (
-                  <ul className="plan-strength-row">
-                    {strength.map((g) => (
-                      <li key={g.test}>
-                        <StrengthBadge g={g} compact />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {w.key === 'strength' && (
-                  <button
-                    type="button"
-                    className="btn small ghost plan-why-cta"
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      setSavedNote('Saved.')
-                      setEditing(true)
-                    }}
-                  >
-                    Edit climbing profile
-                  </button>
-                )}
-                {w.key === 'injuries' && (
-                  <Link className="btn small ghost plan-why-cta" to="/recovery?edit=1">
-                    Edit injuries
-                  </Link>
-                )}
+              </li>
+            ))}
+            <li key="profile">
+              <strong>Your climbing profile</strong>
+              {why.filter((w) => w.key === 'grade' || w.key === 'strength').map((w) => (
+                <span key={w.key}>{w.text}</span>
+              ))}
+              {strength && strength.length > 0 && (
+                <ul className="plan-strength-row">
+                  {strength.map((g) => (
+                    <li key={g.test}>
+                      <StrengthBadge g={g} compact />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                className="btn small ghost plan-why-cta"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setSavedNote('Saved.')
+                  setEditing(true)
+                }}
+              >
+                Edit climbing profile
+              </button>
+            </li>
+            {why.filter((w) => w.key === 'injuries').map((w) => (
+              <li key={w.key}>
+                <strong>{w.title}</strong>
+                <span>{w.text}</span>
+                <Link className="btn small ghost plan-why-cta" to="/recovery?edit=1">
+                  Edit injuries
+                </Link>
               </li>
             ))}
           </ul>
+          <p className="muted small plan-updated">Last updated {updated}</p>
         </section>
       )}
 

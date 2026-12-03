@@ -156,18 +156,8 @@ export function ClimbingProfile({
   return (
     <div className="stack profile-page" ref={setRoot}>
       <p className="muted profile-intro">We’ll use this to personalize your training plan.</p>
-      <section className="card profile-section" aria-labelledby="pf-body">
-        <div className="profile-section-head">
-          <h2 id="pf-body">Body</h2>
-          <div className="units" role="radiogroup" aria-label="Units">
-            {(['metric', 'imperial'] as const).map((u) => (
-              <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
-                {u === 'metric' ? 'cm, kg' : 'ft, lb'}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="profile-body-row">
+      <div className="card profile-section">
+        <div className="profile-body-row profile-weight-units">
           <Num
             label="Weight"
             hint="Used to score your 1 rep max pull-up and hang against your body weight."
@@ -176,6 +166,13 @@ export function ClimbingProfile({
             error={errors.weight}
             onChange={(v) => edit({ weight: v })}
           />
+          <div className="units" role="radiogroup" aria-label="Units">
+            {(['metric', 'imperial'] as const).map((u) => (
+              <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
+                {u === 'metric' ? 'cm, kg' : 'ft, lb'}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="profile-grid">
           <Pick
@@ -186,16 +183,8 @@ export function ClimbingProfile({
             options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]}
           />
         </div>
-      </section>
-
-      <section className="card profile-section" aria-labelledby="pf-climb">
-        <h2 id="pf-climb">Climbing</h2>
         <Pick label="Hardest grade you can currently send in 1 session" hint="Your current level, not your all-time best" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
         <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
-      </section>
-
-      <section className="card profile-section" aria-labelledby="pf-strength">
-        <h2 id="pf-strength">Strength</h2>
         <p className="muted small">The plan compares these with rough targets for your grade. Fill in any you have tested.</p>
         <ul className="strength-list">
           {TESTS.map((t) => {
@@ -219,7 +208,7 @@ export function ClimbingProfile({
         </ul>
         {/* v1.41: both tests are scored against body weight; without it the plan cannot score them. */}
         {!form.weight.trim() && <p className="muted small strength-need-weight">Add your weight to score these.</p>}
-      </section>
+      </div>
 
       <p className="small profile-recovery">
         <Link to="/recovery">Injuries are in Recovery plan →</Link>

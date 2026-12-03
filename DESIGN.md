@@ -1131,3 +1131,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - First-visit empty states, short and friendly, one CTA, no safety note: Training plan ("Your training plan starts here",
   CTA "Fill in your climbing profile"); Recovery plan ("Hurt something? Tell us what and how it happened…", the text
   field); My climbs keeps "No climbs yet" with its add-videos CTA.
+
+### Follow-up (2026-12-02): flat profile form, reordered "Why this plan fits you"
+- Climbing profile: no section headings or cards per section. One card of fields in order: Weight (with the "cm, kg" / "ft, lb"
+  pill toggle beside it), Sex, grade, days a week, strength tests. This replaces the earlier Body/Climbing/Strength order.
+- Why this plan fits you, in order: Your recent attempts; Your climbing profile (grade and days text, strength text and
+  badges, "Edit climbing profile"); Your injuries ("Edit injuries"); then "Last updated <date> at <time>" in local time.
+- The "Updated … · N days a week" line under the Training plan title is removed.

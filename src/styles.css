@@ -1706,3 +1706,6 @@ dialog.sheet.profile-sheet .profile-section { background: var(--surface-2); }
   margin: 0 calc(-1 * var(--gutter, 16px)); padding: 10px var(--gutter, 16px); background: var(--bg);
   box-shadow: 0 -10px 12px -8px var(--bg);
 }
+.profile-weight-units { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.profile-weight-units > :first-child { flex: 1 1 140px; }
+.plan-updated { margin: 12px 0 0; }
