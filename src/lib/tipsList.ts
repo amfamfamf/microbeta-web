@@ -1,26 +1,29 @@
 /**
  * "See all N tips" (2026-12-01, every one-screen result view): the rows of the tips list and the button's words.
- * Pure, so node tests import it.
+ * Pure, so node tests import it. 2026-12-08: no summary row (the feed starts on tip 1); each row carries the 4 parts.
  */
+import { tipPartList, type TipPart } from './tipCard.ts'
+
 export interface TipRow {
-  /** Card position: the why card (when there is one) is 0, then the tips in order. */
+  /** Position of the tip (0 = the first tip). */
   pos: number
   title: string
   text: string
   /** The moment the row jumps to (m:ss), or null when there is none. */
   time: number | null
-  why: boolean
+  /** The 4 parts (old results: absent → the row shows `text` only). */
+  parts: TipPart[] | null
 }
 
-/** The why card's reason first (when there is one), then every tip. */
-export function tipRows(
-  why: { title: string; text: string; time: number | null } | null,
-  cues: { title: string; text: string; time: number }[],
-): TipRow[] {
-  const rows: TipRow[] = why ? [{ pos: 0, title: why.title, text: why.text, time: why.time, why: true }] : []
-  const off = rows.length
-  cues.forEach((c, i) => rows.push({ pos: i + off, title: c.title, text: c.text, time: c.time, why: false }))
-  return rows
+/** Every tip, in order, with its parts in card order. */
+export function tipRows(cues: { title: string; text: string; time: number; issue?: string; why?: string; check?: string }[]): TipRow[] {
+  return cues.map((c, i) => ({
+    pos: i,
+    title: c.title,
+    text: c.text,
+    time: c.time,
+    parts: tipPartList({ text: c.text, time: c.time, issue: c.issue, whyRule: c.why, check: c.check }),
+  }))
 }
 
 /** "See all 4 tips", or "See 1 tip" for one. */

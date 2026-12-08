@@ -1,17 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { climberBox, placeTip, type Box, type Placement } from '../lib/tipPlacement'
 import { fmtClock } from '../lib/time'
-import { happenedParts, isFourPart } from '../lib/tipCard'
+import { happenedParts, tipPartList } from '../lib/tipCard'
 import type { FeaturesJson } from '../lib/types'
 
-/** What the card shows: a tip (with its time) or the "Why you fell" card (no time, no count). */
+/** What the card shows: a tip with its time. */
 export interface TipCardData {
   title: string
   text: string
-  /** The cue's moment (the m:ss link); null on the why card. */
+  /** The cue's moment (the m:ss link). */
   time: number | null
-  why?: boolean
-  /** 4-part card (tips only): what happened, the rule (`why` on the cue) and the check. Missing → the plain card. */
+  /** 4-part card: what happened, the rule (`why` on the cue) and the check. Missing → the plain card. */
   issue?: string
   whyRule?: string
   check?: string
@@ -22,10 +21,10 @@ interface Props {
   features: FeaturesJson
   time: number
   card: TipCardData
-  /** Position of this card among all cards (the why card, when there is one, is 0) and how many there are. */
+  /** Position of this tip (0 = the first) and how many there are. */
   pos: number
   total: number
-  /** "1 of 3" on tips; null on the why card and when there is one tip. */
+  /** "1 of 3"; null when there is one tip. */
   counter: string | null
   /** Show another card (arrows, swipe, keys). */
   onPick: (pos: number) => void
@@ -33,8 +32,9 @@ interface Props {
   onSeek: () => void
   /** A swipe on the video went past the first or last tip: bounce the tip toward `d` (n changes each time). */
   bounce?: { d: number; n: number }
-  /** Phones (2026-12-01): open the tips list. Its words ("See all N tips") replace the why card's onward line and
-   *  show as a small link on tip cards. Absent where the list is always open (from 768 px). */
+  /** Phones: open the tips list. A tap anywhere on the card (not the arrows, the time link or a swipe) opens it
+   *  (2026-12-08); a visually hidden button with `label` ("See all N tips") makes it reachable by keyboard.
+   *  Absent where the list is always open (from 768 px). */
   all?: { label: string; open: () => void }
 }
 
@@ -141,7 +141,12 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
     down.current = null
     if (!d) return
     const dx = e.clientX - d.x
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.5 * Math.abs(e.clientY - d.y)) return
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.5 * Math.abs(e.clientY - d.y)) {
+      // Not a swipe. A small move is a tap: it opens the See all sheet (not on the arrows, the time link or the button).
+      const small = Math.abs(dx) < 10 && Math.abs(e.clientY - d.y) < 10
+      if (small && all && total > 1 && !(e.target as Element).closest('button')) all.open()
+      return
+    }
     go(dx < 0 ? 1 : -1)
   }
 
@@ -154,7 +159,7 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
       ({count})
     </span>
   )
-  const label = card.why ? 'Why you fell' : `Tip${count ? ` ${count}` : ''}`
+  const label = `Tip${count ? ` ${count}` : ''}`
   // Small in-card chevrons (44 px hit areas) at the two ends of the title row.
   // Disabled at the ends; none (and no gap) for one tip.
   const step = (d: -1 | 1, on: boolean) =>
@@ -182,90 +187,51 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
       {step(1, on)}
     </div>
   )
-  // A tip's text ends with its time "m:ss" right after its last word, as an underlined link (the last word and the
-  // time never part). A tap jumps there and pauses. The why card has no time: its text ends the same way with "Swipe to see N tips →" (a button: it goes to
-  // tip 1), kept on one line. N = the tips after the why card.
+  // Four parts, in reading order (lib/tipCard `tipPartList`): What happened (with the m:ss link), Do this, Why, Check.
+  // Old results without the rule or the check keep the one paragraph, which ends with its time "m:ss" as a link.
   const cut = card.text.trimEnd().lastIndexOf(' ')
-  const after = total - 1
-  const four = card.time != null && isFourPart(card)
-  const happened = four && card.time != null ? happenedParts(card.time, card.issue) : null
+  const parts = tipPartList(card)
+  const happened = card.time != null ? happenedParts(card.time, card.issue) : null
+  const jump = (on: boolean, time: number, body: string) => (
+    <button
+      type="button"
+      className="tip-time"
+      tabIndex={on ? undefined : -1}
+      aria-label={`Jump to ${fmtClock(time)} (${label}: ${card.title})`}
+      onClick={onSeek}
+    >
+      {body}
+    </button>
+  )
   const text = (on: boolean) =>
-    four && card.time != null ? (
+    parts && card.time != null ? (
       <div className="tip-parts">
-        {happened && (
-          <p className="tip-row">
-            <span className="tip-label">What happened</span>
-            <button
-              type="button"
-              className="tip-time"
-              tabIndex={on ? undefined : -1}
-              aria-label={`Jump to ${fmtClock(card.time)} (${label}: ${card.title})`}
-              onClick={onSeek}
-            >
-              {happened.lead}
-            </button>
-            {happened.rest}
+        {parts.map((p) => (
+          <p key={p.key} className={'tip-row' + (p.key === 'check' ? ' tip-check' : '')}>
+            <span className="tip-label">{p.label}</span>
+            {p.key === 'happened' && happened ? (
+              <>
+                {jump(on, card.time as number, happened.lead)}
+                {happened.rest}
+              </>
+            ) : p.key === 'why' ? (
+              <strong className="tip-rule">{p.text}</strong>
+            ) : (
+              p.text
+            )}
           </p>
-        )}
-        <p className="tip-row">
-          <span className="tip-label">Why</span>
-          <strong className="tip-rule">{card.whyRule}</strong>
-        </p>
-        <p className="tip-row">
-          <span className="tip-label">Do this</span>
-          {card.text}
-        </p>
-        <p className="tip-row tip-check">
-          <span className="tip-label">Check</span>
-          {card.check}
-        </p>
+        ))}
         {!happened && (
-          <p className="tip-row">
-            <button
-              type="button"
-              className="tip-time"
-              tabIndex={on ? undefined : -1}
-              aria-label={`Jump to ${fmtClock(card.time)} (${label}: ${card.title})`}
-              onClick={onSeek}
-            >
-              {fmtClock(card.time)}
-            </button>
-          </p>
+          <p className="tip-row">{jump(on, card.time, fmtClock(card.time))}</p>
         )}
       </div>
-    ) : card.time == null ? (
-      <p className="tip-text">
-        {card.text.trimEnd()}
-        {total > 1 && (
-          <>
-            {' '}
-            {all ? (
-              <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} aria-haspopup="dialog" onClick={all.open}>
-                {all.label}
-              </button>
-            ) : (
-              <button type="button" className="tip-onward" tabIndex={on ? undefined : -1} onClick={() => go(1)}>
-                Swipe to see {after} {after === 1 ? 'tip' : 'tips'} →
-              </button>
-            )}
-          </>
-        )}
-      </p>
     ) : (
       <p className="tip-text">
         {card.text.slice(0, cut + 1)}
         <span className="tip-end">
           {card.text.trimEnd().slice(cut + 1)}
           {'\u00a0'}
-          <button
-            type="button"
-            className="tip-time"
-            tabIndex={on ? undefined : -1}
-            aria-label={`Jump to ${fmtClock(card.time)} (${label}: ${card.title})`}
-            onClick={onSeek}
-          >
-            {fmtClock(card.time)}
-          </button>
+          {card.time != null && jump(on, card.time, fmtClock(card.time))}
         </span>
       </p>
     )
@@ -287,12 +253,10 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
       >
         {head(full)}
         {text(full)}
-        {all && card.time != null && total > 1 && (
-          <p className="tip-all">
-            <button type="button" className="tip-all-btn" tabIndex={full ? undefined : -1} aria-haspopup="dialog" onClick={all.open}>
-              {all.label}
-            </button>
-          </p>
+        {all && total > 1 && (
+          <button type="button" className="tip-open" tabIndex={full ? undefined : -1} aria-haspopup="dialog" onClick={all.open}>
+            {all.label}
+          </button>
         )}
       </div>
       {import.meta.env.DEV && climber && new URLSearchParams(location.hash.split('?')[1]).has('tipdebug') && (

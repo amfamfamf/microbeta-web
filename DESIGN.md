@@ -208,14 +208,18 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   4-part card (a cue with `issue`, `why` and `check`; `isFourPart` in `src/lib/tipCard.ts` needs `why` and `check`
   both non-blank): `.tip-parts`, left-aligned, four `.tip-row`s at 14/19 px. (1) "What happened": a 12/16 semibold
   `.tip-label` in `--vc-fg-muted`, then "At m:ss" as the `.tip-time` link (it seeks and pauses, as above) followed by
-  ", " and the `issue` with a lowercase first letter. (2) "Why": `why` in bold (`.tip-rule`), a short rule.
-  (3) "Do this": the `text`. (4) "Check": `check` in `--vc-fg-muted`. `--vc-fg-muted` `#C9E4F0` is the muted text on the
+  ", " and the `issue` with a lowercase first letter. (2) "Do this": the `text`.
+  (3) "Why": `why` in bold (`.tip-rule`), a short rule. (4) "Check": `check` in `--vc-fg-muted`. `--vc-fg-muted` `#C9E4F0` is the muted text on the
   video: about 6:1 over the worst-case card. With no `why` or `check` (old results) the card is the plain one above,
   unchanged. A blank `issue` shows the time link alone on its row. Which tips show is unchanged, and no-fall attempts
   still get no tips. 375 px wide: card 52 px (1 text line) or 69 px
   (2 lines). Swipe the card sideways, or ←/→ while focus is in
   the card (the card is a focusable group), for the next/previous tip; the swipe stops at the card (no clip change)
-  and `touch-action: pan-y` keeps vertical page scroll. A new tip re-anchors at the far edge for its own height.
+  and `touch-action: pan-y` keeps vertical page scroll.
+  2026-12-08: the feed starts on tip 1 (no summary card; the fall reason stays in the "Why you fell" section below the
+  video). The card has no "See all" link: on phones a tap anywhere on it (not the arrows, the time link or a swipe) opens
+  the tips list. A visually hidden `.tip-open` button ("See all N tips") shows on focus for keyboard users. The tips list
+  shows each tip in full (no line clamp), parts in the same order, each with its small label. A new tip re-anchors at the far edge for its own height.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
   like the skeleton. The tip is always the full card (2026-12-01; the one-line pill, its popover and the "Tip"
   button are gone). It never covers the top buttons, the scrubber bar or the big play button. Below the climber is

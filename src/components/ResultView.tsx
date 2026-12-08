@@ -197,10 +197,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const [duration, setDuration] = useState(result.duration || features.keypoints.length / features.fps)
   const [overlayOn, setOverlayOn] = useState(true)
   const [activeCue, setActiveCue] = useState(0)
-  // Each video opens on the "Why you fell" card (when there is a fall reason and cues); the tips follow it.
-  // Playback never changes the card: only the viewer does (swipe, ‹ ›, the onward line, a cue dot on the scrubber).
-  const [onWhy, setOnWhy] = useState(true)
-  // A feed clip that becomes the current one again opens on the why card again (state from props, during render).
+  // Playback never changes the card: only the viewer does (swipe, ‹ ›, a cue dot on the scrubber). The feed starts on
+  // tip 1 (2026-12-08: no summary card first).
   const [wasActive, setWasActive] = useState(active)
   // Tips list (2026-12-01): phones open it as a sheet; from 768 px it is a panel that is always open.
   const [listOpen, setListOpen] = useState(false)
@@ -208,13 +206,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const wide = useWideTips()
   if (active !== wasActive) {
     setWasActive(active)
-    if (active) setOnWhy(true)
+    if (active) setActiveCue(0)
     else setListOpen(false)
   }
-  const openCue = (i: number) => {
-    setOnWhy(false)
-    setActiveCue(i)
-  }
+  const openCue = (i: number) => setActiveCue(i)
   const [videoError, setVideoError] = useState(false)
   const [ghostOn, setGhostOn] = useState(readGhostOn)
   /** Which sheet is open: everything (the (i) button), one ⋯ section, or none. */
@@ -511,32 +506,14 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     } else v.pause()
   }
 
-  // Cards on the video: [Why you fell] + the tips. The why card shows the attempt's fall reason (v1.8) with the same
-  // words as the "Why you fell" section: the label and the evidence sentence, or the "not clear" line. None without a
-  // fall reason, without cues, or in "full video" with several attempts (then it starts at tip 1).
-  // Slab changes the foot-cut wording ("Feet slipped"). Optional chain: old results may lack `wall`.
+  // Cards on the video: the tips, starting at tip 1. (The fall reason shows in the "Why you fell" section below.)
   const wallClass: WallClass | undefined = result.wall?.class
-  const whyCard: TipCardData | null = useMemo(() => {
-    if (result.cues.length === 0 || (full && multi) || !cur.fall) return null
-    const r = fallReason(cur.fall, wallClass)
-    if (!r.v18) return null
-    return r.shown
-      ? { title: r.label, text: evidenceLine(cur.fall, 3, false, wallClass) ?? '', time: null, why: true }
-      : { title: 'Why you fell', text: `${UNCLEAR_FALL}.`, time: null, why: true }
-  }, [result.cues.length, full, multi, cur.fall, wallClass])
-  const showWhy = whyCard != null && onWhy
-  const cardPos = whyCard ? (onWhy ? 0 : activeCue + 1) : activeCue
-  const cardTotal = result.cues.length + (whyCard ? 1 : 0)
-  const pickCard = (p: number) => {
-    if (whyCard && p === 0) setOnWhy(true)
-    else openCue(p - (whyCard ? 1 : 0))
-  }
+  const cardPos = activeCue
+  const cardTotal = result.cues.length
+  const pickCard = (p: number) => openCue(p)
   // The list: in one-screen views with tips. The on-video tip card hides while it shows (the list replaces it).
   const listMode: 'side' | 'sheet' | null = fill && result.cues.length > 0 ? (wide ? 'side' : listOpen ? 'sheet' : null) : null
-  const rows = useMemo(
-    () => tipRows(whyCard ? { title: whyCard.title, text: whyCard.text, time: cur.fall?.time ?? null } : null, result.cues),
-    [whyCard, cur.fall, result.cues],
-  )
+  const rows = useMemo(() => tipRows(result.cues), [result.cues])
   const openList = () => {
     opener.current = document.activeElement as HTMLElement | null
     setListOpen(true)
@@ -551,17 +528,14 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     const focusBack = () => {
       // Safari does not focus a button on click, so the opener may be <body>: prefer the card's own control.
       const card = boxRef.current?.querySelector<HTMLElement>('.tip-card.on')
-      const own = card?.querySelector<HTMLElement>('.tip-all-btn, .tip-onward') ?? card
+      const own = card?.querySelector<HTMLElement>('.tip-open') ?? card
       const target = el?.isConnected && el.closest('.tip-card') ? el : own
       target?.focus()
     }
     requestAnimationFrame(() => requestAnimationFrame(focusBack))
   }, [])
   const pickRow = (r: TipRow) => {
-    if (r.why) {
-      setOnWhy(true)
-      if (r.time != null) showAt(r.time)
-    } else showCue(r.pos - (whyCard ? 1 : 0))
+    showCue(r.pos)
   }
 
   // Horizontal swipe on the video (every result view) = next/previous tip. Direction lock in the first 10 px:
@@ -904,10 +878,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               boxRef={boxRef}
               features={features}
               time={time}
-              card={showWhy && whyCard ? whyCard : cueCard(result.cues[activeCue])}
+              card={cueCard(result.cues[activeCue])}
               pos={cardPos}
               total={cardTotal}
-              counter={showWhy || result.cues.length < 2 ? null : `${activeCue + 1} of ${result.cues.length}`}
+              counter={result.cues.length < 2 ? null : `${activeCue + 1} of ${result.cues.length}`}
               onPick={pickCard}
               onSeek={() => showCue(activeCue)}
               bounce={bounce}

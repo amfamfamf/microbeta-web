@@ -454,14 +454,6 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -4px; }
 /* Centered like the title (the inline m:ss / "Swipe to see N tips →" end the last line, so they center with it). */
 .tip-text { margin: 2px 0 0; text-align: center; font: 400 13px/17px var(--font-ui); color: var(--vc-fg); }
-/* Why card: "Swipe to see N tips →" ends the text inline, like the tip time m:ss (a button: it goes to tip 1). One line; its
-   44 px tall hit area (::after) adds no height to the line. */
-.tip-onward {
-  position: relative; display: inline; margin: 0; padding: 0; background: none; border: 0; cursor: pointer;
-  color: var(--vc-fg); font: 600 13px/17px var(--font-ui); white-space: nowrap;
-}
-.tip-onward::after { content: ''; position: absolute; inset: -14px -8px; }
-.tip-onward:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
 /* "m:ss" after the last word (kept together with it), underlined like a link (tap = jump there and pause); a 44 px
    tall hit area around the inline button. */
 .tip-end { white-space: nowrap; }
@@ -474,7 +466,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-time::after { content: ''; position: absolute; inset: -14px -8px; }
 .tip-card[role="group"]:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 .tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
-/* 4-part card (2026-12-08): What happened / Why / Do this / Check. Left-aligned rows, a small label above each line. */
+/* 4-part card (2026-12-08): What happened / Do this / Why / Check. Left-aligned rows, a small label above each line. */
 .tip-parts { margin-top: 4px; text-align: left; }
 .tip-row { margin: 6px 0 0; font: 400 14px/19px var(--font-ui); color: var(--vc-fg); }
 .tip-row:first-child { margin-top: 0; }
@@ -487,7 +479,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 /* Tip text sizes for reading over video at arm's length. Normal: title 15, body 14 (19 px lines). Full screen has the
    room: title 17, body 16 (21 px lines). The prev/next 44 px hit areas stay centered on the first line. */
 .tip-title { font-size: 15px; line-height: 19px; }
-.tip-text, .tip-onward, .tip-time { font-size: 14px; line-height: 19px; }
+.tip-text, .tip-time { font-size: 14px; line-height: 19px; }
 .tip-head .tip-step { margin-top: -12.5px; margin-bottom: -12.5px; }
 /* Horizontal swipes on the video change the tip; vertical ones scroll the page or the feed. */
 .video-box.swipeable { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -1580,16 +1572,20 @@ dialog.sheet.profile-sheet .profile-savebar::before { background: linear-gradien
 .tips-row-time { font: 500 13px/20px var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .tips-row-text {
   grid-column: 1 / -1; font: 400 14px/19px var(--font-ui); color: var(--text-muted);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-/* Small "See all N tips" under a tip's text (phones). */
-.tip-all { margin: 4px 0 0; text-align: center; }
-.tip-all-btn {
-  position: relative; padding: 0; border: 0; background: none; color: var(--vc-fg); cursor: pointer;
+/* The four parts, full text (no clamp), a small label above each. */
+.tips-row-parts { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font: 400 14px/19px var(--font-ui); color: var(--text); }
+.tips-row-label { display: block; font: 600 12px/16px var(--font-ui); letter-spacing: 0.02em; color: var(--text-muted); }
+/* Phones: a tap on the tip card opens the tips list. This button does the same for the keyboard: hidden until focused. */
+.tip-open {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; background: none; color: var(--vc-fg);
+}
+.tip-open:focus-visible {
+  position: static; width: auto; height: auto; margin: 4px auto 0; overflow: visible; clip-path: none; display: block;
   font: 500 13px/17px var(--font-ui); text-decoration: underline; text-underline-offset: 2px;
+  outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; cursor: pointer;
 }
-.tip-all-btn::after { content: ''; position: absolute; inset: -14px -8px; }
-.tip-all-btn:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
 @media (min-width: 768px) {
   .result.fill.tips-side .player-body { flex-direction: row; gap: 16px; }
   .result.fill.tips-side .player-body > .video-stage { flex: 1 1 auto; min-width: 0; }
