@@ -8,7 +8,7 @@ import { hasAudio, mutedFor, readSoundOn, writeSoundOn } from '../lib/sound'
 import { alignedOf, alignFor, divergeText, hasAlign, nearMove, scaleText, trailAt } from '../lib/align'
 import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf } from '../lib/fallVsSend'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
-import type { Fall, FallAlign, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
+import type { Cue, Fall, FallAlign, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { TipsList, useWideTips } from './TipsList'
@@ -97,6 +97,11 @@ const EyeIcon = ({ off }: { off?: boolean }) => (
 )
 /** Per-viewer choice to show the ghost (suggested movement). On unless the viewer turned it off. */
 const GHOST_KEY = 'mb.ghost'
+/** A cue as a card: its 4-part fields (`why` on the cue is the rule; the card's own `why` flag marks the why-you-fell card). */
+function cueCard(c: Cue): TipCardData {
+  return { title: c.title, text: c.text, time: c.time, issue: c.issue, whyRule: c.why, check: c.check }
+}
+
 function readGhostOn(): boolean {
   try {
     return localStorage.getItem(GHOST_KEY) !== '0'
@@ -868,7 +873,7 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               boxRef={boxRef}
               features={features}
               time={time}
-              card={showWhy && whyCard ? whyCard : result.cues[activeCue]}
+              card={showWhy && whyCard ? whyCard : cueCard(result.cues[activeCue])}
               pos={cardPos}
               total={cardTotal}
               counter={showWhy || result.cues.length < 2 ? null : `${activeCue + 1} of ${result.cues.length}`}

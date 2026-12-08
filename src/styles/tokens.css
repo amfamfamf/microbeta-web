@@ -52,6 +52,7 @@
 
   /* Video controls on the video (play buttons, scrubber): same in both themes */
   --vc-fg: #FFFFFF;
+  --vc-fg-muted: #C9E4F0;               /* quiet line on the tip card (about 6:1 over the card on a white wall) */
   --vc-card: rgb(6 19 28 / 0.74);      /* tip card on the video (white text stays AA over a white wall) */
   --vc-sheet-pop: rgb(6 19 28 / 0.9);  /* the pill's text popover (covers the video) */
   --vc-btn: rgb(6 19 28 / 0.62);        /* Deep, see-through: play/pause circles */

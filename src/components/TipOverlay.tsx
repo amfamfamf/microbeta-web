@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { climberBox, placeTip, type Box, type Placement } from '../lib/tipPlacement'
 import { fmtClock } from '../lib/time'
+import { happenedParts, isFourPart } from '../lib/tipCard'
 import type { FeaturesJson } from '../lib/types'
 
 /** What the card shows: a tip (with its time) or the "Why you fell" card (no time, no count). */
@@ -10,6 +11,10 @@ export interface TipCardData {
   /** The cue's moment (the m:ss link); null on the why card. */
   time: number | null
   why?: boolean
+  /** 4-part card (tips only): what happened, the rule (`why` on the cue) and the check. Missing → the plain card. */
+  issue?: string
+  whyRule?: string
+  check?: string
 }
 
 interface Props {
@@ -94,7 +99,7 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
     )
     if (!place || next.mode !== place.mode || next.y !== place.y) setPlace(next)
     if (import.meta.env.DEV) setClimber((c) => (c && box && c.top === box.top && c.bottom === box.bottom ? c : box))
-  }, [boxRef, features, time, index, card.title, card.text, size, place])
+  }, [boxRef, features, time, index, card.title, card.text, card.issue, card.whyRule, card.check, size, place])
 
   const onDown = (e: PointerEvent) => {
     e.stopPropagation() // not a clip swipe on the video
@@ -182,8 +187,53 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
   // tip 1), kept on one line. N = the tips after the why card.
   const cut = card.text.trimEnd().lastIndexOf(' ')
   const after = total - 1
+  const four = card.time != null && isFourPart(card)
+  const happened = four && card.time != null ? happenedParts(card.time, card.issue) : null
   const text = (on: boolean) =>
-    card.time == null ? (
+    four && card.time != null ? (
+      <div className="tip-parts">
+        {happened && (
+          <p className="tip-row">
+            <span className="tip-label">What happened</span>
+            <button
+              type="button"
+              className="tip-time"
+              tabIndex={on ? undefined : -1}
+              aria-label={`Jump to ${fmtClock(card.time)} (${label}: ${card.title})`}
+              onClick={onSeek}
+            >
+              {happened.lead}
+            </button>
+            {happened.rest}
+          </p>
+        )}
+        <p className="tip-row">
+          <span className="tip-label">Why</span>
+          <strong className="tip-rule">{card.whyRule}</strong>
+        </p>
+        <p className="tip-row">
+          <span className="tip-label">Do this</span>
+          {card.text}
+        </p>
+        <p className="tip-row tip-check">
+          <span className="tip-label">Check</span>
+          {card.check}
+        </p>
+        {!happened && (
+          <p className="tip-row">
+            <button
+              type="button"
+              className="tip-time"
+              tabIndex={on ? undefined : -1}
+              aria-label={`Jump to ${fmtClock(card.time)} (${label}: ${card.title})`}
+              onClick={onSeek}
+            >
+              {fmtClock(card.time)}
+            </button>
+          </p>
+        )}
+      </div>
+    ) : card.time == null ? (
       <p className="tip-text">
         {card.text.trimEnd()}
         {total > 1 && (

@@ -473,6 +473,14 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .tip-time::after { content: ''; position: absolute; inset: -14px -8px; }
 .tip-card[role="group"]:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 .tip-time:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; border-radius: 4px; }
+/* 4-part card (2026-12-08): What happened / Why / Do this / Check. Left-aligned rows, a small label above each line. */
+.tip-parts { margin-top: 4px; text-align: left; }
+.tip-row { margin: 6px 0 0; font: 400 14px/19px var(--font-ui); color: var(--vc-fg); }
+.tip-row:first-child { margin-top: 0; }
+.tip-label { display: block; font: 600 12px/16px var(--font-ui); letter-spacing: 0.02em; color: var(--vc-fg-muted); }
+.tip-rule { font-weight: 700; }
+.tip-check, .tip-check .tip-label { color: var(--vc-fg-muted); }
+.tip-parts .tip-time { margin-left: 0; font: 600 14px/19px var(--font-ui); }
 .tip-debug { position: absolute; z-index: 1; pointer-events: none; outline: 2px dashed #ff4fd8; }
 @media (prefers-reduced-motion: reduce) { .tip-card, .tip-card.on { transition: none; } }
 /* Tip text sizes for reading over video at arm's length. Normal: title 15, body 14 (19 px lines). Full screen has the

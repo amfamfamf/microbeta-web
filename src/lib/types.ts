@@ -94,6 +94,10 @@ export interface Cue {
   time: number
   confidence: number
   evidence: Record<string, unknown>
+  /** 4-part tip card (2026-12-08), all optional: what happened (no time), the rule, how to check. `text` is "Do this". */
+  issue?: string
+  why?: string
+  check?: string
   /** v1.5: index of the attempt this cue (its best occurrence) comes from. */
   attempt?: number
   /** v1.5 (top-level cues only): every attempt where this rule fired at or above min_confidence (0.4), in time order. */

@@ -204,7 +204,15 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   "Previous tip" / "Next tip", disabled (35%) at the ends, no wrap; with one tip there are no arrows and no gap.
   The time "m:ss" (`.tip-time`, 13 px semibold, tabular numbers, underlined like a link, no ▶ glyph: a tap jumps
   there and pauses, it does not play; aria-label "Jump to m:ss (Tip n of N: title)"; 44 px tall hit area) ends the
-  text paragraph inline, kept on one line with the last word (`.tip-end`, nowrap). 375 px wide: card 52 px (1 text line) or 69 px
+  text paragraph inline, kept on one line with the last word (`.tip-end`, nowrap).
+  4-part card (a cue with `issue`, `why` and `check`; `isFourPart` in `src/lib/tipCard.ts` needs `why` and `check`
+  both non-blank): `.tip-parts`, left-aligned, four `.tip-row`s at 14/19 px. (1) "What happened": a 12/16 semibold
+  `.tip-label` in `--vc-fg-muted`, then "At m:ss" as the `.tip-time` link (it seeks and pauses, as above) followed by
+  ", " and the `issue` with a lowercase first letter. (2) "Why": `why` in bold (`.tip-rule`), a short rule.
+  (3) "Do this": the `text`. (4) "Check": `check` in `--vc-fg-muted`. `--vc-fg-muted` `#C9E4F0` is the muted text on the
+  video: about 6:1 over the worst-case card. With no `why` or `check` (old results) the card is the plain one above,
+  unchanged. A blank `issue` shows the time link alone on its row. Which tips show is unchanged, and no-fall attempts
+  still get no tips. 375 px wide: card 52 px (1 text line) or 69 px
   (2 lines). Swipe the card sideways, or ←/→ while focus is in
   the card (the card is a focusable group), for the next/previous tip; the swipe stops at the card (no clip change)
   and `touch-action: pan-y` keeps vertical page scroll. A new tip re-anchors at the far edge for its own height.
