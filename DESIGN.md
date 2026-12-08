@@ -459,15 +459,15 @@ no sign-in).
   events are ignored until they pause for 220 ms, or until a new flick starts inside the last one's inertia tail:
   deltas jump to 1.5× the recent ones, or reverse, at least 300 ms after the move; 2026-12-01); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
   scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
-- Intro (2026-12-01, `HomeIntro`, `lib/homeIntro.ts`): on every load of the homepage (refresh included), the feed
+- Intro (2026-12-01; 2026-12-08: all timings 1.2x faster, `HomeIntro`, `lib/homeIntro.ts`): on every load of the homepage (refresh included), the feed
   frame first shows ONE continuous scene on the page background, centred (78% of the frame, max 440 px):
   `SenseiIntro` (in `SenseiFall.tsx`), the fall's own drawing with three extra rows of holds below. One sensei, one
-  wall, one size, one camera, no cut: 0–2 s he climbs two slow moves (lead hand reaches, body pulls up 40 px, other hand,
-  then feet; right, then left), 2–3 s the right hand slips ("!"), he swings off and lands on the pad with a squash
-  and a small bounce (the fall timeline t 1.1 to 2.52, a bit faster). Then the layer fades out slowly (900 ms, ease-in-out) onto the first
+  wall, one size, one camera, no cut: 0–1.67 s he climbs two slow moves (lead hand reaches, body pulls up 40 px, other hand,
+  then feet; right, then left), 1.67–2.5 s the right hand slips ("!"), he swings off and lands on the pad with a squash
+  and a small bounce (the fall timeline t 1.1 to 2.52, a bit faster). Then the layer fades out slowly (750 ms, ease-in-out) onto the first
   clip, which loaded underneath (poster, no blank frame). It covers the frame only (same box, no shift); the header,
   Log in and Join waitlist stay usable. A tap, click, wheel or key skips it at once and does not also move the feed.
-  Not shown with reduced motion or on a `?clip=` deep link. A wall-clock backstop (3.3 s) ends it if animation
+  Not shown with reduced motion or on a `?clip=` deep link. A wall-clock backstop (2.75 s) ends it if animation
   frames are throttled.
 - Plan card (2026-12-01, `PlanCard`, `lib/feedSlots.ts`, redesigned 2026-12-01 with `lib/planDemo.ts`): one full feed
   item right after the 4th demo clip (or before FeedEnd when there are fewer), id `plan` (`?clip=plan`), counted once

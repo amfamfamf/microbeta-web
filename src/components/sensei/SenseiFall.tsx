@@ -330,8 +330,8 @@ export function SenseiFall({ replayKey = 0, className }: { replayKey?: number; c
 
 /**
  * Homepage intro (2026-12-01): one continuous scene in the fall's drawing (same sensei, wall, size and camera). The
- * sensei climbs two moves (2 s), slips off with the right hand, swings and lands on the pad with a small bounce
- * (1 s), then `onEnd`. `freezeAt` (s, tests and stills only) shows that frame and does not run the clock.
+ * sensei climbs two moves (1.67 s), slips off with the right hand, swings and lands on the pad with a small bounce
+ * (0.83 s), then `onEnd`. `freezeAt` (s, tests and stills only) shows that frame and does not run the clock.
  */
 export function SenseiIntro({ className, onEnd, freezeAt }: { className?: string; onEnd?: () => void; freezeAt?: number }) {
   const ref = useRef<SVGSVGElement>(null)

@@ -878,10 +878,10 @@ dialog.modal h2 { margin: 0 0 8px; }
 }
 .feed.dragging .feed-item { transition: none; }
 /* Homepage intro (2026-12-01): over the whole feed frame (same box, so nothing shifts), page background, the sensei
-   centred; one scene (climb, then fall), then the layer fades slowly onto the first clip (900 ms = INTRO_FADE_MS). */
+   centred; one scene (climb, then fall), then the layer fades slowly onto the first clip (750 ms = INTRO_FADE_MS). */
 .home-intro {
   position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: var(--bg);
-  touch-action: none; transition: opacity 900ms ease-in-out;
+  touch-action: none; transition: opacity 750ms ease-in-out;
 }
 .home-intro.out { opacity: 0; pointer-events: none; }
 .home-intro .intro-scene { height: min(78%, 440px); width: auto; max-width: 90%; }

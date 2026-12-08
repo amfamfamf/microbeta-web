@@ -9,9 +9,9 @@ test('playIntro: every load, except reduced motion or a ?clip= deep link', () =>
   assert.equal(playIntro(false, true), false)
 })
 
-test('timeline: 3 s in all, two moves climbing (2 s) then the fall (1 s)', () => {
-  assert.equal(INTRO_MS, 3000)
-  assert.equal(INTRO_CLIMB_S, 2)
+test('timeline: 2.5 s in all, two moves climbing (2/1.2 s) then the fall (1/1.2 s)', () => {
+  assert.equal(INTRO_MS, 2500)
+  assert.equal(INTRO_CLIMB_S, 2 / 1.2)
   assert.equal(CLIMB_MOVES, 2)
 })
 
@@ -46,10 +46,10 @@ test('handProgress: both hands reach every step; the lead hand is ahead on its m
   assert.ok(handProgress(1.2, 'AL') > handProgress(1.2, 'AR') - 0.01) // move 1: left leads
 })
 
-test('leadHand alternates; fallTime maps the last second onto slip → landing', () => {
+test('leadHand alternates; fallTime maps the last 0.83 s onto slip → landing', () => {
   assert.deepEqual([0, 1].map(leadHand), ['AR', 'AL'])
-  assert.equal(fallTime(1.99), null)
+  assert.equal(fallTime(INTRO_CLIMB_S - 0.01), null)
   assert.equal(fallTime(INTRO_CLIMB_S), SLIP_T)
-  assert.equal(fallTime(3), LAND_T)
+  assert.equal(fallTime(INTRO_MS / 1000), LAND_T)
   assert.equal(fallTime(5), LAND_T)
 })

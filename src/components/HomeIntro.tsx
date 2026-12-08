@@ -4,7 +4,7 @@ import { SenseiIntro } from './sensei/SenseiFall'
 
 /**
  * Homepage intro (2026-12-01), over the feed frame (same box, page background): one continuous scene (SenseiIntro,
- * 3 s: climb, slip, land), then the layer fades out (250 ms) onto the first clip, which loaded underneath. A tap,
+ * 2.5 s: climb, slip, land), then the layer fades out (750 ms) onto the first clip, which loaded underneath. A tap,
  * click, wheel or key skips it at once (that input does not also move the feed). The rest of the page stays usable.
  */
 export function HomeIntro({ onDone }: { onDone: () => void }) {
@@ -17,7 +17,7 @@ export function HomeIntro({ onDone }: { onDone: () => void }) {
 
   // Backstop on the wall clock: the scene's own clock runs on animation frames, which a throttled tab slows down.
   useEffect(() => {
-    const t = window.setTimeout(() => setOut(true), INTRO_MS + 300)
+    const t = window.setTimeout(() => setOut(true), INTRO_MS + 250)
     return () => window.clearTimeout(t)
   }, [])
   useEffect(() => {

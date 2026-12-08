@@ -1,13 +1,13 @@
 /**
  * Homepage intro (2026-12-01): every load of the signed-out feed opens with one continuous scene (SenseiIntro): the
  * sensei climbs two moves up the wall (2 s), slips and lands on the pad (1 s), then the layer fades slowly onto the
- * first clip. 2026-12-01: two slower moves instead of three (the fall keeps its speed), so it still lasts 3 s. Pure timing and climb math, so node tests import it.
+ * first clip. 2026-12-08: every duration is 1.2x shorter (3 s to 2.5 s, fade 900 to 750 ms). 2026-12-01: two slower moves instead of three (the fall keeps its speed), so it still lasts 3 s. Pure timing and climb math, so node tests import it.
  */
-export const INTRO_MS = 3000
-export const INTRO_CLIMB_S = 2
+export const INTRO_MS = 2500
+export const INTRO_CLIMB_S = 2 / 1.2
 export const INTRO_FALL_S = INTRO_MS / 1000 - INTRO_CLIMB_S
 /** The intro layer's fade onto the first clip (slow and gradual, 2026-12-01). */
-export const INTRO_FADE_MS = 900
+export const INTRO_FADE_MS = 750
 /** The fall part plays SenseiFall's own timeline from the slip (hand off) to the settled landing, a bit faster. */
 export const SLIP_T = 1.1
 export const LAND_T = 2.52
