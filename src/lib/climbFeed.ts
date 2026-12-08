@@ -1,5 +1,5 @@
 import { climbOrder } from './climbOrder.ts'
-import { appState, worstState, type AppState } from './status.ts'
+import { appState, progressPct, worstState, type AppState } from './status.ts'
 import type { ClimbGroup } from './groups'
 import type { Job } from './types'
 
@@ -29,6 +29,21 @@ export interface TileItem {
   latest: string
   /** Route id, or null for an old single video. */
   group: string | null
+  /**
+   * Analysis progress for the tile's bar: whole percent 1–100, the mean of the unfinished videos' real progress. Null
+   * when the tile is not analyzing, or when any unfinished video has no real number yet (the bar then shimmers; a
+   * missing number is never counted as 0).
+   */
+  progress: number | null
+}
+
+/** The tile bar's percent from a tile's videos (see `TileItem.progress`). */
+export function tileProgress(list: Job[]): number | null {
+  const open = list.filter((j) => j.status !== 'ready' && j.status !== 'failed')
+  if (!open.length) return null
+  const pcts = open.map((j) => progressPct(j.progress))
+  if (pcts.some((p) => p === null)) return null
+  return Math.round(pcts.reduce<number>((a, p) => a + (p as number), 0) / pcts.length)
 }
 
 const byCapture = (a: Job, b: Job) => (a.captured_at ?? a.created_at).localeCompare(b.captured_at ?? b.created_at)
@@ -41,7 +56,7 @@ export function tileItems(jobs: Job[], groups: Pick<ClimbGroup, 'id' | 'name'>[]
   for (const j of jobs) {
     if (j.group_id) byGroup.set(j.group_id, [...(byGroup.get(j.group_id) ?? []), j])
     else
-      items.push({ key: j.id, to: `/jobs/${j.id}`, name: when(j.created_at), cover: j, count: 1, state: appState(j.status), latest: j.created_at, group: null })
+      items.push({ key: j.id, to: `/jobs/${j.id}`, name: when(j.created_at), cover: j, count: 1, state: appState(j.status), latest: j.created_at, group: null, progress: tileProgress([j]) })
   }
   for (const [gid, list] of byGroup) {
     const sorted = [...list].sort(byCapture)
@@ -54,6 +69,7 @@ export function tileItems(jobs: Job[], groups: Pick<ClimbGroup, 'id' | 'name'>[]
       state: worstState(list.map((j) => appState(j.status))),
       latest: list.reduce((m, j) => (j.created_at > m ? j.created_at : m), ''),
       group: gid,
+      progress: tileProgress(list),
     })
   }
   return items.sort((a, b) => b.latest.localeCompare(a.latest))

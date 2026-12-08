@@ -89,18 +89,26 @@ export function Jobs() {
  */
 function RouteTile({ item, tile }: { item: Item; tile?: Tile }) {
   const videos = item.count === 1 ? '1 video' : `${item.count} videos`
+  const busy = item.state === 'analyzing' || item.state === 'uploading'
+  const failed = item.state === 'failed'
   return (
     <li>
       <Link to={item.to} className="route-tile" aria-label={`${item.name}, ${videos}, ${APP_WORD[item.state]}`}>
-        <span className="tile">
+        <span className={`tile${busy ? ' busy' : ''}`}>
           {tile?.img ? (
             <img src={tile.img} alt="" loading="lazy" />
           ) : tile?.video ? (
             <video src={`${tile.video}#t=0.5`} muted playsInline preload="metadata" tabIndex={-1} />
           ) : null}
           <span className="tile-badge" aria-hidden>
-            {item.group ? badgeName(item.name) : item.name}
+            {failed && <span className="tile-warn" />}
+            {busy ? 'Analyzing' : item.group ? badgeName(item.name) : item.name}
           </span>
+          {busy && (
+            <span className={`tile-bar${item.progress == null ? ' indeterminate' : ''}`} aria-hidden>
+              <span style={item.progress == null ? undefined : { width: `${item.progress}%` }} />
+            </span>
+          )}
         </span>
       </Link>
     </li>

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { badgeName, feedItemKeys, feedStart, feedVideos, tileItems } from './climbFeed.ts'
+import { badgeName, feedItemKeys, feedStart, feedVideos, tileItems, tileProgress } from './climbFeed.ts'
 import type { Job } from './types'
 
 const job = (id: string, created: string, extra: Partial<Job> = {}): Job =>
@@ -59,4 +59,14 @@ test('badgeName: drops only the server suffix " 2"', () => {
   assert.equal(badgeName('Route'), 'Route')
   assert.equal(badgeName('42'), '42')
   assert.equal(badgeName('Dec 1, 3:23 PM'), 'Dec 1, 3:23 PM')
+})
+
+test('tileProgress: mean of unfinished videos; null when none are open or any has no real number', () => {
+  const j = (status: string, progress?: number | null) => job('x', '10', { status, progress } as Partial<Job>)
+  assert.equal(tileProgress([j('ready'), j('failed')]), null)
+  assert.equal(tileProgress([j('analyzing', 40)]), 40)
+  assert.equal(tileProgress([j('analyzing', 20), j('uploaded', 61), j('ready')]), 41)
+  assert.equal(tileProgress([j('analyzing', 80), j('uploaded', 0)]), null)
+  assert.equal(tileProgress([j('analyzing', null)]), null)
+  assert.equal(tileProgress([j('analyzing')]), null)
 })

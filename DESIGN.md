@@ -851,6 +851,11 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   "Blue V5", `badgeName`); the route page title keeps the full name. The tile's aria-label keeps the full name, count and the route's worst state (Failed >
   Uploading > Analyzing > Analyzed): "Blue V7, 3 videos, Analyzing". A route opens its route page; an old ungrouped video is
   its own tile, named by date, and opens its job page.
+- Tile status (2026-12-08): analyzed = unchanged. Analyzing (or uploading) = frame at 55% opacity, the badge reads
+  "Analyzing", and a 4 px bar at the bottom edge (`.tile-bar`, `--accent` on `--surface`) fills to `TileItem.progress`:
+  the mean of the unfinished videos' real progress (`tileProgress`). With no number yet (any unfinished video at null or
+  0) the bar is a sliding segment, never a fake percent; reduced motion shows a static faint full bar. Failed = a 7 px
+  `--warning` dot before the name on the badge; the tile still opens the route page. The aria-label is unchanged.
 - With at least one route: the title row has Add videos (+ Record on touch). Zero state: no top buttons; one
   `.empty-card` (centred): `SenseiFall` as its focal point, the user's sensei fall (sendsei-fall.html), 144 px wide
   (viewBox 320:480, so 216 tall; fixed box, no layout shift; transparent, no wall panel). It plays once when the card appears: the sensei strains, slips
