@@ -235,25 +235,30 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
 ### On-video control row (every result view)
 - One row, `.vc-top`, on the video's top edge, inside the video box: it moves with its clip in the feed and the
   page never scrolls under it. No app bar, no `FloatBar`, no dark strip on job, share and `#/demo/:clip` pages.
-  Grid `1fr auto 1fr`, 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
+  Flex row, `space-between` (left group, right group, no centered middle), 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
   44 px hit areas) on one baseline.
   - Homepage feed and demo deep link (signed out): no control row at all (`ResultView topBar={false}`, 2026-12-01): no back, ghost,
     eye, Details or Share on the video. A tap still plays/pauses; tips, timeline and the swipe hint are unchanged.
-  - Left (`.vc-side.start`): ← back. Job page: "Back to My climbs"; share link: "What is
-    Sendsei?".
-  - Center (`.vc-top-group`): ghost (when the result has one), eye, and on the share page i
-    (Details). Signed-in pages (job page, climb player) have no i: Details is the first item of ⋯. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
+  - Left (`.vc-side.start`): ← back, then `.vc-top-group`: ghost (when the result has one), sender, and on the share
+    page i (Details). Back: job page "Back to My climbs"; share link "What is Sendsei?".
+  - Right (`.vc-side.end`), in this order: eye, sound (signed-in pages), Share, ⋯. The eye is first on the right and
+    never moves. Signed-in pages (job page, climb player) have no i: Details is the first item of ⋯. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
   - Sound (signed-in pages only: climb player and job page; `ResultView sound`, 2026-12-01): a `.vc-icon` after the
     eye, speaker with waves (on) or a cross (off), `aria-label` "Sound", `aria-pressed`, title "Turn sound on" /
-    "Mute". Videos always start muted; the choice is kept in `localStorage` `mb.sound` (try/catch) and set on the
-    video inside the tap (iPhone unmutes only in a gesture). A feed neighbor is always muted. Hidden when the video
+    "Mute". Sound is ON by default (since 2026-12-08); the viewer's mute is kept in `localStorage` `mb.sound` (try/catch) and
+    set on the video inside the tap. A feed neighbor is always muted. In the climb feed, a clip that becomes current by
+    swipe starts playing at once (the first clip on load does not). A swipe is not a user gesture on iPhone, so if
+    `play()` with sound rejects (NotAllowedError) the clip plays muted and the button shows off (`soundBlocked`; the
+    stored choice stays on); one tap on it turns sound on. The clip is never left paused. Uploads copy the AAC audio
+    track (`compressCore`: `{}` audio option) because iOS Safari has no AAC encoder and a forced re-encode dropped the
+    audio; only non-AAC or over 160 kbps audio is re-encoded. Old uploads that lost audio stay silent (no button). Hidden when the video
     has no audio track (`lib/sound.ts`: `mozHasAudio`, `audioTracks`, or Chrome's `webkitAudioDecodedByteCount`
     still 0 after 1 s played; unknown = shown). It is a playback control, so the eye does not hide it. Not on the
     share page; the demo pages have no control row. Those pages are always muted (`mutedFor`), even when the viewer
     turned sound on in a signed-in page (the files carry audio since BE 030b7eb); no native controls there either. The player loads the worker's copy (`results/…/video.mp4`), so
     sound needs the backend to keep audio there.
-  - Right (`.vc-side.end`): Share, then ⋯ (signed-in pages only). The share page has Share only; the demo pages
+  - Share and ⋯ (signed-in pages only; the last two items on the right). The share page has Share only; the demo pages
     have no Share (removed 2026-12-01). The share toast is portaled to `body`.
 - My climbs feed (2026-12-01, `lib/climbFeed.ts`, `ClimbsRoute` in ClimbPlayer.tsx for both `/climbs/:id` and
   `/jobs/:id`): a climb opened from My climbs is one vertical feed of the user's finished tiles in grid order (newest
@@ -351,11 +356,11 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   circle. Each has a 44 px hit area and sits above the track, so a tap on a tick opens its tip instead of seeking.
 - Sync both ways: a tap on a tick seeks the video and opens that tip on the video; prev/next on the tip highlights
   that tip's tick. Playing past a cue's moment does not open it (no auto-advance).
-- `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Ghost (when the
-  result has one), Overlay (eye) and, where the page has it, Details (i) in the center, fixed in place. None of
+- `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Left: back, ghost
+  (when the result has one), sender, Details (i). Right: Overlay (eye), sound, Share, ⋯. None of
   this on the homepage feed (no control row).
-  Overlay off hides everything on the video except the eye: skeleton, scrubber and time, the tip/why card and its
-  arrows, the big play button, back, ghost, i, share and ⋯ (unmounted; ghost and i
+  Overlay off hides everything on the video except the eye and the sound button: skeleton, scrubber and time, the tip/why
+  card and its arrows, the big play button, back (unmounted), ghost, sender, i, share and ⋯ (mounted; they
   keep their slots with `visibility: hidden` (`.vc-gone`) so the eye stays in the same spot), and the row's scrim
   (`.vc-top.bare`). A tap on the video still plays/pauses. Off-video chrome (header, "n of 7", "Swipe up for
   more") stays. Overlay on brings everything back as it was. `.vc-icon` buttons, 40 px circles

@@ -411,17 +411,18 @@ dialog.sheet::backdrop { background: var(--scrim); }
   padding: 28px 12px 2px; background: var(--vc-scrim); color: var(--vc-fg);
 }
 
-/* The one control row, inside the top of the video: back | ghost, eye, i | share, ⋯ (all .vc-icon circles). The middle
-   column is centered on the video whatever the sides hold. */
+/* The one control row, inside the top of the video: back, ghost, sender, i (left) | eye, sound, share, ⋯ (right), all
+   .vc-icon circles. Two groups, no centered middle: the right group ends at the edge, eye first. */
 .vc-top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 2;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: 8px; background: var(--vc-scrim-top); pointer-events: none;
 }
 .vc-top-group { position: relative; display: flex; gap: 6px; }
-.vc-side { display: flex; gap: 6px; min-width: 0; }
+.vc-side { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .vc-side.end { justify-content: flex-end; }
-/* Overlay off: only the eye shows. Ghost and i keep their slots (so the eye does not move) but are hidden. */
+.vc-actions { display: flex; align-items: center; gap: 6px; }
+/* Overlay off: only the eye and sound show. Every other button keeps its slot (so the eye does not move) but is hidden. */
 .vc-top.bare { background: none; }
 .vc-gone { visibility: hidden; }
 .vc-side .more, .vc-top .menu { pointer-events: auto; }

@@ -62,8 +62,8 @@ interface Props {
   /** False (signed-out homepage, 2026-12-01): no control row on top of the video at all. Default true. */
   topBar?: boolean
   /**
-   * Signed-in pages (climb player, job page; 2026-12-01): a sound button in the top row. Videos always start muted;
-   * the viewer's choice is remembered (`mb.sound`). Hidden when the video has no audio track. Default false.
+   * Signed-in pages (climb player, job page; 2026-12-01): a sound button in the top row. Sound is ON by default;
+   * the viewer's mute is remembered (`mb.sound`). A clip that becomes current by swipe starts playing by itself (with sound, or muted when the browser refuses; then the button shows off). Hidden when the video has no audio track. Default false.
    */
   sound?: boolean
   /** False for a feed neighbor: no playing, no overlay drawing, no tip. Default true. */
@@ -219,8 +219,12 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   const [ghostOn, setGhostOn] = useState(readGhostOn)
   /** Which sheet is open: everything (the (i) button), one ⋯ section, or none. */
   const [detailsOpen, setDetailsOpen] = useState<false | 'all' | DetailsSection>(false)
-  // Sound (signed-in pages only): muted unless the viewer turned it on; a feed neighbor is always muted.
+  // Sound (signed-in pages only): on unless the viewer muted it; a feed neighbor is always muted.
   const [soundOn, setSoundOn] = useState(readSoundOn)
+  // The browser refused sound on a clip that started by itself (iPhone: no gesture): it plays muted and the button
+  // shows off. The stored choice stays on; one tap on the button turns sound on.
+  const [soundBlocked, setSoundBlocked] = useState(false)
+  const soundShown = soundOn && !soundBlocked
   const [audio, setAudio] = useState<{ url: string; has: boolean | null }>({ url: videoUrl, has: null })
   const hasTrack = audio.url === videoUrl ? audio.has : null
   const probeAudio = (v: HTMLVideoElement) => {
@@ -232,9 +236,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   }
   const toggleSound = () => {
     if (!sound) return // never on the share page or the demo
-    const next = !soundOn
+    const next = !soundShown
     // Set it inside the tap: iPhone Safari only unmutes in a user gesture.
     if (videoRef.current) videoRef.current.muted = !next
+    setSoundBlocked(false)
     setSoundOn(next)
     writeSoundOn(next)
   }
@@ -385,8 +390,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   }, [overlayOn, layers, ghostOn, activeCue, active, senderOn, paint])
   useEffect(() => {
     const v = videoRef.current
-    if (v) v.muted = mutedFor(sound, soundOn, active)
-  }, [sound, soundOn, active, videoUrl])
+    if (v) v.muted = mutedFor(sound, soundShown, active)
+  }, [sound, soundShown, active, videoUrl])
   // Feed: an item that stops being the active one pauses.
   useEffect(() => {
     if (!active) videoRef.current?.pause()
@@ -470,6 +475,32 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
       if (v.error) setVideoError(true)
     })
   }
+
+  /**
+   * A clip that became the current one by swipe (not the first one on load) starts at once, no tap. Sound as the
+   * viewer chose (on by default). A swipe is not a user gesture on iPhone, so play() may reject (NotAllowedError):
+   * then play muted and show the sound button off; the next tap on it turns sound on. Never leave the clip paused.
+   */
+  const prevActive = useRef(active)
+  useEffect(() => {
+    const was = prevActive.current
+    prevActive.current = active
+    const v = videoRef.current
+    if (!sound || !active || was || !v) return
+    if (v.ended || v.currentTime >= hi - 0.02 || v.currentTime < lo) v.currentTime = lo
+    v.muted = mutedFor(sound, soundShown, true)
+    v.play().catch((err: unknown) => {
+      if (v.error) return setVideoError(true)
+      if (!v.muted && (err as DOMException | undefined)?.name === 'NotAllowedError') {
+        setSoundBlocked(true)
+        v.muted = true
+        v.play().catch(() => {
+          if (v.error) setVideoError(true)
+        })
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
 
   const togglePlay = () => {
     const v = videoRef.current
@@ -895,9 +926,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               The video did not load. The link may have expired. Reload the page to get a new one.
             </div>
           )}
-          {/* The one control row, inside the top of the video (it moves with the video): back on the left; Ghost,
-              Overlay (eye) and Details (i) centered; Share and ⋯ on the right. All 40 px circles on one line. Overlay off hides everything on the video but the eye,
-              which stays in its spot (ghost and i keep their slots, hidden); a tap on the video still plays/pauses. */}
+          {/* The one control row, inside the top of the video (it moves with the video). Left: back, then Ghost,
+              Sender and Details (i). Right: Overlay (eye), Sound, Share, ⋯. All 40 px circles on one line. Overlay off
+              hides everything on the video but the eye and the sound button; every other button keeps its slot
+              (`vc-gone`, hidden but laid out) so the eye stays in the same spot. A tap on the video still plays/pauses. */}
           {topBar && (
           <div className={'vc-top' + (overlayOn ? '' : ' bare')}>
             <div className="vc-side start">
@@ -906,32 +938,46 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
                   <BackIcon />
                 </Link>
               )}
+              <div className="vc-top-group">
+                {hasGhosts && (
+                  <button
+                    type="button"
+                    className={'vc-icon' + (overlayOn ? '' : ' vc-gone')}
+                    aria-pressed={ghostOn}
+                    aria-label="Ghost"
+                    title="Suggested movement"
+                    onClick={toggleGhost}
+                  >
+                    <GhostIcon />
+                  </button>
+                )}
+                {hasSender && (
+                  <button
+                    type="button"
+                    className={'vc-icon vc-sender' + (overlayOn ? '' : ' vc-gone')}
+                    aria-pressed={senderOn}
+                    aria-label="Sender"
+                    title={senderOn ? 'Hide your send over this attempt' : 'Show your send over this attempt'}
+                    onClick={() => setSenderOn((x) => !x)}
+                  >
+                    <SenderIcon />
+                  </button>
+                )}
+                {fill && typeof actions !== 'function' && (
+                  <button
+                    type="button"
+                    className={'vc-icon' + (overlayOn ? '' : ' vc-gone')}
+                    aria-label="Details"
+                    title="Practice ideas, analysis details"
+                    aria-haspopup="dialog"
+                    onClick={() => setDetailsOpen('all')}
+                  >
+                    <InfoIcon />
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="vc-top-group">
-              {hasGhosts && (
-                <button
-                  type="button"
-                  className={'vc-icon' + (overlayOn ? '' : ' vc-gone')}
-                  aria-pressed={ghostOn}
-                  aria-label="Ghost"
-                  title="Suggested movement"
-                  onClick={toggleGhost}
-                >
-                  <GhostIcon />
-                </button>
-              )}
-              {hasSender && (
-                <button
-                  type="button"
-                  className={'vc-icon vc-sender' + (overlayOn ? '' : ' vc-gone')}
-                  aria-pressed={senderOn}
-                  aria-label="Sender"
-                  title={senderOn ? 'Hide your send over this attempt' : 'Show your send over this attempt'}
-                  onClick={() => setSenderOn((x) => !x)}
-                >
-                  <SenderIcon />
-                </button>
-              )}
+            <div className="vc-side end">
               <button
                 type="button"
                 className="vc-icon"
@@ -947,32 +993,20 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
                 <button
                   type="button"
                   className="vc-icon"
-                  aria-pressed={soundOn}
+                  aria-pressed={soundShown}
                   aria-label="Sound"
-                  title={soundOn ? 'Mute' : 'Turn sound on'}
+                  title={soundShown ? 'Mute' : 'Turn sound on'}
                   onClick={toggleSound}
                 >
-                  <SoundIcon on={soundOn} />
+                  <SoundIcon on={soundShown} />
                 </button>
               )}
-              {fill && typeof actions !== 'function' && (
-                <button
-                  type="button"
-                  className={'vc-icon' + (overlayOn ? '' : ' vc-gone')}
-                  aria-label="Details"
-                  title="Practice ideas, analysis details"
-                  aria-haspopup="dialog"
-                  onClick={() => setDetailsOpen('all')}
-                >
-                  <InfoIcon />
-                </button>
-              )}
-            </div>
-            <div className="vc-side end">
-              {overlayOn &&
-                (typeof actions === 'function'
+              {/* Share and ⋯ stay mounted but hidden with the overlay off, so the eye does not move. */}
+              <div className={'vc-actions' + (overlayOn ? '' : ' vc-gone')}>
+                {typeof actions === 'function'
                   ? actions({ open: (section) => setDetailsOpen(section), safetyNote: false, clean })
-                  : actions)}
+                  : actions}
+              </div>
             </div>
           </div>
           )}

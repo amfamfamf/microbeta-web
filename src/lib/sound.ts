@@ -1,15 +1,16 @@
 /**
- * Sound on signed-in result views (2026-12-01): videos start muted; the viewer's choice is remembered per browser.
+ * Sound on signed-in result views (2026-12-01): the viewer's choice is remembered per browser. Default ON since
+ * 2026-12-08 (a clip that starts by itself on swipe plays with sound; the browser may refuse, see ResultView).
  * Whether a video has an audio track: browsers expose it differently, so "unknown" shows the button.
  */
 export const SOUND_KEY = 'mb.sound'
 
-/** The remembered choice: true = sound on. Off when unset or storage is blocked. */
+/** The remembered choice: true = sound on. On when unset or storage is blocked; only an explicit mute ('0') is off. */
 export function readSoundOn(): boolean {
   try {
-    return localStorage.getItem(SOUND_KEY) === '1'
+    return localStorage.getItem(SOUND_KEY) !== '0'
   } catch {
-    return false
+    return true
   }
 }
 

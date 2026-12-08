@@ -19,6 +19,9 @@ import {
 import { GpuFrames, isHdrTransfer } from './hdrFrames'
 import { AUDIO_BITRATE, bitrateFor, noEncoder, planCompress, SERVER_MAX_BYTES, TARGET_BITRATE, TARGET_FPS, type CompressPlan } from './compressPlan'
 
+/** A source AAC track up to this bitrate is copied; louder ones are re-encoded at `AUDIO_BITRATE` to fit the budget. */
+const COPY_AUDIO_MAX_BPS = 160_000
+
 export type CompressResult =
   /** Upload this file (the original when `blob` is null). */
   | { ok: true; blob: Blob | null; plan: CompressPlan['do']; ms: number; width?: number; height?: number; hdr?: boolean; bitrate?: number }
@@ -87,6 +90,14 @@ export function compressJob(file: Blob): CompressJob {
         } catch {
           frames = null // no WebGL2 / float target: the canvas path, still a valid upload
         }
+        let copyAudio = false
+        try {
+          const at = await input.getPrimaryAudioTrack()
+          const bps = at ? await at.getAverageBitrate() : null
+          copyAudio = !!at && at.codec === 'aac' && (bps === null || bps <= COPY_AUDIO_MAX_BPS)
+        } catch {
+          copyAudio = false
+        }
         for (let attempt = 0; ; attempt++) {
           const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
           const encode = { frameRate: TARGET_FPS, codec: 'avc', quality: new Quality({ bitrate }), forceTranscode: true } as const
@@ -107,9 +118,10 @@ export function compressJob(file: Blob): CompressJob {
                 processedHeight: plan.height,
               }
             : { ...encode, width: plan.width, height: plan.height, fit: 'contain' }
-          // Audio is kept (2026-12-01) as AAC at 64 kbps (re-encoded, so its size is known). A browser that cannot
-          // encode AAC drops the audio track only; the video still converts (mediabunny keeps the conversion valid).
-          const audio = { codec: 'aac', quality: new Quality(AUDIO_BITRATE), forceTranscode: true } as const
+          // Audio is kept. AAC sources (every phone camera) are copied as they are (2026-12-08): iOS Safari has no AAC
+          // encoder, so a re-encode dropped the track and the sound button never showed. Other codecs, or an AAC
+          // track above `COPY_AUDIO_MAX_BPS`, are re-encoded to AAC; a browser that cannot do that drops audio only.
+          const audio = copyAudio ? {} : ({ codec: 'aac', quality: new Quality(AUDIO_BITRATE), forceTranscode: true } as const)
           conversion = await Conversion.init({ input, output, tracks: 'primary', video, audio, showWarnings: false })
           if (!conversion.isValid) return fallback(file.size, ms())
           if (onProgress) conversion.onProgress = (p) => onProgress(p)
