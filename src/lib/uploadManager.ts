@@ -6,7 +6,7 @@
  *
  * No React, no network: node tests import it.
  */
-import type { Snapshot, UploadState } from './uploadQueue.ts'
+import { stageShare, type Snapshot, type UploadState } from './uploadQueue.ts'
 
 /** One route as handed over: its answers (v1.24 finalize body; v1.33 POST /groups) and its videos in order. */
 export interface RouteJob {
@@ -38,7 +38,7 @@ export interface LostRoute {
 
 export type RouteCard =
   /** Videos still being sent: "Uploading 2 of 3…" and the share of bytes sent (0..1). `note`: a failed video's reason. */
-  | { kind: 'uploading'; done: number; total: number; share: number; note?: string }
+  | { kind: 'uploading'; done: number; total: number; share: number; /** No byte is on the wire yet: converting or attaching. */ prep?: boolean; note?: string }
   /** Every file sent, waiting for the server to start the route: "Analyzing". */
   | { kind: 'analyzing'; note?: string }
   /** v1.33, server card: videos with no file and none in this tab (e.g. after a reload): "Add the video again". */
@@ -59,7 +59,7 @@ export function routeCard(r: RouteRun, snap: Snapshot): RouteCard | null {
   if (r.status === 'error') return { kind: 'error', msg: r.error ?? 'Something went wrong. Tap Retry.' }
   if (states.some((s) => s && SENDING.has(s.s) && s.s !== 'starting')) {
     const done = states.filter((s) => !s || s.s === 'uploaded' || s.s === 'starting').length
-    return { kind: 'uploading', done, total: r.clips.length, share: bytesShare(r, snap) }
+    return { kind: 'uploading', done, total: r.clips.length, share: bytesShare(r, snap), ...(states.some((s) => s?.s === 'uploading') ? {} : { prep: true }) }
   }
   return { kind: 'analyzing' }
 }
@@ -71,7 +71,7 @@ export function bytesShare(r: RouteJob, snap: Snapshot): number {
   for (const c of r.clips) {
     const s = snap[c.key]
     all += c.size
-    sent += !s || s.s === 'uploaded' || s.s === 'starting' ? c.size : s.s === 'uploading' ? c.size * s.p : 0
+    sent += !s ? c.size : c.size * stageShare(s)
   }
   return all ? sent / all : 0
 }
@@ -128,6 +128,7 @@ export function serverCard(jobs: { id: string; status: string; uploaded_at?: str
   let lost = 0
   let retry: string | null = null
   let sending = false
+  let wire = false
   let done = 0
   let all = 0
   let sent = 0
@@ -143,12 +144,14 @@ export function serverCard(jobs: { id: string; status: string; uploaded_at?: str
     else if (st.s === 'failed') retry ??= st.msg
     else {
       sending = true
-      if (st.s === 'uploading') sent += size * st.p
+      if (st.s === 'uploading') wire = true
+      sent += size * stageShare(st)
     }
   }
   if (lost) return { kind: 'lost', count: lost }
   if (retry) return { kind: 'interrupted', msg: retry, canRetry: true }
-  if (sending) return { kind: 'uploading', done, total: jobs.length, share: all ? sent / all : 0, ...(note ? { note } : {}) }
+  const preparing = !wire
+  if (sending) return { kind: 'uploading', done, total: jobs.length, share: all ? sent / all : 0, ...(preparing ? { prep: true } : {}), ...(note ? { note } : {}) }
   return { kind: 'analyzing', ...(note ? { note } : {}) }
 }
 

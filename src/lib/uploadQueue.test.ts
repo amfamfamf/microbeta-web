@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FinalUploadError, UploadQueue, uploadedShare, type UploadMeta } from './uploadQueue.ts'
+import { FinalUploadError, UploadQueue, stageShare, uploadedShare, type UploadMeta } from './uploadQueue.ts'
 
 const meta: UploadMeta = { ext: 'mp4', size_bytes: 10, duration_s: 5, captured_at: '2026-11-30T10:00:00Z' }
 const tick = () => new Promise((r) => setTimeout(r, 0))
@@ -299,6 +299,29 @@ test('prepare: one video shrinks at a time; create gets the original + the new s
   // A uploads while B shrinks.
   assert.deepEqual(log, ['prep A', 'prep B', 'create A mp4 90', 'send A.small'])
   assert.equal(q.getSnapshot().b.s, 'compressing')
+})
+
+test('prepare: compression progress shows in the state and in stageShare', async () => {
+  let report: (p: number) => void = () => {}
+  const q = new UploadQueue<string>({
+    concurrency: 2,
+    prepare: (_file, onProgress) => {
+      report = onProgress!
+      return { promise: new Promise(() => {}), abort: () => {} }
+    },
+    create: async () => ({ upload_id: 'u', upload_path: 'p' }),
+    send: () => ({ promise: new Promise<void>(() => {}), abort: () => {} }),
+    remove: async () => {},
+  })
+  q.add('a', 'A', { ...meta, ext: 'mov', size_bytes: 900 })
+  await tick()
+  assert.deepEqual(q.getSnapshot().a, { s: 'compressing', p: 0 })
+  report(0.4)
+  assert.deepEqual(q.getSnapshot().a, { s: 'compressing', p: 0.4 })
+  assert.equal(stageShare(q.getSnapshot().a), 0.2)
+  assert.equal(stageShare({ s: 'preparing' }), 0.5)
+  assert.equal(stageShare({ s: 'uploading', p: 0.5 }), 0.75)
+  assert.equal(stageShare({ s: 'uploaded' }), 1)
 })
 
 test('prepare: a final failure has no Retry (retry() does nothing)', async () => {

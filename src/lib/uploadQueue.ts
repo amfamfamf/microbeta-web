@@ -19,8 +19,8 @@ export type UploadState =
   | { s: 'queued' }
   /** Waiting for the user: "Upload anyway" (allowDuplicate) or Remove. Nothing was created or sent. */
   | { s: 'duplicate'; of: DuplicateOf }
-  /** v1.26.1: shrinking the video on the device (one at a time); no bytes sent yet. */
-  | { s: 'compressing' }
+  /** v1.26.1: shrinking the video on the device (one at a time); no bytes sent yet. p 0..1 = share converted. */
+  | { s: 'compressing'; p: number }
   /** Fingerprint + POST /uploads: no bytes sent yet (not "Uploading 0%"). */
   | { s: 'preparing' }
   /** tus sending; p 0..0.99 (it reaches 1 only when the server has the whole file). */
@@ -50,7 +50,7 @@ export interface UploadDeps<F> {
    * (`ext` when it changed, e.g. a MOV re-encoded to MP4). Throw FinalUploadError when it cannot be uploaded. The
    * returned abort stops it. Without it, the original is sent.
    */
-  prepare?: (file: F) => { promise: Promise<{ file: F; size: number; ext?: string }>; abort: () => void }
+  prepare?: (file: F, onProgress?: (p: number) => void) => { promise: Promise<{ file: F; size: number; ext?: string }>; abort: () => void }
   /**
    * POST /uploads: register one video. v1.26: may answer `duplicate_of` instead (nothing created); called again with
    * `allowDuplicate` once the user chooses "Upload anyway". `file` is the original (the fingerprint is on it); `meta`
@@ -267,8 +267,10 @@ export class UploadQueue<F> {
 
   private async prep(it: Item<F>) {
     const run = it.run
-    this.set(it, run, { s: 'compressing' })
-    const job = this.deps.prepare!(it.file)
+    this.set(it, run, { s: 'compressing', p: 0 })
+    const job = this.deps.prepare!(it.file, (p) => {
+      if (it.run === run && it.state.s === 'compressing') this.set(it, run, { s: 'compressing', p: Math.max(0, Math.min(1, p)) })
+    })
     it.abort = job.abort
     try {
       const out = await job.promise
@@ -341,6 +343,14 @@ export class UploadQueue<F> {
       this.pump()
     }
   }
+}
+
+/** One video's progress 0..1: converting fills the first half, sending the second half. */
+export function stageShare(st: UploadState): number {
+  if (st.s === 'compressing') return 0.5 * st.p
+  if (st.s === 'preparing') return 0.5
+  if (st.s === 'uploading') return 0.5 + 0.5 * st.p
+  return st.s === 'uploaded' || st.s === 'starting' ? 1 : 0
 }
 
 /** Share of the listed videos' bytes that is uploaded, 0..1 (for the "attaching" progress). */

@@ -98,31 +98,28 @@ const newKey = (p: string) => `${p}${++seq}`
 async function readClips(files: File[]): Promise<{ clips: Omit<Clip, 'group'>[]; rejected: Rejected[] }> {
   const clips: Omit<Clip, 'group'>[] = []
   const rejected: Rejected[] = []
+  // Cheap checks first; then read every length at once (one after another made iPhones wait n times). Order is kept.
+  const ok: File[] = []
   for (const f of files) {
-    if (!f.type.startsWith('video/') && !VIDEO_RE.test(f.name)) {
-      rejected.push({ name: f.name, why: 'not a video' })
-      continue
-    }
-    if (f.size > MAX_BYTES) {
-      rejected.push({ name: f.name, why: `${Math.round(f.size / 1e6)} MB is too large to process. Trim it to the climb.` })
-      continue
-    }
-    if (!GROUP_EXTS.includes(extensionFor(f))) {
-      rejected.push({ name: f.name, why: 'use MP4 or MOV' })
-      continue
-    }
-    const duration = await readDuration(f).catch(() => null)
+    if (!f.type.startsWith('video/') && !VIDEO_RE.test(f.name)) rejected.push({ name: f.name, why: 'not a video' })
+    else if (f.size > MAX_BYTES) rejected.push({ name: f.name, why: `${Math.round(f.size / 1e6)} MB is too large to process. Trim it to the climb.` })
+    else if (!GROUP_EXTS.includes(extensionFor(f))) rejected.push({ name: f.name, why: 'use MP4 or MOV' })
+    else ok.push(f)
+  }
+  const durations = await Promise.all(ok.map((f) => readDuration(f).catch(() => null)))
+  ok.forEach((f, i) => {
+    const duration = durations[i]
     // A group upload needs the length (POST /groups checks it); a single upload does not.
     if (duration == null) {
       rejected.push({ name: f.name, why: 'this browser cannot read its length; add it from your phone, or try Safari or Chrome' })
-      continue
+      return
     }
     if (duration > MAX_SECONDS + 0.5) {
       rejected.push({ name: f.name, why: `${Math.round(duration)} s long, the limit is 3 minutes` })
-      continue
+      return
     }
     clips.push({ key: newKey('c'), file: f, duration, capturedAt: f.lastModified || Date.now(), outcome: 'attempt' })
-  }
+  })
   return { clips, rejected }
 }
 
@@ -617,7 +614,7 @@ export function GroupUpload() {
         className={extra === 'add-more' ? 'btn add-more' : 'btn' + (ghost ? ' ghost' : ' wide') + (extra ? ` ${extra}` : '')}
         aria-disabled={reading || full || undefined}
       >
-        {reading ? 'Reading videos…' : label}
+        {reading ? 'Preparing videos…' : label}
       </label>
       {/* multiple: iOS opens a multi-select photo picker from "Photo Library". No capture: that would open the camera. */}
       <input

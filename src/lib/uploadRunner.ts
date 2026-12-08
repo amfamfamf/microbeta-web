@@ -34,8 +34,8 @@ function makeQueue() {
     concurrency: 2,
     // v1.26.1: storage takes at most 50 MB, so shrink on the device first (720p, 30 fps, H.264, audio kept), in a
     // worker. Small 720p files and browsers without an encoder send the original (if it is 50 MB or less).
-    prepare: (file) => {
-      const job = compressVideo(file)
+    prepare: (file, onProgress) => {
+      const job = compressVideo(file, onProgress)
       return {
         abort: job.abort,
         promise: job.promise.then(

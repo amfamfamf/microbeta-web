@@ -63,17 +63,17 @@ function CardView({ name, count, card: c, onRetry }: { name: string; count: numb
       {c.kind === 'uploading' && (
         <div className="progress-line">
           <div
-            className="progress"
+            className={'progress' + (c.share <= 0 ? ' indeterminate' : '')}
             role="progressbar"
-            aria-label={`Uploading ${c.done} of ${c.total}`}
+            aria-label={c.prep ? 'Preparing video' : `Uploading ${c.done} of ${c.total}`}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(c.share * 100)}
           >
-            <div className="progress-bar" style={{ width: `${Math.round(c.share * 100)}%` }} />
+            <div className="progress-bar" style={c.share <= 0 ? undefined : { width: `${Math.round(c.share * 100)}%` }} />
           </div>
           <span className="progress-text small">
-            Uploading {c.done} of {c.total}…
+            {c.prep ? 'Preparing video…' : `Uploading ${c.done} of ${c.total}…`}
           </span>
         </div>
       )}

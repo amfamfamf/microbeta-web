@@ -22,7 +22,7 @@ const route = (over: Partial<RouteRun> = {}): RouteRun => ({
 
 test('routeCard: uploading counts sent videos and the byte share', () => {
   const snap: Snapshot = { a: { s: 'uploaded' }, b: { s: 'starting' }, c: { s: 'uploading', p: 0.5 } }
-  assert.deepEqual(routeCard(route(), snap), { kind: 'uploading', done: 2, total: 3, share: 0.75 })
+  assert.deepEqual(routeCard(route(), snap), { kind: 'uploading', done: 2, total: 3, share: 0.875 })
   assert.equal(bytesShare(route(), { a: { s: 'queued' }, b: { s: 'queued' }, c: { s: 'queued' } }), 0)
 })
 
@@ -75,7 +75,7 @@ test('serverCard: uploading, analyzing, lost after a reload, Retry, and the serv
   // Two files in this tab: one sent (server knows), one half sent.
   assert.deepEqual(
     serverCard([job('a', 'uploaded', 't'), job('b', 'uploaded')], locals({ a: { state: { s: 'uploaded' }, size: 100 }, b: { state: { s: 'uploading', p: 0.5 }, size: 100 } })),
-    { kind: 'uploading', done: 1, total: 2, share: 0.75 },
+    { kind: 'uploading', done: 1, total: 2, share: 0.875 },
   )
   // Local says sent, the row has not caught up: counts as sent.
   assert.deepEqual(serverCard([job('a', 'uploaded')], locals({ a: { state: { s: 'starting' }, size: 1 } })), { kind: 'analyzing' })

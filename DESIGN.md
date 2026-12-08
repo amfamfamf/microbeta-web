@@ -836,6 +836,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   does not fail). No number yet: an indeterminate sliding bar (static at reduced motion) and the word alone; the job
   page keeps its time estimate until the server reports progress. The estimate's "time left" (`timeLeftText`) is in
   seconds under 90 s and in whole minutes after (a 3-minute clip: "About 4 min left").
+- Upload card bar while a phone clip is prepared: one bar for the whole local stage. Converting fills 0–50 %,
+  sending fills 50–100 % (`stageShare`). Before any progress (duration read, POST /uploads) the bar slides
+  (indeterminate) and the label reads "Preparing video…" until bytes flow. The picker button reads
+  "Preparing videos…" while durations are read (in parallel).
 - Job page before the result: the uploaded original plays (`.original-video`, signed URL to the `videos` bucket,
   native controls, muted), above the stepper; hidden after the 30-day cleanup.
 

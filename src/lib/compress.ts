@@ -5,7 +5,7 @@ import type { CompressResult } from './compressCore'
  * or the original when it is small enough or the browser cannot encode), or { ok: false, msg } when the video cannot
  * be uploaded at all. Runs in a worker; `abort` stops it (the promise then rejects).
  */
-export function compressVideo(file: File): { promise: Promise<CompressResult>; abort: () => void } {
+export function compressVideo(file: File, onProgress?: (p: number) => void): { promise: Promise<CompressResult>; abort: () => void } {
   let worker: Worker | null = null
   let stop: () => void = () => {}
   const promise = new Promise<CompressResult>((resolve, reject) => {
@@ -31,7 +31,7 @@ export function compressVideo(file: File): { promise: Promise<CompressResult>; a
           job.cancel()
           reject(new Error('aborted'))
         }
-        job.run().then(
+        job.run(onProgress).then(
           (r) => !done && ((done = true), resolve(r)),
           (e) => !done && ((done = true), reject(e)),
         )
@@ -39,8 +39,12 @@ export function compressVideo(file: File): { promise: Promise<CompressResult>; a
       return
     }
     const w = worker
-    w.onmessage = (e: MessageEvent<{ result?: CompressResult; error?: string }>) => {
+    w.onmessage = (e: MessageEvent<{ result?: CompressResult; error?: string; progress?: number }>) => {
       if (done) return
+      if (typeof e.data.progress === 'number') {
+        onProgress?.(e.data.progress)
+        return
+      }
       done = true
       w.terminate()
       if (e.data.result) resolve(e.data.result)
