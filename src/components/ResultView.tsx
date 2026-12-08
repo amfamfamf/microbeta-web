@@ -7,6 +7,7 @@ import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
 import { hasAudio, mutedFor, readSoundOn, writeSoundOn } from '../lib/sound'
 import { alignedOf, alignFor, divergeText, hasAlign, nearMove, scaleText, trailAt } from '../lib/align'
 import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf } from '../lib/fallVsSend'
+import { frameStepDir, stepTime } from '../lib/frameStep'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
 import type { Cue, Fall, FallAlign, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
 import { Scrubber, type Marker } from './Scrubber'
@@ -399,6 +400,34 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     v.currentTime = Math.max(lo, Math.min(t, hi))
     setTime(v.currentTime)
   }
+
+  // Desktop keyboard: ←/→ step the video back/forward 2 frames and pause. Skipped when something else owns the key
+  // (an input, the scrubber, the tip card, an open sheet or dialog). Touch devices have no change.
+  const stepRef = useRef<(dir: -1 | 1) => void>(() => {})
+  stepRef.current = (dir) => {
+    const v = videoRef.current
+    if (!v) return
+    const fps = features.fps || 30
+    const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : duration
+    v.pause()
+    setStarted(true)
+    const t = stepTime(v.currentTime, dir, fps, dur)
+    if (t < lo || t > hi) setFull(true) // outside the play window: show the whole clip
+    v.currentTime = t
+    paint(t)
+    setTime(t)
+  }
+  useEffect(() => {
+    if (!active || !window.matchMedia?.('(pointer: fine)').matches) return
+    const onKey = (e: KeyboardEvent) => {
+      const dir = frameStepDir(e, e.target as HTMLElement | null, !!document.querySelector('dialog[open]'))
+      if (!dir) return
+      e.preventDefault()
+      stepRef.current(dir)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active])
 
   // Switching between trimmed and full: keep the playhead inside the new window.
   useEffect(() => {
