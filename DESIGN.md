@@ -220,6 +220,10 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   video). The card has no "See all" link: on phones a tap anywhere on it (not the arrows, the time link or a swipe) opens
   the tips list. A visually hidden `.tip-open` button ("See all N tips") shows on focus for keyboard users. The tips list
   shows each tip in full (no line clamp), parts in the same order, each with its small label. A new tip re-anchors at the far edge for its own height.
+  2026-12-08 (compact): the four headings are gone. Line 1: "At 0:49" (semibold, underlined, the seek link) plus the rest of
+  the sentence in `--vc-fg-muted`. Then the fix at 14 px, weight 400, `--vc-fg`, no label. Then "Why: …" and "Check: …" in
+  `--vc-fg-muted`; the label is inline, 12 px semibold. The tips list uses the same order and styles (`--text`, `--text-muted`),
+  full text. Old results without why/check keep the one-paragraph card.
 - Placement (`src/lib/tipPlacement.ts`): climber box = every keypoint with score ≥ 0.3 over t ± 1 s, + 12 px, mapped
   like the skeleton. The tip is always the full card (2026-12-01; the one-line pill, its popover and the "Tip"
   button are gone). It never covers the top buttons, the scrubber bar or the big play button. Below the climber is

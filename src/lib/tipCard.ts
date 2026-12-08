@@ -21,7 +21,8 @@ export const isFourPart = (p: TipParts): boolean => has(p.whyRule) && has(p.chec
 export type PartKey = 'happened' | 'do' | 'why' | 'check'
 export interface TipPart {
   key: PartKey
-  label: string
+  /** Inline label ("Why", "Check"); null for the first two parts, which have no heading. */
+  label: string | null
   /** For `happened`: lead + rest ("At 0:33, feet cut …"). */
   text: string
 }
@@ -34,8 +35,8 @@ export function tipPartList(p: TipParts & { text: string; time: number | null })
   if (p.time == null || !isFourPart(p)) return null
   const h = happenedParts(p.time, p.issue)
   const out: TipPart[] = []
-  if (h) out.push({ key: 'happened', label: 'What happened', text: h.lead + h.rest })
-  out.push({ key: 'do', label: 'Do this', text: p.text })
+  if (h) out.push({ key: 'happened', label: null, text: h.lead + h.rest })
+  out.push({ key: 'do', label: null, text: p.text })
   out.push({ key: 'why', label: 'Why', text: p.whyRule as string })
   out.push({ key: 'check', label: 'Check', text: p.check as string })
   return out

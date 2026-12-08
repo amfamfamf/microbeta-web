@@ -14,7 +14,7 @@ export const useWideTips = () => useSyncExternalStore(subscribe, () => window.ma
 
 /**
  * The tips list (2026-12-01, every one-screen result view): every tip, each a ≥ 44 px row (title, m:ss, then its
- * parts in the card's order: What happened, Do this, Why, Check; the full text, never clamped, 2026-12-08). A tap jumps to that moment and pauses there; the row becomes the current one
+ * parts in the card's order: what happened (muted), do this, Why:, Check: (muted); the full text, never clamped, 2026-12-08). A tap jumps to that moment and pauses there; the row becomes the current one
  * (accent, aria-current). Phones: a sheet under the video (the video shrinks above it, nothing covers it), closed by
  * ✕, a drag down on its handle, Escape or a tap on the video. From 768 px: a panel right of the video, always open.
  * Vertical swipes and the wheel inside it scroll the list only (the feeds ignore them: `.tips-list`).
@@ -128,8 +128,8 @@ export function TipsList({
               {r.parts ? (
                 <span className="tips-row-parts">
                   {r.parts.map((p) => (
-                    <span key={p.key} className="tips-row-part">
-                      <span className="tips-row-label">{p.label}</span>
+                    <span key={p.key} className={'tips-row-part tips-row-' + p.key}>
+                      {p.label && <span className="tips-row-label">{p.label}:</span>}{' '}
                       {p.text}
                     </span>
                   ))}

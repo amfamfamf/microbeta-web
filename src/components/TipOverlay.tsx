@@ -207,22 +207,20 @@ export function TipOverlay({ boxRef, features, time, card, pos, total, counter: 
     parts && card.time != null ? (
       <div className="tip-parts">
         {parts.map((p) => (
-          <p key={p.key} className={'tip-row' + (p.key === 'check' ? ' tip-check' : '')}>
-            <span className="tip-label">{p.label}</span>
+          <p key={p.key} className={'tip-row tip-' + p.key}>
+            {p.label && <span className="tip-label">{p.label}:</span>}{' '}
             {p.key === 'happened' && happened ? (
               <>
                 {jump(on, card.time as number, happened.lead)}
                 {happened.rest}
               </>
-            ) : p.key === 'why' ? (
-              <strong className="tip-rule">{p.text}</strong>
             ) : (
               p.text
             )}
           </p>
         ))}
         {!happened && (
-          <p className="tip-row">{jump(on, card.time, fmtClock(card.time))}</p>
+          <p className="tip-row tip-happened">{jump(on, card.time, fmtClock(card.time))}</p>
         )}
       </div>
     ) : (
