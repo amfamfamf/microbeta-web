@@ -1,5 +1,6 @@
 import { type Cue, type FeaturesJson, type Ghost, type GhostKind, type LimbName, type Point, type ResultJson } from './types'
 import { apply, reproject, wallAt } from './wall'
+import { angleVisible, boneState, FADED_ALPHA, jointState } from './jointConfidence'
 
 /**
  * Overlay colors from the Mono ice design system (DESIGN.md, tokens --ov-*).
@@ -294,31 +295,37 @@ export function drawOverlay(
   const kp = f.keypoints[i]
   const hidden = (j: number) => HIDDEN.has(f.keypoint_names[j])
   if (kp) {
-    ctx.beginPath()
-    for (const [a, b] of f.edges) {
-      const pa = kp[a]
-      const pb = kp[b]
-      if (hidden(a) || hidden(b)) continue
-      if (!pa || !pb || pa[2] < MIN_SCORE || pb[2] < MIN_SCORE) continue
-      ctx.moveTo(pa[0], pa[1])
-      ctx.lineTo(pb[0], pb[1])
-    }
-    ctx.strokeStyle = COLORS.outline
-    ctx.lineWidth = lw(5)
-    ctx.stroke()
-    ctx.strokeStyle = COLORS.bone
-    ctx.lineWidth = lw(2.5)
-    ctx.stroke()
-    ctx.fillStyle = COLORS.joint
-    ctx.strokeStyle = COLORS.outline
-    ctx.lineWidth = lw(1.25)
-    kp.forEach((p, j) => {
-      if (!p || p[2] < MIN_SCORE || hidden(j)) return
+    // Low-confidence (score < 0.33) bones and joints are faded; null (hidden) ones are skipped.
+    const prevAlpha = ctx.globalAlpha
+    for (const state of ['faded', 'full'] as const) {
+      ctx.globalAlpha = prevAlpha * (state === 'faded' ? FADED_ALPHA : 1)
       ctx.beginPath()
-      ctx.arc(p[0], p[1], lw(2.75), 0, Math.PI * 2)
-      ctx.fill()
+      for (const [a, b] of f.edges) {
+        if (hidden(a) || hidden(b)) continue
+        if (boneState(kp[a], kp[b]) !== state) continue
+        const pa = kp[a]!
+        const pb = kp[b]!
+        ctx.moveTo(pa[0], pa[1])
+        ctx.lineTo(pb[0], pb[1])
+      }
+      ctx.strokeStyle = COLORS.outline
+      ctx.lineWidth = lw(5)
       ctx.stroke()
-    })
+      ctx.strokeStyle = COLORS.bone
+      ctx.lineWidth = lw(2.5)
+      ctx.stroke()
+      ctx.fillStyle = COLORS.joint
+      ctx.strokeStyle = COLORS.outline
+      ctx.lineWidth = lw(1.25)
+      kp.forEach((p, j) => {
+        if (!p || hidden(j) || jointState(p) !== state) return
+        ctx.beginPath()
+        ctx.arc(p[0], p[1], lw(2.75), 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      })
+    }
+    ctx.globalAlpha = prevAlpha
     for (const joint of ['elbow', 'knee', 'hip'] as const) {
       if (!layers.has(joint)) continue
       for (const names of ANGLES[joint]) {
@@ -446,8 +453,9 @@ function drawAngle(
 ) {
   const pt = (n: string) => {
     const p = kp[f.keypoint_names.indexOf(n)]
-    return p && p[2] >= MIN_SCORE ? p : null
+    return p ?? null
   }
+  if (!angleVisible(pt(na) ?? undefined, pt(nb) ?? undefined, pt(nc) ?? undefined)) return
   const a = pt(na)
   const b = pt(nb)
   const c = pt(nc)
@@ -468,7 +476,7 @@ function drawAngle(
   ctx.lineWidth = lw(2.5)
   ctx.stroke()
   // Label on the far side of the bisector, away from the limbs.
-  const away = awayFrom ? pt(awayFrom) : null
+  const away = awayFrom && jointState(pt(awayFrom) ?? undefined) === 'full' ? pt(awayFrom) : null
   const mid = away ? (b[0] >= away[0] ? 0 : Math.PI) : a1 + d / 2 + Math.PI
   const lx = b[0] + Math.cos(mid) * lw(away ? 40 : 30)
   const ly = b[1] + Math.sin(mid) * lw(away ? 40 : 30)
