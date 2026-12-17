@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, sizeLabel, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 8, started_on: '2026-12-14' } // a Monday
@@ -37,11 +37,8 @@ test('phases: spans, names and the lighter weeks', () => {
   assert.equal(hasBlock({}), false)
 })
 
-test('sessions: size label, weekday, rest days, today', () => {
+test('sessions: weekday, rest days, today', () => {
   const s = (day: number, kind: PlanSession['kind'], size?: PlanSession['size']): PlanSession => ({ day, kind, title: 't', minutes: 60, blocks: [], note: '', size })
-  assert.equal(sizeLabel(s(1, 'climb', 'big')), 'Big session')
-  assert.equal(sizeLabel(s(1, 'rest', null)), null)
-  assert.equal(sizeLabel(s(1, 'climb')), null)
   assert.equal(weekdayOf(s(1, 'climb')), 'Mon')
   assert.equal(weekdayOf(s(7, 'climb')), 'Sun')
   assert.equal(restDays([s(2, 'rest'), s(1, 'climb'), s(4, 'rest')]), 'Tue, Thu')

@@ -55,9 +55,6 @@ export function displaySession(s: PlanSession): PlanSession {
   return s.kind === 'open' ? { ...s, kind: 'climb', title: 'Easy climbing', size: 'light' } : s
 }
 
-export const SIZE_LABEL = { big: 'Big', medium: 'Medium', light: 'Light' } as const
-/** "Big session" etc.; null when the session has no size (a rest day, an older plan). */
-export const sizeLabel = (s: Pick<PlanSession, 'size'>): string | null => (s.size ? `${SIZE_LABEL[s.size]} session` : null)
 /** The weekday of a session: day 1 = Monday. */
 export const weekdayOf = (s: Pick<PlanSession, 'day'>): string => WEEKDAYS_SHORT[(s.day - 1 + 7) % 7]
 /** Today as 0 = Mon .. 6 = Sun. */
