@@ -81,6 +81,11 @@ test('isSettled: false while a typed number is out of range (half-typed), true w
   assert.equal(isSettled(emptyForm('metric')), true)
   assert.equal(isSettled({ ...emptyForm('metric'), tests: { ...emptyForm().tests, campus: '9' } }), false)
   assert.equal(isSettled({ ...emptyForm('metric'), tests: { ...emptyForm().tests, pullup1rm: '-60' } }), false)
+  // What blur shows must count as settled, also at the ends where whole ft/in and lb cannot match exactly.
+  for (const f of [{ ...emptyForm('imperial'), height: '1', heightIn: '10' }, { ...emptyForm('imperial'), height: '9', weight: '900', tests: { ...emptyForm().tests, pullup1rm: '999', hang1rm: '-999' } }, { ...emptyForm('imperial'), weight: '1' }]) {
+    assert.equal(isSettled(f), false)
+    assert.equal(isSettled(normalizeForm(f)), true)
+  }
 })
 
 test('planInputsKey: grade, days, height, weight, sex and test values; not tested_at, wingspan or injuries', () => {

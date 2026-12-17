@@ -368,13 +368,14 @@ export function normalizeForm(f: ProfileForm): ProfileForm {
  */
 export function isSettled(f: ProfileForm): boolean {
   const u = f.units
-  const inside = (v: number | null | 'bad', lo: number, hi: number) => v === null || v === 'bad' || (v >= lo && v <= hi)
-  if (!inside(lengthCm(f.height, f.heightIn, u), 100, 230)) return false
-  if (!inside(massKg(f.weight, u), 25, 200)) return false
+  // A little slack: whole ft/in and whole lb cannot hit the range ends exactly (3 ft 3 in is 99 cm, 55 lb is 24.9 kg).
+  const inside = (v: number | null | 'bad', lo: number, hi: number, tol: number) => v === null || v === 'bad' || (v >= lo - tol && v <= hi + tol)
+  if (!inside(lengthCm(f.height, f.heightIn, u), 100, 230, 1)) return false
+  if (!inside(massKg(f.weight, u), 25, 200, 0.5)) return false
   for (const t of TESTS) {
     const raw = f.tests[t.field]
     if (t.kind === 'load') {
-      if (!inside(massKg(raw, u), t.lo, t.hi)) return false
+      if (!inside(massKg(raw, u), t.lo, t.hi, 0.5)) return false
     } else {
       const n = num(raw)
       if (typeof n === 'number' && (Math.round(n) < t.lo || Math.round(n) > t.hi)) return false
