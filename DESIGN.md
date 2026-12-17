@@ -1117,7 +1117,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   `--accent` border, accent dot. Future: plain (`--border`, muted). Phones: a horizontal scroller (128 px steps,
   snap), the current step scrolled in with half of the one before showing. From 768 px all five fit (96 px, dot
   above the text).
-- Phase view: no heading line (the stepper above already says the phase and weeks). "Recovery exercises" and "Checks" are two plain sections on the phase card (one label style
+- Phase view: no heading line (the stepper above already says the phase and weeks). "Daily recovery exercises" and "Checks" are two plain sections on the phase card (one label style
   `--type-label`, body rows `--type-body`, 16 px between; no inner panels or coloured left edges); the old `do` list is never shown (old plans still carry it); stacked
   on phones, two columns from
   1024 px (the Recovery column widens to 920 px there; Describe and Confirm stay 640). "Checks to move on":
@@ -1129,7 +1129,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   (`.toast`) says "Moved to phase X of Y" with Undo (back to the previous phase, 8 s). The current step does nothing; a red
   flag shows no stepper. A failed move puts the card back and shows the error under the card. (The read-only phase view
   now only appears from a remembered selection.) Done view: "You finished every phase. Keep the prevention work going so it
-  stays healthy." + the last phase's Recovery exercises + "Go back a phase".
+  stays healthy." + the last phase's Daily recovery exercises + "Go back a phase".
 
 
 ## Recovery: keep what the user wrote
@@ -1263,3 +1263,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Training load card (`GET /plans/load`): 8 columns, an outlined planned bar and a filled done bar (`--accent`; a spike week `--warning`), week numbers under, the current one bold. In a spike week: "This week is much harder than the last two. Keep the next one lighter." (`--warning`, on `--surface-2`). Refreshed 0.5 s after each log change.
 - Retest card (week 8 when `week.retest` is set): "Retest your strength" with "Enter your new numbers" → `/account?retest=<first test key>` (Profile opens with About you collapsed and that test's strength area open). After the profile holds a newer `tested_at` than the baseline: "Estimated grade V4 → V5" and one row per retest test, "before → after". Before = `plan.baseline` of the FIRST plan of the block (read by `block.started_on`), so a rebuild does not erase it; after = the profile's strength tests; grade after = POST /strength/score.
 - `train_days` picker: see "Days you can train" under the profile page.
+
+## Recovery plan page: Edit injuries, Daily recovery exercises, feedback (2026-12-17)
+- "Edit injuries" is a small ghost button (`.rec-edit-btn`) on the title row, right of the "Recovery plan" h1 (wraps under it when narrow), in every state with injuries (no plan yet, a plan, all phases done). It is no longer the last pill. With no injuries the inline field is the editor, so there is no button.
+- The phase section "Recovery exercises" is now "Daily recovery exercises" (phase view and the done view).
+- Last on the page: a "Give feedback" ghost button (`.plan-feedback`, same as the Training plan) opening `FeatureRequestSheet kind="recovery"` (title "Give feedback", "What would make your recovery plan better?"; the body is stored with the prefix "[recovery] ").

@@ -8,6 +8,7 @@ const MAX = 2000
 const COPY = {
   feature: { title: 'Request a feature', ask: 'What would you like Sendsei to do?', prefix: '' },
   plan: { title: 'Give feedback', ask: 'What would make your training plan better?', prefix: '[plan] ' },
+  recovery: { title: 'Give feedback', ask: 'What would make your recovery plan better?', prefix: '[recovery] ' },
   app: { title: 'Give feedback', ask: 'What would make Sendsei better for you?', prefix: '[app] ' },
 } as const
 
@@ -50,7 +51,7 @@ export function FeatureRequestSheet({
       {status === 'sent' ? (
         <>
           <p className="sheet-done" role="status">
-            {kind === 'plan' ? 'Thanks — we read all feedback.' : 'Thanks — we read every request.'}
+            {kind !== 'feature' ? 'Thanks — we read all feedback.' : 'Thanks — we read every request.'}
           </p>
           <div className="sheet-actions">
             <button type="button" className="btn small" onClick={onClose}>

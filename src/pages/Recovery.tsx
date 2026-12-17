@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Keyboard
 import { useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { LazyClimb } from '../components/sensei/lazy'
 import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
@@ -55,7 +56,7 @@ const errDetail = (e: unknown) => (e as { detail?: string } | null)?.detail
 
 /**
  * Recovery (contract v1.38): tell us about an injury in your own words → confirm the fields → a phased recovery plan
- * per injury (stepper, Recovery exercises, checks to move on). Reads `injuries` and `recovery_plans` directly;
+ * per injury (stepper, Daily recovery exercises, checks to move on). Reads `injuries` and `recovery_plans` directly;
  * every write goes through the API. No analytics events (none exist for this yet, and the text is never sent).
  */
 export function Recovery() {
@@ -75,6 +76,7 @@ export function Recovery() {
   const [params] = useSearchParams()
   const [editOpen, setEditOpen] = useState(() => params.has('edit'))
   const [confirmClear, setConfirmClear] = useState(false)
+  const [feedback, setFeedback] = useState(false)
   const flowError = kept.error
   /** Per injury: why its plan is missing or stale (shown on its card with a "make" button). */
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -267,7 +269,15 @@ export function Recovery() {
 
   return (
     <div className="stack recovery-page">
-      <h1>Recovery plan</h1>
+      <div className="rec-title-row">
+        <h1>Recovery plan</h1>
+        {/* Always in view, right under the top of the page in every state with injuries (with none, the field below is the editor). */}
+        {!empty && (
+          <button type="button" className="btn small ghost rec-edit-btn" aria-haspopup="dialog" onClick={() => setEditOpen(true)}>
+            Edit injuries
+          </button>
+        )}
+      </div>
       {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
       {empty && (
         <Describe has={false} text={text} unchanged={false} busy={reading} error={flowError} onText={(t) => recoveryDraft.setText(uid, t)} onContinue={onContinue} />
@@ -292,9 +302,6 @@ export function Recovery() {
               </button>
             ))}
           </div>
-          <button type="button" className="chip rec-edit-pill" aria-haspopup="dialog" onClick={() => setEditOpen(true)}>
-            Edit injuries
-          </button>
         </div>
       )}
       {sheetOpen && (
@@ -350,6 +357,12 @@ export function Recovery() {
         </div>
       )}
       {!empty && <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>}
+      <div className="plan-feedback">
+        <button type="button" className="btn ghost wide" onClick={() => setFeedback(true)}>
+          Give feedback
+        </button>
+      </div>
+      {feedback && <FeatureRequestSheet kind="recovery" onClose={() => setFeedback(false)} />}
     </div>
   )
 }
@@ -800,7 +813,7 @@ function InjuryCard({
               <h3>Done · Full climbing</h3>
               <p>You finished every phase. Keep the prevention work going so it stays healthy.</p>
               {plan.plan.phases.length > 0 && (
-                <List title="Recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} />
+                <List title="Daily recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} />
               )}
               {!view.readOnly && canGoBack(plan) && (
                 <div className="rec-actions">
@@ -851,7 +864,7 @@ function InjuryCard({
   )
 }
 
-/** The phase shown: Recovery exercises (the old `do` and `avoid` lists are never shown), then its checks (editable only on the current phase). */
+/** The phase shown: Daily recovery exercises (the old `do` and `avoid` lists are never shown), then its checks (editable only on the current phase). */
 function PhaseView({
   plan,
   index,
@@ -871,7 +884,7 @@ function PhaseView({
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
       <div className="rec-cols">
-        <List title="Recovery exercises" items={p.prevention} />
+        <List title="Daily recovery exercises" items={p.prevention} />
       </div>
       <fieldset className="rec-checks">
         <legend>Checks</legend>
