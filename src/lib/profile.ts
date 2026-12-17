@@ -2,8 +2,6 @@
  * Climber profile (contract v1.29 §1, table `profiles`): the form in the user's units, its checks, and the row.
  * Every field is optional. The database refuses out-of-range values too; these checks say why first.
  */
-import { TRAIN_DAYS_ON } from './flags.ts'
-
 export const GRADES = ['VB', ...Array.from({ length: 18 }, (_, i) => `V${i}`)] as const
 export const AREAS = ['finger', 'hand', 'wrist', 'elbow', 'shoulder', 'neck', 'back', 'hip', 'knee', 'ankle', 'foot', 'other'] as const
 export const SIDES = ['left', 'right', 'both', 'none'] as const
@@ -474,14 +472,14 @@ export function planInputsKey(row: ProfileRow): string {
  * The columns the web writes to `profiles` (2026-12-01): everything but `injuries`. Injuries live in Recovery (the
  * backend's injuries table feeds the plan rules), so a profile save never touches profiles.injuries.
  */
-export function profileUpsert(row: ProfileRow, trainDaysOn: boolean = TRAIN_DAYS_ON): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
+export function profileUpsert(row: ProfileRow, trainDaysOn = false): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
   // Injuries live in Recovery (never sent). Height is saved again since 2026-12-17 (the plan targets scale with it);
   // wingspan is still not asked, so its column stays untouched. strength_tests is one jsonb value: an upsert replaces
   // it, so keys left out here (the legacy tests) are gone from it after the user's next save.
   const { injuries: _i, wingspan_cm: _w, ...rest } = row
   void _i
   void _w
-  // `train_days` (v1.56) goes out only once the backend column is live (the flag): an unknown column fails the whole save.
+  // `train_days` (v1.56) goes out only once the backend column is live (`TRAIN_DAYS_ON` in flags.ts, passed by the caller; flags.ts is not imported here so node tests can load this file): an unknown column fails the whole save.
   if (!trainDaysOn) delete rest.train_days
   else rest.train_days = rest.train_days ?? null // none chosen: clear the column
   // Only the six current keys (and tested_at) go out, whatever the row holds.

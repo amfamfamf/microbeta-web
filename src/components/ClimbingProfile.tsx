@@ -129,7 +129,7 @@ export function ClimbingProfile({
         if (!f || !isSettled(f)) return // half-typed: the blur will normalize it, then it saves
         const { row } = toRow(f, undefined, savedTests.current)
         if (!row) return
-        const payload = { user_id: uid, ...profileUpsert(row) }
+        const payload = { user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON) }
         const key = JSON.stringify(payload)
         if (key === lastPayload.current) return // nothing really changed
         setStatus({ kind: 'saving' })
@@ -167,7 +167,7 @@ export function ClimbingProfile({
         formRef.current = f
         const { row } = toRow(f, undefined, savedTests.current)
         if (row) {
-          lastPayload.current = JSON.stringify({ user_id: uid, ...profileUpsert(row) })
+          lastPayload.current = JSON.stringify({ user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON) })
           latestRow.current = row
           lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
         }
