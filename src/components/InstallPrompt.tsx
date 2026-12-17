@@ -55,6 +55,7 @@ export function InstallPrompt() {
   const [, setTick] = useState(0)
   const [gone, setGone] = useState(false)
   const shown = useRef(false)
+  const [now] = useState(() => Date.now()) // read once at mount (render stays pure)
   useEffect(() => {
     const l = () => setTick((t) => t + 1)
     listeners.add(l)
@@ -63,7 +64,7 @@ export function InstallPrompt() {
     }
   }, [])
   const mode = gone ? 'none' : installMode(readEnv())
-  const ok = mode !== 'none' && dismissExpired(readDismissed(safeStorage()), Date.now())
+  const ok = mode !== 'none' && dismissExpired(readDismissed(safeStorage()), now)
   useEffect(() => {
     if (ok && !shown.current) {
       shown.current = true

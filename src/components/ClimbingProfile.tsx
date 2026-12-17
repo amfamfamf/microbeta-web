@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
@@ -9,22 +9,10 @@ import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
 import { EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
+import { startUnits, unitsKey } from '../lib/units'
 
-const UNITS_KEY = 'ss-units'
-const unitsKey = (uid: string) => `${UNITS_KEY}:${uid}`
 /** Quiet time after the last change before a save (a short pause: a slider drag or a burst of taps is one save). */
 export const SAVE_DELAY_MS = 300
-
-/** The user's units: last choice, else imperial for US English, else metric. */
-export function startUnits(uid: string): Units {
-  try {
-    const u = localStorage.getItem(unitsKey(uid)) ?? localStorage.getItem(UNITS_KEY)
-    if (u === 'metric' || u === 'imperial') return u
-  } catch {
-    // Storage blocked: fall through.
-  }
-  return navigator.language === 'en-US' ? 'imperial' : 'metric'
-}
 
 /** What the plan adds for a weak area (BE gap exercises). Power and power endurance add nothing yet, so we promise nothing. */
 const LIMITER_PLAN: Partial<Record<TestArea, string>> = {
@@ -86,13 +74,16 @@ export function ClimbingProfile({
   const lastBuilt = useRef<string | null>(null)
   const latestRow = useRef<ProfileRow | null>(null)
   const rebuildRef = useRef(onRebuild)
-  rebuildRef.current = onRebuild
   const scoreRef = useRef(onScore)
-  scoreRef.current = onScore
+  // Keep the latest callbacks for the savers (written after each render, never during it).
+  useEffect(() => {
+    rebuildRef.current = onRebuild
+    scoreRef.current = onScore
+  })
   const scoreSeq = useRef(0)
   const alive = useRef(true)
   // Latest wins: a slower, older answer never replaces a newer one. A failure (offline, 409 no_profile) keeps what is shown.
-  const runScore = () => {
+  const runScore = useCallback(() => {
     const mine = ++scoreSeq.current
     scoreRef.current?.().then(
       (r) => {
@@ -100,11 +91,12 @@ export function ClimbingProfile({
       },
       () => {},
     )
-  }
+  }, [])
+  // The two controllers are made once, after mount (an effect: refs are not touched while rendering). They read everything
+  // through refs, so they never see stale state.
   const saver = useRef<ReturnType<typeof createAutosave> | null>(null)
   const builder = useRef<ReturnType<typeof createAutosave> | null>(null)
-
-  if (!builder.current) {
+  useEffect(() => {
     builder.current = createAutosave({
       delay: 0,
       save: async () => {
@@ -122,8 +114,6 @@ export function ClimbingProfile({
         }
       },
     })
-  }
-  if (!saver.current) {
     saver.current = createAutosave({
       delay: SAVE_DELAY_MS,
       save: async () => {
@@ -147,7 +137,7 @@ export function ClimbingProfile({
       },
       onError: () => setStatus({ kind: 'error' }),
     })
-  }
+  }, [uid, runScore])
 
   useEffect(() => {
     let live = true
@@ -179,7 +169,7 @@ export function ClimbingProfile({
     return () => {
       live = false
     }
-  }, [uid, nonce])
+  }, [uid, nonce, runScore])
 
   // Leaving the page (route change, tab hidden, page hide): save what is waiting, then rebuild the plan ONCE if a plan input
   // changed since the last rebuild (the builder checks). Nothing is rebuilt while the user is still editing: that saves

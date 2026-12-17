@@ -404,7 +404,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
   // Desktop keyboard: ←/→ step the video back/forward 2 frames and pause. Skipped when something else owns the key
   // (an input, the scrubber, the tip card, an open sheet or dialog). Touch devices have no change.
   const stepRef = useRef<(dir: -1 | 1) => void>(() => {})
-  stepRef.current = (dir) => {
+  useEffect(() => {
+    stepRef.current = (dir) => {
     const v = videoRef.current
     if (!v) return
     const fps = features.fps || 30
@@ -416,7 +417,8 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     v.currentTime = t
     paint(t)
     setTime(t)
-  }
+    }
+  })
   useEffect(() => {
     if (!active || !window.matchMedia?.('(pointer: fine)').matches) return
     const onKey = (e: KeyboardEvent) => {
