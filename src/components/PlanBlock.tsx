@@ -54,7 +54,7 @@ export function BlockBar({ weeks, current, selected, onSelect }: { weeks: PlanWe
       <div className="block-spans" aria-hidden="true">
         {spans.map((s) => (
           <span key={s.from} style={{ gridColumn: `${s.from} / ${s.to + 1}` }}>
-            {phaseName(s)} {s.from === s.to ? `W${s.from}` : `W${s.from}–${s.to}`}
+            {s.from === s.to ? phaseName(s) : `${phaseName(s)} W${s.from}–${s.to}`}
           </span>
         ))}
       </div>
