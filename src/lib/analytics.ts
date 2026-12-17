@@ -24,6 +24,9 @@ export type EventName =
   | 'plan_made'
   | 'plan_feedback'
   | 'profile_saved'
+  | 'install_prompt_shown'
+  | 'install_done'
+  | 'install_dismissed'
 
 const NAME = /^[a-z][a-z0-9_]{1,47}$/
 const BATCH_MAX = 20

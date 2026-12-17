@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
 import { BottomNav } from './BottomNav'
+import { InstallPrompt } from './InstallPrompt'
 import { SenseiHead } from './sensei/SenseiHead'
 import { SenseiClimb } from './sensei/SenseiClimb'
 import { GoogleButton } from './GoogleButton'
@@ -42,7 +43,10 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       </header>
       )}
-      <main className={'page' + (feed ? ' feed-page' : float ? ' has-float' : '')}>{children}</main>
+      <main className={'page' + (feed ? ' feed-page' : float ? ' has-float' : '')}>
+        {nav && <InstallPrompt />}
+        {children}
+      </main>
       {sending > 0 && (
         <p className="upload-line" role="status">
           Uploading {sending === 1 ? '1 video' : `${sending} videos`} · keep this tab open

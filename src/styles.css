@@ -1773,3 +1773,12 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .strength-area-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .strength-area-grade { font: 600 13px/18px var(--font-ui); color: var(--accent); }
 .account-page .profile-savebar { margin-bottom: 4px; }
+
+/* Add to Home Screen prompt (phones in a browser tab): a quiet info banner at the top of the page. */
+.install-prompt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.install-text { min-width: 0; }
+.install-text p { margin: 0; }
+.install-title { font: 600 15px/20px var(--font-ui); }
+.install-share { display: inline-block; vertical-align: -3px; color: var(--accent); }
+.install-actions { display: flex; flex: none; flex-direction: column; gap: 6px; }
+@media (max-width: 359px) { .install-prompt { flex-direction: column; align-items: stretch; } .install-actions { flex-direction: row; } }
