@@ -15,7 +15,10 @@ export interface PlanBlock {
 }
 export interface PlanSession {
   day: number
-  kind: 'climb' | 'strength' | 'rest'
+  /** v1.56 adds `open` ("Climb with friends, no plan", no blocks) and `test` (the week 8 retest). */
+  kind: 'climb' | 'strength' | 'open' | 'test' | 'rest'
+  /** v1.56: how big the session is; null on rest rows; missing on older plans. */
+  size?: 'big' | 'medium' | 'light' | null
   title: string
   minutes: number
   blocks: PlanBlock[]
@@ -80,6 +83,25 @@ export interface Plan {
   strength?: StrengthGrade[]
   /** v1.53. Missing on older rows. */
   grade_estimate?: GradeEstimate | null
+  /** v1.56: the 8-week block. Missing on older plans (they are one week: `sessions`). */
+  weeks?: PlanWeek[]
+  block?: { weeks: number; started_on: string }
+  /** v1.56: the profile as it was when the plan was made (the "before" of a retest). */
+  baseline?: { strength_tests: Record<string, number | string | null> | null; weight_kg: number | null; grade_estimate: { grade: string; score: number } | null } | null
+  train_days?: number[] | null
+}
+/** v1.56 `plan.weeks[]`: one week of the block. Its `sessions` are 7 rows like `plan.sessions`. */
+export interface PlanWeek {
+  week: number
+  phase: 'base' | 'deload' | 'build' | 'retest'
+  /** "Base 1 of 3" | "Deload" | "Build 2 of 3" | "Retest + deload". */
+  label: string
+  /** Relative to a Base week (1.0, 0.6, 0.8, 0.48). The blocks already carry the scaled sets and minutes. */
+  volume: number
+  load: number
+  sessions: PlanSession[]
+  /** Week 8 only (null elsewhere, and null when an injury allows no test). */
+  retest?: { session_index: number; tests: string[] } | null
 }
 /** `training_plans.inputs`: what the rebuild used (the profile, with its injuries, and the recent cue counts). */
 export interface PlanInputs {

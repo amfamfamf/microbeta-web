@@ -1,3 +1,4 @@
+import type { LoadWeek } from './block'
 import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
@@ -314,6 +315,19 @@ export async function scoreStrength(accessToken: string): Promise<StrengthScore>
   if (!res.ok) throw new ApiError(res.status, (await readBody(res)).detail ?? 'Could not score your strength.')
   const body = (await res.json()) as Partial<StrengthScore>
   return { strength: Array.isArray(body.strength) ? body.strength : [], grade_estimate: body.grade_estimate ?? null }
+}
+
+/** v1.56: the weekly load of the block, for the chart. 200 `{plan_id, weeks: LoadWeek[8]}`. */
+export async function loadWeeks(accessToken: string, planId?: string): Promise<LoadWeek[]> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/plans/load${planId ? `?plan_id=${encodeURIComponent(planId)}` : ''}`, { headers: { Authorization: `Bearer ${accessToken}` } })
+  } catch {
+    throw new ApiError(0, 'Could not reach the server.')
+  }
+  if (!res.ok) throw new ApiError(res.status, (await readBody(res)).detail ?? 'Could not load your training load.')
+  const body = (await res.json()) as { weeks?: LoadWeek[] }
+  return Array.isArray(body.weeks) ? body.weeks : []
 }
 
 // ── Recovery (contract v1.38). Writes go through the API only; the page reads the tables directly. ──────────────

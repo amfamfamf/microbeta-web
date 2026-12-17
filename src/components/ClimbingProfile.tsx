@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
@@ -16,7 +16,7 @@ const unitsKey = (uid: string) => `${UNITS_KEY}:${uid}`
 export const SAVE_DELAY_MS = 300
 
 /** The user's units: last choice, else imperial for US English, else metric. */
-function startUnits(uid: string): Units {
+export function startUnits(uid: string): Units {
   try {
     const u = localStorage.getItem(unitsKey(uid)) ?? localStorage.getItem(UNITS_KEY)
     if (u === 'metric' || u === 'imperial') return u
@@ -64,9 +64,11 @@ export function ClimbingProfile({
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   // The last good answer of /strength/score: the hero, limiter, area grades and goal lines draw from it. null = none yet.
   const [score, setScore] = useState<StrengthScore | null>(null)
-  const [openArea, setOpenArea] = useState<TestArea | null>(null)
+  // From the Plan page's retest card (`/account?retest=<test key>`): start in Strength with that test's area open.
+  const retestKey = useSearchParams()[0].get('retest')
+  const [openArea, setOpenArea] = useState<TestArea | null>(() => TESTS.find((t) => t.key === retestKey)?.area ?? null)
   const [openHow, setOpenHow] = useState<string | null>(null)
-  const [aboutOpen, setAboutOpen] = useState(true)
+  const [aboutOpen, setAboutOpen] = useState(() => !TESTS.some((t) => t.key === retestKey))
   const areaRefs = useRef<Record<string, HTMLDivElement | null>>({})
   // Opening a strength area collapses About you, which moves the page: keep the opened area in view.
   useEffect(() => {
