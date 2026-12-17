@@ -2,12 +2,16 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Link } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
-import { formFromRow, GRADES, pctOfBodyweight, profileUpsert, switchUnits, TEST_AREAS, TESTS, toRow, type FieldKey, type ProfileForm, type ProfileRow, type StrengthTests, type TestDef, type Units } from '../lib/profile'
+import { createAutosave } from '../lib/autosave'
+import { formFromRow, GRADES, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, profileUpsert, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestDef, type Units } from '../lib/profile'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
 const unitsKey = (uid: string) => `${UNITS_KEY}:${uid}`
+/** Quiet time after the last change before a save, and before the plan is rebuilt. */
+export const SAVE_DELAY_MS = 800
+export const REBUILD_DELAY_MS = 2000
 
 /** The user's units: last choice, else imperial for US English, else metric. */
 function startUnits(uid: string): Units {
@@ -20,66 +24,97 @@ function startUnits(uid: string): Units {
   return navigator.language === 'en-US' ? 'imperial' : 'metric'
 }
 
+type Section = 'climbing' | 'body' | 'strength'
+type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; section: Section; note?: string }
+
 /**
  * Climbing profile (2026-12-17): lives inline on the Profile page `/account`, in three cards: Climbing (grade, days),
  * Body type (height, weight, sex; units toggle) and Strength (estimated boulder grade, then the six tests in four
- * areas; a weighted test asks for the added weight and shows the % of body weight live). Save upserts the user's
- * `profiles` row (height included; never injuries or wingspan). `onSaved` runs after a good save (the page rebuilds the
- * plan); an Error it throws shows in the sticky bar. `estimate` = the plan's v1.53 `grade_estimate`.
+ * areas; a weighted test asks for the added weight and shows the added % of body weight live).
+ *
+ * AUTOSAVE (no Save button). A change saves `SAVE_DELAY_MS` after the last one; leaving a field (blur) saves at once.
+ * Every number is whole: on blur the box shows the rounded (and range-clamped) value (`normalizeForm`). A save is
+ * skipped when nothing really changed, never overlaps another, and waits while a typed number is out of range
+ * (half-typed). Leaving the page or hiding the tab flushes a pending save. The plan is rebuilt (`onRebuild`, POST /plans)
+ * once the inputs have settled for `REBUILD_DELAY_MS`, only when a plan input changed, never twice at once. A quiet
+ * status sits in the header of the card last edited: "Saving…", "Saved", or "Could not save" with Retry. Save upserts
+ * the `profiles` row (height included; never injuries or wingspan). `estimate` = the plan's v1.53 `grade_estimate`.
  */
 export function ClimbingProfile({
   uid,
-  submitLabel,
-  busyLabel = 'Saving…',
-  onSaved,
-  done,
+  onRebuild,
   strength,
   estimate,
 }: {
   uid: string
-  submitLabel: string
-  busyLabel?: string
-  onSaved?: (row: ProfileRow) => Promise<void> | void
-  /** Shown in the bar after a good save. */
-  done?: ReactNode
+  /** Rebuild the plan (POST /plans) after the inputs settle. Throws when it fails. */
+  onRebuild?: (row: ProfileRow) => Promise<void> | void
   /** v1.39 `plan.strength` of the current plan: a grade badge under each entered test. */
   strength?: StrengthGrade[] | null
   /** v1.53 `plan.grade_estimate`: shown at the top of Strength. null/missing = nothing to estimate yet. */
   estimate?: GradeEstimate | null
 }) {
-  // A fade above the Save bar while more of the form is below (the sheet or the page scrolls); gone at the bottom.
-  const [root, setRoot] = useState<HTMLDivElement | null>(null)
-  const [more, setMore] = useState(false)
-  useEffect(() => {
-    if (!root) return
-    const box = root.closest<HTMLElement>('.sheet-panel')
-    const target: HTMLElement | Window = box ?? window
-    const check = () => {
-      if (box) setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 8)
-      else {
-        const d = document.documentElement
-        setMore(d.scrollHeight - window.scrollY - window.innerHeight > 8)
-      }
-    }
-    check()
-    target.addEventListener('scroll', check, { passive: true })
-    window.addEventListener('resize', check)
-    const ro = new ResizeObserver(check)
-    ro.observe(root)
-    return () => {
-      target.removeEventListener('scroll', check)
-      window.removeEventListener('resize', check)
-      ro.disconnect()
-    }
-  }, [root])
-
   const [form, setForm] = useState<ProfileForm | null>(null)
-  // The tests as last saved: tested_at moves to today only when a value changes.
-  const [savedTests, setSavedTests] = useState<StrengthTests | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
-  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
-  const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'saved' | 'error'; text?: string }>({ kind: 'idle' })
+  const [status, setStatus] = useState<Status>({ kind: 'idle', section: 'climbing' })
+
+  // Everything the savers read lives in refs, so the two controllers (made once) never see stale state.
+  const formRef = useRef<ProfileForm | null>(null)
+  const savedTests = useRef<StrengthTests | null>(null)
+  const lastPayload = useRef<string | null>(null)
+  const lastBuilt = useRef<string | null>(null)
+  const latestRow = useRef<ProfileRow | null>(null)
+  const section = useRef<Section>('climbing')
+  const rebuildRef = useRef(onRebuild)
+  rebuildRef.current = onRebuild
+  const saver = useRef<ReturnType<typeof createAutosave> | null>(null)
+  const builder = useRef<ReturnType<typeof createAutosave> | null>(null)
+
+  if (!builder.current) {
+    builder.current = createAutosave({
+      delay: REBUILD_DELAY_MS,
+      save: async () => {
+        const row = latestRow.current
+        if (!row || !profileReady(row)) return
+        const key = planInputsKey(row)
+        if (key === lastBuilt.current) return // no plan input changed since the last rebuild
+        setStatus({ kind: 'plan', section: section.current })
+        lastBuilt.current = key // a failed rebuild is not retried by itself: the server also rebuilds within a minute
+        try {
+          await rebuildRef.current?.(row)
+          setStatus({ kind: 'saved', section: section.current, note: 'Plan updated' })
+        } catch {
+          setStatus({ kind: 'saved', section: section.current, note: 'Your plan updates within a minute' })
+        }
+      },
+    })
+  }
+  if (!saver.current) {
+    saver.current = createAutosave({
+      delay: SAVE_DELAY_MS,
+      save: async () => {
+        const f = formRef.current
+        if (!f || !isSettled(f)) return // half-typed: the blur will normalize it, then it saves
+        const { row } = toRow(f, undefined, savedTests.current)
+        if (!row) return
+        const payload = { user_id: uid, ...profileUpsert(row) }
+        const key = JSON.stringify(payload)
+        if (key === lastPayload.current) return // nothing really changed
+        setStatus({ kind: 'saving', section: section.current })
+        const { error } = await requireSupabase().from('profiles').upsert(payload, { onConflict: 'user_id' })
+        if (error) throw new Error('save failed')
+        lastPayload.current = key
+        savedTests.current = row.strength_tests
+        const planChanged = planInputsKey(row) !== (latestRow.current ? planInputsKey(latestRow.current) : null)
+        latestRow.current = row
+        if (planChanged) logEvent('profile_saved', { fields: [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length, tests: !!row.strength_tests })
+        setStatus({ kind: 'saved', section: section.current })
+        if (profileReady(row)) builder.current!.touch()
+      },
+      onError: () => setStatus({ kind: 'error', section: section.current }),
+    })
+  }
 
   useEffect(() => {
     let live = true
@@ -90,18 +125,40 @@ export function ClimbingProfile({
       .maybeSingle()
       .then(({ data, error }) => {
         if (!live) return
-        if (error) setLoadError('We could not load your climbing profile. Check your connection, then tap “Try again”.')
-        else {
-          setSavedTests((data as ProfileRow | null)?.strength_tests ?? null)
-          // Injuries are not edited here (Recovery): the form starts with none and never sends them. Wingspan is not asked.
-          // Height is loaded and saved (the plan's strength targets scale with it).
-          setForm({ ...formFromRow((data as ProfileRow | null) ?? null, startUnits(uid)), injuries: [], wingspan: '', wingspanIn: '' })
+        if (error) {
+          setLoadError('We could not load your climbing profile. Check your connection, then tap “Try again”.')
+          return
         }
+        const stored = (data as ProfileRow | null) ?? null
+        savedTests.current = stored?.strength_tests ?? null
+        // Injuries are not edited here (Recovery): the form starts with none and never sends them. Wingspan is not asked.
+        const f = { ...formFromRow(stored, startUnits(uid)), injuries: [], wingspan: '', wingspanIn: '' }
+        formRef.current = f
+        const { row } = toRow(f, undefined, savedTests.current)
+        if (row) {
+          lastPayload.current = JSON.stringify({ user_id: uid, ...profileUpsert(row) })
+          latestRow.current = row
+          lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
+        }
+        setForm(f)
       })
     return () => {
       live = false
     }
   }, [uid, nonce])
+
+  // Leaving the page or hiding the tab: save what is waiting. (The save, and the rebuild after it, carry on after unmount.)
+  useEffect(() => {
+    const flush = () => void saver.current?.flush()
+    const hide = () => document.visibilityState === 'hidden' && flush()
+    document.addEventListener('visibilitychange', hide)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', hide)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [])
 
   if (loadError)
     return (
@@ -115,96 +172,96 @@ export function ClimbingProfile({
     )
   if (!form) return <Spinner label="Loading your climbing profile…" />
 
-  const edit = (patch: Partial<ProfileForm>) => {
-    setForm({ ...form, ...patch })
-    if (status.kind !== 'saving') setStatus({ kind: 'idle' })
+  const commit = (next: ProfileForm) => {
+    formRef.current = next
+    setForm(next)
+  }
+  const edit = (patch: Partial<ProfileForm>, sec: Section) => {
+    section.current = sec
+    commit({ ...formRef.current!, ...patch })
+    setStatus((s) => (s.kind === 'idle' ? s : { kind: 'idle', section: sec }))
+    saver.current!.touch()
+  }
+  /** Leaving a field: show the rounded value, then save now. */
+  const onBlur = () => {
+    commit(normalizeForm(formRef.current!))
+    void saver.current!.flush()
   }
   const setUnits = (u: Units) => {
-    setForm(switchUnits(form, u))
+    commit(switchUnits(formRef.current!, u)) // same values in other units: no save until the next real edit
     try {
       localStorage.setItem(unitsKey(uid), u)
     } catch {
       // Not remembered: fine.
     }
   }
-  const imperial = form.units === 'imperial'
-
-  const save = async () => {
-    const { row, errors: errs } = toRow(form, undefined, savedTests)
-    setErrors(errs)
-    if (!row) {
-      setStatus({ kind: 'error', text: 'Fix the fields marked above, then try again.' })
-      return
-    }
-    setStatus({ kind: 'saving' })
-    const { error } = await requireSupabase()
-      .from('profiles')
-      .upsert({ user_id: uid, ...profileUpsert(row) }, { onConflict: 'user_id' })
-    if (error) {
-      setStatus({ kind: 'error', text: 'We could not save your climbing profile. Check your connection, then try again.' })
-      return
-    }
-    setSavedTests(row.strength_tests)
-    const filled = [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length
-    logEvent('profile_saved', { fields: filled, tests: !!row.strength_tests })
-    try {
-      await onSaved?.(row)
-      setStatus({ kind: 'saved' })
-    } catch (e) {
-      setStatus({ kind: 'error', text: e instanceof Error ? e.message : 'Something went wrong. Try again.' })
-    }
+  const retry = () => {
+    saver.current!.touch()
+    void saver.current!.flush()
   }
-
-  const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...form.tests, [field]: v } })
-
+  const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...formRef.current!.tests, [field]: v } }, 'strength')
+  const imperial = form.units === 'imperial'
   const grade = form.grade
   const areaGrade = (area: string) => estimate?.areas.find((x) => x.area === area)?.grade ?? null
+  const ready = !!grade || !!form.days
+  const stat = (sec: Section) => <SaveStatus status={status} section={sec} onRetry={retry} />
+
   return (
-    <div className="stack profile-page" ref={setRoot}>
+    <div className="stack profile-page" onBlur={onBlur}>
       <section className="card profile-section" aria-labelledby="pf-climbing">
-        <h2 id="pf-climbing">Climbing</h2>
-        <Pick label="Hardest grade you can currently send in 1 session" hint="Your current level, not your all-time best" value={grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
-        <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
+        <div className="profile-section-head">
+          <h2 id="pf-climbing">Climbing</h2>
+          {stat('climbing')}
+        </div>
+        <Pick label="Hardest grade you can currently send in 1 session" hint="Your current level, not your all-time best" value={grade} onChange={(v) => edit({ grade: v }, 'climbing')} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
+        <DaysPicker value={form.days} onChange={(v) => edit({ days: v }, 'climbing')} />
+        {!ready && <p className="muted small">Add your grade or days a week to get a training plan.</p>}
       </section>
 
       <section className="card profile-section" aria-labelledby="pf-body">
         <div className="profile-section-head">
           <h2 id="pf-body">Body type</h2>
-          <div className="units" role="radiogroup" aria-label="Units">
-            {(['metric', 'imperial'] as const).map((u) => (
-              <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
-                {u === 'metric' ? 'cm, kg' : 'ft, lb'}
-              </button>
-            ))}
+          <div className="profile-head-right">
+            {stat('body')}
+            <div className="units" role="radiogroup" aria-label="Units">
+              {(['metric', 'imperial'] as const).map((u) => (
+                <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
+                  {u === 'metric' ? 'cm, kg' : 'ft, lb'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="profile-body-row">
           {imperial ? (
-            <Field label="Height" error={errors.height}>
+            <Field label="Height">
               {(id) => (
                 <span className="ft-in">
                   <span className="unit-input">
-                    <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" value={form.height} aria-invalid={errors.height ? true : undefined} onChange={(e) => edit({ height: e.target.value })} />
+                    <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" value={form.height} onChange={(e) => edit({ height: e.target.value }, 'body')} />
                     <span className="unit">ft</span>
                   </span>
                   <span className="unit-input">
-                    <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" value={form.heightIn} aria-invalid={errors.height ? true : undefined} onChange={(e) => edit({ heightIn: e.target.value })} />
+                    <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" value={form.heightIn} onChange={(e) => edit({ heightIn: e.target.value }, 'body')} />
                     <span className="unit">in</span>
                   </span>
                 </span>
               )}
             </Field>
           ) : (
-            <Num label="Height" unit="cm" value={form.height} error={errors.height} onChange={(v) => edit({ height: v })} whole />
+            <Num label="Height" unit="cm" value={form.height} onChange={(v) => edit({ height: v }, 'body')} whole />
           )}
-          <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} error={errors.weight} onChange={(v) => edit({ weight: v })} />
+          <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v }, 'body')} whole />
         </div>
         <p className="muted small profile-weight-hint">Height and sex set your strength targets. Weight scores your weighted tests.</p>
-        <Pick label="Sex" hint="Sets your strength targets" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
+        <Pick label="Sex" hint="Sets your strength targets" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' }, 'body')} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
       </section>
 
       <section className="card profile-section" aria-labelledby="pf-strength">
-        <h2 id="pf-strength">Strength</h2>
+        <div className="profile-section-head">
+          <h2 id="pf-strength">Strength</h2>
+          {stat('strength')}
+        </div>
         <div className="grade-est" role="group" aria-label="Estimated boulder grade">
           {estimate ? (
             <>
@@ -212,14 +269,14 @@ export function ClimbingProfile({
               <span className="grade-est-text">
                 <strong>Estimated boulder grade</strong>
                 <span className="muted small">
-                  From {estimate.areas_rated} of {estimate.areas_total} areas. It updates when you save.
+                  From {estimate.areas_rated} of {estimate.areas_total} areas. It updates as you edit.
                 </span>
               </span>
             </>
           ) : (
             <span className="grade-est-text">
               <strong>Estimated boulder grade</strong>
-              <span className="muted small">Fill in any test below and save. We estimate your grade from the areas you test.</span>
+              <span className="muted small">Fill in any test below. We estimate your grade from the areas you test.</span>
             </span>
           )}
         </div>
@@ -233,7 +290,7 @@ export function ClimbingProfile({
             <ul className="strength-list">
               {TESTS.filter((t) => t.area === area).map((t) => (
                 <li key={t.field} className="strength-row">
-                  <TestRow t={t} form={form} imperial={imperial} error={errors[t.field]} strength={strength} onChange={(v) => setTest(t.field, v)} />
+                  <TestRow t={t} form={form} imperial={imperial} strength={strength} onChange={(v) => setTest(t.field, v)} />
                 </li>
               ))}
             </ul>
@@ -244,22 +301,32 @@ export function ClimbingProfile({
       <p className="small profile-recovery">
         <Link to="/recovery">Injuries are in Recovery plan →</Link>
       </p>
-
-      <div className={'profile-savebar' + (more ? ' has-more' : '')}>
-        <p className="small" role="status" aria-live="polite">
-          {status.kind === 'saved' && (done ?? <span className="ok">Saved.</span>)}
-          {status.kind === 'error' && <span className="err">{status.text}</span>}
-        </p>
-        <button type="button" className="btn wide" onClick={save} disabled={status.kind === 'saving'}>
-          {status.kind === 'saving' ? busyLabel : submitLabel}
-        </button>
-      </div>
     </div>
   )
 }
 
-/** One test row: a number box (unit inside) with the live % of body weight beside it, or a list for the campus board. */
-function TestRow({ t, form, imperial, error, strength, onChange }: { t: TestDef; form: ProfileForm; imperial: boolean; error?: string; strength?: StrengthGrade[] | null; onChange: (v: string) => void }) {
+/** The quiet save status in a card's header (only the card last edited shows it). */
+function SaveStatus({ status, section, onRetry }: { status: Status; section: Section; onRetry: () => void }) {
+  const mine = status.section === section ? status : null
+  return (
+    <span className="save-status small" role="status" aria-live="polite">
+      {mine?.kind === 'saving' && <span className="muted">Saving…</span>}
+      {mine?.kind === 'plan' && <span className="muted">Updating your plan…</span>}
+      {mine?.kind === 'saved' && <span className="ok">{mine.note ? `Saved · ${mine.note}` : 'Saved'}</span>}
+      {mine?.kind === 'error' && (
+        <span className="err">
+          Could not save.{' '}
+          <button type="button" className="link-btn inline" onClick={onRetry}>
+            Retry
+          </button>
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** One test row: a number box (unit inside) with the live added % of body weight beside it, or a list for the campus board. */
+function TestRow({ t, form, imperial, strength, onChange }: { t: TestDef; form: ProfileForm; imperial: boolean; strength?: StrengthGrade[] | null; onChange: (v: string) => void }) {
   const weighted = t.kind === 'load'
   const pct = weighted ? pctOfBodyweight(form, t.field) : null
   const value = form.tests[t.field]
@@ -277,8 +344,8 @@ function TestRow({ t, form, imperial, error, strength, onChange }: { t: TestDef;
       how={t.how}
       unit={weighted ? (imperial ? 'lb' : 'kg') : undefined}
       value={value}
-      error={error}
       onChange={onChange}
+      // Assisted (minus) weights need the full keyboard on phones; every other number box gets the number pad.
       inputMode={weighted ? 'text' : 'numeric'}
       after={pct}
       note={weighted && !pct && !form.weight.trim() ? 'Add your weight in Body type to see the % of body weight.' : null}

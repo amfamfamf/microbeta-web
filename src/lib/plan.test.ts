@@ -50,7 +50,7 @@ test('v1.39 strength chip: grade + percentile; below a band shows the grade only
     percentile: null,
     target: 'Target for your grade: 45 s',
   })
-  assert.equal(strengthChip({ test: 'finger_1rm_added_kg', value: 1.1, grade: 'V5', percentile: 40, gap: true, target_for_your_grade: 1.25 }).target, 'Target for your grade: 1.25 × bodyweight')
+  assert.equal(strengthChip({ test: 'finger_1rm_added_kg', value: 1.1, grade: 'V5', percentile: 40, gap: true, target_for_your_grade: 1.25 }).target, 'Target for your grade: +25%')
   assert.equal(strengthChip({ test: 'pullups_max', value: 6, grade: 'V4', percentile: 55, gap: true, target_for_your_grade: 10 }).target, 'Target for your grade: 10 in a row')
 })
 
@@ -185,6 +185,8 @@ test('v1.53: new test targets, grade label, and only the two weighted tests driv
   assert.equal(strengthTarget('campus_level', 4), 'campus level 4')
   assert.equal(strengthTarget('four_by_four_grade', 6), '4x4 at V6')
   assert.equal(strengthTarget('repeaters_reps', 12), '12 reps')
+  assert.equal(strengthTarget('finger_1rm_added_kg', 1.2), '+20%')
+  assert.equal(strengthTarget('pullup_1rm_added_kg', 0.9), '-10%')
   assert.equal(gradeLabel('below V3'), 'Below V3')
   assert.equal(gradeLabel('V10+'), 'V10+')
   const base = { version: 1, status: 'full', days_per_week: 3, sessions: [], focus: [], gaps: [], excluded: [], see_physio: [], text_source: 'template' } as unknown as Plan

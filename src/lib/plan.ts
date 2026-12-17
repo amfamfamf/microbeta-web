@@ -242,14 +242,20 @@ const STRENGTH_NAME: Record<string, string> = {
   finger_1rm_added_kg: '1RM finger',
 }
 
-/** A test's target in its own unit: "20 s", "10 in a row", "1.20 × bodyweight". */
+/** A weighted test's ratio ((body + added) ÷ body) as the added % of body weight: 1.20 → "+20%", 0.9 → "-10%". */
+export const addedPctFromRatio = (ratio: number): string => {
+  const p = Math.sign(ratio - 1) * Math.round(Math.abs(ratio - 1) * 100)
+  return `${p < 0 ? '-' : '+'}${Math.abs(p)}%`
+}
+
+/** A test's target in its own unit: "20 s", "10 in a row", "+20%" (added weight as % of body weight). */
 export function strengthTarget(test: string, target: number): string {
   if (test === 'campus_level') return `campus level ${Math.round(target)}`
   if (test === 'four_by_four_grade') return `4x4 at V${Math.round(target)}`
   if (test === 'repeaters_reps') return `${Math.round(target)} reps`
   if (test.endsWith('_s')) return `${Math.round(target)} s`
   if (test === 'pullups_max') return `${Math.round(target)} in a row`
-  return `${target.toFixed(2)} × bodyweight`
+  return addedPctFromRatio(target)
 }
 
 /**

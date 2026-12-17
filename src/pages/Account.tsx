@@ -1,5 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { ClimbingProfile } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { NotifySetting } from '../components/ReadyNotice'
@@ -7,14 +6,13 @@ import { logEvent } from '../lib/analytics'
 import { makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import type { Plan } from '../lib/plan'
-import { profileReady } from '../lib/profile'
 import { requireSupabase } from '../lib/supabase'
 
 /**
  * Profile `/account` (2026-12-17; the rightmost tab): the climbing profile inline (Climbing, Body type, Strength with
  * the estimated boulder grade), then the Google name and email (read-only), the ready notification, Give feedback and
- * Sign out. Saving rebuilds the training plan (POST /plans) when there is a grade or training days; this is also how a
- * new user gets a first plan. Injuries are in Recovery.
+ * Sign out. The profile autosaves (no Save button); once the inputs settle the training plan is rebuilt (POST /plans) when
+ * there is a grade or training days, which is also how a new user gets a first plan. Injuries are in Recovery.
  */
 export function Account() {
   const { session, signOut } = useAuth()
@@ -25,7 +23,6 @@ export function Account() {
   const [feedback, setFeedback] = useState(false)
   /** The newest plan: its `strength` badges and `grade_estimate` show in the Strength card. */
   const [plan, setPlan] = useState<Plan | null>(null)
-  const [note, setNote] = useState<ReactNode>('Saved.')
   useEffect(() => {
     document.title = 'Profile · Sendsei'
     return () => {
@@ -52,30 +49,14 @@ export function Account() {
       <h1>Profile</h1>
       <ClimbingProfile
         uid={uid}
-        submitLabel="Save"
-        busyLabel="Saving…"
         strength={plan?.strength}
         estimate={plan?.grade_estimate}
-        done={note}
-        onSaved={async (row) => {
-          if (!profileReady(row)) {
-            setNote('Saved. Add your grade or days a week to get a training plan.')
-            return
-          }
-          // v1.39: the save queues a rebuild by itself; POST /plans shows it at once. If that fails, the rebuild still
-          // lands within a minute (the Plan page picks it up over Realtime).
-          try {
-            const { plan: built } = await makePlan(session!.access_token)
-            logEvent('plan_made', { status: built.status, days: built.days_per_week, source: built.text_source })
-            setPlan(built)
-            setNote(
-              <>
-                Saved. Your plan is up to date. <Link to="/plan">See your plan</Link>
-              </>,
-            )
-          } catch {
-            setNote('Saved. Your plan updates within a minute.')
-          }
+        onRebuild={async () => {
+          // v1.39: a profile change queues a rebuild by itself; POST /plans shows it at once. If this fails, the rebuild
+          // still lands within a minute (the Plan page picks it up over Realtime).
+          const { plan: built } = await makePlan(session!.access_token)
+          logEvent('plan_made', { status: built.status, days: built.days_per_week, source: built.text_source })
+          setPlan(built)
         }}
       />
       <section className="card account-card" aria-label="Your Google account">

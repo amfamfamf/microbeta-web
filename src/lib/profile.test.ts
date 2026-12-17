@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { emptyForm, formFromRow, GRADES, newInjury, pctOfBodyweight, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -26,17 +26,17 @@ test('row → form → row, metric and imperial', () => {
   // Unchanged tests keep their date.
   assert.deepEqual(toRow(m, '2026-12-01', row.strength_tests).row, row)
   const i = formFromRow(row, 'imperial')
-  assert.deepEqual([i.height, i.heightIn, i.weight], ['5', '10', '154.3'])
+  assert.deepEqual([i.height, i.heightIn, i.weight], ['5', '10', '154'])
   const back = toRow(i, '2026-12-01', row.strength_tests).row!
   assert.equal(back.height_cm, 178)
-  assert.equal(back.weight_kg, 70)
+  assert.equal(back.weight_kg, 69.9) // 154 lb: whole pounds, so a 70 kg weight comes back as 69.9
   assert.equal(back.wingspan_cm, 183)
 })
 
 test('switching units keeps the values (and keeps half-typed text)', () => {
   const base = emptyForm('metric')
   const f = switchUnits({ ...base, height: '170', weight: '60', tests: { ...base.tests, hang1rm: '-10', pullup1rm: '1x' } }, 'imperial')
-  assert.deepEqual([f.height, f.heightIn, f.weight, f.tests.hang1rm, f.tests.pullup1rm], ['5', '7', '132.3', '-22', '1x'])
+  assert.deepEqual([f.height, f.heightIn, f.weight, f.tests.hang1rm, f.tests.pullup1rm], ['5', '7', '132', '-22', '1x'])
   assert.equal(switchUnits({ ...emptyForm('metric'), height: 'abc' }, 'imperial').height, 'abc')
 })
 
@@ -46,15 +46,50 @@ test('empty form is a valid, empty profile', () => {
   })
 })
 
-test('out of range and bad input give a message per field', () => {
+test('whole numbers: decimals round, out-of-range clamps, junk is empty, no number errors', () => {
   const { row: r, errors } = toRow(
-    { ...emptyForm('metric'), height: '90', weight: 'x', tests: { ...emptyForm().tests, hang1rm: '-60', pullup1rm: '200' }, injuries: [{ ...newInjury(), note: 'n'.repeat(201) }] },
+    { ...emptyForm('metric'), height: '90.4', weight: 'x', days: '9', tests: { ...emptyForm().tests, hang1rm: '-60', pullup1rm: '200.6', repeaters: '12.5' } },
     '2026-12-01',
   )
-  assert.equal(r, null)
-  assert.deepEqual(Object.keys(errors).sort(), ['hang1rm', 'height', 'note0', 'pullup1rm', 'weight'])
-  assert.equal(errors.height, 'Enter 100–230 cm.')
-  assert.equal(toRow({ ...emptyForm('imperial'), height: '2' }).errors.height, 'Enter 3 ft 3 in to 7 ft 7 in.')
+  assert.deepEqual(errors, {})
+  assert.equal(r!.height_cm, 100)
+  assert.equal(r!.weight_kg, null)
+  assert.equal(r!.days_per_week, 7)
+  assert.deepEqual(r!.strength_tests, { finger_1rm_added_kg: -50, pullup_1rm_added_kg: 150, repeaters_reps: 13, tested_at: '2026-12-01' })
+  // Only a note that is too long is still an error.
+  assert.deepEqual(Object.keys(toRow({ ...emptyForm(), injuries: [{ ...newInjury(), note: 'n'.repeat(201) }] }).errors), ['note0'])
+})
+
+test('normalizeForm: what the box shows after blur', () => {
+  const f = { ...emptyForm('metric'), height: '178.6', weight: '70.4', tests: { ...emptyForm().tests, pullup1rm: '20.5', campus: '12', fourByFour: 'abc', hang1rm: '-80' } }
+  const n = normalizeForm(f)
+  assert.deepEqual([n.height, n.weight, n.tests.pullup1rm, n.tests.campus, n.tests.fourByFour, n.tests.hang1rm], ['179', '70', '21', '8', '', '-50'])
+  // Weight is clamped to 25–200 kg; a rounded value is idempotent.
+  assert.equal(normalizeForm({ ...f, weight: '500' }).weight, '200')
+  assert.deepEqual(normalizeForm(n), n)
+  // Imperial: pounds round in pounds; feet and inches carry (6 ft 14 in = 7 ft 2 in) and clamp to 3 ft 3 in … 7 ft 7 in.
+  const i = normalizeForm({ ...emptyForm('imperial'), height: '6', heightIn: '14', weight: '160.4', tests: { ...emptyForm().tests, pullup1rm: '100.5' } })
+  assert.deepEqual([i.height, i.heightIn, i.weight, i.tests.pullup1rm], ['7', '2', '160', '101'])
+  const tall = normalizeForm({ ...emptyForm('imperial'), height: '9', heightIn: '0' })
+  assert.deepEqual([tall.height, tall.heightIn], ['7', '7'])
+  assert.deepEqual([normalizeForm({ ...emptyForm('imperial'), height: '', heightIn: '' }).height], [''])
+})
+
+test('isSettled: false while a typed number is out of range (half-typed), true when empty or inside', () => {
+  assert.equal(isSettled({ ...emptyForm('metric'), height: '1' }), false)
+  assert.equal(isSettled({ ...emptyForm('metric'), height: '178', weight: '70' }), true)
+  assert.equal(isSettled(emptyForm('metric')), true)
+  assert.equal(isSettled({ ...emptyForm('metric'), tests: { ...emptyForm().tests, campus: '9' } }), false)
+  assert.equal(isSettled({ ...emptyForm('metric'), tests: { ...emptyForm().tests, pullup1rm: '-60' } }), false)
+})
+
+test('planInputsKey: grade, days, height, weight, sex and test values; not tested_at, wingspan or injuries', () => {
+  const k = planInputsKey(row)
+  assert.equal(planInputsKey({ ...row, strength_tests: { ...row.strength_tests, tested_at: '2027-01-01' } }), k)
+  assert.equal(planInputsKey({ ...row, wingspan_cm: 190, injuries: [] }), k)
+  assert.notEqual(planInputsKey({ ...row, height_cm: 179 }), k)
+  assert.notEqual(planInputsKey({ ...row, strength_tests: { pullup_1rm_added_kg: 21, tested_at: '2026-11-01' } }), k)
+  assert.notEqual(planInputsKey({ ...row, weight_kg: 71 }), k)
 })
 
 test('injury notes are trimmed; empty note → null', () => {
@@ -67,18 +102,23 @@ test('tested_at: today when a test value changes, kept when none does, none with
   const f = formFromRow({ ...row, strength_tests: prev }, 'metric')
   assert.equal(toRow(f, '2026-12-01', prev).row!.strength_tests!.tested_at, '2026-10-01')
   const g = { ...f, tests: { ...f.tests, hang1rm: '12.5' } }
-  assert.deepEqual(toRow(g, '2026-12-01', prev).row!.strength_tests, { finger_1rm_added_kg: 12.5, tested_at: '2026-12-01' })
+  assert.deepEqual(toRow(g, '2026-12-01', prev).row!.strength_tests, { finger_1rm_added_kg: 13, tested_at: '2026-12-01' })
   const none = { ...f, tests: { ...f.tests, hang1rm: '', pullup1rm: '' } }
   assert.equal(toRow(none, '2026-12-01', prev).row!.strength_tests, null)
 })
 
-test('1RM as % of bodyweight (total load ÷ bodyweight)', () => {
+test('% of body weight is the added weight only: 100 lb on 160 lb = 63%, not 163%', () => {
+  const lb = { ...emptyForm('imperial'), weight: '160', tests: { ...emptyForm().tests, pullup1rm: '100' } }
+  assert.equal(pctOfBodyweight(lb, 'pullup1rm'), '63% of body weight')
   const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, pullup1rm: '20', hang1rm: '-7' } }
-  assert.equal(pctOfBodyweight(f, 'pullup1rm'), '129% of bodyweight')
-  assert.equal(pctOfBodyweight(f, 'hang1rm'), '90% of bodyweight')
+  assert.equal(pctOfBodyweight(f, 'pullup1rm'), '29% of body weight')
+  assert.equal(pctOfBodyweight(f, 'hang1rm'), '-10% of body weight') // assisted: minus
   assert.equal(pctOfBodyweight({ ...f, weight: '' }, 'pullup1rm'), null)
-  const lb = switchUnits(f, 'imperial')
-  assert.equal(pctOfBodyweight(lb, 'pullup1rm'), '129% of bodyweight')
+  assert.equal(pctOfBodyweight({ ...f, tests: { ...f.tests, pullup1rm: '' } }, 'pullup1rm'), null)
+  assert.equal(pctOfBodyweight(switchUnits(f, 'imperial'), 'pullup1rm'), '29% of body weight')
+  assert.equal(addedPct(100, 160), 63)
+  assert.equal(addedPct(-100, 160), -63) // rounds the same both ways
+  assert.equal(addedPct(0, 70), 0)
 })
 
 test('sex (v1.32): optional; unknown values read as not set', () => {
@@ -120,11 +160,9 @@ test('v1.53: six tests in four areas; legacy keys never go out; height round-tri
   assert.equal(profileUpsert({ ...r, strength_tests: { bar_hang_s: 45, tested_at: '2026-10-01' } }).strength_tests, null)
 })
 
-test('v1.53: new tests are whole numbers in range', () => {
+test('v1.53: the new tests save whole numbers within range', () => {
   const f = { ...emptyForm('metric'), tests: { ...emptyForm().tests, campus: '9', fourByFour: '7.5', repeaters: '12' } }
-  const { row: r, errors } = toRow(f)
-  assert.equal(r, null)
-  assert.ok(errors.campus && errors.fourByFour && !errors.repeaters)
-  const ok = toRow({ ...f, tests: { ...f.tests, campus: '0', fourByFour: '7' } }).row!
-  assert.deepEqual(ok.strength_tests, { campus_level: 0, four_by_four_grade: 7, repeaters_reps: 12, tested_at: ok.strength_tests!.tested_at })
+  const { row: r, errors } = toRow(f, '2026-12-01')
+  assert.deepEqual(errors, {})
+  assert.deepEqual(r!.strength_tests, { campus_level: 8, four_by_four_grade: 8, repeaters_reps: 12, tested_at: '2026-12-01' })
 })

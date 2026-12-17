@@ -96,7 +96,6 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 }
 /* The nav covers the safe area, so sticky bars above it need no inset of their own. */
 .app.has-nav .org-footer { padding-bottom: 12px; }
-.app.has-nav .profile-savebar { padding-bottom: 10px; }
 .bottom-nav-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-inner); }
 .nav-label { display: none; }
 /* From 1024 px (lib/nav RAIL_MIN): a left rail with icons and labels instead of the bottom nav. The page moves right
@@ -1408,22 +1407,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .injury-remove:hover { color: var(--text); background: var(--surface-hover); }
 .injury-add-note { align-self: flex-start; min-height: 32px; padding: 0; }
 .injury .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
-/* Save: sticks to the bottom of the screen while the form scrolls. */
-.profile-savebar {
-  position: sticky; bottom: var(--nav-h, 0px); z-index: 5; display: flex; flex-direction: column; gap: 6px;
-  margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
-  background: var(--bg); border-top: 1px solid var(--border);
-}
-/* More below: a soft fade just above the bar (it sits in the bar, so it follows it). Gone at the bottom. */
-.profile-savebar::before {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none; opacity: 0;
-  background: linear-gradient(to top, var(--bg), transparent); transition: opacity var(--motion-fast, 120ms) var(--ease-standard);
-}
-.profile-savebar.has-more::before { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .profile-savebar::before { transition: none; } }
 .profile-intro { margin: 0; }
-.profile-savebar p { margin: 0; text-align: center; }
-.profile-savebar p:empty { display: none; }
 /* Sign out: below the Save bar's resting place, centered, ghost. */
 .profile-signout { display: flex; justify-content: center; padding-top: 24px; }
 
@@ -1772,7 +1756,10 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .strength-area { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .strength-area-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .strength-area-grade { font: 600 13px/18px var(--font-ui); color: var(--accent); }
-.account-page .profile-savebar { margin-bottom: 4px; }
+.profile-head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.save-status { min-height: 18px; font-variant-numeric: tabular-nums; text-align: right; }
+.save-status:empty { display: none; }
+.save-status .ok { color: var(--text-muted); }
 
 /* Add to Home Screen prompt (phones in a browser tab): a quiet info banner at the top of the page. */
 .install-prompt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

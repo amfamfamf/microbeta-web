@@ -203,11 +203,15 @@ function lengthCm(a: string, b: string, units: Units): number | null | 'bad' {
   return Math.round(((x ?? 0) * 12 + (y ?? 0)) * CM_PER_IN)
 }
 
+/** Whole numbers only (2026-12-17): the typed number is rounded in the user's unit first (160.4 lb → 160 lb), then converted. */
 const massKg = (s: string, units: Units): number | null | 'bad' => {
   const x = num(s)
-  return x === null || x === 'bad' ? x : r1(units === 'metric' ? x : x * KG_PER_LB)
+  if (x === null || x === 'bad') return x
+  const whole = Math.round(x)
+  return r1(units === 'metric' ? whole : whole * KG_PER_LB)
 }
-const massText = (kg: number | null | undefined, units: Units) => (kg == null ? '' : String(r1(units === 'metric' ? kg : kg / KG_PER_LB)))
+/** kg → whole kg or whole lb, as text. */
+const massText = (kg: number | null | undefined, units: Units) => (kg == null ? '' : String(Math.round(units === 'metric' ? kg : kg / KG_PER_LB)))
 
 const emptyTests = (): Record<TestField, string> => Object.fromEntries(TESTS.map((t) => [t.field, ''])) as Record<TestField, string>
 
@@ -270,21 +274,15 @@ export type FieldKey = 'height' | 'weight' | 'wingspan' | 'grade' | 'days' | Tes
 export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 10), prev: StrengthTests | null = null): { row: ProfileRow | null; errors: Partial<Record<FieldKey, string>> } {
   const errors: Partial<Record<FieldKey, string>> = {}
   const u = f.units
-  const inRange = (key: FieldKey, v: number | null | 'bad', lo: number, hi: number, what: string) => {
-    if (v === 'bad') errors[key] = 'Enter a number.'
-    else if (v !== null && (v < lo || v > hi)) errors[key] = what
-    return v === 'bad' ? null : v
-  }
-  const cmRange = (lo: number, hi: number) =>
-    u === 'metric' ? `Enter ${lo}–${hi} cm.` : `Enter ${lengthText(lo, u).join(' ft ')} in to ${lengthText(hi, u).join(' ft ')} in.`
-  const kgRange = (lo: number, hi: number) => (u === 'metric' ? `Enter ${lo}–${hi} kg.` : `Enter ${Math.round(lo / KG_PER_LB)}–${Math.round(hi / KG_PER_LB)} lb.`)
-
-  const height_cm = inRange('height', lengthCm(f.height, f.heightIn, u), 100, 230, cmRange(100, 230))
-  const weight_kg = inRange('weight', massKg(f.weight, u), 25, 200, kgRange(25, 200))
-  const wingspan_cm = inRange('wingspan', lengthCm(f.wingspan, f.wingspanIn, u), 100, 250, cmRange(100, 250))
+  // Whole numbers only: a decimal is rounded, an out-of-range number is clamped to the field's range, text that is not a
+  // number counts as empty. No number errors (the form shows the rounded or clamped value on blur: `normalizeForm`).
+  const clampTo = (v: number | null | 'bad', lo: number, hi: number) => (v === 'bad' || v === null ? null : Math.min(hi, Math.max(lo, v)))
+  const height_cm = clampTo(lengthCm(f.height, f.heightIn, u), 100, 230)
+  const weight_kg = clampTo(massKg(f.weight, u), 25, 200)
+  const wingspan_cm = clampTo(lengthCm(f.wingspan, f.wingspanIn, u), 100, 250)
   const max_grade = f.grade && (GRADES as readonly string[]).includes(f.grade) ? f.grade : null
   const days = num(f.days)
-  const days_per_week = days === 'bad' || days === null || !Number.isInteger(days) || days < 1 || days > 7 ? null : days
+  const days_per_week = days === 'bad' || days === null ? null : Math.min(7, Math.max(1, Math.round(days)))
 
   f.injuries.forEach((j, i) => {
     if (j.note.length > NOTE_MAX) errors[`note${i}`] = `Keep the note under ${NOTE_MAX} characters.`
@@ -294,16 +292,12 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   const tests: StrengthTests = {}
   for (const t of TESTS) {
     const raw = f.tests[t.field]
-    if (t.kind === 'count') {
-      const n = num(raw)
-      if (n !== null && (n === 'bad' || !Number.isInteger(n) || n < t.lo || n > t.hi)) errors[t.field] = `Enter a whole number, ${t.lo}–${t.hi}.`
-      else if (n !== null) tests[t.key] = n
-    } else if (t.kind === 'seconds') {
-      const v = inRange(t.field, num(raw), t.lo, t.hi, `Enter ${t.lo}–${t.hi} seconds.`)
-      if (v !== null && !errors[t.field]) tests[t.key] = r1(v)
+    if (t.kind === 'load') {
+      const v = clampTo(massKg(raw, u), t.lo, t.hi)
+      if (v !== null) tests[t.key] = v
     } else {
-      const v = inRange(t.field, massKg(raw, u), t.lo, t.hi, kgRange(t.lo, t.hi).replace('Enter', 'Enter added load of'))
-      if (v !== null && !errors[t.field]) tests[t.key] = v
+      const n = num(raw)
+      if (n !== null && n !== 'bad') tests[t.key] = Math.min(t.hi, Math.max(t.lo, Math.round(n)))
     }
   }
   const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null))
@@ -320,15 +314,82 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 /** A new injury row, with the most common answers preselected. */
 export const newInjury = (): ProfileForm['injuries'][number] => ({ area: 'finger', side: 'none', status: 'current', severity: 'unknown', note: '' })
 
+/** Added weight as a whole % of body weight, rounded away from zero at .5 so assisted (negative) mirrors added. 100 on 160 → 63. */
+export function addedPct(addedKg: number, weightKg: number): number {
+  const p = (addedKg / weightKg) * 100
+  return Math.sign(p) * Math.round(Math.abs(p))
+}
+/** "63%", "-30%". */
+export const pctLabel = (p: number) => `${p < 0 ? '-' : ''}${Math.abs(p)}%`
+
 /**
- * A 1RM as % of bodyweight: (bodyweight + added) ÷ bodyweight, e.g. +20 kg at 70 kg → "129% of bodyweight".
- * null when either is missing or not a number. Both are read in the form's units.
+ * A weighted test as % of body weight, from the added weight only: 100 lb added on a 160 lb climber → "63% of body weight"
+ * (not 163%). Assisted (negative) shows a minus. null when either is missing or not a number. Both are read in the form's units.
+ * Display only: the plan scores (body weight + added) ÷ body weight.
  */
 export function pctOfBodyweight(f: ProfileForm, field: TestField): string | null {
   const w = massKg(f.weight, f.units)
   const add = massKg(f.tests[field], f.units)
   if (typeof w !== 'number' || typeof add !== 'number' || w <= 0) return null
-  return `${Math.round(((w + add) / w) * 100)}% of bodyweight`
+  return `${pctLabel(addedPct(add, w))} of body weight`
+}
+
+/**
+ * The form with every number shown the way it will be saved: decimals rounded, out-of-range values clamped to the field's
+ * range, text that is not a number cleared. Imperial height carries inches (6 ft 14 in → 7 ft 2 in). Runs on blur.
+ */
+export function normalizeForm(f: ProfileForm): ProfileForm {
+  const u = f.units
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+  const len = (a: string, b: string, lo: number, hi: number): [string, string] => {
+    const cm = lengthCm(a, b, u)
+    return cm === null || cm === 'bad' ? ['', ''] : lengthText(clamp(cm, lo, hi), u)
+  }
+  const [height, heightIn] = len(f.height, f.heightIn, 100, 230)
+  const [wingspan, wingspanIn] = len(f.wingspan, f.wingspanIn, 100, 250)
+  const kg = massKg(f.weight, u)
+  const tests = { ...f.tests }
+  for (const t of TESTS) {
+    const raw = f.tests[t.field]
+    if (t.kind === 'load') {
+      const v = massKg(raw, u)
+      tests[t.field] = typeof v === 'number' ? massText(clamp(v, t.lo, t.hi), u) : ''
+    } else {
+      const n = num(raw)
+      tests[t.field] = n === null || n === 'bad' ? '' : String(clamp(Math.round(n), t.lo, t.hi))
+    }
+  }
+  return { ...f, height, heightIn, wingspan, wingspanIn, weight: typeof kg === 'number' ? massText(clamp(kg, 25, 200), u) : '', tests }
+}
+
+/**
+ * True when every number the user typed is inside its field's range (after rounding). Autosave waits while it is false:
+ * half-typed "1" in Height would otherwise be clamped to 100 cm and saved. Blur normalizes, then it is settled.
+ */
+export function isSettled(f: ProfileForm): boolean {
+  const u = f.units
+  const inside = (v: number | null | 'bad', lo: number, hi: number) => v === null || v === 'bad' || (v >= lo && v <= hi)
+  if (!inside(lengthCm(f.height, f.heightIn, u), 100, 230)) return false
+  if (!inside(massKg(f.weight, u), 25, 200)) return false
+  for (const t of TESTS) {
+    const raw = f.tests[t.field]
+    if (t.kind === 'load') {
+      if (!inside(massKg(raw, u), t.lo, t.hi)) return false
+    } else {
+      const n = num(raw)
+      if (typeof n === 'number' && (Math.round(n) < t.lo || Math.round(n) > t.hi)) return false
+    }
+  }
+  return true
+}
+
+/**
+ * What the plan is built from: grade, days, height, weight, sex and the six test values. `tested_at`, wingspan and
+ * injuries are not inputs. The page rebuilds the plan only when this changes.
+ */
+export function planInputsKey(row: ProfileRow): string {
+  const t = row.strength_tests ?? {}
+  return JSON.stringify([row.max_grade, row.days_per_week, row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null)])
 }
 
 /**
