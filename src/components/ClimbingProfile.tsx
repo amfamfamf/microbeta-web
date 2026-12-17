@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, formFromRow, GRADES, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
 import { gradeLabel, limiterOf, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
 import { requireSupabase } from '../lib/supabase'
@@ -277,8 +277,27 @@ export function ClimbingProfile({
             <p className="muted small">
               This helps us personalize your estimated boulder grade and training plan. For example, taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.
             </p>
-            <Pick label="Hardest grade you can send in a session" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
-            <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
+            <SliderField
+              label="Hardest grade you can send in a session"
+              min={1}
+              max={12}
+              value={gradeToSlider(form.grade)}
+              display={form.grade || null}
+              minLabel="V1"
+              maxLabel="V12"
+              onChange={(n) => edit({ grade: gradeFromSlider(n) })}
+            />
+            <SliderField
+              label="Max days you can be in the climbing gym"
+              min={1}
+              max={7}
+              value={Number(form.days) || null}
+              display={form.days ? `${form.days} ${form.days === '1' ? 'day' : 'days'}` : null}
+              minLabel="1"
+              maxLabel="7"
+              hint="Recovery matters, so your plan may use fewer days."
+              onChange={(n) => edit({ days: String(n) })}
+            />
             <div className="profile-body-row">
               {imperial ? (
                 <Field label="Height">
@@ -542,44 +561,43 @@ function Pick({ label, hint, value, options, onChange }: { label: string; hint?:
   )
 }
 
-/** Max days a week in the gym: 1–7 tap buttons (a radio group). Tapping the chosen day again clears it. Arrows move the choice. */
-function DaysPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/**
+ * A slider with its value shown on the right. Not set yet: "Not set" and a quiet thumb in the middle; the first move sets
+ * it. Keyboard: arrows, Home, End (native). `aria-valuetext` is the shown value.
+ */
+function SliderField({ label, min, max, value, display, minLabel, maxLabel, hint, onChange }: { label: string; min: number; max: number; value: number | null; display: string | null; minLabel: string; maxLabel: string; hint?: string; onChange: (n: number) => void }) {
   const id = useId()
-  const refs = useRef<(HTMLButtonElement | null)[]>([])
-  const cur = Number(value) || 0
-  const onKey = (e: KeyboardEvent, d: number) => {
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-    if (!step) return
-    e.preventDefault()
-    const next = ((d - 1 + step + 7) % 7) + 1
-    onChange(String(next))
-    refs.current[next - 1]?.focus()
-  }
   return (
     <div className="field-stack">
-      <span className="field-label" id={id}>
-        Max days you can be in the climbing gym
-      </span>
-      <div className="days-picker" role="radiogroup" aria-labelledby={id}>
-        {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-          <button
-            key={d}
-            ref={(el) => {
-              refs.current[d - 1] = el
-            }}
-            type="button"
-            role="radio"
-            aria-checked={cur === d}
-            tabIndex={cur ? (cur === d ? 0 : -1) : d === 1 ? 0 : -1}
-            className={'day-btn' + (cur === d ? ' on' : '')}
-            onClick={() => onChange(cur === d ? '' : String(d))}
-            onKeyDown={(e) => onKey(e, d)}
-          >
-            {d}
-          </button>
-        ))}
+      <div className="slider-head">
+        <label className="field-label" htmlFor={id}>
+          {label}
+        </label>
+        <output className={'slider-value' + (display ? '' : ' unset')} htmlFor={id}>
+          {display ?? 'Not set'}
+        </output>
       </div>
-      <span className="muted small">Recovery matters, so your plan may use fewer days.</span>
+      <input
+        id={id}
+        type="range"
+        className={'slider' + (value === null ? ' unset' : '')}
+        min={min}
+        max={max}
+        step={1}
+        value={value ?? Math.round((min + max) / 2)}
+        aria-valuetext={display ?? 'Not set'}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <div className="slider-ends" aria-hidden>
+        <span>{minLabel}</span>
+        <span>{maxLabel}</span>
+      </div>
+      {hint && (
+        <span className="muted small" id={`${id}-hint`}>
+          {hint}
+        </span>
+      )}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, aboutSummary, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, aboutSummary, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -202,4 +202,19 @@ test('aboutSummary: one line for the collapsed card', () => {
   assert.equal(aboutSummary({ ...emptyForm('imperial'), grade: 'V5', days: '3', height: '5', heightIn: '10', weight: '161', sex: 'female' }), 'V5 · up to 3 days/wk · 5\'10" · 161 lb · Female')
   assert.equal(aboutSummary({ ...emptyForm('metric'), height: '178', weight: '73' }), '178 cm · 73 kg')
   assert.equal(aboutSummary({ ...emptyForm('imperial'), height: '6' }), '6\'0"')
+})
+
+test('grade slider: V1..V12, stored grades outside it sit at the nearest end', () => {
+  assert.equal(gradeToSlider('V5'), 5)
+  assert.equal(gradeToSlider('V12'), 12)
+  assert.equal(gradeToSlider('V1'), 1)
+  assert.equal(gradeToSlider('V0'), 1)
+  assert.equal(gradeToSlider('VB'), 1)
+  assert.equal(gradeToSlider('V16'), 12)
+  assert.equal(gradeToSlider(''), null)
+  assert.equal(gradeToSlider('x'), null)
+  assert.equal(gradeFromSlider(7), 'V7')
+  assert.equal(gradeFromSlider(0), 'V1')
+  assert.equal(gradeFromSlider(30), 'V12')
+  assert.ok(GRADES.includes(gradeFromSlider(7) as never)) // what the slider writes is a valid grade
 })

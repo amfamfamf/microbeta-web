@@ -317,6 +317,17 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 /** A new injury row, with the most common answers preselected. */
 export const newInjury = (): ProfileForm['injuries'][number] => ({ area: 'finger', side: 'none', status: 'current', severity: 'unknown', note: '' })
 
+/** The grade slider runs V1..V12 (a stored VB, V0 or V13+ still reads and saves; the thumb sits at the nearest end). */
+export const GRADE_SLIDER = { min: 1, max: 12 } as const
+/** "V5" → 5; a grade outside the slider → the nearest end; '' or junk → null (not set). */
+export function gradeToSlider(g: string): number | null {
+  if (g === 'VB') return GRADE_SLIDER.min
+  const m = /^V(\d+)$/.exec(g)
+  if (!m) return null
+  return Math.min(GRADE_SLIDER.max, Math.max(GRADE_SLIDER.min, Number(m[1])))
+}
+export const gradeFromSlider = (n: number): string => `V${Math.min(GRADE_SLIDER.max, Math.max(GRADE_SLIDER.min, Math.round(n)))}`
+
 /** One line for the collapsed About you card: "V5 · up to 3 days/wk · 5'10" · 161 lb · Female". */
 export function aboutSummary(f: ProfileForm): string {
   const parts: string[] = []
