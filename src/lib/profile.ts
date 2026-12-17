@@ -76,7 +76,7 @@ export const TESTS: TestDef[] = [
     lo: -50,
     hi: 150,
     label: 'Weighted pull-up, 1 rep max',
-    how: 'One strict pull-up with the most weight you can add. Enter the weight you added (use a minus number if you used assistance).',
+    how: 'One strict pull-up with the most weight you can add. Enter the weight you added. Tick Assisted if you used assistance.',
   },
   {
     field: 'pullupsMax',
@@ -96,7 +96,7 @@ export const TESTS: TestDef[] = [
     lo: -50,
     hi: 150,
     label: 'Max hang, 20 mm edge, 7 s',
-    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added (use a minus number if you used assistance).',
+    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added. Tick Assisted if you used assistance.',
   },
   {
     field: 'campus',
