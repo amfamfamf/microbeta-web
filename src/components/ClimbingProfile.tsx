@@ -25,9 +25,9 @@ function startUnits(uid: string): Units {
 }
 
 /** One short line under each Body type field: why we ask (matches how scoring works). */
-const HEIGHT_HINT = 'Taller climbers reach further, so they need a little less finger strength for the same grade.'
-const WEIGHT_HINT = 'We score strength as a % of body weight: your fingers hold all of you on every move.'
-const SEX_HINT = 'Women tend to be more flexible and use their legs more, so we compare you with women.'
+const HEIGHT_HINT = 'Taller reach means less finger strength needed.'
+const WEIGHT_HINT = 'Strength is scored as a % of body weight.'
+const SEX_HINT = 'Women are more flexible, so we compare by sex.'
 
 type Section = 'climbing' | 'body' | 'strength'
 type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; section: Section; note?: string }
@@ -366,12 +366,12 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      {children(id)}
       {hint && !error && (
-        <span className="muted small" id={`${id}-hint`}>
+        <span className="muted small field-hint" id={`${id}-hint`}>
           {hint}
         </span>
       )}
+      {children(id)}
       {error && <span className="err small">{error}</span>}
     </div>
   )
