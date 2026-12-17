@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, aboutSummary, cleanTrainDays, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, aboutSummary, cleanTrainDays, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -261,4 +261,23 @@ test('weekday picker replaces the max-days slider: days = chosen count; the last
   const { row } = toRow(f)
   assert.equal(row?.days_per_week, 4)
   assert.deepEqual(profileUpsert(row!, true).train_days, [0, 2, 4, 5])
+})
+
+test('equipment: known ids in list order, toggle, plan input, sent only when on, summary', () => {
+  assert.deepEqual(cleanEquipment(['weights', 'gym', 'x', 'gym']), ['gym', 'weights'])
+  assert.deepEqual(cleanEquipment(null), [])
+  assert.deepEqual(toggleEquipment(['gym'], 'hangboard'), ['gym', 'hangboard'])
+  assert.deepEqual(toggleEquipment(['gym', 'hangboard'], 'gym'), ['hangboard'])
+  assert.equal(equipmentSummary(['gym', 'board', 'weights']), 'Climbing gym, Board, Weights')
+  const f = { ...emptyForm('metric'), grade: 'V5', equipment: ['gym', 'hangboard'] }
+  const row = toRow(f).row!
+  assert.deepEqual(row.equipment, ['gym', 'hangboard'])
+  assert.equal(toRow({ ...f, equipment: [] }).row?.equipment, undefined)
+  assert.notEqual(planInputsKey(row), planInputsKey(toRow({ ...f, equipment: ['gym'] }).row!))
+  assert.equal('equipment' in profileUpsert(row, false, false), false)
+  assert.deepEqual(profileUpsert(row, false, true).equipment, ['gym', 'hangboard'])
+  assert.equal(profileUpsert(toRow({ ...f, equipment: [] }).row!, false, true).equipment, null)
+  assert.deepEqual(formFromRow({ ...row, equipment: ['hangboard', 'gym'] }, 'metric').equipment, ['gym', 'hangboard'])
+  assert.equal(aboutSummary(f, false, true), 'V5 · Climbing gym, Hangboard')
+  assert.equal(aboutSummary(f), 'V5')
 })

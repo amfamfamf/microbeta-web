@@ -71,7 +71,7 @@ export interface Plan {
   focus: { category: string; count: number; why: string }[]
   gaps: { test: string; value: number; target: number; grade: string }[]
   /** v1.46: `injuries` names which injuries (and which recovery phase of each) keep the workout out. Older rows only have `reason`. */
-  excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[] }[]
+  excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[]; /** Equipment ids the exercise needs and the user lacks (assumed shape). */ equipment?: string[] | string | null }[]
   see_physio: { area: string; side: string; text: string }[]
   /** v1.49/1.50: the same week as if every injury had healed. Missing on older plans. */
   without_injuries?: { sessions: PlanSession[] } | null
@@ -312,7 +312,7 @@ export function strengthChip(s: StrengthGrade): { title: string; percentile: str
 // ── "Why this plan fits you" ─────────────────────────────────────────────────────────────────────────────────────
 
 export interface WhyItem {
-  key: 'grade' | 'attempts' | 'strength' | 'injuries'
+  key: 'grade' | 'attempts' | 'strength' | 'injuries' | 'equipment'
   title: string
   text: string
   /** One line per workout the plan leaves out because of an injury (only on 'injuries'). */
@@ -333,6 +333,22 @@ function injuryName(i: { area?: string; side?: string | null; title?: string }):
 /** "Hangboard: 20 mm, 10 s hangs" → "Hangboard". */
 const plainName = (n: string) => n.split(':')[0].trim()
 
+const EQUIPMENT_WORDS: Record<string, string> = { gym: 'a climbing gym', hangboard: 'a hangboard', board: 'a training board', campus: 'a campus board', weights: 'weights' }
+/** The equipment ids an excluded exercise needs. */
+const equipmentNeeded = (x: Plan['excluded'][number]): string[] => (Array.isArray(x.equipment) ? x.equipment : typeof x.equipment === 'string' && x.equipment ? [x.equipment] : [])
+/** "Hangboard excluded: you do not have a hangboard". One line per workout left out for missing equipment. */
+export function equipmentBullets(excluded: Plan['excluded']): string[] {
+  const out: string[] = []
+  for (const x of excluded) {
+    const need = equipmentNeeded(x)
+    if (!need.length) continue
+    const words = need.map((id) => EQUIPMENT_WORDS[id] ?? id)
+    const line = `${plainName(x.name)} excluded: you do not have ${words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0]}`
+    if (!out.includes(line)) out.push(line)
+  }
+  return out
+}
+
 /**
  * One bullet per workout left out: "Hangboard excluded: Right wrist injury, phase 1 of 3 and Left hamstring injury, phase 2 of 4".
  * Same workout (e.g. two hangboard variants) once. Plans from before v1.46 have no `injuries`: the old `reason`, or just "excluded".
@@ -340,6 +356,7 @@ const plainName = (n: string) => n.split(':')[0].trim()
 export function excludedBullets(excluded: Plan['excluded']): string[] {
   const out: string[] = []
   for (const x of excluded) {
+    if (equipmentNeeded(x).length) continue // equipment swaps have their own list
     const name = plainName(x.name)
     const inj = (x.injuries ?? []).filter((i) => i && i.title)
     const part = (i: { title: string; phase: number | null; phases: number | null }) =>
@@ -394,6 +411,10 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
   } else {
     out.push({ key: 'strength', title: 'Your strength', text: 'Add your strength tests in your profile and the plan will use them.' })
   }
+
+  // Workouts swapped out because the user lacks the equipment (shown like the injury exclusions).
+  const gear = equipmentBullets(plan.excluded)
+  if (gear.length) out.push({ key: 'equipment', title: 'Your equipment', text: 'These workouts are not in your plan:', bullets: gear })
 
   const rawInj = inputs?.profile?.injuries ?? []
   const inj = rawInj.map(injuryName).filter((x): x is string => !!x)

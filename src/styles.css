@@ -1883,3 +1883,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .retest-name { font: 400 14px/20px var(--font-ui); }
 .retest-vals { font: 400 14px/20px var(--font-ui); text-align: right; white-space: nowrap; }
 .retest-grade { margin: 0; }
+
+/* "What you can use": toggle chips that wrap (Profile, About you). Same pill as .chip. */
+.equip-chips { display: flex; flex-wrap: wrap; gap: 8px; }

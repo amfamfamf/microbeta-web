@@ -433,6 +433,22 @@ export function Plan() {
                 {healNote}
               </li>
             ))}
+            {why.filter((w) => w.key === 'equipment').map((w) => (
+              <li key={w.key}>
+                <strong>{w.title}</strong>
+                <span>{w.text}</span>
+                {w.bullets && w.bullets.length > 0 && (
+                  <ul className="plan-excluded">
+                    {w.bullets.map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                )}
+                <Link className="btn small ghost plan-why-cta" to="/account">
+                  Edit what you can use
+                </Link>
+              </li>
+            ))}
             {canHeal && !why.some((w) => w.key === 'injuries') && (
               <li>
                 <div className="plan-why-actions">{healSwitch}</div>

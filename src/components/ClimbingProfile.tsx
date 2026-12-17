@@ -3,11 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampMaxDays, daysFromPicker, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
-import { TRAIN_DAYS_ON } from '../lib/flags'
+import { EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
@@ -131,7 +131,7 @@ export function ClimbingProfile({
         if (!f || !isSettled(f)) return // half-typed: the blur will normalize it, then it saves
         const { row } = toRow(f, undefined, savedTests.current)
         if (!row) return
-        const payload = { user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON) }
+        const payload = { user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON, EQUIPMENT_ON) }
         const key = JSON.stringify(payload)
         if (key === lastPayload.current) return // nothing really changed
         setStatus({ kind: 'saving' })
@@ -169,7 +169,7 @@ export function ClimbingProfile({
         formRef.current = f
         const { row } = toRow(f, undefined, savedTests.current)
         if (row) {
-          lastPayload.current = JSON.stringify({ user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON) })
+          lastPayload.current = JSON.stringify({ user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON, EQUIPMENT_ON) })
           latestRow.current = row
           lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
         }
@@ -293,7 +293,7 @@ export function ClimbingProfile({
           <button type="button" className="area-head about-head" aria-expanded={aboutOpen} aria-controls="about-body" onClick={() => setAboutOpen(!aboutOpen)}>
             <span className="about-title">
               <h2 id="pf-about">About you</h2>
-              {!aboutOpen && <span className="muted small about-summary">{aboutSummary(form, TRAIN_DAYS_ON)}</span>}
+              {!aboutOpen && <span className="muted small about-summary">{aboutSummary(form, TRAIN_DAYS_ON, EQUIPMENT_ON)}</span>}
             </span>
             <span className="area-chev" aria-hidden />
           </button>
@@ -323,6 +323,7 @@ export function ClimbingProfile({
               onChange={(n) => edit({ grade: gradeFromSlider(n) })}
             />
             {TRAIN_DAYS_ON && <WeekdayPicker value={form.trainDays} onChange={(d) => edit({ trainDays: toggleTrainDay(form.trainDays, d, true) })} />}
+            {EQUIPMENT_ON && <EquipmentPicker value={form.equipment} onChange={(id) => edit({ equipment: toggleEquipment(form.equipment, id) })} />}
             {!TRAIN_DAYS_ON && (
               <SliderField
                 label="Max days you can be in the climbing gym"
@@ -619,6 +620,25 @@ function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (d: num
         ))}
       </div>
       <span className="muted small">We'll plan up to 5 sessions and keep rest days.</span>
+    </div>
+  )
+}
+
+/** "What you can use": toggle chips for the equipment the user has access to. None on = not set. */
+function EquipmentPicker({ value, onChange }: { value: string[]; onChange: (id: string) => void }) {
+  const id = useId()
+  return (
+    <div className="field-stack" role="group" aria-labelledby={id}>
+      <span className="field-label" id={id}>
+        What you can use
+      </span>
+      <div className="equip-chips">
+        {EQUIPMENT.map((e) => (
+          <button key={e.id} type="button" className={'chip' + (value.includes(e.id) ? ' on' : '')} aria-pressed={value.includes(e.id)} onClick={() => onChange(e.id)}>
+            {e.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

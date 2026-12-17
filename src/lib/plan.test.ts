@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, limiterOf, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, equipmentBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, limiterOf, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -204,4 +204,15 @@ test('limiterOf: the weakest of two or more rated areas; none for one area', () 
   assert.equal(limiterOf(e([area('max', 'V5', 2)])), null)
   assert.equal(limiterOf(e([area('general', 'V5', 2.2), area('max', 'V3', 0.4), area('power', 'V6', 3)]))!.area, 'max')
   assert.equal(limiterOf(e([area('general', 'V4', 1), area('max', 'V4', 1)]))!.area, 'general') // tie: the first
+})
+
+test('equipment exclusions: their own lines, not mixed with injury lines', () => {
+  const ex = [
+    { exercise_id: 'hang', name: 'Hangboard: 20 mm', equipment: ['hangboard'] },
+    { exercise_id: 'camp', name: 'Campus board', equipment: ['campus', 'board'] },
+    { exercise_id: 'x', name: 'Weighted pulls', reason: 'current wrist injury, recovery phase 1 of 3' },
+  ]
+  assert.deepEqual(equipmentBullets(ex), ['Hangboard excluded: you do not have a hangboard', 'Campus board excluded: you do not have a campus board or a training board'])
+  assert.deepEqual(excludedBullets(ex), ['Weighted pulls excluded: wrist injury, phase 1 of 3'])
+  assert.deepEqual(equipmentBullets([]), [])
 })

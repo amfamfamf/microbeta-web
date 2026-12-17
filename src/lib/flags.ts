@@ -15,3 +15,10 @@ export const WAITLIST_ON = false
  * is never sent.
  */
 export const TRAIN_DAYS_ON = false
+
+/**
+ * EQUIPMENT_ON = false (2026-12-17): the "What you can use" chips in Profile → About you, saved as `profiles.equipment`
+ * (v1.56+, text[]: gym, hangboard, board, campus, weights). Off until the backend column is live: a save that sends an
+ * unknown column fails. Off = hidden and `equipment` is never sent.
+ */
+export const EQUIPMENT_ON = false
