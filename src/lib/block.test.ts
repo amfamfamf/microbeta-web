@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, sizeLabel, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, sizeLabel, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 8, started_on: '2026-12-14' } // a Monday
@@ -88,4 +88,15 @@ test('retest: value text, rows and done', () => {
   assert.equal(retestDone({ tested_at: '2026-12-14' }, { tested_at: '2027-02-08' }), true)
   assert.equal(retestDone({ tested_at: '2026-12-14' }, { tested_at: '2026-12-14' }), false)
   assert.equal(retestDone(null, null), false)
+})
+
+test('a stored open session shows as a normal light session, never "no plan"', () => {
+  const open: PlanSession = { day: 7, kind: 'open', title: 'Climb with friends, no plan', minutes: 60, blocks: [], note: '', size: 'medium' }
+  const d = displaySession(open)
+  assert.equal(d.kind, 'climb')
+  assert.equal(d.size, 'light')
+  assert.ok(!/friends|no plan/i.test(d.title))
+  assert.ok(!/friends|no plan/i.test(LEGACY_OPEN_LINE))
+  const climb: PlanSession = { ...open, kind: 'climb', title: 'Flash and volume', size: 'light' }
+  assert.equal(displaySession(climb), climb)
 })

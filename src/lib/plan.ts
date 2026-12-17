@@ -15,7 +15,7 @@ export interface PlanBlock {
 }
 export interface PlanSession {
   day: number
-  /** v1.56 adds `open` ("Climb with friends, no plan", no blocks) and `test` (the week 8 retest). */
+  /** v1.56 adds `open` (replaced by a real light session in v1.58; stored plans may still have it) and `test` (the week 8 retest). */
   kind: 'climb' | 'strength' | 'open' | 'test' | 'rest'
   /** v1.56: how big the session is; null on rest rows; missing on older plans. */
   size?: 'big' | 'medium' | 'light' | null

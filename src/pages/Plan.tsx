@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength } from '../lib/api'
-import { currentWeek, hasBlock, restDays, retestDone, todayIndex, weekdayOf, sizeLabel } from '../lib/block'
+import { currentWeek, displaySession, hasBlock, LEGACY_OPEN_LINE, restDays, retestDone, todayIndex, weekdayOf, sizeLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
@@ -437,15 +437,13 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
   )
 }
 
-/**
- * One day of a block week (v1.56): weekday, title, size and length, then every exercise (always open). The open session
- * ("Climb with friends, no plan") is dashed and has no exercises.
- */
-function DayCard({ s, today, drills, onDrill }: { s: PlanSession; today: boolean; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
-  const open = s.kind === 'open'
+/** One day of a block week (v1.56): weekday, title, size and length, then ALL its exercises, always open. */
+function DayCard({ s: raw, today, drills, onDrill }: { s: PlanSession; today: boolean; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
+  const legacyOpen = raw.kind === 'open' // a stored plan from before v1.58: a light session with a prescription
+  const s = displaySession(raw)
   const size = sizeLabel(s)
   return (
-    <div className={'card plan-day day-card' + (open ? ' open-session' : '')}>
+    <div className="card plan-day day-card">
       <div className="day-head">
         <span className="day-name">
           {weekdayOf(s)}
@@ -454,10 +452,10 @@ function DayCard({ s, today, drills, onDrill }: { s: PlanSession; today: boolean
         <span className="day-title">{s.title}</span>
         <span className="day-meta">
           {size && <span className={`size-pill size-${s.size}`}>{size}</span>}
-          {!open && <span className="muted small">{sessionLength(s)}</span>}
+          <span className="muted small">{sessionLength(s)}</span>
         </span>
       </div>
-      {s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />}
+      {legacyOpen && s.blocks.length === 0 ? <p className="plan-block-meta">{LEGACY_OPEN_LINE}</p> : s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />}
     </div>
   )
 }

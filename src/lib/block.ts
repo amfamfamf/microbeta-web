@@ -46,6 +46,15 @@ export function phaseSpans(weeks: Pick<PlanWeek, 'week' | 'phase'>[]): { phase: 
   return out
 }
 
+/**
+ * A stored v1.56 plan may still hold the old `open` session ("Climb with friends, no plan"). It is shown as a normal
+ * light session with a prescription, never as "no plan". New plans (v1.58) have a real "Flash and volume" session.
+ */
+export const LEGACY_OPEN_LINE = 'Easy climbing: flash new problems below your max'
+export function displaySession(s: PlanSession): PlanSession {
+  return s.kind === 'open' ? { ...s, kind: 'climb', title: 'Easy climbing', size: 'light' } : s
+}
+
 export const SIZE_LABEL = { big: 'Big', medium: 'Medium', light: 'Light' } as const
 /** "Big session" etc.; null when the session has no size (a rest day, an older plan). */
 export const sizeLabel = (s: Pick<PlanSession, 'size'>): string | null => (s.size ? `${SIZE_LABEL[s.size]} session` : null)
