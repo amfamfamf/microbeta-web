@@ -988,19 +988,32 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   the field's range, and the box shows that value (`normalizeForm`, tested). Text that is not a number clears. No number
   errors. Imperial height carries inches (6 ft 14 in → 7 ft 2 in) and clamps to 3 ft 3 in – 7 ft 7 in. Weights round in the
   user's unit (160.4 lb → 160 lb).
-- Simplified layout (2026-12-17), top to bottom: (1) one quiet save status line, right aligned (`.profile-status`, always
-  reserves its height); (2) the hero card (`.profile-hero`): the estimated boulder grade big (34/38 bold `--accent`),
-  "Estimated boulder grade", "Based on 3 of 4 areas" (from `plan.grade_estimate`; none yet: "Test an area below to see it.");
-  (3) "About you" card: units chips "cm, kg" / "ft, lb" in the header, "Hardest grade you can send in a session" (VB–V17
-  select), "Days a week you climb" (seven `.day-btn`), Height (cm, or ft + in) and Weight side by side, Sex (Not set / Male /
-  Female), then ONE muted line: no grade or days → "Add your grade or days a week to get a training plan."; no weight → "Add
-  your weight to score your lifts."; else "Height and sex tune your targets. Weight scores your lifts." No per-field helper
-  lines. (4) "Strength" card: "Optional. Test any area to sharpen your estimate." then four collapsible area rows
-  (`.area-head`, 52 px, one open at a time, `aria-expanded`): General strength, Max strength, Power, Power endurance, each
-  with its state on the right ("V5" in `--accent` when rated, "Entered", or "Not tested") and a chevron. Opening a row shows
-  its tests (`TESTS` in `lib/profile.ts`: weighted pull-up and max pull-ups; max hang; campus board list; 4x4 grade and
-  repeaters). Each test is its short label plus a "?" button (28 px, `aria-expanded`) that opens the how-to text. (5) the
-  Recovery link. Below: one settings card (`.account-list`): Google name + email, ready notice, Give feedback, Sign out.
+- Simplified layout (2026-12-17), top to bottom (no page subhead under the title): (1) one quiet save status line, right aligned
+  (`.profile-status`, always reserves its height); (2) the hero card (`.profile-hero`): the estimated boulder grade big (34/38
+  bold `--accent`), "Estimated boulder grade", then the limiter line from `plan.grade_estimate` (`limiterOf`: the lowest-scoring
+  of two or more rated areas): "Limiter: V3 finger strength. We'll add hangboard work to your training plan." The promise names
+  only what the plan really adds (`LIMITER_PLAN`: pulling = weighted pull-ups and lock-offs, finger = hangboard work); Power and
+  Power endurance get "Limiter: V4 power." with no promise. One rated area: "Test another area to find your limiter."; none:
+  "Test an area below to see it."; (3) "About you" card, COLLAPSIBLE (open at first): header = chevron + title, units chips on the
+  right when open; open shows the intro "This helps us personalize your estimated boulder grade and training plan. For example,
+  taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.", then
+  "Hardest grade you can send in a session" (VB–V17 select), "Days a week you climb" (seven `.day-btn`), Height (cm, or ft + in)
+  and Weight side by side, Sex, and a one-line nudge only when something is missing ("Add your grade or days a week to get a
+  training plan." / "Add your weight to score your lifts."). Collapsed it shows a one-line summary (`aboutSummary`: "V5 · 3
+  days/wk · 5'10" · 161 lb · Male"). It collapses by itself when the user opens a strength area or focuses a strength field (click
+  handler as well as focus: Safari does not focus buttons) and can be reopened by hand. (4) "Strength" card: "These strength
+  benchmarks are based on 50K+ climbers." then four collapsible area rows (`.area-head`, 52 px, one open at a time, `aria-expanded`):
+  Pulling strength, Finger strength, Power, Power endurance (keys general, max, power, power_endurance), each with its state on
+  the right ("V5" in `--accent` when rated, "Entered", or "Not tested") and a chevron. Opening a row shows its tests (`TESTS` in
+  `lib/profile.ts`: weighted pull-up and max pull-ups; max hang; campus board list; 4x4 grade and repeaters). Each test is its
+  short label plus a "?" button (28 px, `aria-expanded`) that opens the how-to text. (5) the Recovery link. Below: one settings
+  card (`.account-list`): the ready notice, Give feedback, and last the Google name + email on the left with Sign out on the right.
+- Goal line under a test with a value (replaces the old badge card): "Hit +48 lb to get V6 strength" (`.goal`, 14/20, the action
+  semibold `--accent`). It is the NEXT band above the user's current level in that test, from the contract v1.53 benchmark tables
+  and the plan's height factor (`lib/strengthGoal.ts`, tested; keep in step with CONTRACT.md "Targets"). A weighted goal is the
+  added weight in the user's unit, rounded up; others: "Hit 12 in a row", "Reach 1-4-7", "Finish a V6 4x4", "Hit 8 reps". At the
+  top band: "You're at the top of our benchmarks". A weighted test with no body weight shows no goal and "Add your weight to see
+  your goal and % of body weight."
 - Weighted tests (pull-up, max hang): a − / + stepper (5 lb or kg per tap, 40 px buttons) around a whole-number box, an
   "Assisted" checkbox for a minus value, on the weighted pull-up ONLY (max hang is unassisted or not done: no Assisted switch, no minus, clamped at 0; so the number pad is enough; `splitAdded` / `joinAdded` / `stepAdded`, tested), and
   the live added % beside it ("27% of body weight"; assisted "-30%"); no weight: "Add your weight to see % of body weight."
