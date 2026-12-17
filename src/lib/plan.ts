@@ -433,20 +433,17 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
   const gear = equipmentBullets(plan.excluded, note)
   if (note || gear.length) out.push({ key: 'equipment', title: 'Your equipment', text: note ?? 'Swapped for the equipment you have:', ...(gear.length ? { bullets: gear } : {}) })
 
-  const rawInj = inputs?.profile?.injuries ?? []
-  const inj = rawInj.map(injuryName).filter((x): x is string => !!x)
-  if (inputs) {
-    const names = [...new Set(inj)]
-    const bullets = excludedBullets(plan.excluded)
-    out.push({
-      key: 'injuries',
-      title: 'Your injuries',
-      text:
-        rawInj.length === 0
-          ? 'No injuries are on file. Add them on the Recovery plan page and this plan adjusts.'
-          : `The plan takes your ${names.length ? list(names) : 'injuries'} into account${bullets.length ? '. These workouts are not in it:' : '.'}`,
-      ...(rawInj.length && bullets.length ? { bullets } : {}),
-    })
-  }
+  // Current injuries only: a past injury counts as no injury. The item is always shown.
+  const current = (inputs?.profile?.injuries ?? []).filter((i) => i && i.status !== 'past')
+  const names = [...new Set(current.map(injuryName).filter((x): x is string => !!x))]
+  const bullets = excludedBullets(plan.excluded)
+  out.push({
+    key: 'injuries',
+    title: 'Your injuries',
+    text: current.length
+      ? `The plan avoids some exercises and lowers the intensity so your ${names.length ? list(names) : 'injuries'} can heal. Once you fully recover, you can truly try hard and push your limits.`
+      : 'The first rule of climbing progress is to not get injured. A rest day sets you back one day. An injury can set you back months.',
+    ...(current.length && bullets.length ? { bullets } : {}),
+  })
   return out
 }

@@ -71,15 +71,15 @@ test('whyPlan: grade, attempts, strength and injuries, each only from the data',
   assert.equal(w[0].text, 'The plan is built for V5. This week has 1 training day.')
   assert.equal(w[1].text, 'Most coaching tips from your last 30 days of attempts were about feet (4). Your sessions have feet drills for that.')
   assert.equal(w[2].text, '1 of your 2 tests is below the target for your grade, so the plan trains it.')
-  assert.equal(w[3].text, 'The plan takes your left wrist into account. These workouts are not in it:')
+  assert.equal(w[3].text, 'The plan avoids some exercises and lowers the intensity so your left wrist can heal. Once you fully recover, you can truly try hard and push your limits.')
   assert.deepEqual(w[3].bullets, ['Campus board excluded: x'])
 })
 
 test('whyPlan: no grade, no attempts, no strength, no inputs → only what is known; no safety words', () => {
   const w = whyPlan(mkPlan(), null)
-  assert.deepEqual(w.map((x) => x.key), ['attempts', 'strength']) // no grade and no inputs: no grade, no injuries line
+  assert.deepEqual(w.map((x) => x.key), ['attempts', 'strength', 'injuries']) // no grade and no inputs: no grade line; the injuries item is always there
   const none = whyPlan(mkPlan(), { profile: { max_grade: 'V3', injuries: [] } })
-  assert.equal(none.find((x) => x.key === 'injuries')?.text, 'No injuries are on file. Add them on the Recovery plan page and this plan adjusts.')
+  assert.equal(none.find((x) => x.key === 'injuries')?.text, 'The first rule of climbing progress is to not get injured. A rest day sets you back one day. An injury can set you back months.')
   for (const x of [...w, ...none]) assert.doesNotMatch(x.text, /physio|doctor|warm up|safety|careful/i)
 })
 
@@ -93,12 +93,12 @@ test('whyPlan copy: matching days, injury titles, "other" dropped, long exclusio
   const w = whyPlan(plan, { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left' }, { area: 'ankle', side: 'right' }, { area: 'other' }, { area: 'other', title: 'Hamstring' }] } })
   assert.equal(w[0].text, 'The plan is built for V5 and 1 training day a week, within your gym days.')
   assert.equal(w[1].text, 'Most coaching tips from your last 30 days of attempts were about feet (6) and reach (4). Your sessions have feet drills for that.')
-  assert.equal(w[3].text, 'The plan takes your left wrist, right ankle and hamstring into account. These workouts are not in it:')
+  assert.equal(w[3].text, 'The plan avoids some exercises and lowers the intensity so your left wrist, right ankle and hamstring can heal. Once you fully recover, you can truly try hard and push your limits.')
   assert.deepEqual(w[3].bullets, ['Hangboard excluded: x', 'Campus board excluded: x', 'Board climbing excluded: x', '4x4s excluded: x', 'Limit boulders excluded: x'])
   assert.doesNotMatch(w.map((x) => x.text).join(' '), /\bcues?\b|other/i)
   // Only vague injuries: no name is printed, and it does not claim "no injuries".
   const v = whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries: [{ area: 'other' }] } })
-  assert.equal(v.find((x) => x.key === 'injuries')?.text, 'The plan takes your injuries into account.')
+  assert.equal(v.find((x) => x.key === 'injuries')?.text, 'The plan avoids some exercises and lowers the intensity so your injuries can heal. Once you fully recover, you can truly try hard and push your limits.')
 })
 
 test('excludedBullets: one line per workout, the injuries with their phase; none → no list', () => {
@@ -125,7 +125,7 @@ test('excludedBullets: one line per workout, the injuries with their phase; none
   assert.deepEqual(excludedBullets([]), [])
   const none = whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left' }] } })
   assert.equal(none.find((x) => x.key === 'injuries')?.bullets, undefined)
-  assert.equal(none.find((x) => x.key === 'injuries')?.text, 'The plan takes your left wrist into account.')
+  assert.equal(none.find((x) => x.key === 'injuries')?.text, 'The plan avoids some exercises and lowers the intensity so your left wrist can heal. Once you fully recover, you can truly try hard and push your limits.')
 })
 
 test('planView: the healed view only when the backend sent it and it is asked for', () => {
@@ -238,4 +238,14 @@ test('planView (healed): the healed weeks feed the chart when sent; else the pla
   const withWeeks = { ...base, without_injuries: { sessions: [{ day: 2 }], weeks: [wk(5)] } } as unknown as Plan
   assert.equal(planView(withWeeks, true).weeks?.[0].load, 5)
   assert.equal(planView(withWeeks, false).weeks?.[0].load, 1)
+})
+
+test('injuries item: past-only injuries count as not injured; parts are de-duplicated; never "physio"', () => {
+  const t = (injuries: { area?: string; side?: string | null; status?: string; title?: string }[]) => whyPlan(mkPlan(), { profile: { max_grade: 'V5', injuries } }).find((x) => x.key === 'injuries')!.text
+  const rule = 'The first rule of climbing progress is to not get injured. A rest day sets you back one day. An injury can set you back months.'
+  assert.equal(t([{ area: 'wrist', status: 'past' }]), rule)
+  assert.equal(t([{ title: 'Wrist' }, { title: 'wrist' }, { title: 'Finger' }]), 'The plan avoids some exercises and lowers the intensity so your wrist and finger can heal. Once you fully recover, you can truly try hard and push your limits.')
+  assert.match(t([{ title: 'Wrist' }, { title: 'Finger' }, { title: 'Shoulder' }]), /your wrist, finger and shoulder can heal/)
+  assert.equal(t([{ area: 'wrist', status: 'past' }, { title: 'Elbow', status: 'current' }]).includes('elbow'), true)
+  assert.doesNotMatch(rule + t([{ title: 'Wrist' }]), /physio|doctor/i)
 })
