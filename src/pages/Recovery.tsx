@@ -773,9 +773,7 @@ function InjuryCard({
       const shown = view.kind === 'done' ? plan.plan.phases.length : view.index
       body = (
         <>
-          <p className="muted small rec-count">
-            {view.kind === 'done' ? 'Recovered' : `Phase ${view.index + 1} of ${plan.plan.phases.length}`}
-          </p>
+          {view.kind !== 'done' && <p className="muted small rec-count">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</p>}
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
             {all.map((s, i) => (
               <li key={i}>
