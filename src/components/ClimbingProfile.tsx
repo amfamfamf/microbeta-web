@@ -182,9 +182,10 @@ export function ClimbingProfile({
     setStatus((s) => (s.kind === 'idle' ? s : { kind: 'idle', section: sec }))
     saver.current!.touch()
   }
-  /** Leaving a field: show the rounded value, then save now. */
+  /** Leaving a field: show the rounded value, then save now. (touch first: a half-typed value that was skipped earlier has no waiting save, and its rounded value must be saved.) */
   const onBlur = () => {
     commit(normalizeForm(formRef.current!))
+    saver.current!.touch()
     void saver.current!.flush()
   }
   const setUnits = (u: Units) => {
