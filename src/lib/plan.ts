@@ -32,6 +32,10 @@ export interface StrengthGrade {
   percentile: number | null
   gap: boolean
   target_for_your_grade: number | null
+  /** v1.55: the band above `grade` ("V3".."V10"), null at "V10+"; missing on stored plans. */
+  next_grade?: string | null
+  /** v1.55: its threshold. A 1RM test: the ratio (body + added) ÷ body; the others: the raw number. null at the top. */
+  next_target?: number | null
 }
 /** v1.53 `plan.grade_estimate`: the boulder grade the rated areas point to. null/missing = no area could be rated. */
 export interface GradeEstimate {
@@ -41,6 +45,8 @@ export interface GradeEstimate {
   areas_rated: number
   areas_total: number
   areas: { area: 'general' | 'max' | 'power' | 'power_endurance'; weight: number; grade: string; score: number; tests: string[] }[]
+  /** v1.55: the lowest-scoring rated area; null unless 2+ areas are rated; missing on stored plans. */
+  limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance'; grade: string; score: number; tests: string[] } | null
 }
 /**
  * The weakest rated area of `plan.grade_estimate` (lowest area score; the first on a tie): the "limiter". null when fewer

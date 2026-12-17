@@ -3,7 +3,7 @@ import { ClimbingProfile } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { NotifySetting } from '../components/ReadyNotice'
 import { logEvent } from '../lib/analytics'
-import { makePlan } from '../lib/api'
+import { makePlan, scoreStrength } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 /**
@@ -30,6 +30,7 @@ export function Account() {
       <h1>Profile</h1>
       <ClimbingProfile
         uid={uid}
+        onScore={() => scoreStrength(session!.access_token)}
         onRebuild={async () => {
           // Runs once, when the user leaves this page with a changed plan input. v1.39: a profile change also queues a rebuild
           // on the server; POST /plans shows it at once. If this fails, the rebuild still lands within a minute (the Plan

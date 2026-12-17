@@ -4,8 +4,9 @@ import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
 import { aboutSummary, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
-import { gradeLabel, limiterOf, strengthChip, type StrengthGrade } from '../lib/plan'
-import { estimateFrom, goalFor } from '../lib/strengthGoal'
+import type { StrengthScore } from '../lib/api'
+import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
+import { goalFor } from '../lib/strengthGoal'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
@@ -42,21 +43,26 @@ type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; note?: str
  * skipped when nothing really changed, never overlaps another, and waits while a typed number is out of range
  * (half-typed). The plan is NOT rebuilt while the user edits (saves tokens): leaving the page (unmount, tab hidden,
  * pagehide) flushes the save, then rebuilds once (`onRebuild`, POST /plans), only when a plan input changed. The hero
- * estimate is computed live from the form (`estimateFrom`), so it needs no rebuild. A quiet status shows "Saving…",
+ * grades come from the backend after each save (`onScore`, POST /strength/score), so they need no rebuild. A quiet status shows "Saving…",
  * "Saved", or "Could not save" with Retry. Save upserts the `profiles` row (height included; never injuries or wingspan).
  */
 export function ClimbingProfile({
   uid,
   onRebuild,
+  onScore,
 }: {
   uid: string
   /** Rebuild the plan (POST /plans) once, when the user leaves the page with a changed plan input. Throws when it fails. */
   onRebuild?: (row: ProfileRow) => Promise<void> | void
+  /** v1.55: score the SAVED profile (POST /strength/score). Called after each save lands. Errors are ignored (the last answer stays). */
+  onScore?: () => Promise<StrengthScore>
 }) {
   const [form, setForm] = useState<ProfileForm | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  // The last good answer of /strength/score: the hero, limiter, area grades and goal lines draw from it. null = none yet.
+  const [score, setScore] = useState<StrengthScore | null>(null)
   const [openArea, setOpenArea] = useState<TestArea | null>(null)
   const [openHow, setOpenHow] = useState<string | null>(null)
   const [aboutOpen, setAboutOpen] = useState(true)
@@ -78,6 +84,20 @@ export function ClimbingProfile({
   const latestRow = useRef<ProfileRow | null>(null)
   const rebuildRef = useRef(onRebuild)
   rebuildRef.current = onRebuild
+  const scoreRef = useRef(onScore)
+  scoreRef.current = onScore
+  const scoreSeq = useRef(0)
+  const alive = useRef(true)
+  // Latest wins: a slower, older answer never replaces a newer one. A failure (offline, 409 no_profile) keeps what is shown.
+  const runScore = () => {
+    const mine = ++scoreSeq.current
+    scoreRef.current?.().then(
+      (r) => {
+        if (alive.current && mine === scoreSeq.current) setScore(r)
+      },
+      () => {},
+    )
+  }
   const saver = useRef<ReturnType<typeof createAutosave> | null>(null)
   const builder = useRef<ReturnType<typeof createAutosave> | null>(null)
 
@@ -120,6 +140,7 @@ export function ClimbingProfile({
         latestRow.current = row
         if (planChanged) logEvent('profile_saved', { fields: [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length, tests: !!row.strength_tests })
         setStatus({ kind: 'saved' })
+        runScore() // the grades follow the saved profile
       },
       onError: () => setStatus({ kind: 'error' }),
     })
@@ -149,6 +170,7 @@ export function ClimbingProfile({
           latestRow.current = row
           lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
         }
+        if (stored) runScore()
         setForm(f)
       })
     return () => {
@@ -160,6 +182,7 @@ export function ClimbingProfile({
   // changed since the last rebuild (the builder checks). Nothing is rebuilt while the user is still editing: that saves
   // plan builds (tokens) on every strength field. The save and the rebuild carry on after unmount.
   useEffect(() => {
+    alive.current = true
     const leave = () => {
       void saver.current!
         .flush()
@@ -174,6 +197,7 @@ export function ClimbingProfile({
     return () => {
       document.removeEventListener('visibilitychange', hide)
       window.removeEventListener('pagehide', leave)
+      alive.current = false
       leave()
     }
   }, [])
@@ -220,13 +244,13 @@ export function ClimbingProfile({
   const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...formRef.current!.tests, [field]: v } })
   const imperial = form.units === 'imperial'
   const ready = !!form.grade || !!form.days
+  const estimate = score?.grade_estimate ?? null
   const areaGrade = (area: string) => estimate?.areas.find((x) => x.area === area)?.grade ?? null
   // Under About you: what is missing (the plan needs a grade or days; weight scores the lifts).
   const aboutNote = !ready ? 'Add your grade or days a week to get a training plan.' : !form.weight.trim() ? 'Add your weight to score your lifts.' : null
   const row = toRow(form).row
-  // The estimate follows the form live (computed here; the plan is rebuilt only when the user leaves the page).
-  const estimate = row ? estimateFrom(row) : null
-  const limiter = limiterOf(estimate)
+  // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
+  const limiter = estimate?.limiter ?? null
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
   return (
@@ -354,7 +378,7 @@ export function ClimbingProfile({
                   <ul className="strength-list area-body" id={`area-${area}`}>
                     {tests.map((t) => (
                       <li key={t.field} className="strength-row">
-                        <TestBox t={t} form={form} row={row} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} />
+                        <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} />
                       </li>
                     ))}
                   </ul>
@@ -392,11 +416,11 @@ function SaveStatus({ status, onRetry }: { status: Status; onRetry: () => void }
 }
 
 /** One test: its label with a "?" that opens the how-to, then the input (stepper for a weighted test, a list for the campus board). */
-function TestBox({ t, form, row, imperial, howOpen, onHow, onChange }: { t: TestDef; form: ProfileForm; row: ProfileRow | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void }) {
+function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange }: { t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void }) {
   const id = useId()
   const weighted = t.kind === 'load'
   const value = form.tests[t.field]
-  const goal = row && value.trim() !== '' ? goalFor(t.key, row, form.units) : null
+  const goal = value.trim() !== '' ? goalFor(scored, weightKg, form.units) : null
   const pct = weighted ? pctOfBodyweight(form, t.field) : null
   return (
     <div className="field-stack">

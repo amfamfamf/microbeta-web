@@ -2,7 +2,7 @@ import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
 import { parseDrills, type Drill } from './drills'
-import { planError, type Plan } from './plan'
+import { planError, type GradeEstimate, type Plan, type StrengthGrade } from './plan'
 import { recoveryError, type Extracted, type Injury, type injuryBody, type RecoveryPlanRow } from './recovery'
 import type { ResultJson } from './types'
 
@@ -295,6 +295,25 @@ export async function makePlan(accessToken: string): Promise<{ plan_id: string; 
   }
   if (res.ok) return (await res.json()) as { plan_id: string; plan: Plan }
   throw new ApiError(res.status, planError(res.status, (await readBody(res)).detail))
+}
+
+/** v1.55: `POST /strength/score` answer: what `plan.strength` and `plan.grade_estimate` hold for the SAVED profile. */
+export interface StrengthScore {
+  strength: StrengthGrade[]
+  grade_estimate: GradeEstimate | null
+}
+
+/** v1.55: score the saved profile (no plan, writes nothing). 409 no_profile when there is no row. Call after a save lands. */
+export async function scoreStrength(accessToken: string): Promise<StrengthScore> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/strength/score`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } })
+  } catch {
+    throw new ApiError(0, 'Could not reach the server.')
+  }
+  if (!res.ok) throw new ApiError(res.status, (await readBody(res)).detail ?? 'Could not score your strength.')
+  const body = (await res.json()) as Partial<StrengthScore>
+  return { strength: Array.isArray(body.strength) ? body.strength : [], grade_estimate: body.grade_estimate ?? null }
 }
 
 // ── Recovery (contract v1.38). Writes go through the API only; the page reads the tables directly. ──────────────

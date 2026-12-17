@@ -982,9 +982,12 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   the six tests; not `tested_at`) and a grade or days exist. It carries on after the page unmounts. If it fails the plan still
   updates within a minute (server). The Plan page shows the old plan until then. Without a grade or days the About you card says
   "Add your grade or days a week to get a training plan." This is also how a new user gets a first plan.
-- Live estimate: the hero grade, limiter and area grades come from `estimateFrom(row)` (`lib/strengthGoal.ts`, same method as the
-  backend's `plan.grade_estimate`), so they follow every edit with no rebuild. The tables are a display copy of contract v1.53:
-  if the backend changes them, change both.
+- Live grades (contract v1.55): after each successful save (and once on load when a row exists) the page calls `POST /strength/score`
+  (`scoreStrength` in `lib/api.ts`; no body; reads the SAVED row; writes nothing; 409 no_profile = ignored). The hero grade, limiter,
+  area grades and goal lines draw from the last good answer (`strength[]` + `grade_estimate`, with `grade_estimate.limiter` and each
+  row's `next_grade` / `next_target`). Latest wins (a sequence number drops stale answers); while one loads, or if it fails, the last
+  values stay and editing is never blocked. The front end holds NO benchmark tables. A stored plan without `next_grade` / `limiter`
+  shows no goal / no limiter.
 - Save status: ONE quiet 13 px line at the top of the page (`.save-status`, `role=status`): "Saving…",
   "Saved", or "Could not save. Retry" ("Updating your plan…" only shows if the user is still on the page when the rebuild runs).
 - Whole numbers only: height, weight, added weight, reps and levels are whole (inputmode numeric everywhere; assisted weights use the
@@ -994,7 +997,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   user's unit (160.4 lb → 160 lb).
 - Simplified layout (2026-12-17), top to bottom (no page subhead under the title): (1) one quiet save status line, right aligned
   (`.profile-status`, always reserves its height); (2) the hero card (`.profile-hero`): the estimated boulder grade big (34/38
-  bold `--accent`), "Estimated boulder grade", then the limiter line from the live estimate (`limiterOf`: the lowest-scoring
+  bold `--accent`), "Estimated boulder grade", then the limiter line from `grade_estimate.limiter` (the backend picks the lowest-scoring
   of two or more rated areas): "Limiter: V3 finger strength. We'll add hangboard work to your training plan." The promise names
   only what the plan really adds (`LIMITER_PLAN`: pulling = weighted pull-ups and lock-offs, finger = hangboard work); Power and
   Power endurance get "Limiter: V4 power." with no promise. One rated area: "Test another area to find your limiter."; none:
@@ -1013,9 +1016,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   short label plus a "?" button (28 px, `aria-expanded`) that opens the how-to text. (5) the Recovery link. Below: one settings
   card (`.account-list`): the ready notice, Give feedback, and last the Google name + email on the left with Sign out on the right.
 - Goal line under a test with a value (replaces the old badge card): "Hit +48 lb to get V6 strength" (`.goal`, 14/20, the action
-  semibold `--accent`). It is the NEXT band above the user's current level in that test, from the contract v1.53 benchmark tables
-  and the plan's height factor (`lib/strengthGoal.ts`, tested; keep in step with CONTRACT.md "Targets"). A weighted goal is the
-  added weight in the user's unit, rounded up; others: "Hit 12 in a row", "Reach 1-4-7", "Finish a V6 4x4", "Hit 8 reps". At the
+  semibold `--accent`). It is the NEXT band above the user's current level in that test: `next_grade` and `next_target` from
+  `/strength/score` (`lib/strengthGoal.ts` only formats them, tested). For the two 1RM tests `next_target` is the ratio
+  (body + added) ÷ body, shown as ADDED weight in the user's unit, rounded up; others: "Hit 12 in a row", "Reach 1-4-7", "Finish a V6 4x4", "Hit 8 reps". At the
   top band: "You're at the top of our benchmarks". A weighted test with no body weight shows no goal and "Add your weight to see
   your goal and % of body weight."
 - Weighted tests (pull-up, max hang): a − / + stepper (5 lb or kg per tap, 40 px buttons) around a whole-number box, an
