@@ -199,7 +199,7 @@ test('max hang is not assisted: only the pull-up allows a minus; a typed minus o
 
 test('aboutSummary: one line for the collapsed card', () => {
   assert.equal(aboutSummary(emptyForm('metric')), 'Not filled in yet')
-  assert.equal(aboutSummary({ ...emptyForm('imperial'), grade: 'V5', days: '3', height: '5', heightIn: '10', weight: '161', sex: 'female' }), 'V5 · 3 days/wk · 5\'10" · 161 lb · Female')
+  assert.equal(aboutSummary({ ...emptyForm('imperial'), grade: 'V5', days: '3', height: '5', heightIn: '10', weight: '161', sex: 'female' }), 'V5 · up to 3 days/wk · 5\'10" · 161 lb · Female')
   assert.equal(aboutSummary({ ...emptyForm('metric'), height: '178', weight: '73' }), '178 cm · 73 kg')
   assert.equal(aboutSummary({ ...emptyForm('imperial'), height: '6' }), '6\'0"')
 })

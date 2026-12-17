@@ -91,7 +91,7 @@ test('whyPlan copy: matching days, injury titles, "other" dropped, long exclusio
     excluded: ['Hangboard: 20 mm, 10 s hangs', 'Hangboard: 20 mm, 7 s hangs', 'Campus board', 'Board climbing', '4x4s', 'Limit boulders'].map(ex),
   })
   const w = whyPlan(plan, { profile: { max_grade: 'V5', injuries: [{ area: 'wrist', side: 'left' }, { area: 'ankle', side: 'right' }, { area: 'other' }, { area: 'other', title: 'Hamstring' }] } })
-  assert.equal(w[0].text, 'The plan is built for V5 and your 1 training day a week.')
+  assert.equal(w[0].text, 'The plan is built for V5 and 1 training day a week, within your gym days.')
   assert.equal(w[1].text, 'Most coaching tips from your last 30 days of attempts were about feet (6) and reach (4). Your sessions have feet drills for that.')
   assert.equal(w[3].text, 'The plan takes your left wrist, right ankle and hamstring into account. These workouts are not in it:')
   assert.deepEqual(w[3].bullets, ['Hangboard excluded: x', 'Campus board excluded: x', 'Board climbing excluded: x', '4x4s excluded: x', 'Limit boulders excluded: x'])

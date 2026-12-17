@@ -64,6 +64,15 @@ export function ClimbingProfile({
   const [openArea, setOpenArea] = useState<TestArea | null>(null)
   const [openHow, setOpenHow] = useState<string | null>(null)
   const [aboutOpen, setAboutOpen] = useState(true)
+  const areaRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  // Opening a strength area collapses About you, which moves the page: keep the opened area in view.
+  useEffect(() => {
+    if (!openArea) return
+    const el = areaRefs.current[openArea]
+    if (!el) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }))
+  }, [openArea])
 
   // Everything the savers read lives in refs, so the two controllers (made once) never see stale state.
   const formRef = useRef<ProfileForm | null>(null)
@@ -307,7 +316,7 @@ export function ClimbingProfile({
             const grade = areaGrade(area)
             const entered = tests.some((t) => form.tests[t.field].trim() !== '')
             return (
-              <div key={area} className={'area' + (open ? ' open' : '')}>
+              <div key={area} ref={(el) => { areaRefs.current[area] = el }} className={'area' + (open ? ' open' : '')}>
                 <button type="button" className="area-head" aria-expanded={open} aria-controls={`area-${area}`} onClick={() => {
                     setOpenArea(open ? null : area)
                     if (!open) setAboutOpen(false) // Safari does not focus a button on click, so do not rely on onFocus
@@ -533,7 +542,7 @@ function Pick({ label, hint, value, options, onChange }: { label: string; hint?:
   )
 }
 
-/** Days a week: 1–7 tap buttons (a radio group). Tapping the chosen day again clears it. Arrows move the choice. */
+/** Max days a week in the gym: 1–7 tap buttons (a radio group). Tapping the chosen day again clears it. Arrows move the choice. */
 function DaysPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const id = useId()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
@@ -549,7 +558,7 @@ function DaysPicker({ value, onChange }: { value: string; onChange: (v: string) 
   return (
     <div className="field-stack">
       <span className="field-label" id={id}>
-        Days a week you climb
+        Max days you can be in the climbing gym
       </span>
       <div className="days-picker" role="radiogroup" aria-labelledby={id}>
         {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -570,6 +579,7 @@ function DaysPicker({ value, onChange }: { value: string; onChange: (v: string) 
           </button>
         ))}
       </div>
+      <span className="muted small">Recovery matters, so your plan may use fewer days.</span>
     </div>
   )
 }

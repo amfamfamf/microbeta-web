@@ -317,11 +317,11 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 /** A new injury row, with the most common answers preselected. */
 export const newInjury = (): ProfileForm['injuries'][number] => ({ area: 'finger', side: 'none', status: 'current', severity: 'unknown', note: '' })
 
-/** One line for the collapsed About you card: "V5 · 3 days/wk · 5'10" · 161 lb · Female". */
+/** One line for the collapsed About you card: "V5 · up to 3 days/wk · 5'10" · 161 lb · Female". */
 export function aboutSummary(f: ProfileForm): string {
   const parts: string[] = []
   if (f.grade) parts.push(f.grade)
-  if (f.days) parts.push(`${f.days} days/wk`)
+  if (f.days) parts.push(`up to ${f.days} days/wk`)
   if (f.height.trim()) parts.push(f.units === 'imperial' ? `${f.height}'${f.heightIn.trim() || 0}"` : `${f.height} cm`)
   if (f.weight.trim()) parts.push(`${f.weight} ${f.units === 'imperial' ? 'lb' : 'kg'}`)
   if (f.sex) parts.push(f.sex === 'male' ? 'Male' : 'Female')

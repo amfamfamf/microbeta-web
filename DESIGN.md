@@ -997,10 +997,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   "Test an area below to see it."; (3) "About you" card, COLLAPSIBLE (open at first): header = chevron + title, units chips on the
   right when open; open shows the intro "This helps us personalize your estimated boulder grade and training plan. For example,
   taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.", then
-  "Hardest grade you can send in a session" (VB–V17 select), "Days a week you climb" (seven `.day-btn`), Height (cm, or ft + in)
+  "Hardest grade you can send in a session" (VB–V17 select), "Max days you can be in the climbing gym" (seven `.day-btn`; muted line "Recovery matters, so your plan may use fewer days."; the value is still `days_per_week`, now meant as a MAXIMUM), Height (cm, or ft + in)
   and Weight side by side, Sex, and a one-line nudge only when something is missing ("Add your grade or days a week to get a
-  training plan." / "Add your weight to score your lifts."). Collapsed it shows a one-line summary (`aboutSummary`: "V5 · 3
-  days/wk · 5'10" · 161 lb · Male"). It collapses by itself when the user opens a strength area or focuses a strength field (click
+  training plan." / "Add your weight to score your lifts."). Collapsed it shows a one-line summary (`aboutSummary`: "V5 · up to 3
+  up to 3 days/wk · 5'10" · 161 lb · Male"). It collapses by itself when the user opens a strength area or focuses a strength field (click
   handler as well as focus: Safari does not focus buttons) and can be reopened by hand. (4) "Strength" card: "These strength
   benchmarks are based on 50K+ climbers." then four collapsible area rows (`.area-head`, 52 px, one open at a time, `aria-expanded`):
   Pulling strength, Finger strength, Power, Power endurance (keys general, max, power, power_endurance), each with its state on

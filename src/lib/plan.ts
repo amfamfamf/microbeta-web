@@ -336,7 +336,7 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
   const n = plan.sessions.filter((s) => s.kind !== 'rest').length
   const days = `${n} training day${n === 1 ? '' : 's'}`
   // The plan can have fewer sessions than the days the user asked for (injuries): say what the plan really has.
-  if (grade) out.push({ key: 'grade', title: 'Your grade', text: n === plan.days_per_week ? `The plan is built for ${grade} and your ${days} a week.` : `The plan is built for ${grade}. This week has ${days}.` })
+  if (grade) out.push({ key: 'grade', title: 'Your grade', text: n === plan.days_per_week ? `The plan is built for ${grade} and ${days} a week, within your gym days.` : `The plan is built for ${grade}. This week has ${days}.` })
 
   if (plan.focus.length > 0) {
     const cats = plan.focus.map((f) => f.category.toLowerCase())
