@@ -4,15 +4,14 @@ import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
 import { aboutSummary, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
-import { gradeLabel, limiterOf, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
-import { goalFor } from '../lib/strengthGoal'
+import { gradeLabel, limiterOf, strengthChip, type StrengthGrade } from '../lib/plan'
+import { estimateFrom, goalFor } from '../lib/strengthGoal'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
 const unitsKey = (uid: string) => `${UNITS_KEY}:${uid}`
-/** Quiet time after the last change before a save, and before the plan is rebuilt. */
-export const SAVE_DELAY_MS = 800
-export const REBUILD_DELAY_MS = 2000
+/** Quiet time after the last change before a save (a short pause: a slider drag or a burst of taps is one save). */
+export const SAVE_DELAY_MS = 300
 
 /** The user's units: last choice, else imperial for US English, else metric. */
 function startUnits(uid: string): Units {
@@ -38,24 +37,21 @@ type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; note?: str
  * Body type (height, weight, sex; units toggle) and Strength (estimated boulder grade, then the six tests in four
  * areas; a weighted test asks for the added weight and shows the added % of body weight live).
  *
- * AUTOSAVE (no Save button). A change saves `SAVE_DELAY_MS` after the last one; leaving a field (blur) saves at once.
+ * AUTOSAVE (no Save button). A change saves `SAVE_DELAY_MS` (300 ms) after the last one; leaving a field (blur) saves at once.
  * Every number is whole: on blur the box shows the rounded (and range-clamped) value (`normalizeForm`). A save is
  * skipped when nothing really changed, never overlaps another, and waits while a typed number is out of range
- * (half-typed). Leaving the page or hiding the tab flushes a pending save. The plan is rebuilt (`onRebuild`, POST /plans)
- * once the inputs have settled for `REBUILD_DELAY_MS`, only when a plan input changed, never twice at once. A quiet
- * status sits in the header of the card last edited: "Saving…", "Saved", or "Could not save" with Retry. Save upserts
- * the `profiles` row (height included; never injuries or wingspan). `estimate` = the plan's v1.53 `grade_estimate`.
+ * (half-typed). The plan is NOT rebuilt while the user edits (saves tokens): leaving the page (unmount, tab hidden,
+ * pagehide) flushes the save, then rebuilds once (`onRebuild`, POST /plans), only when a plan input changed. The hero
+ * estimate is computed live from the form (`estimateFrom`), so it needs no rebuild. A quiet status shows "Saving…",
+ * "Saved", or "Could not save" with Retry. Save upserts the `profiles` row (height included; never injuries or wingspan).
  */
 export function ClimbingProfile({
   uid,
   onRebuild,
-  estimate,
 }: {
   uid: string
-  /** Rebuild the plan (POST /plans) after the inputs settle. Throws when it fails. */
+  /** Rebuild the plan (POST /plans) once, when the user leaves the page with a changed plan input. Throws when it fails. */
   onRebuild?: (row: ProfileRow) => Promise<void> | void
-  /** v1.53 `plan.grade_estimate`: shown at the top of Strength. null/missing = nothing to estimate yet. */
-  estimate?: GradeEstimate | null
 }) {
   const [form, setForm] = useState<ProfileForm | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -87,7 +83,7 @@ export function ClimbingProfile({
 
   if (!builder.current) {
     builder.current = createAutosave({
-      delay: REBUILD_DELAY_MS,
+      delay: 0,
       save: async () => {
         const row = latestRow.current
         if (!row || !profileReady(row)) return
@@ -124,7 +120,6 @@ export function ClimbingProfile({
         latestRow.current = row
         if (planChanged) logEvent('profile_saved', { fields: [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length, tests: !!row.strength_tests })
         setStatus({ kind: 'saved' })
-        if (profileReady(row)) builder.current!.touch()
       },
       onError: () => setStatus({ kind: 'error' }),
     })
@@ -161,16 +156,25 @@ export function ClimbingProfile({
     }
   }, [uid, nonce])
 
-  // Leaving the page or hiding the tab: save what is waiting. (The save, and the rebuild after it, carry on after unmount.)
+  // Leaving the page (route change, tab hidden, page hide): save what is waiting, then rebuild the plan ONCE if a plan input
+  // changed since the last rebuild (the builder checks). Nothing is rebuilt while the user is still editing: that saves
+  // plan builds (tokens) on every strength field. The save and the rebuild carry on after unmount.
   useEffect(() => {
-    const flush = () => void saver.current?.flush()
-    const hide = () => document.visibilityState === 'hidden' && flush()
+    const leave = () => {
+      void saver.current!
+        .flush()
+        .then(() => {
+          builder.current!.touch()
+          return builder.current!.flush()
+        })
+    }
+    const hide = () => document.visibilityState === 'hidden' && leave()
     document.addEventListener('visibilitychange', hide)
-    window.addEventListener('pagehide', flush)
+    window.addEventListener('pagehide', leave)
     return () => {
       document.removeEventListener('visibilitychange', hide)
-      window.removeEventListener('pagehide', flush)
-      flush()
+      window.removeEventListener('pagehide', leave)
+      leave()
     }
   }, [])
 
@@ -220,6 +224,8 @@ export function ClimbingProfile({
   // Under About you: what is missing (the plan needs a grade or days; weight scores the lifts).
   const aboutNote = !ready ? 'Add your grade or days a week to get a training plan.' : !form.weight.trim() ? 'Add your weight to score your lifts.' : null
   const row = toRow(form).row
+  // The estimate follows the form live (computed here; the plan is rebuilt only when the user leaves the page).
+  const estimate = row ? estimateFrom(row) : null
   const limiter = limiterOf(estimate)
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 

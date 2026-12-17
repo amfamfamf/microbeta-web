@@ -971,18 +971,22 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   Order and details: see "Simplified layout" below (hero grade, About you, Strength areas, settings list).
   /profile redirects here. Training plan has no profile sheet: its "Edit climbing profile" button and its first-visit
   card ("Fill in your climbing profile") are links to /account.
-- AUTOSAVE (2026-12-17; no Save button, no sticky bar). A change saves 800 ms after the last one; leaving a field (blur)
+- AUTOSAVE (2026-12-17; no Save button, no sticky bar). A change saves 300 ms after the last one; leaving a field (blur)
   saves at once; a save is skipped when nothing really changed, never overlaps another (`createAutosave`,
   `lib/autosave.ts`, tested), and waits while a typed number is out of range (half-typed "1" in Height is not saved as
   100 cm). Leaving the page, hiding the tab or `pagehide` flushes a pending save. The save upserts `profiles` (`profileUpsert`,
   tested): height_cm IS saved and loaded back (the plan's targets scale with it); injuries and wingspan are never sent.
   `tested_at` moves only when a test value changes. The units toggle changes the display only (no save until the next edit).
-- Plan rebuild: once the inputs have settled 2 s after the last save, POST /plans runs, only when a plan input changed
-  (`planInputsKey`: grade, days, height, weight, sex, the six tests; not `tested_at`) and a grade or days exist, never
-  twice at once. If it fails the plan still updates within a minute (server). Without a grade or days the About you card says
+- Plan rebuild: NOT while editing (saves tokens). When the user leaves the page (route change, tab hidden, `pagehide`) the pending
+  save flushes, then POST /plans runs once, only when a plan input changed (`planInputsKey`: grade, days, height, weight, sex,
+  the six tests; not `tested_at`) and a grade or days exist. It carries on after the page unmounts. If it fails the plan still
+  updates within a minute (server). The Plan page shows the old plan until then. Without a grade or days the About you card says
   "Add your grade or days a week to get a training plan." This is also how a new user gets a first plan.
+- Live estimate: the hero grade, limiter and area grades come from `estimateFrom(row)` (`lib/strengthGoal.ts`, same method as the
+  backend's `plan.grade_estimate`), so they follow every edit with no rebuild. The tables are a display copy of contract v1.53:
+  if the backend changes them, change both.
 - Save status: ONE quiet 13 px line at the top of the page (`.save-status`, `role=status`): "Saving…",
-  "Updating your plan…", "Saved" (+ " · Plan updated" / " · Your plan updates within a minute"), or "Could not save. Retry".
+  "Saved", or "Could not save. Retry" ("Updating your plan…" only shows if the user is still on the page when the rebuild runs).
 - Whole numbers only: height, weight, added weight, reps and levels are whole (inputmode numeric everywhere; assisted weights use the
   "Assisted" switch, so no minus key is needed). On blur a decimal is rounded and an out-of-range value is clamped to
   the field's range, and the box shows that value (`normalizeForm`, tested). Text that is not a number clears. No number
@@ -990,14 +994,14 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   user's unit (160.4 lb → 160 lb).
 - Simplified layout (2026-12-17), top to bottom (no page subhead under the title): (1) one quiet save status line, right aligned
   (`.profile-status`, always reserves its height); (2) the hero card (`.profile-hero`): the estimated boulder grade big (34/38
-  bold `--accent`), "Estimated boulder grade", then the limiter line from `plan.grade_estimate` (`limiterOf`: the lowest-scoring
+  bold `--accent`), "Estimated boulder grade", then the limiter line from the live estimate (`limiterOf`: the lowest-scoring
   of two or more rated areas): "Limiter: V3 finger strength. We'll add hangboard work to your training plan." The promise names
   only what the plan really adds (`LIMITER_PLAN`: pulling = weighted pull-ups and lock-offs, finger = hangboard work); Power and
   Power endurance get "Limiter: V4 power." with no promise. One rated area: "Test another area to find your limiter."; none:
   "Test an area below to see it."; (3) "About you" card, COLLAPSIBLE (open at first): header = chevron + title, units chips on the
   right when open; open shows the intro "This helps us personalize your estimated boulder grade and training plan. For example,
   taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.", then
-  two SLIDERS (`SliderField`, native range input, accent `--primary`, value on the right in `--accent` 16 semibold, end labels under the track): "Hardest grade you can send in a session" V1–V12 (a stored VB, V0 or V13+ still shows and saves; the thumb sits at the nearest end; `gradeToSlider` / `gradeFromSlider`, tested) and "Max days you can be in the climbing gym" 1–7 (muted line "Recovery matters, so your plan may use fewer days."; the value is still `days_per_week`, now meant as a MAXIMUM). Not set: "Not set" in muted text and a quiet thumb in the middle; the first move or a tap on the thumb sets it. Saves like any field (800 ms debounce), Height (cm, or ft + in)
+  two SLIDERS (`SliderField`, native range input, accent `--primary`, value on the right in `--accent` 16 semibold, end labels under the track): "Hardest grade you can send in a session" V1–V12 (a stored VB, V0 or V13+ still shows and saves; the thumb sits at the nearest end; `gradeToSlider` / `gradeFromSlider`, tested) and "Max days you can be in the climbing gym" 1–7 (muted line "Recovery matters, so your plan may use fewer days."; the value is still `days_per_week`, now meant as a MAXIMUM). Not set: "Not set" in muted text and a quiet thumb in the middle; the first move or a tap on the thumb sets it. Saves like any field (300 ms debounce), Height (cm, or ft + in)
   and Weight side by side, Sex, and a one-line nudge only when something is missing ("Add your grade or days a week to get a
   training plan." / "Add your weight to score your lifts."). Collapsed it shows a one-line summary (`aboutSummary`: "V5 · up to 3
   up to 3 days/wk · 5'10" · 161 lb · Male"). It collapses by itself when the user opens a strength area or focuses a strength field (click

@@ -5,8 +5,6 @@ import { NotifySetting } from '../components/ReadyNotice'
 import { logEvent } from '../lib/analytics'
 import { makePlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import type { Plan } from '../lib/plan'
-import { requireSupabase } from '../lib/supabase'
 
 /**
  * Profile `/account` (2026-12-17; the rightmost tab): the climbing profile inline (Climbing, Body type, Strength with
@@ -21,41 +19,23 @@ export function Account() {
   const meta = (user.user_metadata ?? {}) as { full_name?: string; name?: string }
   const name = meta.full_name || meta.name || null
   const [feedback, setFeedback] = useState(false)
-  /** The newest plan: its `strength` badges and `grade_estimate` show in the Strength card. */
-  const [plan, setPlan] = useState<Plan | null>(null)
   useEffect(() => {
     document.title = 'Profile · Sendsei'
     return () => {
       document.title = 'Sendsei'
     }
   }, [])
-  useEffect(() => {
-    let live = true
-    requireSupabase()
-      .from('training_plans')
-      .select('plan')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .then((t) => {
-        const p = (t.data ?? [])[0] as { plan: Plan } | undefined
-        if (live && p?.plan) setPlan(p.plan)
-      })
-    return () => {
-      live = false
-    }
-  }, [uid])
   return (
     <div className="stack account-page">
       <h1>Profile</h1>
       <ClimbingProfile
         uid={uid}
-        estimate={plan?.grade_estimate}
         onRebuild={async () => {
-          // v1.39: a profile change queues a rebuild by itself; POST /plans shows it at once. If this fails, the rebuild
-          // still lands within a minute (the Plan page picks it up over Realtime).
+          // Runs once, when the user leaves this page with a changed plan input. v1.39: a profile change also queues a rebuild
+          // on the server; POST /plans shows it at once. If this fails, the rebuild still lands within a minute (the Plan
+          // page picks it up over Realtime).
           const { plan: built } = await makePlan(session!.access_token)
           logEvent('plan_made', { status: built.status, days: built.days_per_week, source: built.text_source })
-          setPlan(built)
         }}
       />
       <section className="card account-card account-list" aria-label="Settings">

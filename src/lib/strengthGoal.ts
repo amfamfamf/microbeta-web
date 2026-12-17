@@ -1,3 +1,4 @@
+import type { GradeEstimate } from './plan.ts'
 import { CAMPUS_LEVELS, type ProfileRow, type StrengthTests, type Units } from './profile.ts'
 
 /**
@@ -100,4 +101,51 @@ export function goalFor(key: Key, row: Pick<ProfileRow, 'weight_kg' | 'height_cm
     default:
       return { action: `Hit ${whole(need)} reps`, result }
   }
+}
+
+// ── The estimated boulder grade, computed here so it follows the form live (the plan is rebuilt only when the user leaves) ──
+type Area = GradeEstimate['areas'][number]['area']
+/** CONTRACT v1.53: area weights 20/35/25/15; test weights inside an area (the usable tests only). */
+const AREAS: { area: Area; weight: number; tests: { key: Key; weight: number }[] }[] = [
+  { area: 'general', weight: 20, tests: [{ key: 'pullup_1rm_added_kg', weight: 60 }, { key: 'pullups_max', weight: 40 }] },
+  { area: 'max', weight: 35, tests: [{ key: 'finger_1rm_added_kg', weight: 100 }] },
+  { area: 'power', weight: 25, tests: [{ key: 'campus_level', weight: 100 }] },
+  { area: 'power_endurance', weight: 15, tests: [{ key: 'four_by_four_grade', weight: 45 }, { key: 'repeaters_reps', weight: 55 }] },
+]
+/** Score → grade label: rounded half up, -1 = "below V3", 7 = "V10+". */
+function gradeOf(score: number): string {
+  const i = Math.min(7, Math.max(-1, Math.floor(score + 0.5)))
+  return i < 0 ? 'below V3' : i >= 7 ? 'V10+' : `V${FIRST_GRADE + i}`
+}
+/**
+ * The same method as the backend's `plan.grade_estimate`: each scored test → an index (-1 = below V3, 0..7 = V3..V10); an
+ * area's score is its tests' weighted average; the overall score is the area-weighted average of the RATED areas only.
+ * null when no area can be rated. Keep in step with CONTRACT.md v1.53.
+ */
+export function estimateFrom(row: Pick<ProfileRow, 'weight_kg' | 'height_cm' | 'sex' | 'strength_tests'>): GradeEstimate | null {
+  const rated: Area[] = []
+  const areas: GradeEstimate['areas'] = []
+  let num = 0
+  let den = 0
+  for (const a of AREAS) {
+    let n = 0
+    let d = 0
+    const used: string[] = []
+    for (const t of a.tests) {
+      const i = bandIndex(t.key, row)
+      if (i === null) continue
+      n += t.weight * i
+      d += t.weight
+      used.push(t.key)
+    }
+    if (d === 0) continue
+    const score = n / d
+    rated.push(a.area)
+    num += a.weight * score
+    den += a.weight
+    areas.push({ area: a.area, weight: a.weight, grade: gradeOf(score), score: Math.round(score * 100) / 100, tests: used })
+  }
+  if (den === 0) return null
+  const score = num / den
+  return { grade: gradeOf(score), score: Math.round(score * 100) / 100, areas_rated: rated.length, areas_total: 4, areas }
 }

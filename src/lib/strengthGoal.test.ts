@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bandIndex, goalFor, heightFactor, targets } from './strengthGoal.ts'
+import { bandIndex, estimateFrom, goalFor, heightFactor, targets } from './strengthGoal.ts'
 
 const base = { weight_kg: 70, height_cm: 175, sex: 'male' as const }
 
@@ -47,4 +47,20 @@ test('goalFor: the next band, in the user unit, rounded up', () => {
   assert.deepEqual(goalFor('repeaters_reps', { ...base, strength_tests: { repeaters_reps: 20 } }, 'metric'), { action: "You're at the top", result: 'of our benchmarks' })
   assert.equal(goalFor('repeaters_reps', { ...base, strength_tests: {} }, 'metric'), null)
   assert.equal(goalFor('finger_1rm_added_kg', { ...r, weight_kg: null }, 'metric'), null)
+})
+
+test('estimateFrom: area scores, rated areas only, rounded half up', () => {
+  assert.equal(estimateFrom({ ...base, strength_tests: {} }), null)
+  assert.equal(estimateFrom({ ...base, strength_tests: { finger_1rm_added_kg: 14 } })!.grade, 'V5') // V5 = index 2; one area is enough to rate
+  // Two areas: finger V5 (2, weight 35) and campus level 5 = V7 (4, weight 25): (35×2 + 25×4) / 60 = 2.83 → V6.
+  const e = estimateFrom({ ...base, strength_tests: { finger_1rm_added_kg: 14, campus_level: 5 } })!
+  assert.deepEqual([e.grade, e.score, e.areas_rated, e.areas_total], ['V6', 2.83, 2, 4])
+  assert.deepEqual(e.areas.map((a) => [a.area, a.grade]), [['max', 'V5'], ['power', 'V7']])
+  // Test weights inside an area: pull-ups max 10 (V4 = 1, weight 40) with no pull-up 1RM → just that test.
+  assert.equal(estimateFrom({ ...base, strength_tests: { pullups_max: 10 } })!.areas[0].grade, 'V4')
+  // Below V3 and the top band.
+  assert.equal(estimateFrom({ ...base, strength_tests: { finger_1rm_added_kg: -10 } })!.grade, 'below V3')
+  assert.equal(estimateFrom({ ...base, strength_tests: { repeaters_reps: 20 } })!.grade, 'V10+')
+  // A weighted test with no body weight cannot be scored.
+  assert.equal(estimateFrom({ ...base, weight_kg: null, strength_tests: { finger_1rm_added_kg: 14 } }), null)
 })
