@@ -5,7 +5,8 @@ import { supabase } from './supabase'
 import { siteRoot } from './env'
 import { recoveryDraft } from './recoveryDraft'
 
-type InviteState = 'unknown' | 'checking' | 'invited' | 'not_invited' | 'error'
+import { WAITLIST_ON } from './flags'
+import { inviteFor, type InviteState } from './inviteGate'
 
 interface AuthValue {
   ready: boolean
@@ -69,11 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id
   const key = `${userId}:${inviteNonce}`
-  const invite: InviteState = !userId ? 'unknown' : checked?.key === key ? checked.state : 'checking'
+  const invite: InviteState = inviteFor(WAITLIST_ON, userId, key, checked)
   const inviteError = invite === 'error' ? 'We could not check your invite. Check your connection, then tap “Try again”.' : null
 
   useEffect(() => {
-    if (!supabase || !userId) return
+    if (!WAITLIST_ON || !supabase || !userId) return // waitlist off: nobody is checked
     let cancelled = false
     const k = `${userId}:${inviteNonce}`
     // RLS only returns the signed-in user's own row, so "any row" means invited.

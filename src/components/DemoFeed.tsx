@@ -26,7 +26,7 @@ interface Props {
   header?: ReactNode
   /** Left end of each clip's control row (← Home on the demo deep link). */
   back?: { to: string; label: string }
-  /** The last slot after the last clip (Want this for your climbs? Join waitlist; Already invited? Log in). */
+  /** The last slot after the last clip (Want this for your climbs? Continue with Google). */
   end?: ReactNode
   /** Homepage only: on the first visit, the swipe-up hint over the current clip until the first interaction. */
   swipeHint?: boolean

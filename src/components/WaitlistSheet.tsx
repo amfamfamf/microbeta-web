@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { isConfigured } from '../lib/env'
+import { WAITLIST_ON } from '../lib/flags'
 import { toE164 } from '../lib/phone'
 import { track } from '../lib/track'
 import { emailOk, joinWaitlist, JoinError, phoneOk, type WaitlistSource } from '../lib/waitlist'
@@ -31,6 +32,7 @@ export function JoinWaitlistButton({
   email?: string
 }) {
   const [open, setOpen] = useState(false)
+  if (!WAITLIST_ON) return null
   return (
     <>
       <button

@@ -9,7 +9,7 @@ export const TABS: { id: TabId; to: string; label: string; also?: RegExp }[] = [
   { id: 'climbs', to: '/jobs', label: 'My climbs', also: /^\/groups\// },
   { id: 'plan', to: '/plan', label: 'Training plan' },
   { id: 'recovery', to: '/recovery', label: 'Recovery plan' },
-  { id: 'account', to: '/account', label: 'Account' },
+  { id: 'account', to: '/account', label: 'Profile' },
 ]
 
 /** Width from which the nav is a left rail with labels (CSS uses the same number). */

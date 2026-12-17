@@ -3,13 +3,14 @@ import { Navigate } from 'react-router-dom'
 import { ErrorBox, NotConfigured, Spinner } from '../components/Layout'
 import { LazyClimb } from '../components/sensei/lazy'
 import { JoinWaitlistButton } from '../components/WaitlistSheet'
+import { WAITLIST_ON } from '../lib/flags'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
 import { track } from '../lib/track'
 
 /**
- * "Log in" (also where protected pages send a signed-out visitor): Google sign-in only. Invited: the app. Not
- * invited: /waitlisted shows "You're not on the list yet." (no automatic join).
+ * "Log in" (also where protected pages send a signed-out visitor): Google sign-in only, "Continue with Google". With
+ * the waitlist off (`WAITLIST_ON`) every account gets in. With it on: invited accounts get in; others see /waitlisted.
  */
 export function Login() {
   const { ready, session, invite, inviteError, recheckInvite, signIn } = useAuth()
@@ -29,7 +30,7 @@ export function Login() {
     <div className="stack narrow">
       <LazyClimb className="ss-hero" />
       <h1>Log in</h1>
-      <p className="muted">Use your Google account. If you have an invite, use the account it was sent to.</p>
+      <p className="muted">{WAITLIST_ON ? 'Use your Google account. If you have an invite, use the account it was sent to.' : 'Use your Google account.'}</p>
       <button
         type="button"
         className="btn google"
@@ -59,6 +60,7 @@ export function Login() {
  */
 export function Waitlisted() {
   const { session, invite, signOut } = useAuth()
+  if (!WAITLIST_ON) return <Navigate to={session ? '/jobs' : '/'} replace />
   if (!isConfigured) return <NotConfigured />
   if (!session) return <Navigate to="/" replace />
   if (invite === 'invited') return <Navigate to="/jobs" replace />

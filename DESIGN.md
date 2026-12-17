@@ -131,7 +131,7 @@ Signed in (2026-12-01): no top bar (no logo, no account button or Account menu).
 "Log in", "Join waitlist") is unchanged. Its old items moved: the climbing profile is in Training plan; Sign out is
 on Account; Admin left the website (a separate artifact; no admin code in the bundle).
 - Nav (`BottomNav`, `.bottom-nav`; tabs and placement in `lib/nav.ts`, node-tested). Four tabs (2026-12-01): "My
-  climbs" (/jobs; also active on /groups/*), "Training plan" (/plan), "Recovery" (/recovery), "Account" (/account).
+  climbs" (/jobs; also active on /groups/*), "Training plan" (/plan), "Recovery" (/recovery), "Profile" (/account; label renamed from "Account" 2026-12-17).
   Icons: framed play, calendar, medical cross ("+", outlined), person (24 px line, `currentColor`).
   - Phones and tablets (< 1024 px): fixed to the screen bottom, frosted like the old top bar (`--frost`, blur 14 px,
     `--border` top hairline), safe-area inset below. Four equal tabs (max 200 px each, centered); icon only, no
@@ -458,6 +458,14 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   training: Pick climbs that look hard for you, not by the grade · Mix it up · Train what holds you back.
 
 ### Homepage (the demo), demo clips and the waitlist
+**Waitlist OFF (2026-12-17, `WAITLIST_ON = false` in `src/lib/flags.ts`).** Everyone can sign in with Google and use the app. With
+the flag off: no "Join waitlist" anywhere (`JoinWaitlistButton` renders nothing), no "Already invited? Log in" (`LoginLink`),
+/waitlisted redirects (signed in: /jobs, else /), and every signed-in user counts as invited (`inviteFor` in
+`lib/inviteGate.ts`; the `invites` table is never read). The one sign-up call to action is "Continue with Google"
+(`StartButton`: the filled button on the feed's last item and the plan card); the top bar shows a filled "Log in"; /login says
+"Use your Google account." with "Continue with Google". Nothing was deleted: set the flag to true and the rest of this
+section applies again. The backend gate (`is_invited`) must match the flag. The text below describes the flag-on state.
+
 Two doors: "Log in" (invited climbers, Google sign-in) and "Join waitlist" (everyone else: an email + phone sheet,
 no sign-in).
 - The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave

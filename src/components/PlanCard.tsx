@@ -2,13 +2,13 @@ import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { PLAN_CARD_ID } from '../lib/feedSlots'
 import { DEMO_CLIMBERS, KIND_LABEL } from '../lib/planDemo'
 import { trackOnce } from '../lib/track'
-import { JoinWaitlistButton } from './WaitlistSheet'
+import { StartButton } from './GoogleButton'
 
 /**
  * Homepage demo feed (2026-12-01 redesign): one full item after the 4th clip that shows the plan is PERSONAL. Two
  * example climbers (tabs); for the one picked, "Because → So" rows (one input, the change it caused, as the plan
  * rules would produce: lib/planDemo.ts), then their 7 days small. Counted once per page load (`plan_card_view`) when
- * it becomes the current item; the switch is not counted (no new event names). One call to action: Join waitlist.
+ * it becomes the current item; the switch is not counted (no new event names). One call to action: Continue with Google (Join waitlist while the waitlist is on).
  */
 export function PlanCard({ active }: { active: boolean }) {
   const [sel, setSel] = useState(0)
@@ -88,7 +88,7 @@ export function PlanCard({ active }: { active: boolean }) {
         <p className="muted small">
           Your plan uses your grade, training days, strength tests, injuries and your last 30 days of climbs.
         </p>
-        <JoinWaitlistButton source="homepage" clip={PLAN_CARD_ID} className="wide" />
+        <StartButton source="homepage" clip={PLAN_CARD_ID} className="wide" />
         <p className="muted small plan-fine">General training information, not medical advice.</p>
       </div>
     </div>

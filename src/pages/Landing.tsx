@@ -29,8 +29,8 @@ export function HomeHead() {
 /**
  * The homepage is the demo, already open, as a vertical feed: one clip per screen, the title and subhead above the
  * first one, and the training-plan card after the 4th clip. `?clip=` follows the item on screen (replace; the card is
- * `plan`) so it can be shared. Calls to action: "Log in" and
- * "Join waitlist" in the top bar (Layout); "Join waitlist" with "Already invited? Log in" on the feed's last item.
+ * `plan`) so it can be shared. Calls to action: "Log in" in the top bar (Layout) and "Continue with Google" on the
+ * feed's last item and the plan card ("Join waitlist" / "Already invited? Log in" instead while `WAITLIST_ON` is true).
  */
 export function Landing() {
   const { session, invite, signedOut, clearSignedOut } = useAuth()
@@ -43,7 +43,7 @@ export function Landing() {
   // The signed-out homepage is always dark (Night ice). An old ?hero= link param is ignored.
   useDarkHome(!session)
   useEffect(() => trackOnce('landing_view'), [])
-  // Google sign-in ("Log in") returns here. Invited: the app. Not invited: /waitlisted ("You're not on the list yet.").
+  // Google sign-in ("Log in") returns here. Invited: the app. Not invited (waitlist on only): /waitlisted.
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 
