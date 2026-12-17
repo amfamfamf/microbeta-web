@@ -1736,7 +1736,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-retry-title { font: 600 16px/22px var(--font-ui); }
 .profile-weight-units { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .profile-weight-units > :first-child { flex: 1 1 140px; }
-.profile-weight-hint { margin: -4px 0 0; }
+.profile-body-col { display: flex; flex-direction: column; gap: 12px; }
+.profile-body-col .field-stack .unit-input { max-width: 160px; }
+.profile-body-col .ft-in { max-width: 240px; }
 .plan-updated { margin: 12px 0 0; }
 
 /* Plain on/off switch (training plan "See my plan without injuries"). */

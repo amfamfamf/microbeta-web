@@ -24,6 +24,11 @@ function startUnits(uid: string): Units {
   return navigator.language === 'en-US' ? 'imperial' : 'metric'
 }
 
+/** One short line under each Body type field: why we ask (matches how scoring works). */
+const HEIGHT_HINT = 'Taller climbers reach further, so they need a little less finger strength for the same grade.'
+const WEIGHT_HINT = 'We score strength as a % of body weight, because your fingers hold all of you on every move.'
+const SEX_HINT = 'Women tend to be more flexible and use their legs more, so we compare you with the same sex.'
+
 type Section = 'climbing' | 'body' | 'strength'
 type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; section: Section; note?: string }
 
@@ -233,29 +238,28 @@ export function ClimbingProfile({
             </div>
           </div>
         </div>
-        <div className="profile-body-row">
+        <div className="profile-body-col">
           {imperial ? (
-            <Field label="Height">
+            <Field label="Height" hint={HEIGHT_HINT}>
               {(id) => (
                 <span className="ft-in">
                   <span className="unit-input">
-                    <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" value={form.height} onChange={(e) => edit({ height: e.target.value }, 'body')} />
+                    <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" aria-describedby={`${id}-hint`} value={form.height} onChange={(e) => edit({ height: e.target.value }, 'body')} />
                     <span className="unit">ft</span>
                   </span>
                   <span className="unit-input">
-                    <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" value={form.heightIn} onChange={(e) => edit({ heightIn: e.target.value }, 'body')} />
+                    <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" aria-describedby={`${id}-hint`} value={form.heightIn} onChange={(e) => edit({ heightIn: e.target.value }, 'body')} />
                     <span className="unit">in</span>
                   </span>
                 </span>
               )}
             </Field>
           ) : (
-            <Num label="Height" unit="cm" value={form.height} onChange={(v) => edit({ height: v }, 'body')} whole />
+            <Num label="Height" hint={HEIGHT_HINT} unit="cm" value={form.height} onChange={(v) => edit({ height: v }, 'body')} whole />
           )}
-          <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v }, 'body')} whole />
+          <Num label="Weight" hint={WEIGHT_HINT} unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v }, 'body')} whole />
         </div>
-        <p className="muted small profile-weight-hint">Height and sex set your strength targets. Weight scores your weighted tests.</p>
-        <Pick label="Sex" hint="Sets your strength targets" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' }, 'body')} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
+        <Pick label="Sex" hint={SEX_HINT} value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' }, 'body')} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
       </section>
 
       <section className="card profile-section" aria-labelledby="pf-strength">
@@ -363,7 +367,11 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
         {label}
       </label>
       {children(id)}
-      {hint && !error && <span className="muted small">{hint}</span>}
+      {hint && !error && (
+        <span className="muted small" id={`${id}-hint`}>
+          {hint}
+        </span>
+      )}
       {error && <span className="err small">{error}</span>}
     </div>
   )
@@ -399,6 +407,7 @@ function Num({
             inputMode={whole ? 'numeric' : signed ? 'text' : 'decimal'}
             value={value}
             aria-invalid={error ? true : undefined}
+            aria-describedby={hint && !error ? `${id}-hint` : undefined}
             onChange={(e) => onChange(e.target.value)}
           />
           {unit && <span className="unit">{unit}</span>}
@@ -415,7 +424,7 @@ function Pick({ label, hint, value, options, onChange }: { label: string; hint?:
       {(id) => (
         <span className={'select-wrap' + (value ? '' : ' is-empty')}>
           <span className="select-text">{shown}</span>
-          <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+          <select id={id} value={value} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(e) => onChange(e.target.value)}>
             {options.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
