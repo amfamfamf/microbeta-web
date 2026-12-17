@@ -988,11 +988,12 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   row's `next_grade` / `next_target`). Latest wins (a sequence number drops stale answers); while one loads, or if it fails, the last
   values stay and editing is never blocked. The front end holds NO benchmark tables. A stored plan without `next_grade` / `limiter`
   shows no goal / no limiter.
-- Days you can train (2026-12-17, behind `TRAIN_DAYS_ON` in `lib/flags.ts`, OFF until the v1.56 `profiles.train_days` column is live; off = hidden and never sent):
-  in About you, above "Max days you can be in the climbing gym": a labelled group of seven toggle chips Mon–Sun (`.day-chips`, 7-column grid,
-  6 px gap, `.day-chip` 44 px tall pill, `aria-pressed`, `aria-label` = full weekday name; on = `--primary` fill). None on = not set.
-  Saved as `train_days` (sorted ints, 0 = Mon). The max-days slider's top end becomes the number of chosen days, and a larger max drops to
-  that count quietly (`clampMaxDays`). It is a plan input (`planInputsKey`), so the plan rebuilds on leave.
+- Days you can train (2026-12-17, behind `TRAIN_DAYS_ON` in `lib/flags.ts`, OFF until the v1.56 `profiles.train_days` column is live; off = hidden, never sent, and today's max-days slider stays):
+  in About you: a labelled group of seven toggle chips Mon–Sun (`.day-chips`, 7-column grid, 6 px gap, `.day-chip` 44 px pill, `aria-pressed`,
+  `aria-label` = weekday name; on = `--primary` fill) and the note "We'll plan up to 5 sessions and keep rest days." At least one day stays on
+  (the last one cannot be cleared). With the picker ON the "Max days you can be in the climbing gym" slider is gone: `days_per_week` = the number
+  of chosen days (`daysFromPicker`) and `train_days` = the list, both saved. The collapsed About you summary lists the days ("V5 · Mon Wed Fri Sat").
+  It is a plan input (`planInputsKey`), so the plan rebuilds on leave.
 - Save status: ONE quiet 13 px line at the top of the page (`.save-status`, `role=status`): "Saving…",
   "Saved", or "Could not save. Retry" ("Updating your plan…" only shows if the user is still on the page when the rebuild runs).
 - Whole numbers only: height, weight, added weight, reps and levels are whole (inputmode numeric everywhere; assisted weights use the

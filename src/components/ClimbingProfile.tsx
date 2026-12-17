@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampMaxDays, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampMaxDays, daysFromPicker, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
@@ -223,7 +223,8 @@ export function ClimbingProfile({
   }
   const edit = (patch: Partial<ProfileForm>) => {
     const next = { ...formRef.current!, ...patch }
-    commit({ ...next, days: clampMaxDays(next.days, next.trainDays) }) // max days never exceeds the days the user can train
+    // With the picker, max days = the number of chosen days (no slider). Without it: never above the days the user can train.
+    commit({ ...next, days: TRAIN_DAYS_ON ? daysFromPicker(next.trainDays, next.days) : clampMaxDays(next.days, next.trainDays) })
     setStatus((s) => (s.kind === 'idle' ? s : { kind: 'idle' }))
     saver.current!.touch()
   }
@@ -292,7 +293,7 @@ export function ClimbingProfile({
           <button type="button" className="area-head about-head" aria-expanded={aboutOpen} aria-controls="about-body" onClick={() => setAboutOpen(!aboutOpen)}>
             <span className="about-title">
               <h2 id="pf-about">About you</h2>
-              {!aboutOpen && <span className="muted small about-summary">{aboutSummary(form)}</span>}
+              {!aboutOpen && <span className="muted small about-summary">{aboutSummary(form, TRAIN_DAYS_ON)}</span>}
             </span>
             <span className="area-chev" aria-hidden />
           </button>
@@ -321,18 +322,20 @@ export function ClimbingProfile({
               maxLabel="V12"
               onChange={(n) => edit({ grade: gradeFromSlider(n) })}
             />
-            {TRAIN_DAYS_ON && <WeekdayPicker value={form.trainDays} onChange={(d) => edit({ trainDays: toggleTrainDay(form.trainDays, d) })} />}
-            <SliderField
-              label="Max days you can be in the climbing gym"
-              min={1}
-              max={form.trainDays.length > 0 ? form.trainDays.length : 7}
-              value={Number(form.days) || null}
-              display={form.days ? `${form.days} ${form.days === '1' ? 'day' : 'days'}` : null}
-              minLabel="1"
-              maxLabel={String(form.trainDays.length > 0 ? form.trainDays.length : 7)}
-              hint="Recovery matters, so your plan may use fewer days."
-              onChange={(n) => edit({ days: String(n) })}
-            />
+            {TRAIN_DAYS_ON && <WeekdayPicker value={form.trainDays} onChange={(d) => edit({ trainDays: toggleTrainDay(form.trainDays, d, true) })} />}
+            {!TRAIN_DAYS_ON && (
+              <SliderField
+                label="Max days you can be in the climbing gym"
+                min={1}
+                max={form.trainDays.length > 0 ? form.trainDays.length : 7}
+                value={Number(form.days) || null}
+                display={form.days ? `${form.days} ${form.days === '1' ? 'day' : 'days'}` : null}
+                minLabel="1"
+                maxLabel={String(form.trainDays.length > 0 ? form.trainDays.length : 7)}
+                hint="Recovery matters, so your plan may use fewer days."
+                onChange={(n) => edit({ days: String(n) })}
+              />
+            )}
             <div className="profile-body-row">
               {imperial ? (
                 <Field label="Height">
@@ -615,6 +618,7 @@ function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (d: num
           </button>
         ))}
       </div>
+      <span className="muted small">We'll plan up to 5 sessions and keep rest days.</span>
     </div>
   )
 }

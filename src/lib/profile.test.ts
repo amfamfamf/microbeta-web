@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, aboutSummary, cleanTrainDays, clampMaxDays, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, aboutSummary, cleanTrainDays, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -245,4 +245,20 @@ test('train days: a plan input; sent only when the flag is on; read back from th
   assert.deepEqual(profileUpsert(a, true).train_days, [0, 2, 4])
   assert.deepEqual(formFromRow({ ...a, train_days: [4, 0] }, 'metric').trainDays, [0, 4])
   assert.deepEqual(formFromRow({ ...a, train_days: undefined }, 'metric').trainDays, [])
+})
+
+test('weekday picker replaces the max-days slider: days = chosen count; the last day stays; summary lists the days', () => {
+  assert.deepEqual(toggleTrainDay([2], 2, true), [2])
+  assert.deepEqual(toggleTrainDay([2, 4], 2, true), [4])
+  assert.deepEqual(toggleTrainDay([2], 4, true), [2, 4])
+  assert.deepEqual(toggleTrainDay([2], 2), []) // without the rule it can clear
+  assert.equal(daysFromPicker([0, 2, 4, 5], '2'), '4')
+  assert.equal(daysFromPicker([], '3'), '3')
+  const f = { ...emptyForm('metric'), grade: 'V5', days: '4', trainDays: [0, 2, 4, 5] }
+  assert.equal(aboutSummary(f, true), 'V5 · Mon Wed Fri Sat')
+  assert.equal(aboutSummary(f), 'V5 · up to 4 days/wk') // flag off: the slider's wording
+  assert.equal(aboutSummary({ ...f, trainDays: [] }, true), 'V5 · up to 4 days/wk')
+  const { row } = toRow(f)
+  assert.equal(row?.days_per_week, 4)
+  assert.deepEqual(profileUpsert(row!, true).train_days, [0, 2, 4, 5])
 })

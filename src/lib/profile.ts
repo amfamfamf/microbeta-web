@@ -231,7 +231,12 @@ export function cleanTrainDays(v: unknown): number[] {
   return [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 6))].sort((a, b) => a - b)
 }
 /** Add the weekday if it is off, remove it if it is on. */
-export const toggleTrainDay = (days: number[], d: number): number[] => cleanTrainDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])
+export const toggleTrainDay = (days: number[], d: number, keepOne = false): number[] => {
+  if (keepOne && days.length === 1 && days[0] === d) return days // the last chosen day stays on
+  return cleanTrainDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])
+}
+/** With the weekday picker the max days IS the number of chosen days (the slider is gone). No day chosen: keep what was there. */
+export const daysFromPicker = (trainDays: number[], current: string): string => (trainDays.length > 0 ? String(trainDays.length) : current)
 
 /**
  * "Max days in the gym" cannot exceed the number of days the user can train: when weekdays are chosen and the max is more,
@@ -356,10 +361,11 @@ export function gradeToSlider(g: string): number | null {
 export const gradeFromSlider = (n: number): string => `V${Math.min(GRADE_SLIDER.max, Math.max(GRADE_SLIDER.min, Math.round(n)))}`
 
 /** One line for the collapsed About you card: "V5 · up to 3 days/wk · 5'10" · 161 lb · Female". */
-export function aboutSummary(f: ProfileForm): string {
+export function aboutSummary(f: ProfileForm, showDays = false): string {
   const parts: string[] = []
   if (f.grade) parts.push(f.grade)
-  if (f.days) parts.push(`up to ${f.days} days/wk`)
+  if (showDays && f.trainDays.length > 0) parts.push(f.trainDays.map((d) => WEEKDAYS[d]).join(' '))
+  else if (f.days) parts.push(`up to ${f.days} days/wk`)
   if (f.height.trim()) parts.push(f.units === 'imperial' ? `${f.height}'${f.heightIn.trim() || 0}"` : `${f.height} cm`)
   if (f.weight.trim()) parts.push(`${f.weight} ${f.units === 'imperial' ? 'lb' : 'kg'}`)
   if (f.sex) parts.push(f.sex === 'male' ? 'Male' : 'Female')
