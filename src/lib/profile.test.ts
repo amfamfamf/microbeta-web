@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -55,7 +55,7 @@ test('whole numbers: decimals round, out-of-range clamps, junk is empty, no numb
   assert.equal(r!.height_cm, 100)
   assert.equal(r!.weight_kg, null)
   assert.equal(r!.days_per_week, 7)
-  assert.deepEqual(r!.strength_tests, { finger_1rm_added_kg: -50, pullup_1rm_added_kg: 150, repeaters_reps: 13, tested_at: '2026-12-01' })
+  assert.deepEqual(r!.strength_tests, { finger_1rm_added_kg: 0, pullup_1rm_added_kg: 150, repeaters_reps: 13, tested_at: '2026-12-01' })
   // Only a note that is too long is still an error.
   assert.deepEqual(Object.keys(toRow({ ...emptyForm(), injuries: [{ ...newInjury(), note: 'n'.repeat(201) }] }).errors), ['note0'])
 })
@@ -63,7 +63,7 @@ test('whole numbers: decimals round, out-of-range clamps, junk is empty, no numb
 test('normalizeForm: what the box shows after blur', () => {
   const f = { ...emptyForm('metric'), height: '178.6', weight: '70.4', tests: { ...emptyForm().tests, pullup1rm: '20.5', campus: '12', fourByFour: 'abc', hang1rm: '-80' } }
   const n = normalizeForm(f)
-  assert.deepEqual([n.height, n.weight, n.tests.pullup1rm, n.tests.campus, n.tests.fourByFour, n.tests.hang1rm], ['179', '70', '21', '8', '', '-50'])
+  assert.deepEqual([n.height, n.weight, n.tests.pullup1rm, n.tests.campus, n.tests.fourByFour, n.tests.hang1rm], ['179', '70', '21', '8', '', '0'])
   // Weight is clamped to 25–200 kg; a rounded value is idempotent.
   assert.equal(normalizeForm({ ...f, weight: '500' }).weight, '200')
   assert.deepEqual(normalizeForm(n), n)
@@ -187,4 +187,12 @@ test('added weight stepper: sign flag, join, and steps through zero within limit
   assert.equal(stepAdded('-108', -1, 5, 331, 110), '-110') // clamped
   assert.equal(stepAdded('330', 1, 5, 331, 110), '331')
   assert.equal(stepAdded('abc', 1, 5, 331, 110), '5')
+})
+
+test('max hang is not assisted: only the pull-up allows a minus; a typed minus on the hang clamps to 0', () => {
+  assert.equal(TESTS.find((t) => t.field === 'pullup1rm')!.assist, true)
+  assert.equal(TESTS.find((t) => t.field === 'hang1rm')!.assist, undefined)
+  const n = normalizeForm({ ...emptyForm('metric'), tests: { ...emptyForm().tests, hang1rm: '-10', pullup1rm: '-10' } })
+  assert.deepEqual([n.tests.hang1rm, n.tests.pullup1rm], ['0', '-10'])
+  assert.equal(toRow({ ...emptyForm('metric'), tests: { ...emptyForm().tests, hang1rm: '-10' } }, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, 0)
 })

@@ -360,7 +360,7 @@ function TestBox({ t, form, imperial, strength, howOpen, onHow, onChange }: { t:
           </select>
         </span>
       ) : weighted ? (
-        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} maxAdd={imperial ? 331 : t.hi} maxAssist={imperial ? 110 : -t.lo} pct={pct} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
+        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} maxAdd={imperial ? 331 : t.hi} maxAssist={t.assist ? (imperial ? 110 : -t.lo) : 0} allowAssist={!!t.assist} pct={pct} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
       ) : (
         <span className="unit-input strength-count">
           <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
@@ -376,7 +376,7 @@ function TestBox({ t, form, imperial, strength, howOpen, onHow, onChange }: { t:
  * Added weight with a − / + stepper (5 per tap), an "Assisted" switch for a minus value (no minus key needed, so the
  * number pad works), and the live added % of body weight.
  */
-function AddedWeight({ id, value, unit, maxAdd, maxAssist, pct, noWeight, onChange }: { id: string; value: string; unit: string; maxAdd: number; maxAssist: number; pct: string | null; noWeight: boolean; onChange: (v: string) => void }) {
+function AddedWeight({ id, value, unit, maxAdd, maxAssist, allowAssist, pct, noWeight, onChange }: { id: string; value: string; unit: string; maxAdd: number; maxAssist: number; allowAssist: boolean; pct: string | null; noWeight: boolean; onChange: (v: string) => void }) {
   const [prefNeg, setPrefNeg] = useState(() => value.trim().startsWith('-'))
   const { neg, mag } = splitAdded(value, prefNeg)
   const set = (n: boolean, m: string) => {
@@ -402,7 +402,7 @@ function AddedWeight({ id, value, unit, maxAdd, maxAssist, pct, noWeight, onChan
             inputMode="numeric"
             placeholder="Added"
             value={mag}
-            onChange={(e) => set(e.target.value.includes('-') ? true : neg, e.target.value.replace(/[^0-9.]/g, ''))}
+            onChange={(e) => set(allowAssist && e.target.value.includes('-') ? true : allowAssist ? neg : false, e.target.value.replace(/[^0-9.]/g, ''))}
           />
           <span className="unit">{unit}</span>
         </span>
@@ -410,9 +410,11 @@ function AddedWeight({ id, value, unit, maxAdd, maxAssist, pct, noWeight, onChan
           +
         </button>
       </div>
-      <label className="assist">
-        <input type="checkbox" checked={neg} onChange={(e) => set(e.target.checked, mag)} /> Assisted
-      </label>
+      {allowAssist && (
+        <label className="assist">
+          <input type="checkbox" checked={neg} onChange={(e) => set(e.target.checked, mag)} /> Assisted
+        </label>
+      )}
       {pct && <span className="strength-pct">{pct}</span>}
       {noWeight && <span className="muted small">Add your weight to see % of body weight.</span>}
     </div>

@@ -59,6 +59,8 @@ export interface TestDef {
   hi: number
   label: string
   how: string
+  /** A weighted test the user can do with assistance (a minus value). Max hang cannot: it is unassisted or not done. */
+  assist?: boolean
   /** A fixed list of answers (value, words) instead of a number box. */
   options?: [string, string][]
 }
@@ -73,6 +75,7 @@ export const TESTS: TestDef[] = [
     key: 'pullup_1rm_added_kg',
     area: 'general',
     kind: 'load',
+    assist: true,
     lo: -50,
     hi: 150,
     label: 'Weighted pull-up, 1 rep max',
@@ -93,10 +96,10 @@ export const TESTS: TestDef[] = [
     key: 'finger_1rm_added_kg',
     area: 'max',
     kind: 'load',
-    lo: -50,
+    lo: 0,
     hi: 150,
     label: 'Max hang, 20 mm edge, 7 s',
-    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added. Tick Assisted if you used assistance.',
+    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added.',
   },
   {
     field: 'campus',

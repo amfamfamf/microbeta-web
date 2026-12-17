@@ -1002,7 +1002,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   repeaters). Each test is its short label plus a "?" button (28 px, `aria-expanded`) that opens the how-to text. (5) the
   Recovery link. Below: one settings card (`.account-list`): Google name + email, ready notice, Give feedback, Sign out.
 - Weighted tests (pull-up, max hang): a − / + stepper (5 lb or kg per tap, 40 px buttons) around a whole-number box, an
-  "Assisted" checkbox for a minus value (so the number pad is enough; `splitAdded` / `joinAdded` / `stepAdded`, tested), and
+  "Assisted" checkbox for a minus value, on the weighted pull-up ONLY (max hang is unassisted or not done: no Assisted switch, no minus, clamped at 0; so the number pad is enough; `splitAdded` / `joinAdded` / `stepAdded`, tested), and
   the live added % beside it ("27% of body weight"; assisted "-30%"); no weight: "Add your weight to see % of body weight."
   Other numbers use inputmode numeric boxes; the campus board is a list of ladder levels.
 - No aerobic or rope tests. A test's value is added kg (negative = assisted), scored by the plan as (weight + added) ÷ weight;
