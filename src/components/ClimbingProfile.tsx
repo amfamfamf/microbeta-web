@@ -26,8 +26,8 @@ function startUnits(uid: string): Units {
 
 /** One short line under each Body type field: why we ask (matches how scoring works). */
 const HEIGHT_HINT = 'Taller climbers reach further, so they need a little less finger strength for the same grade.'
-const WEIGHT_HINT = 'We score strength as a % of body weight, because your fingers hold all of you on every move.'
-const SEX_HINT = 'Women tend to be more flexible and use their legs more, so we compare you with the same sex.'
+const WEIGHT_HINT = 'We score strength as a % of body weight: your fingers hold all of you on every move.'
+const SEX_HINT = 'Women tend to be more flexible and use their legs more, so we compare you with women.'
 
 type Section = 'climbing' | 'body' | 'strength'
 type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; section: Section; note?: string }
