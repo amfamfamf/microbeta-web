@@ -1835,9 +1835,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .retest-card, .block-over { display: flex; flex-direction: column; gap: 12px; }
 .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .block-title { margin: 0; font: var(--type-title) var(--font-ui); }
-  position: relative; min-height: var(--btn-md); min-width: 0; padding: 0; border: 0; border-radius: var(--r-inner); cursor: pointer;
-  font: 600 14px/20px var(--font-ui); color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border);
-}
 .block-lighter { margin: 0; font: 600 14px/20px var(--font-ui); color: var(--accent); }
 .plan-week { display: flex; flex-direction: column; gap: 12px; }
 .day-card { gap: 10px; }
