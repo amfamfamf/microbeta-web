@@ -47,10 +47,8 @@ export function Account() {
   return (
     <div className="stack account-page">
       <h1>Profile</h1>
-      <p className="muted account-sub">We compare you with other climbers and tailor your plan to reach your next grade.</p>
       <ClimbingProfile
         uid={uid}
-        strength={plan?.strength}
         estimate={plan?.grade_estimate}
         onRebuild={async () => {
           // v1.39: a profile change queues a rebuild by itself; POST /plans shows it at once. If this fails, the rebuild

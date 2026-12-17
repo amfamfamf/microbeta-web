@@ -42,8 +42,8 @@ export type TestField = 'pullup1rm' | 'pullupsMax' | 'hang1rm' | 'campus' | 'fou
 /** The four areas the grade estimate uses (contract v1.53). Aerobic and rope tests are not asked. */
 export type TestArea = 'general' | 'max' | 'power' | 'power_endurance'
 export const TEST_AREAS: { area: TestArea; label: string }[] = [
-  { area: 'general', label: 'General strength' },
-  { area: 'max', label: 'Max strength' },
+  { area: 'general', label: 'Pulling strength' },
+  { area: 'max', label: 'Finger strength' },
   { area: 'power', label: 'Power' },
   { area: 'power_endurance', label: 'Power endurance' },
 ]
@@ -51,7 +51,7 @@ export const TEST_AREAS: { area: TestArea; label: string }[] = [
 export const CAMPUS_LEVELS = ['Below the ladder', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8 small rungs', '1-6-9']
 export interface TestDef {
   field: TestField
-  key: Exclude<keyof StrengthTests, 'tested_at'>
+  key: Exclude<keyof StrengthTests, 'tested_at' | 'bar_hang_s' | 'lsit_s' | 'finger_hang_s'>
   area: TestArea
   /** 'load' = added weight (kg or lb), scored as a % of body weight; 'count' = a whole number. */
   kind: 'seconds' | 'count' | 'load'
@@ -316,6 +316,17 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 
 /** A new injury row, with the most common answers preselected. */
 export const newInjury = (): ProfileForm['injuries'][number] => ({ area: 'finger', side: 'none', status: 'current', severity: 'unknown', note: '' })
+
+/** One line for the collapsed About you card: "V5 · 3 days/wk · 5'10" · 161 lb · Female". */
+export function aboutSummary(f: ProfileForm): string {
+  const parts: string[] = []
+  if (f.grade) parts.push(f.grade)
+  if (f.days) parts.push(`${f.days} days/wk`)
+  if (f.height.trim()) parts.push(f.units === 'imperial' ? `${f.height}'${f.heightIn.trim() || 0}"` : `${f.height} cm`)
+  if (f.weight.trim()) parts.push(`${f.weight} ${f.units === 'imperial' ? 'lb' : 'kg'}`)
+  if (f.sex) parts.push(f.sex === 'male' ? 'Male' : 'Female')
+  return parts.length ? parts.join(' · ') : 'Not filled in yet'
+}
 
 /**
  * Added weight (a signed text; negative = assisted) split for the stepper UI: an "Assisted" flag and the size without a

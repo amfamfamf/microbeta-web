@@ -1604,7 +1604,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 
 /* ---- Account (2026-12-01). ---- */
 .account-page h1 { margin: 0; }
-.account-sub { margin: -8px 0 0; }
 .account-card { display: flex; flex-direction: column; gap: 4px; }
 .account-card p { margin: 0; }
 .account-name { font: 600 17px/22px var(--font-ui); }
@@ -1809,3 +1808,12 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .assist input { width: 18px; height: 18px; accent-color: var(--primary); }
 .strength-count { max-width: 140px; }
 .account-list .account-row:last-child { min-height: 48px; }
+.about-head { flex: 1; min-width: 0; }
+.about-title { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.about-title h2 { margin: 0; }
+.about-summary { font-weight: 400; }
+.about-body { display: flex; flex-direction: column; gap: 12px; }
+.about-body > p { margin: 0; }
+.about:not(.open) .profile-section-head { align-items: center; }
+.goal { margin: 0; font: 400 14px/20px var(--font-ui); color: var(--text); }
+.goal strong { color: var(--accent); font-weight: 600; }

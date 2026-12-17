@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, aboutSummary, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -195,4 +195,11 @@ test('max hang is not assisted: only the pull-up allows a minus; a typed minus o
   const n = normalizeForm({ ...emptyForm('metric'), tests: { ...emptyForm().tests, hang1rm: '-10', pullup1rm: '-10' } })
   assert.deepEqual([n.tests.hang1rm, n.tests.pullup1rm], ['0', '-10'])
   assert.equal(toRow({ ...emptyForm('metric'), tests: { ...emptyForm().tests, hang1rm: '-10' } }, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, 0)
+})
+
+test('aboutSummary: one line for the collapsed card', () => {
+  assert.equal(aboutSummary(emptyForm('metric')), 'Not filled in yet')
+  assert.equal(aboutSummary({ ...emptyForm('imperial'), grade: 'V5', days: '3', height: '5', heightIn: '10', weight: '161', sex: 'female' }), 'V5 · 3 days/wk · 5\'10" · 161 lb · Female')
+  assert.equal(aboutSummary({ ...emptyForm('metric'), height: '178', weight: '73' }), '178 cm · 73 kg')
+  assert.equal(aboutSummary({ ...emptyForm('imperial'), height: '6' }), '6\'0"')
 })

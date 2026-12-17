@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { formFromRow, GRADES, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, formFromRow, GRADES, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
+import { goalFor } from '../lib/strengthGoal'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
@@ -42,14 +43,11 @@ type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; note?: str
 export function ClimbingProfile({
   uid,
   onRebuild,
-  strength,
   estimate,
 }: {
   uid: string
   /** Rebuild the plan (POST /plans) after the inputs settle. Throws when it fails. */
   onRebuild?: (row: ProfileRow) => Promise<void> | void
-  /** v1.39 `plan.strength` of the current plan: a grade badge under each entered test. */
-  strength?: StrengthGrade[] | null
   /** v1.53 `plan.grade_estimate`: shown at the top of Strength. null/missing = nothing to estimate yet. */
   estimate?: GradeEstimate | null
 }) {
@@ -59,6 +57,7 @@ export function ClimbingProfile({
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [openArea, setOpenArea] = useState<TestArea | null>(null)
   const [openHow, setOpenHow] = useState<string | null>(null)
+  const [aboutOpen, setAboutOpen] = useState(true)
 
   // Everything the savers read lives in refs, so the two controllers (made once) never see stale state.
   const formRef = useRef<ProfileForm | null>(null)
@@ -203,8 +202,9 @@ export function ClimbingProfile({
   const imperial = form.units === 'imperial'
   const ready = !!form.grade || !!form.days
   const areaGrade = (area: string) => estimate?.areas.find((x) => x.area === area)?.grade ?? null
-  // One line under About you: the plan needs a grade or days; then what each missing detail unlocks; else why we ask.
-  const aboutNote = !ready ? 'Add your grade or days a week to get a training plan.' : !form.weight.trim() ? 'Add your weight to score your lifts.' : 'Height and sex tune your targets. Weight scores your lifts.'
+  // Under About you: what is missing (the plan needs a grade or days; weight scores the lifts).
+  const aboutNote = !ready ? 'Add your grade or days a week to get a training plan.' : !form.weight.trim() ? 'Add your weight to score your lifts.' : null
+  const row = toRow(form).row
 
   return (
     <div className="stack profile-page" onBlur={onBlur}>
@@ -231,47 +231,62 @@ export function ClimbingProfile({
         )}
       </section>
 
-      <section className="card profile-section" aria-labelledby="pf-about">
+      <section className={'card profile-section about' + (aboutOpen ? ' open' : '')} aria-labelledby="pf-about">
         <div className="profile-section-head">
-          <h2 id="pf-about">About you</h2>
-          <div className="units" role="radiogroup" aria-label="Units">
-            {(['metric', 'imperial'] as const).map((u) => (
-              <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
-                {u === 'metric' ? 'cm, kg' : 'ft, lb'}
-              </button>
-            ))}
-          </div>
-        </div>
-        <Pick label="Hardest grade you can send in a session" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
-        <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
-        <div className="profile-body-row">
-          {imperial ? (
-            <Field label="Height">
-              {(id) => (
-                <span className="ft-in">
-                  <span className="unit-input">
-                    <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" value={form.height} onChange={(e) => edit({ height: e.target.value })} />
-                    <span className="unit">ft</span>
-                  </span>
-                  <span className="unit-input">
-                    <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" value={form.heightIn} onChange={(e) => edit({ heightIn: e.target.value })} />
-                    <span className="unit">in</span>
-                  </span>
-                </span>
-              )}
-            </Field>
-          ) : (
-            <Num label="Height" unit="cm" value={form.height} onChange={(v) => edit({ height: v })} whole />
+          <button type="button" className="area-head about-head" aria-expanded={aboutOpen} aria-controls="about-body" onClick={() => setAboutOpen(!aboutOpen)}>
+            <span className="about-title">
+              <h2 id="pf-about">About you</h2>
+              {!aboutOpen && <span className="muted small about-summary">{aboutSummary(form)}</span>}
+            </span>
+            <span className="area-chev" aria-hidden />
+          </button>
+          {aboutOpen && (
+            <div className="units" role="radiogroup" aria-label="Units">
+              {(['metric', 'imperial'] as const).map((u) => (
+                <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
+                  {u === 'metric' ? 'cm, kg' : 'ft, lb'}
+                </button>
+              ))}
+            </div>
           )}
-          <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v })} whole />
         </div>
-        <Pick label="Sex" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
-        <p className="muted small">{aboutNote}</p>
+        {aboutOpen && (
+          <div className="about-body" id="about-body">
+            <p className="muted small">
+              This helps us personalize your estimated boulder grade and training plan. For example, taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.
+            </p>
+            <Pick label="Hardest grade you can send in a session" value={form.grade} onChange={(v) => edit({ grade: v })} options={[['', 'Not set'], ...GRADES.map((g) => [g, g] as [string, string])]} />
+            <DaysPicker value={form.days} onChange={(v) => edit({ days: v })} />
+            <div className="profile-body-row">
+              {imperial ? (
+                <Field label="Height">
+                  {(id) => (
+                    <span className="ft-in">
+                      <span className="unit-input">
+                        <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" value={form.height} onChange={(e) => edit({ height: e.target.value })} />
+                        <span className="unit">ft</span>
+                      </span>
+                      <span className="unit-input">
+                        <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" value={form.heightIn} onChange={(e) => edit({ heightIn: e.target.value })} />
+                        <span className="unit">in</span>
+                      </span>
+                    </span>
+                  )}
+                </Field>
+              ) : (
+                <Num label="Height" unit="cm" value={form.height} onChange={(v) => edit({ height: v })} whole />
+              )}
+              <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v })} whole />
+            </div>
+            <Pick label="Sex" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
+            {aboutNote && <p className="muted small">{aboutNote}</p>}
+          </div>
+        )}
       </section>
 
-      <section className="card profile-section" aria-labelledby="pf-strength">
+      <section className="card profile-section" aria-labelledby="pf-strength" onFocus={() => setAboutOpen(false)}>
         <h2 id="pf-strength">Strength</h2>
-        <p className="muted small">Optional. Test any area to sharpen your estimate.</p>
+        <p className="muted small">These strength benchmarks are based on 50K+ climbers.</p>
         <div className="areas">
           {TEST_AREAS.map(({ area, label }) => {
             const tests = TESTS.filter((t) => t.area === area)
@@ -289,7 +304,7 @@ export function ClimbingProfile({
                   <ul className="strength-list area-body" id={`area-${area}`}>
                     {tests.map((t) => (
                       <li key={t.field} className="strength-row">
-                        <TestBox t={t} form={form} imperial={imperial} strength={strength} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} />
+                        <TestBox t={t} form={form} row={row} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} />
                       </li>
                     ))}
                   </ul>
@@ -327,11 +342,11 @@ function SaveStatus({ status, onRetry }: { status: Status; onRetry: () => void }
 }
 
 /** One test: its label with a "?" that opens the how-to, then the input (stepper for a weighted test, a list for the campus board). */
-function TestBox({ t, form, imperial, strength, howOpen, onHow, onChange }: { t: TestDef; form: ProfileForm; imperial: boolean; strength?: StrengthGrade[] | null; howOpen: boolean; onHow: () => void; onChange: (v: string) => void }) {
+function TestBox({ t, form, row, imperial, howOpen, onHow, onChange }: { t: TestDef; form: ProfileForm; row: ProfileRow | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void }) {
   const id = useId()
   const weighted = t.kind === 'load'
   const value = form.tests[t.field]
-  const badge = strength?.find((g) => g.test === t.key) ?? null
+  const goal = row && value.trim() !== '' ? goalFor(t.key, row, form.units) : null
   const pct = weighted ? pctOfBodyweight(form, t.field) : null
   return (
     <div className="field-stack">
@@ -366,8 +381,11 @@ function TestBox({ t, form, imperial, strength, howOpen, onHow, onChange }: { t:
           <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
         </span>
       )}
-      {/* Only for the saved value (the plan was built from it); hidden while the box holds something else. */}
-      {badge && value.trim() !== '' && <StrengthBadge g={badge} />}
+      {goal && (
+        <p className="goal">
+          <strong>{goal.action}</strong> {goal.result}
+        </p>
+      )}
     </div>
   )
 }
@@ -416,7 +434,7 @@ function AddedWeight({ id, value, unit, maxAdd, maxAssist, allowAssist, pct, noW
         </label>
       )}
       {pct && <span className="strength-pct">{pct}</span>}
-      {noWeight && <span className="muted small">Add your weight to see % of body weight.</span>}
+      {noWeight && <span className="muted small">Add your weight to see your goal and % of body weight.</span>}
     </div>
   )
 }
