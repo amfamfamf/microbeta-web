@@ -639,6 +639,7 @@ function EquipmentPicker({ value, onChange }: { value: string[]; onChange: (id: 
           </button>
         ))}
       </div>
+      <span className="muted small">Leave empty if you can use everything.</span>
     </div>
   )
 }

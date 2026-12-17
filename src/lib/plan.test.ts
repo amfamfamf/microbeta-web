@@ -206,13 +206,27 @@ test('limiterOf: the weakest of two or more rated areas; none for one area', () 
   assert.equal(limiterOf(e([area('general', 'V4', 1), area('max', 'V4', 1)]))!.area, 'general') // tie: the first
 })
 
-test('equipment exclusions: their own lines, not mixed with injury lines', () => {
+test('equipment exclusions (v1.56): the backend reason is the text; injury entries stay apart; the no-gym note is not repeated', () => {
   const ex = [
-    { exercise_id: 'hang', name: 'Hangboard: 20 mm', equipment: ['hangboard'] },
-    { exercise_id: 'camp', name: 'Campus board', equipment: ['campus', 'board'] },
+    { exercise_id: 'hangboard', name: 'Hangboard', reason: 'No hangboard: board climbing on small holds instead', injuries: [], equipment: ['hangboard'] },
+    { exercise_id: 'campus', name: 'Campus board', reason: 'No campus board: limit moves only', injuries: [], equipment: ['campus'] },
+    { exercise_id: 'gym_sessions', name: 'Gym sessions', reason: 'No gym: these are home sessions.', injuries: [], equipment: ['gym'] },
     { exercise_id: 'x', name: 'Weighted pulls', reason: 'current wrist injury, recovery phase 1 of 3' },
   ]
-  assert.deepEqual(equipmentBullets(ex), ['Hangboard excluded: you do not have a hangboard', 'Campus board excluded: you do not have a campus board or a training board'])
+  assert.deepEqual(equipmentBullets(ex, 'No gym: these are home sessions.'), ['No hangboard: board climbing on small holds instead', 'No campus board: limit moves only'])
   assert.deepEqual(excludedBullets(ex), ['Weighted pulls excluded: wrist injury, phase 1 of 3'])
+  assert.deepEqual(equipmentBullets([{ exercise_id: 'h', name: 'Hangboard: 20 mm', equipment: 'hangboard' }]), ['Hangboard excluded: you do not have a hangboard']) // no reason: fallback
   assert.deepEqual(equipmentBullets([]), [])
+})
+
+test('whyPlan: "Your equipment" shows the no-gym note and/or the swaps', () => {
+  const base = { version: 1, status: 'full', days_per_week: 3, sessions: [], focus: [], gaps: [], see_physio: [], text_source: 'template' } as unknown as Plan
+  const swap = { exercise_id: 'hangboard', name: 'Hangboard', reason: 'No hangboard: limit crimps instead', injuries: [], equipment: ['hangboard'] }
+  const a = whyPlan({ ...base, excluded: [swap] }, null).find((w) => w.key === 'equipment')
+  assert.deepEqual(a?.bullets, ['No hangboard: limit crimps instead'])
+  const note = 'No gym: these are home sessions built from the equipment you have (hangboard, weights, core work).'
+  const b = whyPlan({ ...base, equipment_note: note, excluded: [{ exercise_id: 'gym_sessions', name: 'Gym sessions', reason: note, injuries: [], equipment: ['gym'] }] }, null).find((w) => w.key === 'equipment')
+  assert.equal(b?.text, note)
+  assert.equal(b?.bullets, undefined)
+  assert.equal(whyPlan({ ...base, excluded: [] }, null).some((w) => w.key === 'equipment'), false)
 })

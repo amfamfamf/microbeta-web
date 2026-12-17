@@ -71,7 +71,7 @@ export interface Plan {
   focus: { category: string; count: number; why: string }[]
   gaps: { test: string; value: number; target: number; grade: string }[]
   /** v1.46: `injuries` names which injuries (and which recovery phase of each) keep the workout out. Older rows only have `reason`. */
-  excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[]; /** Equipment ids the exercise needs and the user lacks (assumed shape). */ equipment?: string[] | string | null }[]
+  excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[]; /** v1.56: one equipment id ("hangboard") on an equipment entry; absent on injury entries. `reason` says what stands in. */ equipment?: string[] | string | null }[]
   see_physio: { area: string; side: string; text: string }[]
   /** v1.49/1.50: the same week as if every injury had healed. Missing on older plans. */
   without_injuries?: { sessions: PlanSession[] } | null
@@ -89,6 +89,10 @@ export interface Plan {
   /** v1.56: the profile as it was when the plan was made (the "before" of a retest). */
   baseline?: { strength_tests: Record<string, number | string | null> | null; weight_kg: number | null; grade_estimate: { grade: string; score: number } | null } | null
   train_days?: number[] | null
+  /** v1.56: the equipment the plan was built for (sorted ids) or null (not answered). */
+  equipment?: string[] | null
+  /** v1.56: the no-gym line ("No gym: these are home sessions…"), else null. */
+  equipment_note?: string | null
 }
 /** v1.56 `plan.weeks[]`: one week of the block. Its `sessions` are 7 rows like `plan.sessions`. */
 export interface PlanWeek {
@@ -336,15 +340,19 @@ const plainName = (n: string) => n.split(':')[0].trim()
 const EQUIPMENT_WORDS: Record<string, string> = { gym: 'a climbing gym', hangboard: 'a hangboard', board: 'a training board', campus: 'a campus board', weights: 'weights' }
 /** The equipment ids an excluded exercise needs. */
 const equipmentNeeded = (x: Plan['excluded'][number]): string[] => (Array.isArray(x.equipment) ? x.equipment : typeof x.equipment === 'string' && x.equipment ? [x.equipment] : [])
-/** "Hangboard excluded: you do not have a hangboard". One line per workout left out for missing equipment. */
-export function equipmentBullets(excluded: Plan['excluded']): string[] {
+/**
+ * One line per workout swapped out for missing equipment (v1.56): the entry's `reason` as the backend wrote it ("No
+ * hangboard: board climbing on small holds instead"). Without a `reason`: "Hangboard excluded: you do not have a hangboard".
+ * `skip` = lines already shown elsewhere (the no-gym note).
+ */
+export function equipmentBullets(excluded: Plan['excluded'], skip?: string | null): string[] {
   const out: string[] = []
   for (const x of excluded) {
     const need = equipmentNeeded(x)
     if (!need.length) continue
     const words = need.map((id) => EQUIPMENT_WORDS[id] ?? id)
-    const line = `${plainName(x.name)} excluded: you do not have ${words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0]}`
-    if (!out.includes(line)) out.push(line)
+    const line = x.reason?.trim() || `${plainName(x.name)} excluded: you do not have ${words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0]}`
+    if (line !== skip?.trim() && !out.includes(line)) out.push(line)
   }
   return out
 }
@@ -413,8 +421,9 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
   }
 
   // Workouts swapped out because the user lacks the equipment (shown like the injury exclusions).
-  const gear = equipmentBullets(plan.excluded)
-  if (gear.length) out.push({ key: 'equipment', title: 'Your equipment', text: 'These workouts are not in your plan:', bullets: gear })
+  const note = plan.equipment_note?.trim() || null
+  const gear = equipmentBullets(plan.excluded, note)
+  if (note || gear.length) out.push({ key: 'equipment', title: 'Your equipment', text: note ?? 'Swapped for the equipment you have:', ...(gear.length ? { bullets: gear } : {}) })
 
   const rawInj = inputs?.profile?.injuries ?? []
   const inj = rawInj.map(injuryName).filter((x): x is string => !!x)

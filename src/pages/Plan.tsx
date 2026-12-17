@@ -68,7 +68,7 @@ export function Plan() {
     if (!blockOn || !planId) return
     let live = true
     let q = requireSupabase().from('session_logs').select('plan_id, week, session_index, status, rpe, felt, logged_at').order('logged_at', { ascending: true }).limit(500)
-    if (startedOn) q = q.gte('logged_at', `${startedOn}T00:00:00`)
+    if (startedOn) q = q.eq('block_started_on', startedOn) // v1.56: every log of this block, whatever plan it was written on
     void q.then((t) => {
       if (live && !t.error) setLogs(latestLogs((t.data ?? []) as SessionLogRow[]))
     })
@@ -205,7 +205,7 @@ export function Plan() {
   const writeLog = (r: SessionLogRow) =>
     requireSupabase()
       .from('session_logs')
-      .upsert({ user_id: uid, plan_id: row.id, week: r.week, session_index: r.session_index, status: r.status, felt: r.felt, logged_at: new Date().toISOString() }, { onConflict: 'user_id,plan_id,week,session_index' })
+      .upsert({ user_id: uid, plan_id: row.id, week: r.week, session_index: r.session_index, status: r.status, felt: r.felt}, { onConflict: 'user_id,plan_id,week,session_index' })
       .then(({ error }) => {
         if (error) throw new Error('log failed')
       })
