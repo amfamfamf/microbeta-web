@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, limiterOf, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -195,4 +195,13 @@ test('v1.53: new test targets, grade label, and only the two weighted tests driv
   assert.match(t, /do not change the plan/)
   const withPull: Plan = { ...only4x4, strength: [...only4x4.strength!, { test: 'pullup_1rm_added_kg', value: 1.1, grade: 'V4', percentile: 40, gap: true, target_for_your_grade: 1.3 }] }
   assert.match(whyPlan(withPull, null).find((w) => w.key === 'strength')!.text, /^Your test is below the target/)
+})
+
+test('limiterOf: the weakest of two or more rated areas; none for one area', () => {
+  const area = (a: 'general' | 'max' | 'power' | 'power_endurance', grade: string, score: number) => ({ area: a, weight: 1, grade, score, tests: [] })
+  const e = (areas: ReturnType<typeof area>[]) => ({ grade: 'V5', score: 3, areas_rated: areas.length, areas_total: 4, areas })
+  assert.equal(limiterOf(null), null)
+  assert.equal(limiterOf(e([area('max', 'V5', 2)])), null)
+  assert.equal(limiterOf(e([area('general', 'V5', 2.2), area('max', 'V3', 0.4), area('power', 'V6', 3)]))!.area, 'max')
+  assert.equal(limiterOf(e([area('general', 'V4', 1), area('max', 'V4', 1)]))!.area, 'general') // tie: the first
 })

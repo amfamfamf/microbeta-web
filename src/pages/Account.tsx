@@ -59,12 +59,6 @@ export function Account() {
         }}
       />
       <section className="card account-card account-list" aria-label="Settings">
-        <div className="account-row">
-          <div>
-            {name && <p className="account-row-title">{name}</p>}
-            <p className="muted small">{user.email} · from your Google account</p>
-          </div>
-        </div>
         <NotifySetting />
         <div className="account-row">
           <div>
@@ -76,6 +70,10 @@ export function Account() {
           </button>
         </div>
         <div className="account-row">
+          <div>
+            {name && <p className="account-row-title">{name}</p>}
+            <p className="muted small">{user.email} · from your Google account</p>
+          </div>
           <button type="button" className="btn ghost small" onClick={() => void signOut()}>
             Sign out
           </button>

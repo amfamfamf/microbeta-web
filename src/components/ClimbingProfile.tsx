@@ -4,7 +4,7 @@ import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
 import { aboutSummary, formFromRow, GRADES, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
-import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
+import { gradeLabel, limiterOf, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
 import { requireSupabase } from '../lib/supabase'
 
@@ -23,6 +23,12 @@ function startUnits(uid: string): Units {
     // Storage blocked: fall through.
   }
   return navigator.language === 'en-US' ? 'imperial' : 'metric'
+}
+
+/** What the plan adds for a weak area (BE gap exercises). Power and power endurance add nothing yet, so we promise nothing. */
+const LIMITER_PLAN: Partial<Record<TestArea, string>> = {
+  general: 'weighted pull-ups and lock-offs',
+  max: 'hangboard work',
 }
 
 type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; note?: string }
@@ -205,6 +211,8 @@ export function ClimbingProfile({
   // Under About you: what is missing (the plan needs a grade or days; weight scores the lifts).
   const aboutNote = !ready ? 'Add your grade or days a week to get a training plan.' : !form.weight.trim() ? 'Add your weight to score your lifts.' : null
   const row = toRow(form).row
+  const limiter = limiterOf(estimate)
+  const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
   return (
     <div className="stack profile-page" onBlur={onBlur}>
@@ -218,9 +226,14 @@ export function ClimbingProfile({
             <span className="grade-est-value">{gradeLabel(estimate.grade)}</span>
             <span className="grade-est-text">
               <strong>Estimated boulder grade</strong>
-              <span className="muted small">
-                Based on {estimate.areas_rated} of {estimate.areas_total} areas
-              </span>
+              {limiter ? (
+                <span className="muted small">
+                  Limiter: {gradeLabel(limiter.grade)} {limiterLabel.toLowerCase()}.
+                  {LIMITER_PLAN[limiter.area] ? ` We'll add ${LIMITER_PLAN[limiter.area]} to your training plan.` : ''}
+                </span>
+              ) : (
+                <span className="muted small">Test another area to find your limiter.</span>
+              )}
             </span>
           </>
         ) : (

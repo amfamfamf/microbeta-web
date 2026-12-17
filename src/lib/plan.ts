@@ -42,6 +42,14 @@ export interface GradeEstimate {
   areas_total: number
   areas: { area: 'general' | 'max' | 'power' | 'power_endurance'; weight: number; grade: string; score: number; tests: string[] }[]
 }
+/**
+ * The weakest rated area of `plan.grade_estimate` (lowest area score; the first on a tie): the "limiter". null when fewer
+ * than two areas are rated (one area has nothing to compare with).
+ */
+export function limiterOf(e: GradeEstimate | null | undefined): GradeEstimate['areas'][number] | null {
+  if (!e || e.areas.length < 2) return null
+  return e.areas.reduce((lo, a) => (a.score < lo.score ? a : lo))
+}
 /** "below V3" → "Below V3"; other grades as they are. */
 export const gradeLabel = (g: string) => g.charAt(0).toUpperCase() + g.slice(1)
 /** The two tests that set the plan's gaps and training; the other four only show a level (v1.53). */
