@@ -468,6 +468,45 @@ export function normalizeForm(f: ProfileForm): ProfileForm {
 }
 
 /**
+ * A short message when `normalizeForm` will pull a typed value to its range end ("Height: set to 7 ft 7 in max."), else null.
+ * Call it with the form BEFORE normalizing. Only the first clamped field is named. Rounding alone is not a clamp.
+ */
+export function clampNote(f: ProfileForm): string | null {
+  const u = f.units
+  const lenText = (cm: number) => {
+    const [a, b] = lengthText(cm, u)
+    return u === 'metric' ? `${a} cm` : `${a} ft ${b} in`
+  }
+  const massLabel = (kg: number) => `${massText(kg, u)} ${u === 'metric' ? 'kg' : 'lb'}`
+  const side = (v: number | null | 'bad', lo: number, hi: number, tol: number): 'min' | 'max' | null =>
+    typeof v !== 'number' ? null : v < lo - tol ? 'min' : v > hi + tol ? 'max' : null
+  const say = (label: string, which: 'min' | 'max' | null, lo: string, hi: string) => (which ? `${label}: set to ${which === 'min' ? lo : hi} ${which}.` : null)
+  const h = side(lengthCm(f.height, f.heightIn, u), 100, 230, 1)
+  const w = side(lengthCm(f.wingspan, f.wingspanIn, u), 100, 250, 1)
+  const m = side(massKg(f.weight, u), 25, 200, 0.5)
+  const first =
+    say('Height', h, lenText(100), lenText(230)) ?? say('Wingspan', w, lenText(100), lenText(250)) ?? say('Weight', m, massLabel(25), massLabel(200))
+  if (first) return first
+  for (const t of TESTS) {
+    const raw = f.tests[t.field]
+    if (t.kind === 'load') {
+      const x = side(massKg(raw, u), t.lo, t.hi, 0.5)
+      const n = say(t.label, x, massLabel(t.lo), massLabel(t.hi))
+      if (n) return n
+    } else {
+      const n = num(raw)
+      if (typeof n === 'number') {
+        const r = Math.round(n)
+        const x = r < t.lo ? 'min' : r > t.hi ? 'max' : null
+        const msg = say(t.label, x, String(t.lo), String(t.hi))
+        if (msg) return msg
+      }
+    }
+  }
+  return null
+}
+
+/**
  * True when every number the user typed is inside its field's range (after rounding). Autosave waits while it is false:
  * half-typed "1" in Height would otherwise be clamped to 100 cm and saved. Blur normalizes, then it is settled.
  */

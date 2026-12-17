@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, firstEmptySection, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampNote, firstEmptySection, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
@@ -51,6 +51,14 @@ export function ClimbingProfile({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  // The section the user touched last: its header shows the save mark. `note` = a short "set to … max" message (auto-dismissed).
+  const [mark, setMark] = useState<'about' | TestArea | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!note) return
+    const t = setTimeout(() => setNote(null), 4000)
+    return () => clearTimeout(t)
+  }, [note])
   // The last good answer of /strength/score: the hero, limiter, area grades and goal lines draw from it. null = none yet.
   const [score, setScore] = useState<StrengthScore | null>(null)
   // From the Plan page's retest card (`/account?retest=<test key>`): start in Strength with that test's area open.
@@ -223,6 +231,8 @@ export function ClimbingProfile({
   }
   /** Leaving a field: show the rounded value, then save now. (touch first: a half-typed value that was skipped earlier has no waiting save, and its rounded value must be saved.) */
   const onBlur = () => {
+    const clamped = clampNote(formRef.current!)
+    if (clamped) setNote(clamped)
     commit(normalizeForm(formRef.current!))
     saver.current!.touch()
     void saver.current!.flush()
@@ -253,10 +263,6 @@ export function ClimbingProfile({
 
   return (
     <div className="stack profile-page" onBlur={onBlur}>
-      <div className="profile-status">
-        <SaveStatus status={status} onRetry={retry} />
-      </div>
-
       <section className="card profile-hero" aria-label="Estimated boulder grade">
         {estimate ? (
           <>
@@ -281,13 +287,14 @@ export function ClimbingProfile({
         )}
       </section>
 
-      <section className={'card profile-section about' + (aboutOpen ? ' open' : '')} aria-labelledby="pf-about">
+      <section className={'card profile-section about' + (aboutOpen ? ' open' : '')} aria-labelledby="pf-about" onFocusCapture={() => setMark('about')} onPointerDownCapture={() => setMark('about')}>
         <div className="profile-section-head">
           <button type="button" className="area-head about-head" aria-expanded={aboutOpen} aria-controls="about-body" onClick={() => setAboutOpen(!aboutOpen)}>
             <span className="about-title">
               <h2 id="pf-about">About you</h2>
               {!aboutOpen && <span className="muted small about-summary">{aboutSummary(form, TRAIN_DAYS_ON, EQUIPMENT_ON)}</span>}
             </span>
+            <SaveMark status={status} show={mark === 'about'} />
             <span className="area-chev" aria-hidden />
           </button>
           {aboutOpen && (
@@ -367,13 +374,14 @@ export function ClimbingProfile({
             const grade = areaGrade(area)
             const entered = tests.some((t) => form.tests[t.field].trim() !== '')
             return (
-              <div key={area} ref={(el) => { areaRefs.current[area] = el }} className={'area' + (open ? ' open' : '')}>
+              <div key={area} ref={(el) => { areaRefs.current[area] = el }} className={'area' + (open ? ' open' : '')} onFocusCapture={() => setMark(area)} onPointerDownCapture={() => setMark(area)}>
                 <button type="button" className="area-head" aria-expanded={open} aria-controls={`area-${area}`} onClick={() => {
                     setOpenArea(open ? null : area)
                     if (!open) setAboutOpen(false) // Safari does not focus a button on click, so do not rely on onFocus
                   }}>
                   <span className="area-name">{label}</span>
                   <span className={'area-state' + (grade ? ' rated' : '')}>{grade ? gradeLabel(grade) : entered ? 'Entered' : 'Not tested'}</span>
+                  <SaveMark status={status} show={mark === area} />
                   <span className="area-chev" aria-hidden />
                 </button>
                 {open && (
@@ -394,25 +402,31 @@ export function ClimbingProfile({
       <p className="small profile-recovery">
         <Link to="/recovery">Injuries are in Recovery plan →</Link>
       </p>
+
+      {status.kind === 'error' ? (
+        <div className="toast error" role="alert">
+          <p>Could not save your changes.</p>
+          <button type="button" className="link-btn" onClick={retry}>
+            Retry
+          </button>
+        </div>
+      ) : note ? (
+        <div className="toast" role="status">
+          <p>{note}</p>
+        </div>
+      ) : null}
     </div>
   )
 }
 
-/** The one quiet save status at the top of the page: "Saving…", "Updating your plan…", "Saved", or "Could not save. Retry". */
-function SaveStatus({ status, onRetry }: { status: Status; onRetry: () => void }) {
+/** A small tick in the header of the section the user last touched: "Saving…" (quiet), then "Saved". Errors show as a toast. */
+function SaveMark({ status, show }: { status: Status; show: boolean }) {
+  if (!show || (status.kind !== 'saving' && status.kind !== 'plan' && status.kind !== 'saved')) return null
+  const saved = status.kind === 'saved'
   return (
-    <span className="save-status small" role="status" aria-live="polite">
-      {status.kind === 'saving' && <span className="muted">Saving…</span>}
-      {status.kind === 'plan' && <span className="muted">Updating your plan…</span>}
-      {status.kind === 'saved' && <span className="ok">{status.note ? `Saved · ${status.note}` : 'Saved'}</span>}
-      {status.kind === 'error' && (
-        <span className="err">
-          Could not save.{' '}
-          <button type="button" className="link-btn inline" onClick={onRetry}>
-            Retry
-          </button>
-        </span>
-      )}
+    <span className={'save-mark' + (saved ? ' ok' : '')} role="status" aria-live="polite">
+      {saved ? <span aria-hidden>✓ </span> : null}
+      {saved ? 'Saved' : 'Saving…'}
     </span>
   )
 }
@@ -505,9 +519,9 @@ function AddedWeight({ id, value, unit, maxAdd, maxAssist, allowAssist, pct, noW
         </button>
       </div>
       {allowAssist && (
-        <label className="assist">
-          <input type="checkbox" checked={neg} onChange={(e) => set(e.target.checked, mag)} /> Assisted
-        </label>
+        <button type="button" className={'chip assist' + (neg ? ' on' : '')} aria-pressed={neg} onClick={() => set(!neg, mag)}>
+          Assisted
+        </button>
       )}
       {pct && <span className="strength-pct">{pct}</span>}
       {noWeight && <span className="muted small">Add your weight to see your goal and % of body weight.</span>}

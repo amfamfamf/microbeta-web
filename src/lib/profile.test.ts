@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, aboutSummary, cleanTrainDays, firstEmptySection, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, clampNote, aboutSummary, cleanTrainDays, firstEmptySection, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -297,4 +297,13 @@ test('firstEmptySection: About you first, then the Strength areas in page order;
   assert.equal(firstEmptySection(t({ repeaters: '' }), true), 'power_endurance')
   assert.equal(firstEmptySection(t({ repeaters: '', hang1rm: '' }), true), 'max') // the topmost one
   assert.equal(firstEmptySection({ ...t({ hang1rm: '' }), grade: '' }, true), 'about') // About you wins
+})
+
+test('clampNote names the first value pulled to its range end, and nothing for plain rounding', () => {
+  const f = emptyForm()
+  assert.equal(clampNote(f), null)
+  assert.equal(clampNote({ ...f, units: 'metric', height: '250' }), 'Height: set to 230 cm max.')
+  assert.equal(clampNote({ ...f, units: 'metric', weight: '10' }), 'Weight: set to 25 kg min.')
+  assert.equal(clampNote({ ...f, units: 'imperial', height: '9', heightIn: '0' }), 'Height: set to 7 ft 7 in max.')
+  assert.equal(clampNote({ ...f, units: 'metric', height: '170.4', weight: '70.6' }), null)
 })

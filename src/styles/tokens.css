@@ -17,7 +17,10 @@
   --primary: #06283A;
   --primary-press: #0A3E58;
   --on-primary: #FFFFFF;
-  --accent: #0A7FA8;      /* Glacier 700: links, focus */
+  --accent: #086A8C;      /* Glacier 800: links, focus (5.3:1 on the ice cards) */
+  --edge: #5F90A6;        /* outline of controls: inputs, chips, ghost buttons (3:1 on the ice fills) */
+  --card-edge: #6E9DB2;   /* 1 px edge of a card (2.6:1 on the page) */
+  --success-strong: #1E6B28; /* green text on a light tint (5:1) */
   --success: #2E7D32;
   --warning: #8A5A00;
   --scrim: rgb(6 19 28 / 0.6);  /* behind modals */
@@ -87,7 +90,7 @@
   --space-stack: 16px;    /* gap between stacked elements (.stack); also the tip card's gap to the video controls */
   --btn-lg: 52px;
   --btn-md: 44px;
-  --btn-sm: 36px;
+  --btn-sm: 44px;
 
   /* Motion */
   --motion-fast: 120ms;
@@ -122,6 +125,9 @@
     --primary-press: #5FD3F7;
     --on-primary: #06131C;
     --accent: #8EE3FF;
+    --edge: #3F6E88;
+    --card-edge: #2A4A60;
+    --success-strong: #4CAF50;
     --success: #4CAF50;
     --warning: #E0A526;
     --danger: #FF8A80;
@@ -148,6 +154,9 @@
   --primary-press: #5FD3F7;
   --on-primary: #06131C;
   --accent: #8EE3FF;
+  --edge: #3F6E88;
+  --card-edge: #2A4A60;
+  --success-strong: #4CAF50;
   --success: #4CAF50;
   --warning: #E0A526;
   --danger: #FF8A80;

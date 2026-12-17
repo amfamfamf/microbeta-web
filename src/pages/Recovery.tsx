@@ -40,6 +40,7 @@ import { recoveryDraft } from '../lib/recoveryDraft'
 import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
 import { createPlanSync } from '../lib/planSync'
 import { requireSupabase } from '../lib/supabase'
+import { useScrollFade } from '../lib/useScrollFade'
 
 /** What the page shows instead of the list. Describe, Reading and Confirm live in `recoveryDraft` (they survive a nav switch). */
 type Flow =
@@ -121,6 +122,7 @@ export function Recovery() {
     el?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
   }, [focusId, flow])
 
+  const pillsRef = useScrollFade<HTMLDivElement>(`${injuries ? 'ready' : 'loading'}:${tabId ?? ''}`)
   if (loadError)
     return (
       <ErrorBox
@@ -271,19 +273,14 @@ export function Recovery() {
     <div className="stack recovery-page">
       <div className="rec-title-row">
         <h1>Recovery plan</h1>
-        {/* Always in view, right under the top of the page in every state with injuries (with none, the field below is the editor). */}
-        {!empty && (
-          <button type="button" className="btn small ghost rec-edit-btn" aria-haspopup="dialog" onClick={() => setEditOpen(true)}>
-            Edit injuries
-          </button>
-        )}
+        {injuries.length > 1 && activeId && <span className="muted small rec-count">Injury {injuries.findIndex((i) => i.id === activeId) + 1} of {injuries.length}</span>}
       </div>
       {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
       {empty && (
         <Describe has={false} text={text} unchanged={false} busy={reading} error={flowError} onText={(t) => recoveryDraft.setText(uid, t)} onContinue={onContinue} />
       )}
       {!empty && (
-        <div className="pill-tabs rec-pills">
+        <div className="pill-tabs rec-pills scroll-fade" ref={pillsRef}>
           <div role="tablist" aria-label="Injuries">
             {injuries.map((i) => (
               <button
@@ -295,6 +292,7 @@ export function Recovery() {
                 aria-selected={i.id === activeId}
                 aria-controls="rec-panel"
                 tabIndex={i.id === activeId ? 0 : -1}
+                data-active={i.id === activeId ? 'true' : undefined}
                 onClick={() => chooseTab(i.id)}
                 onKeyDown={onTabKey}
               >
@@ -302,6 +300,10 @@ export function Recovery() {
               </button>
             ))}
           </div>
+          {/* Last in the row, like an injury: opens the editor sheet. */}
+          <button type="button" className="chip rec-edit-pill" aria-haspopup="dialog" onClick={() => setEditOpen(true)}>
+            Edit injuries
+          </button>
         </div>
       )}
       {sheetOpen && (
@@ -698,17 +700,11 @@ function InjuryCard({
     return () => clearTimeout(t)
   }, [moved])
   const [error, setError] = useState<string | null>(null)
-  const stepsRef = useRef<HTMLOListElement>(null)
   const headId = useId()
 
-  // Keep the current step in view in the scroller (phones), without moving the page.
+  // Centre the current step in the scroller (phones), without moving the page; fade the edge that has more.
   const phaseIndex = plan?.phase_index
-  useEffect(() => {
-    const ol = stepsRef.current
-    const cur = ol?.querySelector<HTMLElement>('[aria-current="step"]')
-    // Half of the step before stays in view, so a done step shows there is more to the left.
-    if (ol && cur) ol.scrollLeft = cur.offsetLeft - ol.offsetLeft - 16 - (cur.parentElement?.previousElementSibling ? 72 : 0)
-  }, [phaseIndex])
+  const stepsRef = useScrollFade<HTMLOListElement>(phaseIndex)
 
   // Ticks apply at once and are sent in order (see planSync.ts); only a phase move waits, with its buttons disabled.
   const syncOpts = {
@@ -777,13 +773,17 @@ function InjuryCard({
       const shown = view.kind === 'done' ? plan.plan.phases.length : view.index
       body = (
         <>
-          <ol className="rec-steps" ref={stepsRef} aria-label="Phases">
+          <p className="muted small rec-count">
+            {view.kind === 'done' ? 'Recovered' : `Phase ${view.index + 1} of ${plan.plan.phases.length}`}
+          </p>
+          <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
             {all.map((s, i) => (
               <li key={i}>
                 <button
                   type="button"
                   className={`rec-step ${s.state}` + (i === shown ? ' shown' : '')}
                   aria-current={s.state === 'current' ? 'step' : undefined}
+                  data-active={s.state === 'current' ? 'true' : undefined}
                   aria-pressed={i === shown}
                   aria-label={`${stepLabel(plan, i)}, ${s.weeks}${s.state === 'done' ? ', done' : s.state === 'current' ? ', current' : ''}`}
                   disabled={busy}
@@ -810,17 +810,10 @@ function InjuryCard({
           )}
           {view.kind === 'done' ? (
             <div className="rec-phase">
-              <h3>Done · Full climbing</h3>
+              <h3>Recovered</h3>
               <p>You finished every phase. Keep the prevention work going so it stays healthy.</p>
               {plan.plan.phases.length > 0 && (
                 <List title="Daily recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} />
-              )}
-              {!view.readOnly && canGoBack(plan) && (
-                <div className="rec-actions">
-                  <button type="button" className="btn ghost" disabled={busy} onClick={() => patch({ phase_index: plan.phase_index - 1 })}>
-                    Last phase
-                  </button>
-                </div>
               )}
             </div>
           ) : (
@@ -908,11 +901,11 @@ function PhaseView({
           <div className={'rec-actions rec-phase-nav' + (ready ? ' rec-pinned' : '')}>
             {canGoBack(plan) && (
               <button type="button" className="btn ghost" disabled={busy} onClick={() => onPatch({ phase_index: plan.phase_index - 1 })}>
-                Last phase
+                Back
               </button>
             )}
             <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
-              Next phase
+              Done, next phase
             </button>
           </div>
         </>

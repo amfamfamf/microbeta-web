@@ -13,6 +13,7 @@ import {
   weekStartLabel,
 } from '../lib/block'
 import type { PlanWeek } from '../lib/plan'
+import { useScrollFade } from '../lib/useScrollFade'
 import { TESTS } from '../lib/profile'
 
 /**
@@ -25,12 +26,17 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
   const loads = weeks.map(weekLoad)
   const changes = loadChanges(weeks)
   const max = Math.max(0.0001, ...loads.map((l) => l.total))
+  const chartRef = useScrollFade<HTMLDivElement>(current) // 8 columns of 44 px do not fit a phone: scroll, with the current week centred
+  const startLabel = weekStartLabel(startedOn, sel.week)
   return (
     <section className="card block-card" aria-label="Your 8-week block">
       <div className="block-head">
-        <h2 className="block-title">
-          Week {sel.week} of {weeks.length} · {phaseName(sel)}
-        </h2>
+        <div>
+          <h2 className="block-title">
+            Week {sel.week} of {weeks.length} · {phaseName(sel)}
+          </h2>
+          {startLabel && <p className="muted small block-when">Starts {startLabel}</p>}
+        </div>
         {sel.week !== current && (
           <button type="button" className="link-btn" onClick={() => onSelect(current)}>
             Back to this week
@@ -38,11 +44,10 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
         )}
       </div>
       {isLighter(sel) && <p className="block-lighter">{LIGHTER_NOTE}</p>}
-      <div className="block-chart" role="group" aria-label="Weeks, tap one to see it">
+      <div ref={chartRef} className="block-chart scroll-fade" role="group" aria-label="Weeks, tap one to see it">
         {weeks.map((w, i) => {
           const pct = changes[i]
           const l = loads[i]
-          const date = weekStartLabel(startedOn, w.week)
           return (
             <button
               key={w.week}
@@ -50,6 +55,7 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
               className={'block-col' + (w.week === current ? ' now' : '') + (w.week === selected ? ' sel' : '')}
               aria-pressed={w.week === selected}
               aria-current={w.week === current ? 'date' : undefined}
+              data-active={w.week === selected ? 'true' : undefined}
               aria-label={`Week ${w.week}, ${phaseName(w)}${pct === null ? '' : `, load ${changeText(pct)} on the week before`}${w.week === current ? ', this week' : ''}`}
               onClick={() => onSelect(w.week)}
             >
@@ -61,7 +67,6 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
                 </span>
               </span>
               <span className="block-wk">W{w.week}</span>
-              <span className="block-date">{date ?? ''}</span>
             </button>
           )
         })}

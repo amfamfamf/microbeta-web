@@ -197,6 +197,20 @@ export function Plan() {
 
       <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
 
+      <nav className="plan-actions" aria-label="Change what the plan is built from">
+        <Link className="btn small ghost" to="/groups/new">
+          Add attempts
+        </Link>
+        <Link className="btn small ghost" to="/account">
+          Edit climbing profile
+        </Link>
+        <Link className="btn small ghost" to="/recovery?edit=1">
+          Edit injuries
+        </Link>
+        {healSwitch}
+      </nav>
+      {healNote}
+
       {blockOn && weekData && cur && (
         <>
           {cur.over && (
@@ -229,11 +243,9 @@ export function Plan() {
             {weekSessions.some((x) => x.kind !== 'rest') ? (
               weekSessions
                 .filter((x) => x.kind !== 'rest')
-                .sort((a, b) => a.day - b.day)
-                .map((x) => {
-                  const isToday = !cur.over && weekNo === cur.week && todayIndex(new Date()) === x.day - 1
-                  return <DayCard key={x.day} s={x} today={isToday} drills={drills} onDrill={setOpenDrill} />
-                })
+                .map((x) => ({ x, isToday: !cur.over && weekNo === cur.week && todayIndex(new Date()) === x.day - 1 }))
+                .sort((a, b) => Number(b.isToday) - Number(a.isToday) || a.x.day - b.x.day) // today's session first, then the rest in week order
+                .map(({ x, isToday }) => <DayCard key={x.day} s={x} today={isToday} drills={drills} onDrill={setOpenDrill} />)
             ) : (
               <p className="muted">No training days this week.</p>
             )}
@@ -293,9 +305,6 @@ export function Plan() {
               <li key={w.key}>
                 <strong>{w.title}</strong>
                 <span>{w.text}</span>
-                <Link className="btn small ghost plan-why-cta" to="/groups/new">
-                  Add attempts
-                </Link>
               </li>
             ))}
             <li key="profile">
@@ -312,9 +321,6 @@ export function Plan() {
                   ))}
                 </ul>
               )}
-              <Link className="btn small ghost plan-why-cta" to="/account">
-                Edit climbing profile
-              </Link>
             </li>
             {why.filter((w) => w.key === 'injuries').map((w) => (
               <li key={w.key}>
@@ -327,13 +333,6 @@ export function Plan() {
                     ))}
                   </ul>
                 )}
-                <div className="plan-why-actions">
-                  <Link className="btn small ghost" to="/recovery?edit=1">
-                    Edit injuries
-                  </Link>
-                  {healSwitch}
-                </div>
-                {healNote}
               </li>
             ))}
             {why.filter((w) => w.key === 'equipment').map((w) => (
@@ -352,12 +351,6 @@ export function Plan() {
                 </Link>
               </li>
             ))}
-            {canHeal && !why.some((w) => w.key === 'injuries') && (
-              <li>
-                <div className="plan-why-actions">{healSwitch}</div>
-                {healNote}
-              </li>
-            )}
           </ul>
           <p className="muted small plan-updated">Last updated {updated}</p>
         </section>
@@ -437,23 +430,36 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
   )
 }
 
-/** One day of a block week (v1.56): weekday, title and length, then ALL its exercises, always open. */
+/** One day of a block week (v1.56). Today's session is a full card; every other day is a one-line row that opens on tap. */
 function DayCard({ s: raw, today, drills, onDrill }: { s: PlanSession; today: boolean; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
+  const [open, setOpen] = useState(false)
   const legacyOpen = raw.kind === 'open' // a stored plan from before v1.58: a light session with a prescription
   const s = displaySession(raw)
+  const shown = today || open
+  const head = (
+    <>
+      <span className="day-name">
+        {weekdayOf(s)}
+        {today ? ' · Today' : ''}
+      </span>
+      <span className="day-title">{s.title}</span>
+      <span className="day-meta">
+        <span className="muted small">{sessionLength(s)}</span>
+        {!today && <span className={'area-chev day-chev' + (open ? ' open' : '')} aria-hidden />}
+      </span>
+    </>
+  )
+  const body = legacyOpen && s.blocks.length === 0 ? <p className="plan-block-meta">{LEGACY_OPEN_LINE}</p> : s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />
   return (
-    <div className="card plan-day day-card">
-      <div className="day-head">
-        <span className="day-name">
-          {weekdayOf(s)}
-          {today ? ' · Today' : ''}
-        </span>
-        <span className="day-title">{s.title}</span>
-        <span className="day-meta">
-          <span className="muted small">{sessionLength(s)}</span>
-        </span>
-      </div>
-      {legacyOpen && s.blocks.length === 0 ? <p className="plan-block-meta">{LEGACY_OPEN_LINE}</p> : s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />}
+    <div className={'card plan-day day-card' + (today ? ' is-today' : ' is-row')}>
+      {today ? (
+        <div className="day-head">{head}</div>
+      ) : (
+        <button type="button" className="day-head day-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {head}
+        </button>
+      )}
+      {shown && body}
     </div>
   )
 }
