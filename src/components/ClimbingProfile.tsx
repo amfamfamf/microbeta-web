@@ -308,7 +308,10 @@ export function ClimbingProfile({
             const entered = tests.some((t) => form.tests[t.field].trim() !== '')
             return (
               <div key={area} className={'area' + (open ? ' open' : '')}>
-                <button type="button" className="area-head" aria-expanded={open} aria-controls={`area-${area}`} onClick={() => setOpenArea(open ? null : area)}>
+                <button type="button" className="area-head" aria-expanded={open} aria-controls={`area-${area}`} onClick={() => {
+                    setOpenArea(open ? null : area)
+                    if (!open) setAboutOpen(false) // Safari does not focus a button on click, so do not rely on onFocus
+                  }}>
                   <span className="area-name">{label}</span>
                   <span className={'area-state' + (grade ? ' rated' : '')}>{grade ? gradeLabel(grade) : entered ? 'Entered' : 'Not tested'}</span>
                   <span className="area-chev" aria-hidden />
