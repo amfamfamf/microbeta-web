@@ -75,7 +75,7 @@ export const TESTS: TestDef[] = [
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: 'Weighted pull-up, 1 rep max: added weight',
+    label: 'Weighted pull-up, 1 rep max',
     how: 'One strict pull-up with the most weight you can add. Enter the weight you added (use a minus number if you used assistance).',
   },
   {
@@ -95,7 +95,7 @@ export const TESTS: TestDef[] = [
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: 'Max hang (20mm edge, 7 seconds): added weight',
+    label: 'Max hang, 20 mm edge, 7 s',
     how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added (use a minus number if you used assistance).',
   },
   {
@@ -126,7 +126,7 @@ export const TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 60,
-    label: 'Repeaters, body weight only: reps to failure',
+    label: 'Repeaters, body weight: reps to failure',
     how: 'Hang a 20 mm edge for 7 s, rest 3 s, and repeat. Enter how many hangs you finish.',
   },
 ]
@@ -313,6 +313,29 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 
 /** A new injury row, with the most common answers preselected. */
 export const newInjury = (): ProfileForm['injuries'][number] => ({ area: 'finger', side: 'none', status: 'current', severity: 'unknown', note: '' })
+
+/**
+ * Added weight (a signed text; negative = assisted) split for the stepper UI: an "Assisted" flag and the size without a
+ * sign. An empty box keeps the flag the user already chose (`prefNeg`).
+ */
+export function splitAdded(text: string, prefNeg = false): { neg: boolean; mag: string } {
+  const t = text.trim()
+  return { neg: t.startsWith('-') ? true : t === '' ? prefNeg : false, mag: t.replace(/^-/, '') }
+}
+/** The signed text for a flag and a size: '' when the size is empty; "-0" is just "0". */
+export function joinAdded(neg: boolean, mag: string): string {
+  const m = mag.trim()
+  return m === '' ? '' : neg && Number(m) !== 0 ? `-${m}` : m
+}
+/**
+ * The stepper's + and − on a signed added weight: moves by `step`, stays within -maxAssist..maxAdd (in the form's unit),
+ * and passes through 0 from added to assisted. A non-number counts as 0.
+ */
+export function stepAdded(text: string, dir: 1 | -1, step: number, maxAdd: number, maxAssist: number): string {
+  const v = Number(text.trim().replace(',', '.'))
+  const next = (Number.isFinite(v) ? Math.round(v) : 0) + dir * step
+  return String(Math.min(maxAdd, Math.max(-maxAssist, next)))
+}
 
 /** Added weight as a whole % of body weight, rounded away from zero at .5 so assisted (negative) mirrors added. 100 on 160 → 63. */
 export function addedPct(addedKg: number, weightKg: number): number {

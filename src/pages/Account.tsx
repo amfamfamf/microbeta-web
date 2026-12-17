@@ -10,8 +10,8 @@ import { requireSupabase } from '../lib/supabase'
 
 /**
  * Profile `/account` (2026-12-17; the rightmost tab): the climbing profile inline (Climbing, Body type, Strength with
- * the estimated boulder grade), then the Google name and email (read-only), the ready notification, Give feedback and
- * Sign out. The profile autosaves (no Save button); once the inputs settle the training plan is rebuilt (POST /plans) when
+ * the estimated boulder grade up top), then one settings list: the Google name and email (read-only), the ready
+ * notification, Give feedback and Sign out. The profile autosaves (no Save button); once the inputs settle the training plan is rebuilt (POST /plans) when
  * there is a grade or training days, which is also how a new user gets a first plan. Injuries are in Recovery.
  */
 export function Account() {
@@ -60,12 +60,13 @@ export function Account() {
           setPlan(built)
         }}
       />
-      <section className="card account-card" aria-label="Your Google account">
-        {name && <p className="account-name">{name}</p>}
-        <p className="muted">{user.email}</p>
-        <p className="muted small">From your Google account.</p>
-      </section>
-      <section className="card account-card" aria-label="Settings">
+      <section className="card account-card account-list" aria-label="Settings">
+        <div className="account-row">
+          <div>
+            {name && <p className="account-row-title">{name}</p>}
+            <p className="muted small">{user.email} · from your Google account</p>
+          </div>
+        </div>
         <NotifySetting />
         <div className="account-row">
           <div>
@@ -76,12 +77,12 @@ export function Account() {
             Give feedback
           </button>
         </div>
+        <div className="account-row">
+          <button type="button" className="btn ghost small" onClick={() => void signOut()}>
+            Sign out
+          </button>
+        </div>
       </section>
-      <div className="account-signout">
-        <button type="button" className="btn ghost small" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </div>
       {feedback && <FeatureRequestSheet kind="app" onClose={() => setFeedback(false)} />}
     </div>
   )

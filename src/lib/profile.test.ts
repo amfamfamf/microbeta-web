@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -170,4 +170,21 @@ test('v1.53: the new tests save whole numbers within range', () => {
   const { row: r, errors } = toRow(f, '2026-12-01')
   assert.deepEqual(errors, {})
   assert.deepEqual(r!.strength_tests, { campus_level: 8, four_by_four_grade: 8, repeaters_reps: 12, tested_at: '2026-12-01' })
+})
+
+test('added weight stepper: sign flag, join, and steps through zero within limits', () => {
+  assert.deepEqual(splitAdded('-25'), { neg: true, mag: '25' })
+  assert.deepEqual(splitAdded('25'), { neg: false, mag: '25' })
+  assert.deepEqual(splitAdded('', true), { neg: true, mag: '' }) // an empty box keeps the chosen flag
+  assert.deepEqual(splitAdded('0', true), { neg: false, mag: '0' })
+  assert.equal(joinAdded(true, '25'), '-25')
+  assert.equal(joinAdded(false, '25'), '25')
+  assert.equal(joinAdded(true, ''), '')
+  assert.equal(joinAdded(true, '0'), '0')
+  assert.equal(stepAdded('', 1, 5, 331, 110), '5')
+  assert.equal(stepAdded('5', -1, 5, 331, 110), '0')
+  assert.equal(stepAdded('0', -1, 5, 331, 110), '-5') // goes on into assisted
+  assert.equal(stepAdded('-108', -1, 5, 331, 110), '-110') // clamped
+  assert.equal(stepAdded('330', 1, 5, 331, 110), '331')
+  assert.equal(stepAdded('abc', 1, 5, 331, 110), '5')
 })
