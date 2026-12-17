@@ -3,12 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
 import { EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
+import { createProfileSave } from '../lib/profileSave'
 import { startUnits, unitsKey } from '../lib/units'
 
 /** Quiet time after the last change before a save (a short pause: a slider drag or a burst of taps is one save). */
@@ -69,10 +70,8 @@ export function ClimbingProfile({
 
   // Everything the savers read lives in refs, so the two controllers (made once) never see stale state.
   const formRef = useRef<ProfileForm | null>(null)
-  const savedTests = useRef<StrengthTests | null>(null)
-  const lastPayload = useRef<string | null>(null)
   const lastBuilt = useRef<string | null>(null)
-  const latestRow = useRef<ProfileRow | null>(null)
+  const profileSave = useRef<ReturnType<typeof createProfileSave> | null>(null)
   const rebuildRef = useRef(onRebuild)
   const scoreRef = useRef(onScore)
   // Keep the latest callbacks for the savers (written after each render, never during it).
@@ -100,7 +99,7 @@ export function ClimbingProfile({
     builder.current = createAutosave({
       delay: 0,
       save: async () => {
-        const row = latestRow.current
+        const row = profileSave.current!.latestRow()
         if (!row || !profileReady(row)) return
         const key = planInputsKey(row)
         if (key === lastBuilt.current) return // no plan input changed since the last rebuild
@@ -114,27 +113,25 @@ export function ClimbingProfile({
         }
       },
     })
-    saver.current = createAutosave({
-      delay: SAVE_DELAY_MS,
-      save: async () => {
-        const f = formRef.current
-        if (!f || !isSettled(f)) return // half-typed: the blur will normalize it, then it saves
-        const { row } = toRow(f, undefined, savedTests.current)
-        if (!row) return
-        const payload = { user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON, EQUIPMENT_ON) }
-        const key = JSON.stringify(payload)
-        if (key === lastPayload.current) return // nothing really changed
-        setStatus({ kind: 'saving' })
+    profileSave.current = createProfileSave({
+      uid,
+      getForm: () => formRef.current,
+      trainDaysOn: TRAIN_DAYS_ON,
+      equipmentOn: EQUIPMENT_ON,
+      upsert: async (payload) => {
         const { error } = await requireSupabase().from('profiles').upsert(payload, { onConflict: 'user_id' })
         if (error) throw new Error('save failed')
-        lastPayload.current = key
-        savedTests.current = row.strength_tests
-        const planChanged = planInputsKey(row) !== (latestRow.current ? planInputsKey(latestRow.current) : null)
-        latestRow.current = row
+      },
+      onSaving: () => setStatus({ kind: 'saving' }),
+      onSaved: (row, planChanged) => {
         if (planChanged) logEvent('profile_saved', { fields: [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length, tests: !!row.strength_tests })
         setStatus({ kind: 'saved' })
         runScore() // the grades follow the saved profile
       },
+    })
+    saver.current = createAutosave({
+      delay: SAVE_DELAY_MS,
+      save: () => profileSave.current!.save(),
       onError: () => setStatus({ kind: 'error' }),
     })
   }, [uid, runScore])
@@ -153,16 +150,11 @@ export function ClimbingProfile({
           return
         }
         const stored = (data as ProfileRow | null) ?? null
-        savedTests.current = stored?.strength_tests ?? null
         // Injuries are not edited here (Recovery): the form starts with none and never sends them. Wingspan is not asked.
         const f = { ...formFromRow(stored, startUnits(uid)), injuries: [], wingspan: '', wingspanIn: '' }
         formRef.current = f
-        const { row } = toRow(f, undefined, savedTests.current)
-        if (row) {
-          lastPayload.current = JSON.stringify({ user_id: uid, ...profileUpsert(row, TRAIN_DAYS_ON, EQUIPMENT_ON) })
-          latestRow.current = row
-          lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
-        }
+        const row = profileSave.current!.seed(stored, f)
+        if (row) lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
         if (stored) runScore()
         setForm(f)
       })
