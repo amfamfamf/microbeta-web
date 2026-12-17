@@ -69,54 +69,30 @@ export const LOAD_AREAS: { key: LoadArea; label: string }[] = [
   { key: 'endurance', label: 'Power endurance' },
   { key: 'technique', label: 'Technique + core' },
 ]
-/** Which area an exercise trains (by id). Unknown ids count as technique + core. Prefer the backend's per-area load once it sends one. */
-const AREA_OF: Record<string, LoadArea> = {
-  hangboard: 'finger',
-  dead_hangs: 'finger',
-  board_climbing: 'finger',
-  limit_crimp: 'finger',
-  retest_finger: 'finger',
-  weighted_pullups: 'pulling',
-  light_weighted_pullups: 'pulling',
-  pullups: 'pulling',
-  lockoffs: 'pulling',
-  scap_pulls: 'pulling',
-  retest_pullup: 'pulling',
-  retest_pullups_max: 'pulling',
-  projecting: 'power',
-  limit_moves: 'power',
-  campus_ladders: 'power',
-  dyno_practice: 'power',
-  four_by_four: 'endurance',
-  six_in_six: 'endurance',
-  interval_boulders: 'endurance',
-}
-export const areaOfExercise = (id: string): LoadArea => AREA_OF[id] ?? 'technique'
-
-const SIZE_POINTS = { big: 3, medium: 2, light: 1 } as const
-export type WeekLoad = { total: number; areas: Record<LoadArea, number> }
+/** `areas` is null for a stored v1.56 plan: only a total is known, so the bar has one neutral colour. */
+export type WeekLoad = { total: number; areas: Record<LoadArea, number> | null }
 /**
- * A week's planned load split by area. Each session weighs its size points (big 3, medium 2, light 1) times the week's
- * volume (the backend's own `week.load`, so the bar heights match it); the session's share goes to the areas of its
- * exercises in proportion to their sets. A session without exercises (the open session) counts as technique.
+ * A week's planned load (v1.57): `load.by_area` in effort-minutes from the backend (planned, not from logs). A stored v1.56
+ * plan has a plain number in `load` (size points x volume): one neutral bar. Nothing is derived in the web.
  */
-export function weekLoad(w: Pick<PlanWeek, 'volume' | 'sessions'>): WeekLoad {
-  const areas: Record<LoadArea, number> = { finger: 0, pulling: 0, power: 0, endurance: 0, technique: 0 }
-  let total = 0
-  for (const s of w.sessions) {
-    if (s.kind === 'rest') continue
-    const pts = (s.size ? SIZE_POINTS[s.size] : 2) * (w.volume || 1)
-    total += pts
-    const weights = s.blocks.map((b) => ({ a: areaOfExercise(b.exercise_id), n: Math.max(1, Number(b.sets) || 1) }))
-    const sum = weights.reduce((t, x) => t + x.n, 0)
-    if (sum === 0) areas.technique += pts
-    else for (const x of weights) areas[x.a] += (pts * x.n) / sum
+export function weekLoad(w: Pick<PlanWeek, 'load'>): WeekLoad {
+  if (w.load && typeof w.load === 'object') {
+    const b = w.load.by_area ?? ({} as Record<string, number>)
+    return { total: w.load.total, areas: { finger: b.finger ?? 0, pulling: b.pulling ?? 0, power: b.power ?? 0, endurance: b.power_endurance ?? 0, technique: b.technique ?? 0 } }
   }
-  return { total, areas }
+  return { total: typeof w.load === 'number' ? w.load : 0, areas: null }
 }
-/** Load change of each week against the previous one, in whole percent (null for week 1 or when the previous load is 0). */
-export function loadChanges(loads: { total: number }[]): (number | null)[] {
-  return loads.map((l, i) => (i === 0 || loads[i - 1].total <= 0 ? null : Math.round(((l.total - loads[i - 1].total) / loads[i - 1].total) * 100)))
+/**
+ * Load change of each week against the previous one, in whole percent: the backend's `load_change_pct` when it sends one
+ * (null in week 1); otherwise computed from the totals (null for week 1 or when the previous load is 0).
+ */
+export function loadChanges(weeks: Pick<PlanWeek, 'load' | 'load_change_pct'>[]): (number | null)[] {
+  const totals = weeks.map((w) => weekLoad(w).total)
+  return weeks.map((w, i) => {
+    if (typeof w.load_change_pct === 'number') return Math.round(w.load_change_pct)
+    if (i === 0 || w.load_change_pct === null || totals[i - 1] <= 0) return null
+    return Math.round(((totals[i] - totals[i - 1]) / totals[i - 1]) * 100)
+  })
 }
 /** "+12%", "−40%", "0%". */
 export const changeText = (pct: number): string => (pct > 0 ? `+${pct}%` : pct < 0 ? `−${Math.abs(pct)}%` : '0%')

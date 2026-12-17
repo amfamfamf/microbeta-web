@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { areaOfExercise, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, sizeLabel, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, sizeLabel, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 8, started_on: '2026-12-14' } // a Monday
@@ -49,38 +49,16 @@ test('sessions: size label, weekday, rest days, today', () => {
   assert.equal(todayIndex(new Date(2026, 11, 20)), 6) // Sunday
 })
 
-const ses = (day: number, kind: PlanSession['kind'], size: PlanSession['size'], ids: [string, number][]): PlanSession => ({
-  day, kind, size, title: 't', minutes: 60, note: '',
-  blocks: ids.map(([exercise_id, sets]) => ({ exercise_id, name: exercise_id, sets, reps: '5', rest_s: 60 })),
-})
-
-test('areas: exercise ids map to an area; unknown = technique + core', () => {
-  assert.equal(areaOfExercise('hangboard'), 'finger')
-  assert.equal(areaOfExercise('weighted_pullups'), 'pulling')
-  assert.equal(areaOfExercise('limit_moves'), 'power')
-  assert.equal(areaOfExercise('six_in_six'), 'endurance')
-  assert.equal(areaOfExercise('warmup'), 'technique')
-  assert.equal(areaOfExercise('whatever'), 'technique')
-})
-
-test('weekLoad: size points x volume, split by sets across areas; the open session is technique', () => {
-  const w = weekLoad({
-    volume: 0.5,
-    sessions: [
-      ses(1, 'climb', 'big', [['hangboard', 3], ['warmup', 1]]), // 3 x 0.5 = 1.5: finger 1.125, technique 0.375
-      ses(2, 'rest', null, []),
-      ses(3, 'open', 'medium', []), // 2 x 0.5 = 1: technique
-    ],
-  })
-  assert.equal(w.total, 2.5)
-  assert.equal(w.areas.finger, 1.125)
-  assert.equal(w.areas.technique, 1.375)
-  const sum = Object.values(w.areas).reduce((a, b) => a + b, 0)
-  assert.ok(Math.abs(sum - w.total) < 1e-9)
+test('weekLoad: the backend by_area (v1.57); a v1.56 number gives one neutral bar', () => {
+  const w = weekLoad({ load: { total: 100, by_area: { finger: 20, pulling: 10, power: 5, power_endurance: 15, technique: 50 } } })
+  assert.equal(w.total, 100)
+  assert.deepEqual(w.areas, { finger: 20, pulling: 10, power: 5, endurance: 15, technique: 50 })
+  assert.deepEqual(weekLoad({ load: 7 }), { total: 7, areas: null })
 })
 
 test('load change vs the previous week; green up to +10%, pink above; week 1 has none', () => {
-  assert.deepEqual(loadChanges([{ total: 10 }, { total: 11 }, { total: 6 }, { total: 0 }, { total: 5 }]), [null, 10, -45, -100, null])
+  assert.deepEqual(loadChanges([{ load: 10 }, { load: 11 }, { load: 6 }, { load: 0 }, { load: 5 }]), [null, 10, -45, -100, null]) // v1.56: computed
+  assert.deepEqual(loadChanges([{ load: 9, load_change_pct: null }, { load: 5, load_change_pct: -36.3 }, { load: 8, load_change_pct: 12.6 }]), [null, -36, 13]) // v1.57: the backend's numbers
   assert.equal(changeText(12), '+12%')
   assert.equal(changeText(-45), '−45%')
   assert.equal(changeText(0), '0%')

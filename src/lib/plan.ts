@@ -102,7 +102,12 @@ export interface PlanWeek {
   label: string
   /** Relative to a Base week (1.0, 0.6, 0.8, 0.48). The blocks already carry the scaled sets and minutes. */
   volume: number
-  load: number
+  /** v1.57: planned load in effort-minutes, by area. Stored v1.56 plans have a plain number here (and no `load_change_pct`). */
+  load: number | { total: number; by_area: Record<'finger' | 'pulling' | 'power' | 'power_endurance' | 'technique', number> }
+  /** v1.57: % change of `load.total` vs the previous week (1 decimal); null in week 1. */
+  load_change_pct?: number | null
+  /** v1.57: the old numeric load (size points x volume). */
+  size_load?: number
   sessions: PlanSession[]
   /** Week 8 only (null elsewhere, and null when an injury allows no test). */
   retest?: { session_index: number; tests: string[] } | null

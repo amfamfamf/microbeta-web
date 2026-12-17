@@ -23,7 +23,7 @@ import { TESTS } from '../lib/profile'
 export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { weeks: PlanWeek[]; startedOn?: string; current: number; selected: number; onSelect: (w: number) => void }) {
   const sel = weeks.find((w) => w.week === selected) ?? weeks[0]
   const loads = weeks.map(weekLoad)
-  const changes = loadChanges(loads)
+  const changes = loadChanges(weeks)
   const max = Math.max(0.0001, ...loads.map((l) => l.total))
   return (
     <section className="card block-card" aria-label="Your 8-week block">
@@ -57,7 +57,7 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
               <span className={'block-delta' + (pct === null ? ' none' : changeIsHigh(pct) ? ' high' : ' ok')}>{pct === null ? '–' : changeText(pct)}</span>
               <span className="block-bar-slot">
                 <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * 100))}%` }}>
-                  {LOAD_AREAS.map((a) => (l.areas[a.key] > 0 ? <span key={a.key} className={`seg seg-${a.key}`} style={{ flexGrow: l.areas[a.key] }} /> : null))}
+                  {l.areas ? LOAD_AREAS.map((a) => (l.areas![a.key] > 0 ? <span key={a.key} className={`seg seg-${a.key}`} style={{ flexGrow: l.areas![a.key] }} /> : null)) : <span className="seg seg-technique" style={{ flexGrow: 1 }} />}
                 </span>
               </span>
               <span className="block-wk">W{w.week}</span>
@@ -74,7 +74,7 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           </li>
         ))}
       </ul>
-      <p className="muted small block-caption">Bar height is each week's planned training load. The percent is the change from the week before.</p>
+      <p className="muted small block-caption">Bar height is each week's planned training load (minutes x effort). The percent is the change from the week before.</p>
     </section>
   )
 }
