@@ -69,7 +69,7 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
       <ul className="block-legend" aria-label="Legend">
         {LOAD_AREAS.map((a) => (
           <li key={a.key}>
-            <span className={`swatch seg-${a.key}`} aria-hidden="true" />
+            <span className={`lg-dot seg-${a.key}`} aria-hidden="true" />
             {a.label}
           </li>
         ))}
