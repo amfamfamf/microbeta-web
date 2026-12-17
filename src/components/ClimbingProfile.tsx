@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, firstEmptySection, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
@@ -57,7 +57,9 @@ export function ClimbingProfile({
   const retestKey = useSearchParams()[0].get('retest')
   const [openArea, setOpenArea] = useState<TestArea | null>(() => TESTS.find((t) => t.key === retestKey)?.area ?? null)
   const [openHow, setOpenHow] = useState<string | null>(null)
-  const [aboutOpen, setAboutOpen] = useState(() => !TESTS.some((t) => t.key === retestKey))
+  // Closed until the row is read: then the first section with an empty field opens (see `firstEmptySection`).
+  const [aboutOpen, setAboutOpen] = useState(false)
+  const pickedFirst = useRef(false)
   const areaRefs = useRef<Record<string, HTMLDivElement | null>>({})
   // Opening a strength area collapses About you, which moves the page: keep the opened area in view.
   useEffect(() => {
@@ -156,12 +158,21 @@ export function ClimbingProfile({
         const row = profileSave.current!.seed(stored, f)
         if (row) lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
         if (stored) runScore()
+        // First load only (never re-collapse while the user edits). A retest link opens its own area instead.
+        if (!pickedFirst.current) {
+          pickedFirst.current = true
+          if (!TESTS.some((t) => t.key === retestKey)) {
+            const first = firstEmptySection(f, TRAIN_DAYS_ON)
+            setAboutOpen(first === 'about')
+            setOpenArea(first && first !== 'about' ? first : null)
+          }
+        }
         setForm(f)
       })
     return () => {
       live = false
     }
-  }, [uid, nonce, runScore])
+  }, [uid, nonce, runScore, retestKey])
 
   // Leaving the page (route change, tab hidden, page hide): save what is waiting, then rebuild the plan ONCE if a plan input
   // changed since the last rebuild (the builder checks). Nothing is rebuilt while the user is still editing: that saves

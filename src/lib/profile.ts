@@ -523,5 +523,18 @@ export function profileUpsert(row: ProfileRow, trainDaysOn = false, equipmentOn 
   return rest
 }
 
+/**
+ * Which section the Profile page opens first (once, when the row is read): the first one, top to bottom, with an empty
+ * field; null when everything is filled. About you: grade, training days (the weekday picker when it is on, else the max
+ * days), height, weight, sex. Equipment does not count (empty is a valid answer). Then each Strength area in page order:
+ * any of its tests blank.
+ */
+export function firstEmptySection(f: ProfileForm, trainDaysOn: boolean): 'about' | TestArea | null {
+  const daysEmpty = trainDaysOn ? f.trainDays.length === 0 : f.days.trim() === ''
+  if (!f.grade || daysEmpty || !f.height.trim() || !f.weight.trim() || !f.sex) return 'about'
+  for (const { area } of TEST_AREAS) if (TESTS.some((t) => t.area === area && f.tests[t.field].trim() === '')) return area
+  return null
+}
+
 /** The profile is enough for a plan once it has a grade or training days (the rest is optional). */
 export const profileReady = (row: Pick<ProfileRow, 'max_grade' | 'days_per_week'> | null) => !!row && (row.max_grade != null || row.days_per_week != null)

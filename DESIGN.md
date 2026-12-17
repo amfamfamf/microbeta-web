@@ -1271,3 +1271,6 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ## Training plan: "Your injuries" copy (2026-12-17)
 - The item in "Why this plan fits you" is always shown. With one or more CURRENT injuries (past-only counts as none): "The plan avoids some exercises and lowers the intensity so your wrist and finger can heal. Once you fully recover, you can truly try hard and push your limits." (parts: the current injuries' names, lower case, de-duplicated, "a, b and c"; "injuries" when none has a name), with the exclusion bullets under it. With none: "The first rule of climbing progress is to not get injured. A rest day sets you back one day. An injury can set you back months." Never "see a physio".
+
+## Profile: which section opens first (2026-12-17)
+- On the first load of `/account` (once the row is read) the FIRST section, top to bottom, with an empty field opens; if all are filled none opens. About you: grade, training days (the weekday picker; the max days when the picker is off), height, weight or sex missing. Equipment does not count (empty is a valid answer). Then each Strength area in page order: any of its tests blank. One section open at a time; decided only on first load, never re-collapsed while the user edits. `/account?retest=<key>` still wins and opens that area (`firstEmptySection` in `lib/profile.ts`, tested).
