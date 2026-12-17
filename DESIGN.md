@@ -1274,3 +1274,26 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ## Profile: which section opens first (2026-12-17)
 - On the first load of `/account` (once the row is read) the FIRST section, top to bottom, with an empty field opens; if all are filled none opens. About you: grade, training days (the weekday picker; the max days when the picker is off), height, weight or sex missing. Equipment does not count (empty is a valid answer). Then each Strength area in page order: any of its tests blank. One section open at a time; decided only on first load, never re-collapsed while the user edits. `/account?retest=<key>` still wins and opens that area (`firstEmptySection` in `lib/profile.ts`, tested).
+
+## Design fixes batch (2026-12-17): touch targets, contrast, cues
+
+**Rules for every page**
+- Every tap target is at least 44 × 44 px (`--btn-sm` and `--btn-md` are both 44). A smaller visual may sit inside a 44 px hit area (the "?" circle is 28 px drawn with `::before` inside a 44 px button). Checkbox rows count by their label.
+- Text is at least 12 px. The scale is 12 / 14 / 16 (no 11, 13 or 15).
+- Accent text is `--accent` `#086A8C` (5.3:1 on cards, 5.8:1 on the page). Success text on tints uses `--success-strong`.
+- Cards have a visible edge: `--card-edge` (about 2.7:1). Controls (inputs, pills, steppers, selects) use `--edge` (about 3:1). `--border` is only for hairline dividers.
+- A row that scrolls sideways (`.scroll-fade`, hook `useScrollFade`) snaps, centres the active item on load and fades the edge that has more. The Plan chart, the Recovery injury pills and the Recovery phase stepper use it.
+- Button verbs: "Back", "Done, next phase", "Edit …", "Add …", "Give feedback", "Sign out".
+
+**Plan (`/plan`)**
+- Four actions sit in one row near the top (`.plan-actions`): Add attempts, Edit climbing profile, Edit injuries, and the "See my plan without injuries" switch (own line). "Why this plan fits you" stays below as text, with no buttons except "Edit what you can use".
+- Today's session is the first card (accent edge, always open). Other days are one-line rows (`.day-toggle`) that open on tap.
+- The block chart has 44 px columns (it scrolls on a phone and centres the selected week), `W1`..`W8` labels, no date row. The title says "Starts <date>". The % pill text is at least 4.5:1.
+
+**Recovery (`/recovery`)**
+- "Edit injuries" is the last pill in the pill row again (44 px, opens its sheet). The title row shows "Injury 2 of 3" when there are several. Above the stepper: "Phase 3 of 4".
+- Buttons: "Back" and "Done, next phase" (disabled until every check is ticked). A finished injury shows "Recovered" and no buttons (tap a step to go back).
+
+**Profile (`/account`)**
+- Inputs, selects, "?", steppers, weekday chips, the slider and the "Assisted" chip are 44 px. "Assisted" is a toggle chip (`aria-pressed`), not a checkbox.
+- Save state: no line at the top. The header of the section last touched shows "Saving…" then "✓ Saved" (`.save-mark`). A failed save shows an error toast with Retry. A value pulled to its range shows a short toast ("Height: set to 7 ft 7 in max."; `clampNote`).
