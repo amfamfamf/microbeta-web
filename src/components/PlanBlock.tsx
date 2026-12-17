@@ -83,6 +83,8 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
   )
 }
 
+/** The Profile page of the strength area that holds this test (back returns here). */
+const retestPath = (key: string) => `/account/${TESTS.find((t) => t.key === key)?.area ?? ''}`.replace(/\/$/, '')
 const testLabel = (key: string) => TESTS.find((t) => t.key === key)?.label ?? key
 
 /** Week 8: "Retest your strength" opens Profile → Strength; after saving, before vs after per test. */
@@ -114,7 +116,7 @@ export function RetestCard({
       {!done ? (
         <>
           <p>Do the retest session, then enter your new numbers. We will show how far you came.</p>
-          <Link className="btn wide" to={`/account?retest=${encodeURIComponent(firstTest)}`}>
+          <Link className="btn wide" to={retestPath(firstTest)}>
             Enter your new numbers
           </Link>
         </>
@@ -135,7 +137,7 @@ export function RetestCard({
               </li>
             ))}
           </ul>
-          <Link className="link-btn" to={`/account?retest=${encodeURIComponent(firstTest)}`}>
+          <Link className="link-btn" to={retestPath(firstTest)}>
             Edit your numbers
           </Link>
         </>

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, clampNote, aboutSummary, cleanTrainDays, firstEmptySection, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -282,21 +282,20 @@ test('equipment: known ids in list order, toggle, plan input, sent only when on,
   assert.equal(aboutSummary(f), 'V5')
 })
 
-test('firstEmptySection: About you first, then the Strength areas in page order; none when all filled; equipment ignored', () => {
+test('emptySections: every section with an empty field, in page order; none when all filled; equipment ignored', () => {
   const tests = { pullup1rm: '20', pullupsMax: '10', hang1rm: '5', campus: '2', fourByFour: '4', repeaters: '8' }
   const full = { ...emptyForm('metric'), grade: 'V5', days: '3', trainDays: [0, 2, 4], height: '178', weight: '75', sex: 'male' as const, tests: { ...emptyForm().tests, ...tests } }
-  assert.equal(firstEmptySection(full, true), null)
-  assert.equal(firstEmptySection({ ...full, equipment: [] }, true), null) // equipment empty is a valid answer
-  for (const patch of [{ grade: '' }, { trainDays: [] }, { height: '' }, { weight: ' ' }, { sex: '' as const }]) assert.equal(firstEmptySection({ ...full, ...patch }, true), 'about')
-  assert.equal(firstEmptySection({ ...full, days: '', trainDays: [0] }, true), null) // picker on: the weekdays count, not the max days
-  assert.equal(firstEmptySection({ ...full, days: '', trainDays: [0] }, false), 'about') // picker off: the max days count
+  assert.deepEqual(emptySections(full, true), [])
+  assert.deepEqual(emptySections({ ...full, equipment: [] }, true), []) // equipment empty is a valid answer
+  for (const patch of [{ grade: '' }, { trainDays: [] }, { height: '' }, { weight: ' ' }, { sex: '' as const }]) assert.deepEqual(emptySections({ ...full, ...patch }, true), ['about'])
+  assert.deepEqual(emptySections({ ...full, days: '', trainDays: [0] }, true), []) // picker on: the weekdays count, not the max days
+  assert.deepEqual(emptySections({ ...full, days: '', trainDays: [0] }, false), ['about']) // picker off: the max days count
   const t = (patch: object) => ({ ...full, tests: { ...full.tests, ...patch } })
-  assert.equal(firstEmptySection(t({ pullupsMax: '' }), true), 'general')
-  assert.equal(firstEmptySection(t({ hang1rm: '' }), true), 'max')
-  assert.equal(firstEmptySection(t({ campus: '' }), true), 'power')
-  assert.equal(firstEmptySection(t({ repeaters: '' }), true), 'power_endurance')
-  assert.equal(firstEmptySection(t({ repeaters: '', hang1rm: '' }), true), 'max') // the topmost one
-  assert.equal(firstEmptySection({ ...t({ hang1rm: '' }), grade: '' }, true), 'about') // About you wins
+  assert.deepEqual(emptySections(t({ pullupsMax: '' }), true), ['general'])
+  assert.deepEqual(emptySections(t({ hang1rm: '' }), true), ['max'])
+  assert.deepEqual(emptySections(t({ campus: '' }), true), ['power'])
+  assert.deepEqual(emptySections(t({ repeaters: '' }), true), ['power_endurance'])
+  assert.deepEqual(emptySections({ ...t({ repeaters: '', hang1rm: '' }), grade: '' }, true), ['about', 'max', 'power_endurance'])
 })
 
 test('clampNote names the first value pulled to its range end, and nothing for plain rounding', () => {

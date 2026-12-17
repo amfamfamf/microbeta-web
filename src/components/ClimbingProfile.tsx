@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampNote, firstEmptySection, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampNote, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
@@ -38,10 +38,13 @@ type Status = { kind: 'idle' | 'saving' | 'saved' | 'plan' | 'error'; note?: str
  */
 export function ClimbingProfile({
   uid,
+  section,
   onRebuild,
   onScore,
 }: {
   uid: string
+  /** The route's section (`/account/:section`): 'about' or a strength area. Undefined = the index. */
+  section?: string
   /** Rebuild the plan (POST /plans) once, when the user leaves the page with a changed plan input. Throws when it fails. */
   onRebuild?: (row: ProfileRow) => Promise<void> | void
   /** v1.55: score the SAVED profile (POST /strength/score). Called after each save lands. Errors are ignored (the last answer stays). */
@@ -51,8 +54,7 @@ export function ClimbingProfile({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
-  // The section the user touched last: its header shows the save mark. `note` = a short "set to … max" message (auto-dismissed).
-  const [mark, setMark] = useState<'about' | TestArea | null>(null)
+  // `note` = a short "set to … max" message (auto-dismissed).
   const [note, setNote] = useState<string | null>(null)
   useEffect(() => {
     if (!note) return
@@ -61,22 +63,21 @@ export function ClimbingProfile({
   }, [note])
   // The last good answer of /strength/score: the hero, limiter, area grades and goal lines draw from it. null = none yet.
   const [score, setScore] = useState<StrengthScore | null>(null)
-  // From the Plan page's retest card (`/account?retest=<test key>`): start in Strength with that test's area open.
-  const retestKey = useSearchParams()[0].get('retest')
-  const [openArea, setOpenArea] = useState<TestArea | null>(() => TESTS.find((t) => t.key === retestKey)?.area ?? null)
   const [openHow, setOpenHow] = useState<string | null>(null)
-  // Closed until the row is read: then the first section with an empty field opens (see `firstEmptySection`).
-  const [aboutOpen, setAboutOpen] = useState(false)
-  const pickedFirst = useRef(false)
-  const areaRefs = useRef<Record<string, HTMLDivElement | null>>({})
-  // Opening a strength area collapses About you, which moves the page: keep the opened area in view.
+  const navigate = useNavigate()
+  const location = useLocation()
+  // Back arrow: to wherever the user came from (the index, or the Plan page after a retest link); the index when opened cold.
   useEffect(() => {
-    if (!openArea) return
-    const el = areaRefs.current[openArea]
-    if (!el) return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }))
-  }, [openArea])
+    const vv = window.visualViewport
+    if (!vv) return
+    const fix = () => {
+      const el = document.activeElement
+      if ((el instanceof HTMLInputElement && el.type !== 'range') || el instanceof HTMLSelectElement) el.scrollIntoView({ block: 'center' })
+    }
+    vv.addEventListener('resize', fix)
+    return () => vv.removeEventListener('resize', fix)
+  }, [])
+  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/account', { replace: true }))
 
   // Everything the savers read lives in refs, so the two controllers (made once) never see stale state.
   const formRef = useRef<ProfileForm | null>(null)
@@ -166,21 +167,12 @@ export function ClimbingProfile({
         const row = profileSave.current!.seed(stored, f)
         if (row) lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
         if (stored) runScore()
-        // First load only (never re-collapse while the user edits). A retest link opens its own area instead.
-        if (!pickedFirst.current) {
-          pickedFirst.current = true
-          if (!TESTS.some((t) => t.key === retestKey)) {
-            const first = firstEmptySection(f, TRAIN_DAYS_ON)
-            setAboutOpen(first === 'about')
-            setOpenArea(first && first !== 'about' ? first : null)
-          }
-        }
         setForm(f)
       })
     return () => {
       live = false
     }
-  }, [uid, nonce, runScore, retestKey])
+  }, [uid, nonce, runScore])
 
   // Leaving the page (route change, tab hidden, page hide): save what is waiting, then rebuild the plan ONCE if a plan input
   // changed since the last rebuild (the builder checks). Nothing is rebuilt while the user is still editing: that saves
@@ -250,6 +242,14 @@ export function ClimbingProfile({
     void saver.current!.flush()
   }
   const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...formRef.current!.tests, [field]: v } })
+  // Keyboard: a focused field scrolls to the middle of the screen once the keyboard is up, and again when the visible area resizes.
+  const onFocusField = (e: FocusEvent<HTMLElement>) => {
+    const t = e.target
+    if ((t instanceof HTMLInputElement && t.type !== 'range') || t instanceof HTMLSelectElement) {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      window.setTimeout(() => t.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }), 300)
+    }
+  }
   const imperial = form.units === 'imperial'
   const ready = !!form.grade || !!form.days
   const estimate = score?.grade_estimate ?? null
@@ -261,8 +261,99 @@ export function ClimbingProfile({
   const limiter = estimate?.limiter ?? null
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
+  const sect: 'about' | TestArea | null = section === 'about' ? 'about' : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
+  if (section && !sect) return <Navigate to="/account" replace />
+  const missing = emptySections(form, TRAIN_DAYS_ON)
+  const areaLabel = TEST_AREAS.find((x) => x.area === sect)?.label
+
   return (
-    <div className="stack profile-page" onBlur={onBlur}>
+    <div className={'stack profile-page' + (sect ? ' is-section' : '')} onBlur={onBlur} onFocusCapture={onFocusField}>
+      {sect ? (
+        <>
+          <header className="section-head">
+            <button type="button" className="back-btn" aria-label="Back" onClick={goBack}>
+              <span className="back-arrow" aria-hidden />
+            </button>
+            <h1 className="section-title">{sect === 'about' ? 'About you' : areaLabel}</h1>
+            <SaveMark status={status} show />
+          </header>
+          {sect === 'about' ? (
+            <section className="card profile-section about" aria-label="About you">
+              <div className="units" role="radiogroup" aria-label="Units">
+                {(['metric', 'imperial'] as const).map((u) => (
+                  <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
+                    {u === 'metric' ? 'cm, kg' : 'ft, lb'}
+                  </button>
+                ))}
+              </div>
+      <div className="about-body" id="about-body">
+        <p className="muted small">
+          This helps us personalize your estimated boulder grade and training plan. For example, taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.
+        </p>
+        <SliderField
+          label="Hardest grade you can send in a session"
+          min={1}
+          max={12}
+          value={gradeToSlider(form.grade)}
+          display={form.grade || null}
+          minLabel="V1"
+          maxLabel="V12"
+          onChange={(n) => edit({ grade: gradeFromSlider(n) })}
+        />
+        {TRAIN_DAYS_ON && <WeekdayPicker value={form.trainDays} onChange={(d) => edit({ trainDays: toggleTrainDay(form.trainDays, d, true) })} />}
+        {EQUIPMENT_ON && <EquipmentPicker value={form.equipment} onChange={(id) => edit({ equipment: toggleEquipment(form.equipment, id) })} />}
+        {!TRAIN_DAYS_ON && (
+          <SliderField
+            label="Max days you can be in the climbing gym"
+            min={1}
+            max={form.trainDays.length > 0 ? form.trainDays.length : 7}
+            value={Number(form.days) || null}
+            display={form.days ? `${form.days} ${form.days === '1' ? 'day' : 'days'}` : null}
+            minLabel="1"
+            maxLabel={String(form.trainDays.length > 0 ? form.trainDays.length : 7)}
+            hint="Recovery matters, so your plan may use fewer days."
+            onChange={(n) => edit({ days: String(n) })}
+          />
+        )}
+        <div className="profile-body-row">
+          {imperial ? (
+            <Field label="Height">
+              {(id) => (
+                <span className="ft-in">
+                  <span className="unit-input">
+                    <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" value={form.height} onChange={(e) => edit({ height: e.target.value })} />
+                    <span className="unit">ft</span>
+                  </span>
+                  <span className="unit-input">
+                    <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" value={form.heightIn} onChange={(e) => edit({ heightIn: e.target.value })} />
+                    <span className="unit">in</span>
+                  </span>
+                </span>
+              )}
+            </Field>
+          ) : (
+            <Num label="Height" unit="cm" value={form.height} onChange={(v) => edit({ height: v })} whole />
+          )}
+          <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v })} whole />
+        </div>
+        <Pick label="Sex" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
+        {aboutNote && <p className="muted small">{aboutNote}</p>}
+      </div>
+            </section>
+          ) : (
+            <section className="card profile-section" aria-label={areaLabel}>
+              <ul className="strength-list area-body">
+                {TESTS.filter((t) => t.area === sect).map((t) => (
+                  <li key={t.field} className="strength-row">
+                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      ) : (
+        <>
       <section className="card profile-hero" aria-label="Estimated boulder grade">
         {estimate ? (
           <>
@@ -287,121 +378,21 @@ export function ClimbingProfile({
         )}
       </section>
 
-      <section className={'card profile-section about' + (aboutOpen ? ' open' : '')} aria-labelledby="pf-about" onFocusCapture={() => setMark('about')} onPointerDownCapture={() => setMark('about')}>
-        <div className="profile-section-head">
-          <button type="button" className="area-head about-head" aria-expanded={aboutOpen} aria-controls="about-body" onClick={() => setAboutOpen(!aboutOpen)}>
-            <span className="about-title">
-              <h2 id="pf-about">About you</h2>
-              {!aboutOpen && <span className="muted small about-summary">{aboutSummary(form, TRAIN_DAYS_ON, EQUIPMENT_ON)}</span>}
-            </span>
-            <SaveMark status={status} show={mark === 'about'} />
-            <span className="area-chev" aria-hidden />
-          </button>
-          {aboutOpen && (
-            <div className="units" role="radiogroup" aria-label="Units">
-              {(['metric', 'imperial'] as const).map((u) => (
-                <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
-                  {u === 'metric' ? 'cm, kg' : 'ft, lb'}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {aboutOpen && (
-          <div className="about-body" id="about-body">
-            <p className="muted small">
-              This helps us personalize your estimated boulder grade and training plan. For example, taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.
-            </p>
-            <SliderField
-              label="Hardest grade you can send in a session"
-              min={1}
-              max={12}
-              value={gradeToSlider(form.grade)}
-              display={form.grade || null}
-              minLabel="V1"
-              maxLabel="V12"
-              onChange={(n) => edit({ grade: gradeFromSlider(n) })}
-            />
-            {TRAIN_DAYS_ON && <WeekdayPicker value={form.trainDays} onChange={(d) => edit({ trainDays: toggleTrainDay(form.trainDays, d, true) })} />}
-            {EQUIPMENT_ON && <EquipmentPicker value={form.equipment} onChange={(id) => edit({ equipment: toggleEquipment(form.equipment, id) })} />}
-            {!TRAIN_DAYS_ON && (
-              <SliderField
-                label="Max days you can be in the climbing gym"
-                min={1}
-                max={form.trainDays.length > 0 ? form.trainDays.length : 7}
-                value={Number(form.days) || null}
-                display={form.days ? `${form.days} ${form.days === '1' ? 'day' : 'days'}` : null}
-                minLabel="1"
-                maxLabel={String(form.trainDays.length > 0 ? form.trainDays.length : 7)}
-                hint="Recovery matters, so your plan may use fewer days."
-                onChange={(n) => edit({ days: String(n) })}
-              />
-            )}
-            <div className="profile-body-row">
-              {imperial ? (
-                <Field label="Height">
-                  {(id) => (
-                    <span className="ft-in">
-                      <span className="unit-input">
-                        <input id={id} type="text" className="profile-input" inputMode="numeric" aria-label="Height, feet" value={form.height} onChange={(e) => edit({ height: e.target.value })} />
-                        <span className="unit">ft</span>
-                      </span>
-                      <span className="unit-input">
-                        <input type="text" className="profile-input" inputMode="numeric" aria-label="Height, inches" value={form.heightIn} onChange={(e) => edit({ heightIn: e.target.value })} />
-                        <span className="unit">in</span>
-                      </span>
-                    </span>
-                  )}
-                </Field>
-              ) : (
-                <Num label="Height" unit="cm" value={form.height} onChange={(v) => edit({ height: v })} whole />
-              )}
-              <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v })} whole />
-            </div>
-            <Pick label="Sex" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
-            {aboutNote && <p className="muted small">{aboutNote}</p>}
-          </div>
-        )}
-      </section>
-
-      <section className="card profile-section" aria-labelledby="pf-strength" onFocus={() => setAboutOpen(false)}>
-        <h2 id="pf-strength">Strength</h2>
-        <p className="muted small">These strength benchmarks are based on 50K+ climbers.</p>
-        <div className="areas">
-          {TEST_AREAS.map(({ area, label }) => {
-            const tests = TESTS.filter((t) => t.area === area)
-            const open = openArea === area
-            const grade = areaGrade(area)
-            const entered = tests.some((t) => form.tests[t.field].trim() !== '')
-            return (
-              <div key={area} ref={(el) => { areaRefs.current[area] = el }} className={'area' + (open ? ' open' : '')} onFocusCapture={() => setMark(area)} onPointerDownCapture={() => setMark(area)}>
-                <button type="button" className="area-head" aria-expanded={open} aria-controls={`area-${area}`} onClick={() => {
-                    setOpenArea(open ? null : area)
-                    if (!open) setAboutOpen(false) // Safari does not focus a button on click, so do not rely on onFocus
-                  }}>
-                  <span className="area-name">{label}</span>
-                  <span className={'area-state' + (grade ? ' rated' : '')}>{grade ? gradeLabel(grade) : entered ? 'Entered' : 'Not tested'}</span>
-                  <SaveMark status={status} show={mark === area} />
-                  <span className="area-chev" aria-hidden />
-                </button>
-                {open && (
-                  <ul className="strength-list area-body" id={`area-${area}`}>
-                    {tests.map((t) => (
-                      <li key={t.field} className="strength-row">
-                        <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      </section>
-
-      <p className="small profile-recovery">
-        <Link to="/recovery">Injuries are in Recovery plan →</Link>
-      </p>
+          <nav className="card profile-index" aria-label="Profile sections">
+            <ProfileRow to="/account/about" title="About you" summary={aboutSummary(form, TRAIN_DAYS_ON, EQUIPMENT_ON)} missing={missing.includes('about')} />
+            <h2 className="index-group">Strength</h2>
+            <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
+            {TEST_AREAS.map(({ area, label }) => {
+              const grade = areaGrade(area)
+              const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
+              return <ProfileRow key={area} to={`/account/${area}`} title={label} summary={grade ? gradeLabel(grade) : entered ? 'Entered' : 'Not tested'} missing={missing.includes(area)} rated={!!grade} />
+            })}
+          </nav>
+          <p className="small profile-recovery">
+            <Link to="/recovery">Injuries are in Recovery plan →</Link>
+          </p>
+        </>
+      )}
 
       {status.kind === 'error' ? (
         <div className="toast error" role="alert">
@@ -416,6 +407,20 @@ export function ClimbingProfile({
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** One row of the Profile index: title, a short summary of its values, an optional "Missing info" tag, a chevron. 56 px tall. */
+function ProfileRow({ to, title, summary, missing, rated }: { to: string; title: string; summary: string; missing: boolean; rated?: boolean }) {
+  return (
+    <Link className="profile-row" to={to}>
+      <span className="profile-row-text">
+        <span className="profile-row-title">{title}</span>
+        <span className={'muted small profile-row-summary' + (rated ? ' rated' : '')}>{summary}</span>
+      </span>
+      {missing && <span className="missing-tag">Missing info</span>}
+      <span className="area-chev row-chev" aria-hidden />
+    </Link>
   )
 }
 

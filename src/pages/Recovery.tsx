@@ -692,6 +692,24 @@ function InjuryCard({
     onPhaseView(n)
   }
   const [busy, setBusy] = useState(false)
+  // "Remove injury" on the last phase: a confirm in the page, then DELETE /injuries/:id (the same call the Edit injuries sheet
+  // uses when it clears injuries; the sheet has no "healed" status to set). The server rebuilds the training plan.
+  const [confirmRemove, setConfirmRemove] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  const removeInjury = async () => {
+    setRemoving(true)
+    setRemoveError(null)
+    try {
+      await deleteInjury(token, injury.id)
+      setConfirmRemove(false)
+      onReload()
+    } catch (e) {
+      setRemoveError(errMsg(e))
+    } finally {
+      setRemoving(false)
+    }
+  }
   /** Toast after a tap on a phase card; `back` is the phase Undo returns to. */
   const [moved, setMoved] = useState<{ text: string; back: number } | null>(null)
   useEffect(() => {
@@ -815,7 +833,7 @@ function InjuryCard({
               )}
             </div>
           ) : (
-            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} busy={busy} onPatch={patch} />
+            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} busy={busy} onPatch={patch} onRemove={() => setConfirmRemove(true)} />
           )}
         </>
       )
@@ -843,6 +861,17 @@ function InjuryCard({
       <p className="small" role="status" aria-live="polite">
         {error && <span className="err">{error}</span>}
       </p>
+      <ConfirmDialog
+        open={confirmRemove}
+        title={`Remove ${injury.title.toLowerCase()} injury?`}
+        confirmLabel="Remove"
+        busy={removing}
+        error={removeError}
+        onConfirm={() => void removeInjury()}
+        onCancel={() => setConfirmRemove(false)}
+      >
+        Your plan will add back the exercises it left out.
+      </ConfirmDialog>
       {moved && (
         <div className="toast" role="status">
           <p>{moved.text}</p>
@@ -862,14 +891,17 @@ function PhaseView({
   readOnly,
   busy,
   onPatch,
+  onRemove,
 }: {
   plan: RecoveryPlanRow
   index: number
   readOnly: boolean
   busy: boolean
   onPatch: (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow) => void
+  onRemove: () => void
 }) {
   const p = plan.plan.phases[index]
+  const last = index === plan.plan.phases.length - 1
   const done = new Set(ticked(plan, index))
   const ready = canAdvance(plan)
   return (
@@ -902,9 +934,15 @@ function PhaseView({
                 Back
               </button>
             )}
-            <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
-              Done, next phase
-            </button>
+            {last ? (
+              <button type="button" className="btn destructive" disabled={busy} onClick={onRemove}>
+                Remove injury
+              </button>
+            ) : (
+              <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
+                Done, next phase
+              </button>
+            )}
           </div>
         </>
       )}

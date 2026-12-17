@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { ClimbingProfile } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { NotifySetting } from '../components/ReadyNotice'
@@ -19,6 +20,7 @@ export function Account() {
   const meta = (user.user_metadata ?? {}) as { full_name?: string; name?: string }
   const name = meta.full_name || meta.name || null
   const [feedback, setFeedback] = useState(false)
+  const section = useParams().section // /account = the index; /account/about and /account/<strength area> = one section's page
   useEffect(() => {
     document.title = 'Profile · Sendsei'
     return () => {
@@ -27,9 +29,10 @@ export function Account() {
   }, [])
   return (
     <div className="stack account-page">
-      <h1>Profile</h1>
+      {!section && <h1>Profile</h1>}
       <ClimbingProfile
         uid={uid}
+        section={section}
         onScore={() => scoreStrength(session!.access_token)}
         onRebuild={async () => {
           // Runs once, when the user leaves this page with a changed plan input. v1.39: a profile change also queues a rebuild
@@ -39,6 +42,7 @@ export function Account() {
           logEvent('plan_made', { status: built.status, days: built.days_per_week, source: built.text_source })
         }}
       />
+      {!section && (
       <section className="card account-card account-list" aria-label="Settings">
         <NotifySetting />
         <div className="account-row">
@@ -60,6 +64,7 @@ export function Account() {
           </button>
         </div>
       </section>
+      )}
       {feedback && <FeatureRequestSheet kind="app" onClose={() => setFeedback(false)} />}
     </div>
   )

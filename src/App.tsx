@@ -42,7 +42,7 @@ export default function App() {
             <Route path="/jobs" element={<RequireInvite><Jobs /></RequireInvite>} />
             {/* Account replaces Profile (2026-12-01); the climbing profile moved into the Training plan page. */}
             <Route path="/profile" element={<Navigate to="/account" replace />} />
-            <Route path="/account" element={<RequireInvite><Account /></RequireInvite>} />
+            <Route path="/account/:section?" element={<RequireInvite><Account /></RequireInvite>} />
             <Route path="/recovery" element={<RequireInvite><Recovery /></RequireInvite>} />
             <Route path="/plan" element={<RequireInvite><Plan /></RequireInvite>} />
             <Route path="/jobs/:id" element={<RequireInvite><ClimbsRoute /></RequireInvite>} />

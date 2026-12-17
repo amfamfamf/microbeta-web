@@ -24,12 +24,21 @@ import type { Drill } from '../lib/drills'
  * - Top: one line saying the plan is personalized; then one pill per kind of session (Project, Kilter, Footwork drills,
  *   Strength…), each opening to its breakdown with "2× a week"; last, "Why this plan fits you". No warnings here: Recovery owns them.
  */
+const WHY_WORDS: Record<string, string> = { attempts: 'recent attempts', grade: 'grade', strength: 'strength', injuries: 'injuries', equipment: 'equipment' }
+/** One line under the collapsed title: what the plan was built from ("Built from your grade, strength and injuries."). */
+function whySummary(why: { key: string }[]): string {
+  const words = [...new Set(why.map((w) => WHY_WORDS[w.key]).filter(Boolean))]
+  if (words.length === 0) return 'How we built it.'
+  return `Built from your ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]}.`
+}
+
 export function Plan() {
   const { session } = useAuth()
   const uid = session!.user.id
   const [row, setRow] = useState<PlanRow | null | undefined>(undefined)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
+  const [whyOpen, setWhyOpen] = useState(false) // "Why this plan fits you" starts collapsed
   const [feedback, setFeedback] = useState(false)
   const viewed = useRef<string | null>(null)
   const [drills, setDrills] = useState<Map<string, Drill>>(new Map())
@@ -201,7 +210,7 @@ export function Plan() {
         <Link className="btn small ghost" to="/groups/new">
           Add attempts
         </Link>
-        <Link className="btn small ghost" to="/account">
+        <Link className="btn small ghost" to="/account/about">
           Edit climbing profile
         </Link>
         <Link className="btn small ghost" to="/recovery?edit=1">
@@ -298,8 +307,16 @@ export function Plan() {
       )}
 
       {why.length > 0 && (
-        <section className="card plan-section plan-why" aria-labelledby="pl-why">
-          <h2 id="pl-why">Why this plan fits you</h2>
+        <section className={'card plan-section plan-why' + (whyOpen ? ' open' : '')} aria-labelledby="pl-why">
+          <button type="button" className="area-head plan-why-head" aria-expanded={whyOpen} aria-controls="pl-why-body" onClick={() => setWhyOpen(!whyOpen)}>
+            <span className="about-title">
+              <h2 id="pl-why">Why this plan fits you</h2>
+              <span className="muted small about-summary">{whySummary(why)}</span>
+            </span>
+            <span className="area-chev" aria-hidden />
+          </button>
+          {whyOpen && (
+          <div id="pl-why-body">
           <ul className="plan-list">
             {why.filter((w) => w.key === 'attempts').map((w) => (
               <li key={w.key}>
@@ -346,13 +363,15 @@ export function Plan() {
                     ))}
                   </ul>
                 )}
-                <Link className="btn small ghost plan-why-cta" to="/account">
+                <Link className="btn small ghost plan-why-cta" to="/account/about">
                   Edit what you can use
                 </Link>
               </li>
             ))}
           </ul>
           <p className="muted small plan-updated">Last updated {updated}</p>
+          </div>
+          )}
         </section>
       )}
 
