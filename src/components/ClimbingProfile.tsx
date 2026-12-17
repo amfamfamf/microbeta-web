@@ -588,6 +588,8 @@ function SliderField({ label, min, max, value, display, minLabel, maxLabel, hint
         aria-valuetext={display ?? 'Not set'}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(e) => onChange(Number(e.target.value))}
+        // Not set: a tap on the thumb where it sits fires no change, so a click sets the value it shows.
+        onClick={(e) => value === null && onChange(Number(e.currentTarget.value))}
       />
       <div className="slider-ends" aria-hidden>
         <span>{minLabel}</span>
