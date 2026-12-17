@@ -959,43 +959,39 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   og:title "Sendsei: free V13 AI coach". iMessage caches a preview per URL: after a change, test with a
   fresh URL (`?v=2`).
 
-### Climbing profile (2026-12-01, `ClimbingProfile`, contract v1.29 §1, strength v1.31; moved into Training plan 2026-12-01)
-- No page of its own: /profile redirects to /account. The form lives in Training plan (setup on a first visit, else
-  the "Edit climbing profile" sheet). Sections in order: Climbing, Strength ("optional"), Body ("optional"), then the
-  link "Injuries are in Recovery →" (/recovery) above the save bar. No injuries section, no Sign out.
-- The web no longer writes `profiles.injuries`, `height_cm` or `wingspan_cm`: the upsert leaves those columns out
-  (`profileUpsert` in `lib/profile.ts`, tested), so values saved before stay as they are. Injuries move to Recovery
-  (contract v1.38); height and wingspan are not asked any more (nothing used them).
-- Section details (`.card.profile-section`, h2 18/24):
-  - Body: units chips "cm, kg" / "ft, lb" in the header (right). "Weight" only (a 160 px box), hint "Used to score
-    your 1-rep-max pull-up and finger hang against your body weight.". Under it, "Sex" (v1.32, optional select: Not set / Male / Female; hint "Sets your strength
-    targets"; half width). Units default to ft/lb for US English, else cm/kg; the last choice is remembered (`ss-units`);
-    switching converts every value, the 1RM loads included.
-  - Climbing: "Hardest grade you can send in 1–2 sessions" (hint "Your current level, not your all-time best"; VB–V17 select) and "Days a week you climb": seven 40 px `.day-btn` buttons in
-    one row (role radiogroup, the chosen one `--primary`; tap the chosen one again to clear; arrows move the choice,
-    one tab stop).
-  - Strength ("optional"): muted "The plan compares these with rough targets for your grade. Fill in any you have
-    tested." Two tests only (v1.41, 2026-12-02; `TESTS` in `lib/profile.ts`), each: label, a muted how-to, then a
-    140 px box in kg/lb (added weight, negative = assisted):
-    - "1-rep-max finger hang": "Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added
-      (use a minus number if you used assistance)."
-    - "1-rep-max pull-up": "One strict pull-up with the most weight you can add (use a minus number if you used
-      assistance)."
-    With a weight, each shows "129% of bodyweight" (13 px semibold) beside its box: (bodyweight + added) ÷
-    bodyweight. Without a weight, a muted line under the two: "Add your weight to score these." `tested_at` becomes
-    today when either value differs from the saved one, else it keeps its date; no tests → `strength_tests` null.
-    The other v1.31 tests (bar hang, L-sit, max pull-ups, finger-hang endurance) are gone from the form and never
-    written (`LEGACY_TEST_KEYS`, stripped in `profileUpsert`, tested). `strength_tests` is one jsonb value, so a save
-    replaces it: old keys drop out of it on the user's next save.
-    Strength badge (v1.39 `plan.strength`, passed in from the current plan): under each test that has a value, a small
-    `--surface` box with a `--border` ring: "V8 1RM pull-up strength" (13/18 semibold `--accent`), "Stronger than
-    about 90% of climbers" (12/16), and for a gap a muted "Target for your grade: 20 s". A "below V3" grade shows
-    "Bar hang: below V3" in `--text`, no percentile. Text from `strengthChip` in `lib/plan.ts` (tested).
-- Checks before saving: each bad field gets its own `.err` line and a `--danger` border; the save bar says "Fix the
-  fields marked above, then tap Save again."
-- `.profile-savebar` sticks to the bottom of the screen (`position: sticky`, page background, top border, safe area):
-  the status line (the error, or after a save "Saved." / the caller's text) over the wide submit button.
-- No "Delete profile" (removed 2026-12-01): deleting the account removes the profile.
+### Profile page (2026-12-17, `/account`, `ClimbingProfile` inline; contract v1.29 §1, v1.53)
+- The rightmost tab (tab label still "Account"; page title "Profile"). The climbing profile is inline, not a sheet.
+  Order: Climbing, Body type, Strength (three `.card.profile-section`, h2 18/24), the link "Injuries are in Recovery plan →",
+  the sticky Save bar, then the Google account card, the settings card (ready notice, Give feedback) and Sign out.
+  /profile redirects here. Training plan has no profile sheet: its "Edit climbing profile" button and its first-visit
+  card ("Fill in your climbing profile") are links to /account.
+- Save upserts `profiles` (`profileUpsert`, tested): height_cm IS saved now and loaded back into the form (the plan's
+  strength targets scale with it); injuries and wingspan are never sent. After a save with a grade or days, the page calls
+  POST /plans ("Saved. Your plan is up to date. See your plan"); if that fails: "Saved. Your plan updates within a
+  minute."; without a grade or days: "Saved. Add your grade or days a week to get a training plan." This is also how a
+  new user gets their first plan (no zero-state form).
+- Climbing: "Hardest grade you can currently send in 1 session" (VB–V17 select) and "Days a week you climb" (seven
+  `.day-btn`, radiogroup).
+- Body type: units chips "cm, kg" / "ft, lb" in the header (default ft/lb for US English; remembered as `ss-units`;
+  switching converts every value). Height (cm, or ft + in) and Weight on one row, then Sex (Not set / Male / Female).
+- Strength: at the top the estimated boulder grade (`.grade-est`: grade 28/32 bold `--accent`, "Estimated boulder grade",
+  "From 3 of 4 areas. It updates when you save."), from the saved plan's `plan.grade_estimate`; without one, "Fill in any
+  test below and save…". Then the tests grouped by area (`.strength-area`, h3 with the area's grade on the right when
+  rated): General strength (weighted pull-up, max pull-ups), Max strength (max hang), Power (campus board max reach, a
+  list of ladder levels), Power endurance (4x4 V grade, repeaters reps). No aerobic or rope tests. `TESTS` in
+  `lib/profile.ts` (tested). A weighted test asks for the ADDED weight (kg/lb, negative = assisted) and shows the live
+  "129% of bodyweight" beside the box ((weight + added) ÷ weight); without a weight, "Add your weight in Body type to see
+  the % of body weight." Other tests are whole numbers (checked in range). `tested_at` moves to today when any test
+  value changes. `strength_tests` is one jsonb value: a save replaces it; the v1.31 keys the form never asks
+  (`LEGACY_TEST_KEYS`) are stripped.
+- Strength badge (v1.39 `plan.strength`) under each test with a value: "V8 1RM pull-up strength" (`--accent`), "Stronger
+  than about 90% of climbers", a muted "Target for your grade: …" (`strengthChip`, tested). Only the two weighted tests
+  set the plan's gaps; the plan page's "Your strength" line counts only those.
+- The safety lines (`rule_notes`, the fixed disclaimer) are never shown here.
+- Checks before saving: each bad field gets its own `.err` line and a `--danger` border; the Save bar says "Fix the
+  fields marked above, then try again."
+- `.profile-savebar` sticks to the bottom of the screen above the nav while the profile form scrolls, and rests at the end
+  of the form (it does not cover the Google card below).
 
 ### Training plan (2026-12-01, `/plan`, contract v1.29 §2, v1.39 auto-rebuild; profile merged in 2026-12-01)
 - Nav tab "Training plan". Shows the newest `training_plans` row, and subscribes to new rows (Realtime, owner rows):

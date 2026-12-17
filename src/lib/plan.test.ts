@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, strengthChip, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -179,4 +179,18 @@ test('sessionGroups: one pill per kind of session, with times a week', () => {
 test('scrollBehavior: smooth, or an instant jump with reduced motion', () => {
   assert.equal(scrollBehavior(false), 'smooth')
   assert.equal(scrollBehavior(true), 'auto')
+})
+
+test('v1.53: new test targets, grade label, and only the two weighted tests drive "Your strength"', () => {
+  assert.equal(strengthTarget('campus_level', 4), 'campus level 4')
+  assert.equal(strengthTarget('four_by_four_grade', 6), '4x4 at V6')
+  assert.equal(strengthTarget('repeaters_reps', 12), '12 reps')
+  assert.equal(gradeLabel('below V3'), 'Below V3')
+  assert.equal(gradeLabel('V10+'), 'V10+')
+  const base = { version: 1, status: 'full', days_per_week: 3, sessions: [], focus: [], gaps: [], excluded: [], see_physio: [], text_source: 'template' } as unknown as Plan
+  const only4x4: Plan = { ...base, strength: [{ test: 'four_by_four_grade', value: 5, grade: 'V6', percentile: null, gap: true, target_for_your_grade: 7 }] }
+  const t = whyPlan(only4x4, null).find((w) => w.key === 'strength')!.text
+  assert.match(t, /do not change the plan/)
+  const withPull: Plan = { ...only4x4, strength: [...only4x4.strength!, { test: 'pullup_1rm_added_kg', value: 1.1, grade: 'V4', percentile: 40, gap: true, target_for_your_grade: 1.3 }] }
+  assert.match(whyPlan(withPull, null).find((w) => w.key === 'strength')!.text, /^Your test is below the target/)
 })

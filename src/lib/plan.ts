@@ -27,12 +27,25 @@ export interface PlanSession {
 export interface StrengthGrade {
   test: string
   value: number
-  /** "V5" | "V8+" | "below V3" (then `percentile` is null). */
+  /** "V5" | "V10+" | "below V3" (then `percentile` is null). */
   grade: string
   percentile: number | null
   gap: boolean
   target_for_your_grade: number | null
 }
+/** v1.53 `plan.grade_estimate`: the boulder grade the rated areas point to. null/missing = no area could be rated. */
+export interface GradeEstimate {
+  /** "V6" | "below V3" | "V10+". */
+  grade: string
+  score: number
+  areas_rated: number
+  areas_total: number
+  areas: { area: 'general' | 'max' | 'power' | 'power_endurance'; weight: number; grade: string; score: number; tests: string[] }[]
+}
+/** "below V3" → "Below V3"; other grades as they are. */
+export const gradeLabel = (g: string) => g.charAt(0).toUpperCase() + g.slice(1)
+/** The two tests that set the plan's gaps and training; the other four only show a level (v1.53). */
+export const TRAINED_TESTS = ['pullup_1rm_added_kg', 'finger_1rm_added_kg']
 export interface Plan {
   version: number
   status: 'full' | 'limited' | 'see_physio'
@@ -51,6 +64,8 @@ export interface Plan {
   text_source: 'llm' | 'template'
   /** v1.39. Missing on older rows. */
   strength?: StrengthGrade[]
+  /** v1.53. Missing on older rows. */
+  grade_estimate?: GradeEstimate | null
 }
 /** `training_plans.inputs`: what the rebuild used (the profile, with its injuries, and the recent cue counts). */
 export interface PlanInputs {
@@ -218,7 +233,10 @@ export const ruleNotes = (s: PlanSession): string[] => (Array.isArray(s.rule_not
 const STRENGTH_NAME: Record<string, string> = {
   bar_hang_s: 'bar hang',
   lsit_s: 'L-sit',
-  pullups_max: 'pull-up',
+  pullups_max: 'max pull-ups',
+  campus_level: 'campus',
+  four_by_four_grade: '4x4',
+  repeaters_reps: 'repeaters',
   pullup_1rm_added_kg: '1RM pull-up',
   finger_hang_s: 'finger endurance',
   finger_1rm_added_kg: '1RM finger',
@@ -226,6 +244,9 @@ const STRENGTH_NAME: Record<string, string> = {
 
 /** A test's target in its own unit: "20 s", "10 in a row", "1.20 × bodyweight". */
 export function strengthTarget(test: string, target: number): string {
+  if (test === 'campus_level') return `campus level ${Math.round(target)}`
+  if (test === 'four_by_four_grade') return `4x4 at V${Math.round(target)}`
+  if (test === 'repeaters_reps') return `${Math.round(target)} reps`
   if (test.endsWith('_s')) return `${Math.round(target)} s`
   if (test === 'pullups_max') return `${Math.round(target)} in a row`
   return `${target.toFixed(2)} × bodyweight`
@@ -316,7 +337,9 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
     out.push({ key: 'attempts', title: 'Your recent attempts', text: 'There are no coaching tips from your recent attempts yet. Upload attempts and your plan will adjust.' })
   }
 
-  const st = plan.strength ?? []
+  const all = plan.strength ?? []
+  // Only the two weighted tests set gaps and train (v1.53); the others show a level and change nothing in the plan.
+  const st = all.filter((g) => TRAINED_TESTS.includes(g.test))
   if (st.length > 0) {
     const gaps = st.filter((g) => g.gap).length
     out.push({
@@ -324,8 +347,10 @@ export function whyPlan(plan: Plan, inputs?: PlanInputs | null): WhyItem[] {
       title: 'Your strength',
       text: gaps > 0 ? `${gaps === st.length ? (gaps === 1 ? 'Your test is' : 'Your tests are') : `${gaps} of your ${st.length} tests ${gaps === 1 ? 'is' : 'are'}`} below the target for your grade, so the plan trains ${gaps === 1 ? 'it' : 'them'}.` : 'Your tests meet the target for your grade.',
     })
+  } else if (all.length > 0) {
+    out.push({ key: 'strength', title: 'Your strength', text: 'Your tests show your level but do not change the plan. Add a weighted pull-up or max hang and the plan will train your weak spots.' })
   } else {
-    out.push({ key: 'strength', title: 'Your strength', text: 'Add your strength tests in your climbing profile and the plan will use them.' })
+    out.push({ key: 'strength', title: 'Your strength', text: 'Add your strength tests in your profile and the plan will use them.' })
   }
 
   const rawInj = inputs?.profile?.injuries ?? []

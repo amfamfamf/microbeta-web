@@ -29,37 +29,109 @@ export interface StrengthTests {
   pullup_1rm_added_kg?: number | null
   finger_hang_s?: number | null
   finger_1rm_added_kg?: number | null
+  /** v1.53: campus board max reach, ladder level 0–8. */
+  campus_level?: number | null
+  /** v1.53: the V grade you can finish 4x4s at, 0–12. */
+  four_by_four_grade?: number | null
+  /** v1.53: repeaters (7 s on, 3 s off, 20 mm) reps to failure. */
+  repeaters_reps?: number | null
   tested_at?: string | null
 }
 
-export type TestField = 'hang1rm' | 'pullup1rm'
+export type TestField = 'pullup1rm' | 'pullupsMax' | 'hang1rm' | 'campus' | 'fourByFour' | 'repeaters'
+/** The four areas the grade estimate uses (contract v1.53). Aerobic and rope tests are not asked. */
+export type TestArea = 'general' | 'max' | 'power' | 'power_endurance'
+export const TEST_AREAS: { area: TestArea; label: string }[] = [
+  { area: 'general', label: 'General strength' },
+  { area: 'max', label: 'Max strength' },
+  { area: 'power', label: 'Power' },
+  { area: 'power_endurance', label: 'Power endurance' },
+]
+/** Campus board ladder levels (v1.53); `campus_level` is the number. */
+export const CAMPUS_LEVELS = ['Below the ladder', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8 small rungs', '1-6-9']
+export interface TestDef {
+  field: TestField
+  key: Exclude<keyof StrengthTests, 'tested_at'>
+  area: TestArea
+  /** 'load' = added weight (kg or lb), scored as a % of body weight; 'count' = a whole number. */
+  kind: 'seconds' | 'count' | 'load'
+  lo: number
+  hi: number
+  label: string
+  how: string
+  /** A fixed list of answers (value, words) instead of a number box. */
+  options?: [string, string][]
+}
 /**
- * The tests the form shows and writes (v1.41, 2026-12-02): only the two 1RM tests, finger hang first. Each value is
- * added kg (negative = assisted), scored against body weight: (weight + added) ÷ weight. The other v1.31 keys stay in
- * `StrengthTests` for reading old rows, but the web never writes them (`LEGACY_TEST_KEYS`).
+ * The tests the form shows and writes (v1.53, 2026-12-17): six bouldering tests in four areas. A weighted test's value
+ * is added kg (negative = assisted), scored against body weight: (weight + added) ÷ weight. The v1.31 keys the form no
+ * longer asks (`LEGACY_TEST_KEYS`) are never written.
  */
-export const TESTS: { field: TestField; key: Exclude<keyof StrengthTests, 'tested_at'>; kind: 'seconds' | 'count' | 'load'; lo: number; hi: number; label: string; how: string }[] = [
-  {
-    field: 'hang1rm',
-    key: 'finger_1rm_added_kg',
-    kind: 'load',
-    lo: -50,
-    hi: 150,
-    label: '1 rep max hang (20mm edge, 7 seconds)',
-    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added (use a minus number if you used assistance).',
-  },
+export const TESTS: TestDef[] = [
   {
     field: 'pullup1rm',
     key: 'pullup_1rm_added_kg',
+    area: 'general',
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: '1 rep max pull-up',
-    how: 'One strict pull-up with the most weight you can add (use a minus number if you used assistance).',
+    label: 'Weighted pull-up, 1 rep max: added weight',
+    how: 'One strict pull-up with the most weight you can add. Enter the weight you added (use a minus number if you used assistance).',
+  },
+  {
+    field: 'pullupsMax',
+    key: 'pullups_max',
+    area: 'general',
+    kind: 'count',
+    lo: 0,
+    hi: 60,
+    label: 'Max pull-ups, body weight only',
+    how: 'The most strict pull-ups you can do in a row.',
+  },
+  {
+    field: 'hang1rm',
+    key: 'finger_1rm_added_kg',
+    area: 'max',
+    kind: 'load',
+    lo: -50,
+    hi: 150,
+    label: 'Max hang (20mm edge, 7 seconds): added weight',
+    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added (use a minus number if you used assistance).',
+  },
+  {
+    field: 'campus',
+    key: 'campus_level',
+    area: 'power',
+    kind: 'count',
+    lo: 0,
+    hi: 8,
+    label: 'Campus board max reach',
+    how: 'The hardest ladder you can reach on the campus board.',
+    options: [['', 'Not tested'], ...CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string])],
+  },
+  {
+    field: 'fourByFour',
+    key: 'four_by_four_grade',
+    area: 'power_endurance',
+    kind: 'count',
+    lo: 0,
+    hi: 12,
+    label: '4x4: the V grade you can finish',
+    how: 'Four problems, four times, with little rest. Enter the number of the V grade (7 for V7).',
+  },
+  {
+    field: 'repeaters',
+    key: 'repeaters_reps',
+    area: 'power_endurance',
+    kind: 'count',
+    lo: 0,
+    hi: 60,
+    label: 'Repeaters, body weight only: reps to failure',
+    how: 'Hang a 20 mm edge for 7 s, rest 3 s, and repeat. Enter how many hangs you finish.',
   },
 ]
-/** v1.31 keys the plan rules ignore since v1.41: never written by the web. */
-export const LEGACY_TEST_KEYS = ['bar_hang_s', 'lsit_s', 'pullups_max', 'finger_hang_s'] as const
+/** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
+export const LEGACY_TEST_KEYS = ['bar_hang_s', 'lsit_s', 'finger_hang_s'] as const
 /** v1.32: sets the strength targets. null = not set. */
 export type Sex = 'male' | 'female'
 
@@ -97,7 +169,7 @@ export interface ProfileForm {
   /** '' = not set. */
   sex: '' | Sex
   injuries: { area: Area; side: Side; status: Status; severity: Severity; note: string }[]
-  /** The two 1RM tests, as typed, in the form's units. */
+  /** The six tests, as typed, in the form's units. */
   tests: Record<TestField, string>
 }
 
@@ -137,7 +209,7 @@ const massKg = (s: string, units: Units): number | null | 'bad' => {
 }
 const massText = (kg: number | null | undefined, units: Units) => (kg == null ? '' : String(r1(units === 'metric' ? kg : kg / KG_PER_LB)))
 
-const emptyTests = (): Record<TestField, string> => ({ hang1rm: '', pullup1rm: '' })
+const emptyTests = (): Record<TestField, string> => Object.fromEntries(TESTS.map((t) => [t.field, ''])) as Record<TestField, string>
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
   return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', sex: '', injuries: [], tests: emptyTests() }
@@ -263,15 +335,14 @@ export function pctOfBodyweight(f: ProfileForm, field: TestField): string | null
  * The columns the web writes to `profiles` (2026-12-01): everything but `injuries`. Injuries live in Recovery (the
  * backend's injuries table feeds the plan rules), so a profile save never touches profiles.injuries.
  */
-export function profileUpsert(row: ProfileRow): Omit<ProfileRow, 'injuries' | 'height_cm' | 'wingspan_cm'> {
-  // 2026-12-01: injuries live in Recovery; height and wingspan are no longer asked (nothing uses them). The columns
-  // stay, untouched by this upsert. strength_tests is one jsonb value: an upsert replaces it, so keys left out here
-  // (the v1.41 legacy tests) are gone from it after the user's next save.
-  const { injuries: _i, height_cm: _h, wingspan_cm: _w, ...rest } = row
+export function profileUpsert(row: ProfileRow): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
+  // Injuries live in Recovery (never sent). Height is saved again since 2026-12-17 (the plan targets scale with it);
+  // wingspan is still not asked, so its column stays untouched. strength_tests is one jsonb value: an upsert replaces
+  // it, so keys left out here (the legacy tests) are gone from it after the user's next save.
+  const { injuries: _i, wingspan_cm: _w, ...rest } = row
   void _i
-  void _h
   void _w
-  // v1.41: only the two 1RM keys (and tested_at) go out, whatever the row holds.
+  // Only the six current keys (and tested_at) go out, whatever the row holds.
   if (rest.strength_tests) {
     const t: StrengthTests = { ...rest.strength_tests }
     for (const k of LEGACY_TEST_KEYS) delete t[k]

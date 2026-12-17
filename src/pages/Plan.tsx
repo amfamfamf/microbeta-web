@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { planTabStore } from '../lib/recoveryView'
-import { ClimbingProfile, StrengthBadge } from '../components/ClimbingProfile'
+import { StrengthBadge } from '../components/ClimbingProfile'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
-import { loadDrills, makePlan } from '../lib/api'
+import { loadDrills } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
@@ -14,10 +14,10 @@ import type { Drill } from '../lib/drills'
 
 /**
  * Training plan `/plan` (contract v1.29 §2, v1.39 auto-rebuild): the newest `training_plans` row.
- * - No plan yet: the page IS the climbing profile form, ending in "Make my plan" (saves the profile, then POST /plans).
- * - With a plan: the server rebuilds it whenever an input changes, so there is no "make a new plan" button. After a
- *   save in "Edit climbing profile" the page calls POST /plans at once ("Updating your plan…") and shows the result;
- *   a rebuild from elsewhere (a new climb, an injury) arrives over Realtime.
+ * - No plan yet: a card that links to the Profile page (`/account`); saving the profile there builds the first plan.
+ * - With a plan: the server rebuilds it whenever an input changes, so there is no "make a new plan" button. The profile
+ *   is edited on the Profile page, which calls POST /plans after a save; a rebuild from elsewhere (a new climb, an
+ *   injury, a save on another device) arrives here over Realtime.
  * - Top: one line saying the plan is personalized; then one pill per kind of session (Project, Kilter, Footwork drills,
  *   Strength…), each opening to its breakdown with "2× a week"; last, "Why this plan fits you". No warnings here: Recovery owns them.
  */
@@ -28,9 +28,6 @@ export function Plan() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const [feedback, setFeedback] = useState(false)
-  const [editing, setEditing] = useState(false)
-  /** What the edit sheet's bar says after a save. */
-  const [savedNote, setSavedNote] = useState('Saved.')
   const viewed = useRef<string | null>(null)
   const [drills, setDrills] = useState<Map<string, Drill>>(new Map())
   const [healed, setHealed] = useState(false)
@@ -102,15 +99,7 @@ export function Plan() {
     )
   if (row === undefined) return <Spinner label="Loading your plan…" />
 
-  /** POST /plans ("build it now") and show the result. Throws (with a message) when it fails. */
-  const buildNow = async () => {
-    const { plan_id, plan } = await makePlan(session!.access_token)
-    logEvent('plan_made', { status: plan.status, days: plan.days_per_week, source: plan.text_source })
-    setRow((prev) => (prev?.id === plan_id ? prev && { ...prev, plan } : { id: plan_id, plan, created_at: new Date().toISOString() }))
-    setNonce((n) => n + 1) // the POST answer has no `inputs`: read the row again for the "why"
-  }
-
-  // First visit: a friendly start. The CTA opens the climbing profile; saving it builds the first plan.
+  // First visit: a friendly start. The CTA opens the Profile page; saving it there builds the first plan.
   if (!row)
     return (
       <div className="stack plan-page">
@@ -118,28 +107,10 @@ export function Plan() {
         <div className="card center-text empty-card">
           <h2>Your training plan starts here</h2>
           <p className="muted">Tell us your grade and how often you climb. We’ll build a week of sessions around you.</p>
-          <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+          <Link className="btn" to="/account">
             Fill in your climbing profile
-          </button>
+          </Link>
         </div>
-        {editing && (
-          <Sheet title="Climbing profile" className="profile-sheet" onClose={() => setEditing(false)}>
-            <ClimbingProfile
-              uid={uid}
-              submitLabel="Save and make my plan"
-              busyLabel="Making your plan…"
-              onSaved={async () => {
-                try {
-                  await buildNow()
-                  setEditing(false)
-                  window.scrollTo({ top: 0 })
-                } catch (e) {
-                  throw new Error(`Your profile is saved, but the plan was not made: ${e instanceof Error ? e.message : 'try again.'} It also appears here by itself within a minute.`, { cause: e })
-                }
-              }}
-            />
-          </Sheet>
-        )}
       </div>
     )
 
@@ -243,17 +214,9 @@ export function Plan() {
                   ))}
                 </ul>
               )}
-              <button
-                type="button"
-                className="btn small ghost plan-why-cta"
-                aria-haspopup="dialog"
-                onClick={() => {
-                  setSavedNote('Saved.')
-                  setEditing(true)
-                }}
-              >
+              <Link className="btn small ghost plan-why-cta" to="/account">
                 Edit climbing profile
-              </button>
+              </Link>
             </li>
             {why.filter((w) => w.key === 'injuries').map((w) => (
               <li key={w.key}>
@@ -292,27 +255,6 @@ export function Plan() {
         </button>
       </div>
       {openDrill && <DrillSheet drill={openDrill.drill} note={openDrill.note} onClose={() => setOpenDrill(null)} />}
-      {editing && (
-        <Sheet title="Climbing profile" className="profile-sheet" onClose={() => setEditing(false)}>
-          <ClimbingProfile
-            uid={uid}
-            submitLabel="Save and update plan"
-            busyLabel="Updating your plan…"
-            strength={strength}
-            onSaved={async () => {
-              // v1.39: the save queues a rebuild by itself; POST /plans now shows it at once. If that fails, the
-              // rebuild still lands within a minute (Realtime brings it here).
-              try {
-                await buildNow()
-                setSavedNote('Saved. Your plan is up to date.')
-              } catch {
-                setSavedNote('Saved. Your plan updates within a minute.')
-              }
-            }}
-            done={<span className="ok">{savedNote}</span>}
-          />
-        </Sheet>
-      )}
       {feedback && (
         <FeatureRequestSheet
           kind="plan"
