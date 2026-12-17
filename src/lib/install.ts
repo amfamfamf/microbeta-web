@@ -29,6 +29,7 @@ export const isStandalone = (e: Pick<InstallEnv, 'displayStandalone' | 'navStand
 
 /** iPhone, iPod, or iPad (iPadOS says "Macintosh" but has a touch screen). */
 export function isIOS(e: Pick<InstallEnv, 'ua' | 'platform' | 'maxTouchPoints'>): boolean {
+  if (/Android/i.test(e.ua)) return false // a touch device that says MacIntel but is Android (emulators)
   return /iPhone|iPad|iPod/.test(e.ua) || (e.platform === 'MacIntel' && (e.maxTouchPoints ?? 0) > 1)
 }
 

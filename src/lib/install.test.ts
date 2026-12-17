@@ -25,6 +25,9 @@ test('iOS Safari vs other iOS browsers', () => {
   // iPadOS Safari says "Macintosh" but has touch.
   assert.equal(isIOSSafari({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 5 }), true)
   assert.equal(isIOSSafari({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 0 }), false)
+  // An Android UA is never iOS, even if the platform string says MacIntel.
+  assert.equal(isIOSSafari({ ua: ANDROID_CHROME, platform: 'MacIntel', maxTouchPoints: 5 }), false)
+  assert.equal(installMode({ ua: ANDROID_CHROME, platform: 'MacIntel', maxTouchPoints: 5, canPrompt: true }), 'android')
 })
 
 test('installMode: phones in a browser tab only', () => {
