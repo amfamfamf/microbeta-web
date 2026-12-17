@@ -968,8 +968,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ### Profile page (2026-12-17, `/account`, `ClimbingProfile` inline; contract v1.29 §1, v1.53)
 - The rightmost tab (tab label still "Account"; page title "Profile"). The climbing profile is inline, not a sheet.
-  Order: Climbing, Body type, Strength (three `.card.profile-section`, h2 18/24), the link "Injuries are in Recovery plan →",
-  then the Google account card, the settings card (ready notice, Give feedback) and Sign out.
+  Order and details: see "Simplified layout" below (hero grade, About you, Strength areas, settings list).
   /profile redirects here. Training plan has no profile sheet: its "Edit climbing profile" button and its first-visit
   card ("Fill in your climbing profile") are links to /account.
 - AUTOSAVE (2026-12-17; no Save button, no sticky bar). A change saves 800 ms after the last one; leaving a field (blur)
@@ -980,34 +979,35 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   `tested_at` moves only when a test value changes. The units toggle changes the display only (no save until the next edit).
 - Plan rebuild: once the inputs have settled 2 s after the last save, POST /plans runs, only when a plan input changed
   (`planInputsKey`: grade, days, height, weight, sex, the six tests; not `tested_at`) and a grade or days exist, never
-  twice at once. If it fails the plan still updates within a minute (server). Without a grade or days the Climbing card says
+  twice at once. If it fails the plan still updates within a minute (server). Without a grade or days the About you card says
   "Add your grade or days a week to get a training plan." This is also how a new user gets a first plan.
-- Save status: a quiet 13 px line in the header of the card last edited (`.save-status`, `role=status`): "Saving…",
+- Save status: ONE quiet 13 px line at the top of the page (`.save-status`, `role=status`): "Saving…",
   "Updating your plan…", "Saved" (+ " · Plan updated" / " · Your plan updates within a minute"), or "Could not save. Retry".
-- Whole numbers only: height, weight, added weight, reps and levels are whole (inputmode numeric; the added-weight boxes use
-  the full keyboard so an assisted minus can be typed). On blur a decimal is rounded and an out-of-range value is clamped to
+- Whole numbers only: height, weight, added weight, reps and levels are whole (inputmode numeric everywhere; assisted weights use the
+  "Assisted" switch, so no minus key is needed). On blur a decimal is rounded and an out-of-range value is clamped to
   the field's range, and the box shows that value (`normalizeForm`, tested). Text that is not a number clears. No number
   errors. Imperial height carries inches (6 ft 14 in → 7 ft 2 in) and clamps to 3 ft 3 in – 7 ft 7 in. Weights round in the
   user's unit (160.4 lb → 160 lb).
-- Climbing: "Hardest grade you can currently send in 1 session" (VB–V17 select) and "Days a week you climb" (seven
-  `.day-btn`, radiogroup).
-- Body type: units chips "cm, kg" / "ft, lb" in the header (default ft/lb for US English; remembered as `ss-units`;
-  switching converts every value). Height (cm, or ft + in) and Weight on one row, then Sex (Not set / Male / Female).
-  Each field has one short muted helper line directly under its title, above the box (`.field-hint`, `aria-describedby`; one line
-  at 375 px): Height "Taller climbers need less finger strength."; Weight "Strength is scored as a % of body weight."; Sex
-  "Women are more flexible; we compare by sex." The fields stack full width (not side by side). Every `Field` with a hint now
-  shows it under its title (the grade select, the campus list too).
-- Strength: at the top the estimated boulder grade (`.grade-est`: grade 28/32 bold `--accent`, "Estimated boulder grade",
-  "From 3 of 4 areas. It updates as you edit."), from the current plan's `plan.grade_estimate`; without one, "Fill in any
-  test below…". Then the tests grouped by area (`.strength-area`, h3 with the area's grade on the right when
-  rated): General strength (weighted pull-up, max pull-ups), Max strength (max hang), Power (campus board max reach, a
-  list of ladder levels), Power endurance (4x4 V grade, repeaters reps). No aerobic or rope tests. `TESTS` in
-  `lib/profile.ts` (tested). A weighted test asks for the ADDED weight (kg/lb, negative = assisted) and shows the live
-  added % beside the box: added weight ÷ body weight, whole %, without the climber's own weight: 100 lb on 160 lb =
-  "63% of body weight" (not 163%); assisted shows a minus ("-10% of body weight"). Without a weight: "Add your weight in
-  Body type to see the % of body weight." Display only: the plan still scores (body + added) ÷ body. Targets and badges use
-  the same form: "Target for your grade: +20%" (`strengthTarget`, tested). Other tests are whole numbers. `tested_at` moves to today when any test value changes. `strength_tests` is one jsonb value: a save replaces it; the v1.31 keys the form never asks
-  (`LEGACY_TEST_KEYS`) are stripped.
+- Simplified layout (2026-12-17), top to bottom: (1) one quiet save status line, right aligned (`.profile-status`, always
+  reserves its height); (2) the hero card (`.profile-hero`): the estimated boulder grade big (34/38 bold `--accent`),
+  "Estimated boulder grade", "Based on 3 of 4 areas" (from `plan.grade_estimate`; none yet: "Test an area below to see it.");
+  (3) "About you" card: units chips "cm, kg" / "ft, lb" in the header, "Hardest grade you can send in a session" (VB–V17
+  select), "Days a week you climb" (seven `.day-btn`), Height (cm, or ft + in) and Weight side by side, Sex (Not set / Male /
+  Female), then ONE muted line: no grade or days → "Add your grade or days a week to get a training plan."; no weight → "Add
+  your weight to score your lifts."; else "Height and sex tune your targets. Weight scores your lifts." No per-field helper
+  lines. (4) "Strength" card: "Optional. Test any area to sharpen your estimate." then four collapsible area rows
+  (`.area-head`, 52 px, one open at a time, `aria-expanded`): General strength, Max strength, Power, Power endurance, each
+  with its state on the right ("V5" in `--accent` when rated, "Entered", or "Not tested") and a chevron. Opening a row shows
+  its tests (`TESTS` in `lib/profile.ts`: weighted pull-up and max pull-ups; max hang; campus board list; 4x4 grade and
+  repeaters). Each test is its short label plus a "?" button (28 px, `aria-expanded`) that opens the how-to text. (5) the
+  Recovery link. Below: one settings card (`.account-list`): Google name + email, ready notice, Give feedback, Sign out.
+- Weighted tests (pull-up, max hang): a − / + stepper (5 lb or kg per tap, 40 px buttons) around a whole-number box, an
+  "Assisted" checkbox for a minus value (so the number pad is enough; `splitAdded` / `joinAdded` / `stepAdded`, tested), and
+  the live added % beside it ("27% of body weight"; assisted "-30%"); no weight: "Add your weight to see % of body weight."
+  Other numbers use inputmode numeric boxes; the campus board is a list of ladder levels.
+- No aerobic or rope tests. A test's value is added kg (negative = assisted), scored by the plan as (weight + added) ÷ weight;
+  the page shows added ÷ weight. `tested_at` moves to today when any test value changes. `strength_tests` is one jsonb value:
+  a save replaces it; the v1.31 keys the form never asks (`LEGACY_TEST_KEYS`) are stripped.
 - Strength badge (v1.39 `plan.strength`) under each test with a value: "V8 1RM pull-up strength" (`--accent`), "Stronger
   than about 90% of climbers", a muted "Target for your grade: …" (`strengthChip`, tested). Only the two weighted tests
   set the plan's gaps; the plan page's "Your strength" line counts only those.
