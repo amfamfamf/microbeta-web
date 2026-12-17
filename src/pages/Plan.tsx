@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { planTabStore } from '../lib/recoveryView'
 import { StrengthBadge } from '../components/ClimbingProfile'
 import { startUnits } from '../lib/units'
-import { BlockBar, FeltChips, LoadChart, RetestCard } from '../components/PlanBlock'
+import { BlockChart, RetestCard } from '../components/PlanBlock'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
-import { loadDrills, loadWeeks, makePlan, scoreStrength } from '../lib/api'
-import { applyFelt, applyStatus, currentWeek, hasBlock, latestLogs, logKey, restDays, retestDone, sizeLabel, todayIndex, weekdayOf, type Felt, type LoadWeek, type LogStatus, type SessionLogRow } from '../lib/block'
+import { loadDrills, makePlan, scoreStrength } from '../lib/api'
+import { currentWeek, hasBlock, restDays, retestDone, todayIndex, weekdayOf, sizeLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
@@ -46,39 +46,14 @@ export function Plan() {
     flipped.current = true
     setHealed((v) => !v)
   }
-  // The 8-week block (v1.56): the week on screen (null = this week), the session log, the load chart, the retest.
+  // The 8-week block (v1.56): the week on screen (null = this week) and the retest.
   const [weekSel, setWeekSel] = useState<number | null>(null)
-  const [logs, setLogs] = useState<Map<string, SessionLogRow>>(new Map())
-  const [undo, setUndo] = useState<Map<string, SessionLogRow | null>>(new Map())
-  const [logError, setLogError] = useState<string | null>(null)
-  const [load, setLoad] = useState<LoadWeek[]>([])
-  const [toggled, setToggled] = useState<Set<string>>(new Set())
   const [retest, setRetest] = useState<{ before: Record<string, number | string | null> | null; after: Record<string, number | string | null> | null; gradeBefore: string | null; gradeAfter: string | null } | null>(null)
   const [nextBlock, setNextBlock] = useState<'idle' | 'busy' | 'error'>('idle')
   const token = session!.access_token
   const planId = row?.id
   const blockOn = !!row && hasBlock(row.plan)
   const startedOn = row?.plan.block?.started_on
-  const loadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const refreshLoad = () => {
-    if (!planId) return
-    if (loadTimer.current) clearTimeout(loadTimer.current)
-    loadTimer.current = setTimeout(() => void loadWeeks(token, planId).then(setLoad, () => {}), 500)
-  }
-  useEffect(() => {
-    if (!blockOn || !planId) return
-    let live = true
-    let q = requireSupabase().from('session_logs').select('plan_id, week, session_index, status, rpe, felt, logged_at').order('logged_at', { ascending: true }).limit(500)
-    if (startedOn) q = q.eq('block_started_on', startedOn) // v1.56: every log of this block, whatever plan it was written on
-    void q.then((t) => {
-      if (live && !t.error) setLogs(latestLogs((t.data ?? []) as SessionLogRow[]))
-    })
-    void loadWeeks(token, planId).then((w) => live && setLoad(w), () => {})
-    return () => {
-      live = false
-      if (loadTimer.current) clearTimeout(loadTimer.current)
-    }
-  }, [blockOn, planId, startedOn, token])
   const [openDrill, setOpenDrill] = useState<{ drill: Drill; note: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -202,59 +177,6 @@ export function Plan() {
     setTabDay(key)
     planTabStore.set(uid, key)
   }
-  // Session log: optimistic. The card changes at once; a failed write puts it back. Undo restores what was there before.
-  const writeLog = (r: SessionLogRow) =>
-    requireSupabase()
-      .from('session_logs')
-      .upsert({ user_id: uid, plan_id: row.id, week: r.week, session_index: r.session_index, status: r.status, felt: r.felt}, { onConflict: 'user_id,plan_id,week,session_index' })
-      .then(({ error }) => {
-        if (error) throw new Error('log failed')
-      })
-  const setLog = (key: string, r: SessionLogRow | null) =>
-    setLogs((m) => {
-      const n = new Map(m)
-      if (r) n.set(key, r)
-      else n.delete(key)
-      return n
-    })
-  const act = (week: number, idx: number, make: (prev: SessionLogRow | undefined) => SessionLogRow) => {
-    const key = logKey(week, idx)
-    const prev = logs.get(key)
-    const next = make(prev)
-    setUndo((m) => new Map(m).set(key, prev ?? null))
-    setLog(key, next)
-    setLogError(null)
-    writeLog(next).then(refreshLoad, () => {
-      setLog(key, prev ?? null)
-      setUndo((m) => {
-        const n = new Map(m)
-        n.delete(key)
-        return n
-      })
-      setLogError('Could not save that. Check your connection and try again.')
-    })
-  }
-  const undoLog = (week: number, idx: number) => {
-    const key = logKey(week, idx)
-    const prev = undo.get(key)
-    if (prev === undefined) return
-    const cur = logs.get(key)
-    setLog(key, prev)
-    setUndo((m) => {
-      const n = new Map(m)
-      n.delete(key)
-      return n
-    })
-    const done = prev
-      ? writeLog(prev)
-      : requireSupabase().from('session_logs').delete().eq('plan_id', row.id).eq('week', week).eq('session_index', idx).then(({ error }) => {
-          if (error) throw new Error('log failed')
-        })
-    done.then(refreshLoad, () => {
-      setLog(key, cur ?? null)
-      setLogError('Could not undo that. Try again.')
-    })
-  }
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!d || !active) return
@@ -302,39 +224,20 @@ export function Plan() {
               {nextBlock === 'error' && <p className="muted small">We could not build it. Try again in a moment.</p>}
             </section>
           )}
-          <BlockBar weeks={weeks} current={cur.over ? weeks.length : cur.week} selected={weekNo} onSelect={(w) => setWeekSel(w)} />
+          <BlockChart weeks={weeks} startedOn={startedOn} current={cur.over ? weeks.length : cur.week} selected={weekNo} onSelect={(w) => setWeekSel(w)} />
           <section className="plan-week" aria-label={`Week ${weekNo} sessions`}>
             {weekSessions.some((x) => x.kind !== 'rest') ? (
               weekSessions
                 .filter((x) => x.kind !== 'rest')
                 .sort((a, b) => a.day - b.day)
                 .map((x) => {
-                  const idx = x.day - 1
-                  const key = logKey(weekNo, idx)
-                  const isToday = !cur.over && weekNo === cur.week && todayIndex(new Date()) === idx
-                  const expanded = (isToday && !toggled.has(key)) || (!isToday && toggled.has(key))
-                  return (
-                    <DayCard
-                      key={key}
-                      s={x}
-                      log={logs.get(key)}
-                      canUndo={undo.has(key)}
-                      expanded={expanded}
-                      today={isToday}
-                      drills={drills}
-                      onDrill={setOpenDrill}
-                      onToggle={() => setToggled((t) => { const n = new Set(t); if (n.has(key)) n.delete(key); else n.add(key); return n })}
-                      onStatus={(st) => act(weekNo, idx, (p) => applyStatus(p, weekNo, idx, st))}
-                      onFelt={(f) => act(weekNo, idx, (p) => applyFelt(p ?? applyStatus(undefined, weekNo, idx, 'done'), f))}
-                      onUndo={() => undoLog(weekNo, idx)}
-                    />
-                  )
+                  const isToday = !cur.over && weekNo === cur.week && todayIndex(new Date()) === x.day - 1
+                  return <DayCard key={x.day} s={x} today={isToday} drills={drills} onDrill={setOpenDrill} />
                 })
             ) : (
               <p className="muted">No training days this week.</p>
             )}
             {restDays(weekSessions) && <p className="muted small plan-rest">Rest: {restDays(weekSessions)}</p>}
-            {logError && <p className="muted small" role="status">{logError}</p>}
           </section>
           {retestWeek?.retest && (
             <RetestCard
@@ -348,7 +251,6 @@ export function Plan() {
               units={startUnits(uid)}
             />
           )}
-          <LoadChart weeks={load} current={cur.over ? weeks.length : cur.week} />
         </>
       )}
 
@@ -536,50 +438,26 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
 }
 
 /**
- * One day of a block week (v1.56): weekday, title, size and length; a one-tap Done / Skipped, then "How did it feel?"
- * (Easy / OK / Hard) once done, and Undo. The open session ("Climb with friends, no plan") is dashed and has no exercises.
+ * One day of a block week (v1.56): weekday, title, size and length, then every exercise (always open). The open session
+ * ("Climb with friends, no plan") is dashed and has no exercises.
  */
-function DayCard({ s, log, canUndo, expanded, today, drills, onDrill, onToggle, onStatus, onFelt, onUndo }: {
-  s: PlanSession
-  log: SessionLogRow | undefined
-  canUndo: boolean
-  expanded: boolean
-  today: boolean
-  drills: Map<string, Drill>
-  onDrill: (d: { drill: Drill; note: string }) => void
-  onToggle: () => void
-  onStatus: (st: LogStatus) => void
-  onFelt: (f: Felt) => void
-  onUndo: () => void
-}) {
+function DayCard({ s, today, drills, onDrill }: { s: PlanSession; today: boolean; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
   const open = s.kind === 'open'
   const size = sizeLabel(s)
-  const hasBlocks = s.blocks.length > 0
   return (
-    <div className={'card plan-day day-card' + (open ? ' open-session' : '') + (log?.status === 'done' ? ' is-done' : '') + (log?.status === 'skipped' ? ' is-skipped' : '')}>
-      <button type="button" className="day-head" aria-expanded={hasBlocks ? expanded : undefined} disabled={!hasBlocks} onClick={onToggle}>
-        <span className="day-name">{weekdayOf(s)}{today ? ' · Today' : ''}</span>
+    <div className={'card plan-day day-card' + (open ? ' open-session' : '')}>
+      <div className="day-head">
+        <span className="day-name">
+          {weekdayOf(s)}
+          {today ? ' · Today' : ''}
+        </span>
         <span className="day-title">{s.title}</span>
         <span className="day-meta">
           {size && <span className={`size-pill size-${s.size}`}>{size}</span>}
           {!open && <span className="muted small">{sessionLength(s)}</span>}
         </span>
-      </button>
-      <div className="log-row" role="group" aria-label={`Log ${s.title}`}>
-        <button type="button" className={'chip' + (log?.status === 'done' ? ' on' : '')} aria-pressed={log?.status === 'done'} onClick={() => onStatus('done')}>
-          Done
-        </button>
-        <button type="button" className={'chip' + (log?.status === 'skipped' ? ' on' : '')} aria-pressed={log?.status === 'skipped'} onClick={() => onStatus('skipped')}>
-          Skipped
-        </button>
-        {canUndo && (
-          <button type="button" className="link-btn" onClick={onUndo}>
-            Undo
-          </button>
-        )}
       </div>
-      {log?.status === 'done' && <FeltChips value={log.felt} onPick={onFelt} />}
-      {hasBlocks && expanded && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />}
+      {s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />}
     </div>
   )
 }

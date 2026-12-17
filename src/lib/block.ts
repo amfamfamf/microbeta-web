@@ -59,51 +59,75 @@ export function restDays(sessions: PlanSession[]): string {
   return sessions.filter((s) => s.kind === 'rest').sort((a, b) => a.day - b.day).map(weekdayOf).join(', ')
 }
 
-// ── Session log (table `session_logs`) ──────────────────────────────────────────────────────────────────────────
+// ── Planned load by area (the block chart) ─────────────────────────────────────────────────────────────────────
 
-export type LogStatus = 'done' | 'skipped'
-export type Felt = 'easy' | 'ok' | 'hard'
-export interface SessionLogRow {
-  plan_id?: string
-  week: number
-  session_index: number
-  status: LogStatus
-  rpe?: number | null
-  felt: Felt | null
-  logged_at?: string
+export type LoadArea = 'finger' | 'pulling' | 'power' | 'endurance' | 'technique'
+export const LOAD_AREAS: { key: LoadArea; label: string }[] = [
+  { key: 'finger', label: 'Finger strength' },
+  { key: 'pulling', label: 'Pulling strength' },
+  { key: 'power', label: 'Power' },
+  { key: 'endurance', label: 'Power endurance' },
+  { key: 'technique', label: 'Technique + core' },
+]
+/** Which area an exercise trains (by id). Unknown ids count as technique + core. Prefer the backend's per-area load once it sends one. */
+const AREA_OF: Record<string, LoadArea> = {
+  hangboard: 'finger',
+  dead_hangs: 'finger',
+  board_climbing: 'finger',
+  limit_crimp: 'finger',
+  retest_finger: 'finger',
+  weighted_pullups: 'pulling',
+  light_weighted_pullups: 'pulling',
+  pullups: 'pulling',
+  lockoffs: 'pulling',
+  scap_pulls: 'pulling',
+  retest_pullup: 'pulling',
+  retest_pullups_max: 'pulling',
+  projecting: 'power',
+  limit_moves: 'power',
+  campus_ladders: 'power',
+  dyno_practice: 'power',
+  four_by_four: 'endurance',
+  six_in_six: 'endurance',
+  interval_boulders: 'endurance',
 }
-export const FELT_LABEL: Record<Felt, string> = { easy: 'Easy', ok: 'OK', hard: 'Hard' }
-export const logKey = (week: number, sessionIndex: number) => `${week}:${sessionIndex}`
+export const areaOfExercise = (id: string): LoadArea => AREA_OF[id] ?? 'technique'
 
-/** The newest log per (week, session) wins (logs of earlier plans in the same block count). */
-export function latestLogs(rows: SessionLogRow[]): Map<string, SessionLogRow> {
-  const out = new Map<string, SessionLogRow>()
-  for (const r of [...rows].sort((a, b) => (a.logged_at ?? '').localeCompare(b.logged_at ?? ''))) out.set(logKey(r.week, r.session_index), r)
-  return out
+const SIZE_POINTS = { big: 3, medium: 2, light: 1 } as const
+export type WeekLoad = { total: number; areas: Record<LoadArea, number> }
+/**
+ * A week's planned load split by area. Each session weighs its size points (big 3, medium 2, light 1) times the week's
+ * volume (the backend's own `week.load`, so the bar heights match it); the session's share goes to the areas of its
+ * exercises in proportion to their sets. A session without exercises (the open session) counts as technique.
+ */
+export function weekLoad(w: Pick<PlanWeek, 'volume' | 'sessions'>): WeekLoad {
+  const areas: Record<LoadArea, number> = { finger: 0, pulling: 0, power: 0, endurance: 0, technique: 0 }
+  let total = 0
+  for (const s of w.sessions) {
+    if (s.kind === 'rest') continue
+    const pts = (s.size ? SIZE_POINTS[s.size] : 2) * (w.volume || 1)
+    total += pts
+    const weights = s.blocks.map((b) => ({ a: areaOfExercise(b.exercise_id), n: Math.max(1, Number(b.sets) || 1) }))
+    const sum = weights.reduce((t, x) => t + x.n, 0)
+    if (sum === 0) areas.technique += pts
+    else for (const x of weights) areas[x.a] += (pts * x.n) / sum
+  }
+  return { total, areas }
 }
-
-/** Done / Skipped taps: tapping the status that is already on keeps it (use Undo to take it back). Skipped drops the feeling. */
-export function applyStatus(prev: SessionLogRow | undefined, week: number, sessionIndex: number, status: LogStatus): SessionLogRow {
-  return { ...prev, week, session_index: sessionIndex, status, felt: status === 'done' ? (prev?.felt ?? null) : null }
+/** Load change of each week against the previous one, in whole percent (null for week 1 or when the previous load is 0). */
+export function loadChanges(loads: { total: number }[]): (number | null)[] {
+  return loads.map((l, i) => (i === 0 || loads[i - 1].total <= 0 ? null : Math.round(((l.total - loads[i - 1].total) / loads[i - 1].total) * 100)))
 }
-export const applyFelt = (prev: SessionLogRow, felt: Felt): SessionLogRow => ({ ...prev, status: 'done', felt })
-
-// ── Weekly load (GET /plans/load) ───────────────────────────────────────────────────────────────────────────────
-
-export interface LoadWeek {
-  week: number
-  planned: number
-  done: number
-  skipped: number
-  load: number
-  spike: boolean
-}
-export const SPIKE_NOTE = 'This week is much harder than the last two. Keep the next one lighter.'
-
-/** Bar heights as 0..1 of the tallest planned or actual load (so planned and done share one scale). */
-export function loadScale(weeks: LoadWeek[]): { week: number; planned: number; load: number; spike: boolean }[] {
-  const max = Math.max(0.0001, ...weeks.map((w) => Math.max(w.planned, w.load)))
-  return weeks.map((w) => ({ week: w.week, planned: w.planned / max, load: w.load / max, spike: w.spike }))
+/** "+12%", "−40%", "0%". */
+export const changeText = (pct: number): string => (pct > 0 ? `+${pct}%` : pct < 0 ? `−${Math.abs(pct)}%` : '0%')
+/** Green when the load grows by 10% or less (or drops), pink above. */
+export const changeIsHigh = (pct: number): boolean => pct > 10
+/** "Dec 14": the Monday of week `n` of a block that started on `startedOn` (YYYY-MM-DD); null without a usable date. */
+export function weekStartLabel(startedOn: string | undefined, n: number, locale?: string): string | null {
+  const m = startedOn ? /^(\d{4})-(\d{2})-(\d{2})/.exec(startedOn) : null
+  if (!m) return null
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 7 * (n - 1))
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
 }
 
 // ── Retest: before vs after ─────────────────────────────────────────────────────────────────────────────────────

@@ -1,31 +1,32 @@
 import { Link } from 'react-router-dom'
 import {
-  FELT_LABEL,
+  changeIsHigh,
+  changeText,
   isLighter,
   LIGHTER_NOTE,
-  loadScale,
+  LOAD_AREAS,
+  loadChanges,
   phaseName,
-  phaseSpans,
   retestRows,
-  SPIKE_NOTE,
   testValueText,
-  type Felt,
-  type LoadWeek,
+  weekLoad,
+  weekStartLabel,
 } from '../lib/block'
 import type { PlanWeek } from '../lib/plan'
 import { TESTS } from '../lib/profile'
 
 /**
- * The 8-week block on the Plan page (contract v1.56): the week bar, the felt chips, the weekly load chart and the retest
- * card. Pure view code; the page owns the data.
+ * The 8-week block on the Plan page (contract v1.56) as ONE card: "Week 3 of 8 · Base", a stacked bar chart (one bar per
+ * week, height = the week's planned load, colours = the share of each area), the legend and a caption; and the retest card.
+ * Pure view code; the page owns the data.
  */
-
-/** "Week 3 of 8 · Base", the 8-cell bar (tap a week to see it), and the phase labels under it. */
-export function BlockBar({ weeks, current, selected, onSelect }: { weeks: PlanWeek[]; current: number; selected: number; onSelect: (w: number) => void }) {
+export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { weeks: PlanWeek[]; startedOn?: string; current: number; selected: number; onSelect: (w: number) => void }) {
   const sel = weeks.find((w) => w.week === selected) ?? weeks[0]
-  const spans = phaseSpans(weeks)
+  const loads = weeks.map(weekLoad)
+  const changes = loadChanges(loads)
+  const max = Math.max(0.0001, ...loads.map((l) => l.total))
   return (
-    <section className="card block-bar" aria-label="Your 8-week block">
+    <section className="card block-card" aria-label="Your 8-week block">
       <div className="block-head">
         <h2 className="block-title">
           Week {sel.week} of {weeks.length} · {phaseName(sel)}
@@ -36,73 +37,44 @@ export function BlockBar({ weeks, current, selected, onSelect }: { weeks: PlanWe
           </button>
         )}
       </div>
-      <div className="block-cells" role="group" aria-label="Weeks">
-        {weeks.map((w) => (
-          <button
-            key={w.week}
-            type="button"
-            className={`block-cell phase-${w.phase}` + (w.week === current ? ' now' : '')}
-            aria-pressed={w.week === selected}
-            aria-current={w.week === current ? 'date' : undefined}
-            aria-label={`Week ${w.week}, ${w.label}${w.week === current ? ', this week' : ''}`}
-            onClick={() => onSelect(w.week)}
-          >
-            {w.week}
-          </button>
-        ))}
-      </div>
-      <div className="block-spans" aria-hidden="true">
-        {spans.map((s) => (
-          <span key={s.from} style={{ gridColumn: `${s.from} / ${s.to + 1}` }}>
-            {s.from === s.to ? phaseName(s) : `${phaseName(s)} W${s.from}–${s.to}`}
-          </span>
-        ))}
-      </div>
       {isLighter(sel) && <p className="block-lighter">{LIGHTER_NOTE}</p>}
-    </section>
-  )
-}
-
-/** "How did it feel?" Easy / OK / Hard, shown once a session is marked done. */
-export function FeltChips({ value, onPick }: { value: Felt | null; onPick: (f: Felt) => void }) {
-  return (
-    <div className="felt" role="group" aria-label="How did it feel?">
-      <span className="felt-q">How did it feel?</span>
-      <span className="felt-chips">
-        {(Object.keys(FELT_LABEL) as Felt[]).map((f) => (
-          <button key={f} type="button" className={'chip small' + (value === f ? ' on' : '')} aria-pressed={value === f} onClick={() => onPick(f)}>
-            {FELT_LABEL[f]}
-          </button>
-        ))}
-      </span>
-    </div>
-  )
-}
-
-/** Weekly load: a pair of bars per week (planned = outline, done = filled); a spike week is marked. The note is for the current week. */
-export function LoadChart({ weeks, current }: { weeks: LoadWeek[]; current: number }) {
-  if (weeks.length === 0) return null
-  const bars = loadScale(weeks)
-  const spikeNow = weeks.find((w) => w.week === current)?.spike === true
-  const summary = weeks.map((w) => `Week ${w.week}: ${w.done} done, load ${w.load}${w.spike ? ', spike' : ''}`).join('. ')
-  return (
-    <section className="card load-card" aria-labelledby="pl-load">
-      <h2 id="pl-load" className="block-title">
-        Training load
-      </h2>
-      <div className="load-bars" role="img" aria-label={summary}>
-        {bars.map((b) => (
-          <div key={b.week} className={'load-col' + (b.week === current ? ' now' : '') + (b.spike ? ' spike' : '')}>
-            <div className="load-stack">
-              <span className="load-planned" style={{ height: `${Math.round(b.planned * 100)}%` }} />
-              <span className="load-done" style={{ height: `${Math.round(b.load * 100)}%` }} />
-            </div>
-            <span className="load-wk">{b.week}</span>
-          </div>
-        ))}
+      <div className="block-chart" role="group" aria-label="Weeks, tap one to see it">
+        {weeks.map((w, i) => {
+          const pct = changes[i]
+          const l = loads[i]
+          const date = weekStartLabel(startedOn, w.week)
+          return (
+            <button
+              key={w.week}
+              type="button"
+              className={'block-col' + (w.week === current ? ' now' : '') + (w.week === selected ? ' sel' : '')}
+              aria-pressed={w.week === selected}
+              aria-current={w.week === current ? 'date' : undefined}
+              aria-label={`Week ${w.week}, ${phaseName(w)}${pct === null ? '' : `, load ${changeText(pct)} on the week before`}${w.week === current ? ', this week' : ''}`}
+              onClick={() => onSelect(w.week)}
+            >
+              <span className="block-phase">{phaseName(w)}</span>
+              <span className={'block-delta' + (pct === null ? ' none' : changeIsHigh(pct) ? ' high' : ' ok')}>{pct === null ? '–' : changeText(pct)}</span>
+              <span className="block-bar-slot">
+                <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * 100))}%` }}>
+                  {LOAD_AREAS.map((a) => (l.areas[a.key] > 0 ? <span key={a.key} className={`seg seg-${a.key}`} style={{ flexGrow: l.areas[a.key] }} /> : null))}
+                </span>
+              </span>
+              <span className="block-wk">W{w.week}</span>
+              <span className="block-date">{date ?? ''}</span>
+            </button>
+          )
+        })}
       </div>
-      <p className="muted small load-key">Outline: planned. Filled: done, adjusted for how it felt.</p>
-      {spikeNow && <p className="load-spike">{SPIKE_NOTE}</p>}
+      <ul className="block-legend" aria-label="Legend">
+        {LOAD_AREAS.map((a) => (
+          <li key={a.key}>
+            <span className={`swatch seg-${a.key}`} aria-hidden="true" />
+            {a.label}
+          </li>
+        ))}
+      </ul>
+      <p className="muted small block-caption">Bar height is each week's planned training load. The percent is the change from the week before.</p>
     </section>
   )
 }

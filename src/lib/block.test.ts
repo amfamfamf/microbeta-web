@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { applyFelt, applyStatus, currentWeek, hasBlock, isLighter, latestLogs, loadScale, phaseName, phaseSpans, restDays, retestDone, retestRows, sizeLabel, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { areaOfExercise, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, sizeLabel, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 8, started_on: '2026-12-14' } // a Monday
@@ -49,28 +49,52 @@ test('sessions: size label, weekday, rest days, today', () => {
   assert.equal(todayIndex(new Date(2026, 11, 20)), 6) // Sunday
 })
 
-test('log: newest wins; done keeps the feeling, skipped drops it', () => {
-  const m = latestLogs([
-    { week: 1, session_index: 0, status: 'done', felt: 'ok', logged_at: '2026-12-15T10:00:00Z' },
-    { week: 1, session_index: 0, status: 'skipped', felt: null, logged_at: '2026-12-16T10:00:00Z' },
-    { week: 2, session_index: 3, status: 'done', felt: 'hard', logged_at: '2026-12-22T10:00:00Z' },
-  ])
-  assert.equal(m.get('1:0')?.status, 'skipped')
-  assert.equal(m.get('2:3')?.felt, 'hard')
-  const done = applyStatus(undefined, 1, 2, 'done')
-  assert.deepEqual(done, { week: 1, session_index: 2, status: 'done', felt: null })
-  assert.equal(applyFelt(done, 'easy').felt, 'easy')
-  assert.equal(applyStatus(applyFelt(done, 'easy'), 1, 2, 'skipped').felt, null)
-  assert.equal(applyStatus(applyFelt(done, 'easy'), 1, 2, 'done').felt, 'easy')
+const ses = (day: number, kind: PlanSession['kind'], size: PlanSession['size'], ids: [string, number][]): PlanSession => ({
+  day, kind, size, title: 't', minutes: 60, note: '',
+  blocks: ids.map(([exercise_id, sets]) => ({ exercise_id, name: exercise_id, sets, reps: '5', rest_s: 60 })),
 })
 
-test('loadScale: planned and done share one scale', () => {
-  const r = loadScale([
-    { week: 1, planned: 4, done: 1, skipped: 0, load: 2, spike: false },
-    { week: 2, planned: 8, done: 2, skipped: 0, load: 8, spike: true },
-  ])
-  assert.deepEqual(r.map((x) => [x.planned, x.load, x.spike]), [[0.5, 0.25, false], [1, 1, true]])
-  assert.deepEqual(loadScale([]), [])
+test('areas: exercise ids map to an area; unknown = technique + core', () => {
+  assert.equal(areaOfExercise('hangboard'), 'finger')
+  assert.equal(areaOfExercise('weighted_pullups'), 'pulling')
+  assert.equal(areaOfExercise('limit_moves'), 'power')
+  assert.equal(areaOfExercise('six_in_six'), 'endurance')
+  assert.equal(areaOfExercise('warmup'), 'technique')
+  assert.equal(areaOfExercise('whatever'), 'technique')
+})
+
+test('weekLoad: size points x volume, split by sets across areas; the open session is technique', () => {
+  const w = weekLoad({
+    volume: 0.5,
+    sessions: [
+      ses(1, 'climb', 'big', [['hangboard', 3], ['warmup', 1]]), // 3 x 0.5 = 1.5: finger 1.125, technique 0.375
+      ses(2, 'rest', null, []),
+      ses(3, 'open', 'medium', []), // 2 x 0.5 = 1: technique
+    ],
+  })
+  assert.equal(w.total, 2.5)
+  assert.equal(w.areas.finger, 1.125)
+  assert.equal(w.areas.technique, 1.375)
+  const sum = Object.values(w.areas).reduce((a, b) => a + b, 0)
+  assert.ok(Math.abs(sum - w.total) < 1e-9)
+})
+
+test('load change vs the previous week; green up to +10%, pink above; week 1 has none', () => {
+  assert.deepEqual(loadChanges([{ total: 10 }, { total: 11 }, { total: 6 }, { total: 0 }, { total: 5 }]), [null, 10, -45, -100, null])
+  assert.equal(changeText(12), '+12%')
+  assert.equal(changeText(-45), '−45%')
+  assert.equal(changeText(0), '0%')
+  assert.equal(changeIsHigh(10), false)
+  assert.equal(changeIsHigh(11), true)
+  assert.equal(changeIsHigh(-30), false)
+})
+
+test('weekStartLabel: the Monday of each week, from block.started_on', () => {
+  assert.equal(weekStartLabel('2026-12-14', 1, 'en-US'), 'Dec 14')
+  assert.equal(weekStartLabel('2026-12-14', 3, 'en-US'), 'Dec 28')
+  assert.equal(weekStartLabel('2026-12-14', 4, 'en-US'), 'Jan 4')
+  assert.equal(weekStartLabel(undefined, 1), null)
+  assert.equal(weekStartLabel('nope', 1), null)
 })
 
 test('retest: value text, rows and done', () => {
