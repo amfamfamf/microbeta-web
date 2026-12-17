@@ -230,3 +230,12 @@ test('whyPlan: "Your equipment" shows the no-gym note and/or the swaps', () => {
   assert.equal(b?.bullets, undefined)
   assert.equal(whyPlan({ ...base, excluded: [] }, null).some((w) => w.key === 'equipment'), false)
 })
+
+test('planView (healed): the healed weeks feed the chart when sent; else the plan weeks stay', () => {
+  const wk = (n: number) => ({ week: n, phase: 'base', label: 'Base', volume: 1, load: n, sessions: [] }) as unknown as import('./plan.ts').PlanWeek
+  const base = { sessions: [{ day: 1 }], weeks: [wk(1)], excluded: [{}], without_injuries: { sessions: [{ day: 2 }] } } as unknown as Plan
+  assert.equal(planView(base, true).weeks?.[0].load, 1) // no healed weeks yet: unchanged
+  const withWeeks = { ...base, without_injuries: { sessions: [{ day: 2 }], weeks: [wk(5)] } } as unknown as Plan
+  assert.equal(planView(withWeeks, true).weeks?.[0].load, 5)
+  assert.equal(planView(withWeeks, false).weeks?.[0].load, 1)
+})

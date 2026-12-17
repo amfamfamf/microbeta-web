@@ -74,7 +74,7 @@ export interface Plan {
   excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[]; /** v1.56: one equipment id ("hangboard") on an equipment entry; absent on injury entries. `reason` says what stands in. */ equipment?: string[] | string | null }[]
   see_physio: { area: string; side: string; text: string }[]
   /** v1.49/1.50: the same week as if every injury had healed. Missing on older plans. */
-  without_injuries?: { sessions: PlanSession[] } | null
+  without_injuries?: { sessions: PlanSession[]; /** The 8 weeks with their load, for the healed view (when the backend sends them). */ weeks?: PlanWeek[] } | null
   /** v1.39: gone from new plans (older rows still have them; the page shows neither). */
   summary?: string
   disclaimer?: string
@@ -188,7 +188,10 @@ export const hasHealedView = (p: Pick<Plan, 'without_injuries'>): boolean => Arr
 
 /** The plan to show: as if healed (its sessions, no exclusions) when asked and available, else the plan itself. */
 export function planView(p: Plan, healed: boolean): Plan {
-  return healed && hasHealedView(p) ? { ...p, sessions: p.without_injuries!.sessions, excluded: [] } : p
+  if (!(healed && hasHealedView(p))) return p
+  const wi = p.without_injuries!
+  // The block chart and the week's sessions read the same variant; without healed weeks the plan's own weeks stay.
+  return { ...p, sessions: wi.sessions, excluded: [], ...(Array.isArray(wi.weeks) && wi.weeks.length > 0 ? { weeks: wi.weeks } : {}) }
 }
 
 /** Tab order: 0 hard climbing, 1 drills, 2 strength (same title rules as `sessionPill`). */

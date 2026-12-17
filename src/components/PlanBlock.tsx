@@ -74,7 +74,6 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           </li>
         ))}
       </ul>
-      <p className="muted small block-caption">Bar height is each week's planned training load (minutes x effort). The percent is the change from the week before.</p>
     </section>
   )
 }
