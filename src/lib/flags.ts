@@ -9,16 +9,16 @@
 export const WAITLIST_ON = false
 
 /**
- * TRAIN_DAYS_ON = false (2026-12-17): the "Days you can train" weekday picker in Profile → About you, saved as
+ * TRAIN_DAYS_ON = true (2026-12-17; the column is live): the "Days you can train" weekday picker in Profile → About you, saved as
  * `profiles.train_days` (v1.56, a list of weekday numbers, 0 = Mon). It stays false until the backend migration that adds
  * the column is live: a save that sends an unknown column fails. With the flag off the picker is hidden and `train_days`
  * is never sent.
  */
-export const TRAIN_DAYS_ON = false
+export const TRAIN_DAYS_ON = true
 
 /**
- * EQUIPMENT_ON = false (2026-12-17): the "What you can use" chips in Profile → About you, saved as `profiles.equipment`
+ * EQUIPMENT_ON = true (2026-12-17; the column is live): the "What you can use" chips in Profile → About you, saved as `profiles.equipment`
  * (v1.56+, text[]: gym, hangboard, board, campus, weights). Off until the backend column is live: a save that sends an
  * unknown column fails. Off = hidden and `equipment` is never sent.
  */
-export const EQUIPMENT_ON = false
+export const EQUIPMENT_ON = true
