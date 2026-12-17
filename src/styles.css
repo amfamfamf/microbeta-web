@@ -1604,6 +1604,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 
 /* ---- Account (2026-12-01). ---- */
 .account-page h1 { margin: 0; }
+.account-sub { margin: -8px 0 0; }
 .account-card { display: flex; flex-direction: column; gap: 4px; }
 .account-card p { margin: 0; }
 .account-name { font: 600 17px/22px var(--font-ui); }

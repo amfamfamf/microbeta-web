@@ -47,6 +47,7 @@ export function Account() {
   return (
     <div className="stack account-page">
       <h1>Profile</h1>
+      <p className="muted account-sub">We compare you with other climbers and tailor your plan to reach your next grade.</p>
       <ClimbingProfile
         uid={uid}
         strength={plan?.strength}
