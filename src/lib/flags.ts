@@ -7,3 +7,11 @@
  * let every signed-in user in.
  */
 export const WAITLIST_ON = false
+
+/**
+ * TRAIN_DAYS_ON = false (2026-12-17): the "Days you can train" weekday picker in Profile → About you, saved as
+ * `profiles.train_days` (v1.56, a list of weekday numbers, 0 = Mon). It stays false until the backend migration that adds
+ * the column is live: a save that sends an unknown column fails. With the flag off the picker is hidden and `train_days`
+ * is never sent.
+ */
+export const TRAIN_DAYS_ON = false

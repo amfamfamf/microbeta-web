@@ -2,6 +2,8 @@
  * Climber profile (contract v1.29 §1, table `profiles`): the form in the user's units, its checks, and the row.
  * Every field is optional. The database refuses out-of-range values too; these checks say why first.
  */
+import { TRAIN_DAYS_ON } from './flags.ts'
+
 export const GRADES = ['VB', ...Array.from({ length: 18 }, (_, i) => `V${i}`)] as const
 export const AREAS = ['finger', 'hand', 'wrist', 'elbow', 'shoulder', 'neck', 'back', 'hip', 'knee', 'ankle', 'foot', 'other'] as const
 export const SIDES = ['left', 'right', 'both', 'none'] as const
@@ -145,6 +147,8 @@ export interface ProfileRow {
   wingspan_cm: number | null
   max_grade: string | null
   days_per_week: number | null
+  /** v1.56 (optional): the weekdays the user can train, 0 = Mon .. 6 = Sun, sorted. null/missing = not set. */
+  train_days?: number[] | null
   /** v1.32 (optional). */
   sex?: Sex | null
   injuries: Injury[]
@@ -169,6 +173,8 @@ export interface ProfileForm {
   wingspanIn: string
   grade: string
   days: string
+  /** The weekdays the user can train (0 = Mon .. 6 = Sun, sorted). [] = not set. */
+  trainDays: number[]
   /** '' = not set. */
   sex: '' | Sex
   injuries: { area: Area; side: Side; status: Status; severity: Severity; note: string }[]
@@ -218,8 +224,28 @@ const massText = (kg: number | null | undefined, units: Units) => (kg == null ? 
 
 const emptyTests = (): Record<TestField, string> => Object.fromEntries(TESTS.map((t) => [t.field, ''])) as Record<TestField, string>
 
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
+export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const
+
+/** Whole weekday numbers 0..6, no repeats, sorted; anything else is dropped. */
+export function cleanTrainDays(v: unknown): number[] {
+  if (!Array.isArray(v)) return []
+  return [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 6))].sort((a, b) => a - b)
+}
+/** Add the weekday if it is off, remove it if it is on. */
+export const toggleTrainDay = (days: number[], d: number): number[] => cleanTrainDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])
+
+/**
+ * "Max days in the gym" cannot exceed the number of days the user can train: when weekdays are chosen and the max is more,
+ * the max drops to the count, quietly. No weekdays chosen (or no max): unchanged.
+ */
+export function clampMaxDays(days: string, trainDays: number[]): string {
+  const n = Number(days)
+  return trainDays.length > 0 && days !== '' && Number.isFinite(n) && n > trainDays.length ? String(trainDays.length) : days
+}
+
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', sex: '', injuries: [], tests: emptyTests() }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], sex: '', injuries: [], tests: emptyTests() }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -236,6 +262,7 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     wingspanIn: wi,
     grade: row.max_grade ?? '',
     days: str(row.days_per_week),
+    trainDays: cleanTrainDays(row.train_days),
     sex: row.sex === 'male' || row.sex === 'female' ? row.sex : '',
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
     tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
@@ -285,7 +312,9 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   const wingspan_cm = clampTo(lengthCm(f.wingspan, f.wingspanIn, u), 100, 250)
   const max_grade = f.grade && (GRADES as readonly string[]).includes(f.grade) ? f.grade : null
   const days = num(f.days)
-  const days_per_week = days === 'bad' || days === null ? null : Math.min(7, Math.max(1, Math.round(days)))
+  const train_days = cleanTrainDays(f.trainDays)
+  const maxDays = train_days.length > 0 ? train_days.length : 7
+  const days_per_week = days === 'bad' || days === null ? null : Math.min(maxDays, Math.max(1, Math.round(days)))
 
   f.injuries.forEach((j, i) => {
     if (j.note.length > NOTE_MAX) errors[`note${i}`] = `Keep the note under ${NOTE_MAX} characters.`
@@ -309,7 +338,7 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 
   if (Object.keys(errors).length) return { row: null, errors }
   return {
-    row: { height_cm, weight_kg, wingspan_cm, max_grade, days_per_week, sex: f.sex || null, injuries, strength_tests: hasAny ? tests : null },
+    row: { height_cm, weight_kg, wingspan_cm, max_grade, days_per_week, ...(train_days.length ? { train_days } : {}), sex: f.sex || null, injuries, strength_tests: hasAny ? tests : null },
     errors,
   }
 }
@@ -407,7 +436,7 @@ export function normalizeForm(f: ProfileForm): ProfileForm {
       tests[t.field] = n === null || n === 'bad' ? '' : String(clamp(Math.round(n), t.lo, t.hi))
     }
   }
-  return { ...f, height, heightIn, wingspan, wingspanIn, weight: typeof kg === 'number' ? massText(clamp(kg, 25, 200), u) : '', tests }
+  return { ...f, days: clampMaxDays(f.days, f.trainDays), height, heightIn, wingspan, wingspanIn, weight: typeof kg === 'number' ? massText(clamp(kg, 25, 200), u) : '', tests }
 }
 
 /**
@@ -438,20 +467,23 @@ export function isSettled(f: ProfileForm): boolean {
  */
 export function planInputsKey(row: ProfileRow): string {
   const t = row.strength_tests ?? {}
-  return JSON.stringify([row.max_grade, row.days_per_week, row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null)])
+  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null)])
 }
 
 /**
  * The columns the web writes to `profiles` (2026-12-01): everything but `injuries`. Injuries live in Recovery (the
  * backend's injuries table feeds the plan rules), so a profile save never touches profiles.injuries.
  */
-export function profileUpsert(row: ProfileRow): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
+export function profileUpsert(row: ProfileRow, trainDaysOn: boolean = TRAIN_DAYS_ON): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
   // Injuries live in Recovery (never sent). Height is saved again since 2026-12-17 (the plan targets scale with it);
   // wingspan is still not asked, so its column stays untouched. strength_tests is one jsonb value: an upsert replaces
   // it, so keys left out here (the legacy tests) are gone from it after the user's next save.
   const { injuries: _i, wingspan_cm: _w, ...rest } = row
   void _i
   void _w
+  // `train_days` (v1.56) goes out only once the backend column is live (the flag): an unknown column fails the whole save.
+  if (!trainDaysOn) delete rest.train_days
+  else rest.train_days = rest.train_days ?? null // none chosen: clear the column
   // Only the six current keys (and tested_at) go out, whatever the row holds.
   if (rest.strength_tests) {
     const t: StrengthTests = { ...rest.strength_tests }

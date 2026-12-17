@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toRow, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampMaxDays, formFromRow, gradeFromSlider, gradeToSlider, isSettled, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, profileUpsert, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type StrengthTests, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
+import { TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
 
 const UNITS_KEY = 'ss-units'
@@ -219,7 +220,8 @@ export function ClimbingProfile({
     setForm(next)
   }
   const edit = (patch: Partial<ProfileForm>) => {
-    commit({ ...formRef.current!, ...patch })
+    const next = { ...formRef.current!, ...patch }
+    commit({ ...next, days: clampMaxDays(next.days, next.trainDays) }) // max days never exceeds the days the user can train
     setStatus((s) => (s.kind === 'idle' ? s : { kind: 'idle' }))
     saver.current!.touch()
   }
@@ -317,14 +319,15 @@ export function ClimbingProfile({
               maxLabel="V12"
               onChange={(n) => edit({ grade: gradeFromSlider(n) })}
             />
+            {TRAIN_DAYS_ON && <WeekdayPicker value={form.trainDays} onChange={(d) => edit({ trainDays: toggleTrainDay(form.trainDays, d) })} />}
             <SliderField
               label="Max days you can be in the climbing gym"
               min={1}
-              max={7}
+              max={form.trainDays.length > 0 ? form.trainDays.length : 7}
               value={Number(form.days) || null}
               display={form.days ? `${form.days} ${form.days === '1' ? 'day' : 'days'}` : null}
               minLabel="1"
-              maxLabel="7"
+              maxLabel={String(form.trainDays.length > 0 ? form.trainDays.length : 7)}
               hint="Recovery matters, so your plan may use fewer days."
               onChange={(n) => edit({ days: String(n) })}
             />
@@ -595,6 +598,25 @@ function Pick({ label, hint, value, options, onChange }: { label: string; hint?:
  * A slider with its value shown on the right. Not set yet: "Not set" and a quiet thumb in the middle; the first move sets
  * it. Keyboard: arrows, Home, End (native). `aria-valuetext` is the shown value.
  */
+/** "Days you can train": seven toggle chips, Mon–Sun. Tap to turn a day on or off; none on = not set. */
+function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (d: number) => void }) {
+  const id = useId()
+  return (
+    <div className="field-stack" role="group" aria-labelledby={id}>
+      <span className="field-label" id={id}>
+        Days you can train
+      </span>
+      <div className="day-chips">
+        {WEEKDAYS.map((label, d) => (
+          <button key={label} type="button" className={'day-chip' + (value.includes(d) ? ' on' : '')} aria-pressed={value.includes(d)} aria-label={WEEKDAY_NAMES[d]} onClick={() => onChange(d)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function SliderField({ label, min, max, value, display, minLabel, maxLabel, hint, onChange }: { label: string; min: number; max: number; value: number | null; display: string | null; minLabel: string; maxLabel: string; hint?: string; onChange: (n: number) => void }) {
   const id = useId()
   return (

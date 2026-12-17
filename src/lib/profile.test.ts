@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, aboutSummary, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { TESTS, aboutSummary, cleanTrainDays, clampMaxDays, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -217,4 +217,32 @@ test('grade slider: V1..V12, stored grades outside it sit at the nearest end', (
   assert.equal(gradeFromSlider(0), 'V1')
   assert.equal(gradeFromSlider(30), 'V12')
   assert.ok(GRADES.includes(gradeFromSlider(7) as never)) // what the slider writes is a valid grade
+})
+
+test('train days: clean, toggle, max days never above the chosen days', () => {
+  assert.deepEqual(cleanTrainDays([4, 0, 0, 9, -1, 2.5, 'x', 2]), [0, 2, 4])
+  assert.deepEqual(cleanTrainDays(null), [])
+  assert.deepEqual(toggleTrainDay([0, 2], 1), [0, 1, 2])
+  assert.deepEqual(toggleTrainDay([0, 2], 2), [0])
+  assert.equal(clampMaxDays('5', [0, 2, 4]), '3')
+  assert.equal(clampMaxDays('2', [0, 2, 4]), '2')
+  assert.equal(clampMaxDays('5', []), '5') // no weekdays chosen: no limit
+  assert.equal(clampMaxDays('', [0, 2, 4]), '')
+  const f = { ...emptyForm('metric'), grade: 'V5', days: '6', trainDays: [0, 2, 4] }
+  assert.equal(normalizeForm(f).days, '3')
+  const { row } = toRow(f)
+  assert.equal(row?.days_per_week, 3)
+  assert.deepEqual(row?.train_days, [0, 2, 4])
+  assert.equal(toRow({ ...f, trainDays: [] }).row?.train_days, undefined)
+  assert.equal(profileUpsert(toRow({ ...f, trainDays: [] }).row!, true).train_days, null)
+})
+
+test('train days: a plan input; sent only when the flag is on; read back from the row', () => {
+  const a = toRow({ ...emptyForm('metric'), grade: 'V5', days: '3', trainDays: [0, 2, 4] }).row!
+  const b = toRow({ ...emptyForm('metric'), grade: 'V5', days: '3', trainDays: [0, 2, 5] }).row!
+  assert.notEqual(planInputsKey(a), planInputsKey(b))
+  assert.equal('train_days' in profileUpsert(a, false), false)
+  assert.deepEqual(profileUpsert(a, true).train_days, [0, 2, 4])
+  assert.deepEqual(formFromRow({ ...a, train_days: [4, 0] }, 'metric').trainDays, [0, 4])
+  assert.deepEqual(formFromRow({ ...a, train_days: undefined }, 'metric').trainDays, [])
 })
