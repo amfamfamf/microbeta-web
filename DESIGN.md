@@ -993,6 +993,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   `.day-btn`, radiogroup).
 - Body type: units chips "cm, kg" / "ft, lb" in the header (default ft/lb for US English; remembered as `ss-units`;
   switching converts every value). Height (cm, or ft + in) and Weight on one row, then Sex (Not set / Male / Female).
+  Each field has one short muted helper line under it saying why we ask (`aria-describedby`, two lines at 375 px): Height "Taller
+  climbers reach further, so they need a little less finger strength for the same grade."; Weight "We score strength as a % of body
+  weight: your fingers hold all of you on every move."; Sex "Women tend to be more flexible and use their legs more, so we compare
+  you with women." The fields stack full width (not side by side) so the lines have room.
 - Strength: at the top the estimated boulder grade (`.grade-est`: grade 28/32 bold `--accent`, "Estimated boulder grade",
   "From 3 of 4 areas. It updates as you edit."), from the current plan's `plan.grade_estimate`; without one, "Fill in any
   test below…". Then the tests grouped by area (`.strength-area`, h3 with the area's grade on the right when
