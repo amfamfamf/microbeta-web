@@ -23,6 +23,8 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
   const uid = session?.user.id ?? null
   const [local, setLocalState] = useState<Local>(emptyLocal)
   const [loaded, setLoaded] = useState(false)
+  /** Server unreachable and the existing-user check failed too: unknown, so fail open (show everything, no animation). */
+  const [unknown, setUnknown] = useState(false)
   const [fresh, setFresh] = useState<Gated[]>([])
   const timers = useRef<number[]>([])
   const token = session?.access_token ?? null
@@ -107,6 +109,7 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
       if (!live) return
       if (o) {
         applyServer(o)
+        setUnknown(false)
         setLoaded(true)
         return
       }
@@ -120,6 +123,7 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
       const about = !p.error && isAboutComplete((p.data as ProfileRow | null) ?? null, TRAIN_DAYS_ON)
       // An existing user: everything open and every animation counted as played. A failed check stays unknown (null).
       commit(() => ({ ...l, legacy, ...(legacy === true ? { played: [...GATED] } : {}) }), about)
+      setUnknown(legacy === null)
       setLoaded(true)
     }
     void run()
@@ -131,7 +135,7 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
     }
   }, [uid, commit, applyServer])
 
-  const legacy = local.legacy === true
+  const legacy = local.legacy === true || unknown
   const unlocked = useMemo(() => computeUnlocked({ aboutDone: false, seen: local.seen, legacy, stored: local.stored }), [local.seen, local.stored, legacy])
   const markSeen = useCallback(
     (k: Gated) => {
