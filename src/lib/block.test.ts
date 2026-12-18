@@ -55,6 +55,11 @@ test('phases: spans, names and the lighter weeks', () => {
   assert.equal(weekNote({ phase: 'breakthrough', week_type: 'breakthrough' }), BREAKTHROUGH_NOTE)
   assert.equal(weekNote({ phase: 'deload', week_type: 'deload' }), LIGHTER_NOTE)
   assert.equal(weekNote({ phase: 'build', week_type: 'train' }), null)
+  // v1.64: `kind` is read first; it wins over week_type; blockLength prefers cycle_length
+  assert.equal(phaseName({ phase: 'base', kind: 'train' }), 'Train')
+  assert.equal(phaseName({ phase: 'deload', kind: 'breakthrough', week_type: 'deload' }), 'Breakthrough')
+  assert.equal(weekNote({ phase: 'retest', kind: 'deload' }), LIGHTER_NOTE)
+  assert.equal(blockLength({ weeks: 9, cycle_length: 9, cycle_number: 2, started_on: '2026-12-14' }), 9)
   assert.deepEqual(
     phaseSpans([{ week: 8, phase: 'retest' }, { week: 9, phase: 'breakthrough' }]),
     [{ phase: 'retest', from: 8, to: 8 }, { phase: 'breakthrough', from: 9, to: 9 }],

@@ -94,8 +94,8 @@ export interface Plan {
   /** v1.56: the 8-week block. Missing on older plans (they are one week: `sessions`). */
   weeks?: PlanWeek[]
   /** v1.61: `started_on` is the MONDAY of the week the block starts; `picked_on` the exact day the user chose (absent when derived; week 1 may hold days before it); `ends_on` the last Sunday. */
-  /** v1.63: `weeks` and `cycle_weeks` are 9 (a 9-week cycle). Older plans: `weeks` 8 and no `cycle_weeks`. */
-  block?: { weeks: number; cycle_weeks?: number; started_on: string; picked_on?: string; ends_on?: string }
+  /** v1.64 adds `cycle_length` (= cycle_weeks) and `cycle_number` (1-based, +1 when the next block starts). v1.63: `weeks` and `cycle_weeks` are 9 (a 9-week cycle). Older plans: `weeks` 8 and no `cycle_weeks`. */
+  block?: { weeks: number; cycle_weeks?: number; cycle_length?: number; cycle_number?: number; started_on: string; picked_on?: string; ends_on?: string }
   /** v1.56: the profile as it was when the plan was made (the "before" of a retest). */
   baseline?: { strength_tests: Record<string, number | string | null> | null; weight_kg: number | null; grade_estimate: { grade: string; score: number } | null } | null
   train_days?: number[] | null
@@ -111,6 +111,9 @@ export interface PlanWeek {
   phase: 'base' | 'deload' | 'build' | 'retest' | 'breakthrough'
   /** v1.63: "train" | "deload" | "breakthrough". Missing on plans from before (use `phase`). */
   week_type?: 'train' | 'deload' | 'breakthrough'
+  /** v1.64: the same as `week_type` (read this first) and `week_index` (1..9). */
+  kind?: 'train' | 'deload' | 'breakthrough'
+  week_in_cycle?: number
   /** v1.63: 1..9, and the cycle length. */
   week_index?: number
   cycle_weeks?: number

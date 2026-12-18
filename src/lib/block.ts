@@ -2,9 +2,13 @@ import type { Plan, PlanSession, PlanWeek } from './plan.ts'
 
 /** The block: a 9-week cycle since contract v1.63 (8 weeks before): current week, phases, session sizes, the session log and the weekly load. Pure. */
 
+type WeekLike = Pick<PlanWeek, 'phase'> & { kind?: PlanWeek['kind']; week_type?: PlanWeek['week_type'] }
+/** The week type: `kind` (v1.64), else `week_type` (v1.63), else undefined (a plan from before: use `phase`). */
+const weekKind = (w: WeekLike): PlanWeek['kind'] => w.kind ?? w.week_type
+
 export const BLOCK_WEEKS = 9
-/** The length of this plan's block: `cycle_weeks` (v1.63), else `weeks`, else 8 (a plan stored before v1.63). */
-export const blockLength = (block: Plan['block'] | undefined): number => block?.cycle_weeks ?? block?.weeks ?? 8
+/** The length of this plan's block: `cycle_length` (v1.64), `cycle_weeks` (v1.63), else `weeks`, else 8 (a plan stored before v1.63). */
+export const blockLength = (block: Plan['block'] | undefined): number => block?.cycle_length ?? block?.cycle_weeks ?? block?.weeks ?? 8
 export const WEEKDAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
 /** A plan has a block when it carries `weeks` (v1.56). An older plan is one week: `plan.sessions`. */
@@ -34,18 +38,19 @@ export function currentWeek(block: Plan['block'] | undefined, today: Date): { we
  * The short phase name for "Week 3 of 9 · Train". v1.63: from `week_type` (Train / Deload / Breakthrough), never from the
  * week's position. A plan from before has no `week_type`: its old names (Base / Build / Deload / Retest).
  */
-export function phaseName(w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): string {
-  if (w.week_type) return w.week_type === 'train' ? 'Train' : w.week_type === 'deload' ? 'Deload' : 'Breakthrough'
+export function phaseName(w: WeekLike): string {
+  const k = weekKind(w)
+  if (k) return k === 'train' ? 'Train' : k === 'deload' ? 'Deload' : 'Breakthrough'
   return w.phase === 'base' ? 'Base' : w.phase === 'build' ? 'Build' : w.phase === 'deload' ? 'Deload' : w.phase === 'breakthrough' ? 'Breakthrough' : 'Retest'
 }
-const isBreakthrough = (w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): boolean => w.week_type === 'breakthrough' || w.phase === 'breakthrough'
+const isBreakthrough = (w: WeekLike): boolean => weekKind(w) === 'breakthrough' || w.phase === 'breakthrough'
 /** A deload or retest week is a lighter week: same days, fewer sets. (Breakthrough has its own note.) */
-export const isLighter = (w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): boolean =>
-  !isBreakthrough(w) && (w.week_type === 'deload' || w.phase === 'deload' || w.phase === 'retest')
+export const isLighter = (w: WeekLike): boolean =>
+  !isBreakthrough(w) && (weekKind(w) === 'deload' || w.phase === 'deload' || w.phase === 'retest')
 export const LIGHTER_NOTE = 'Lighter week: same days, fewer sets'
 export const BREAKTHROUGH_NOTE = 'Breakthrough week: fewer sessions, full effort on your attempts'
 /** The one-line note under a week's heading: lighter week, breakthrough week, or null. */
-export const weekNote = (w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): string | null =>
+export const weekNote = (w: WeekLike): string | null =>
   isBreakthrough(w) ? BREAKTHROUGH_NOTE : isLighter(w) ? LIGHTER_NOTE : null
 
 /** Consecutive weeks of one phase, for the bar's labels: Train W1–3, Deload W4, Train W5–7, Deload W8, Breakthrough W9 (by phase). */

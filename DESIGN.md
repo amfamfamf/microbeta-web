@@ -1381,3 +1381,5 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Old plans stay as they were: no `cycle_weeks` and `weeks` 8 means an 8-week block with the old Base / Build / Deload / Retest names (`blockLength`, `phaseName` fallback). `BLOCK_WEEKS` = 9 is only the default for new data.
 - The block ends 63 days after it starts; the start picker accepts today − 63 days .. today + 28 days (`startBounds`).
 - Not yet seen against the live backend (v1.63 was not deployed when this was built): checked with unit tests only.
+
+v1.64 (same day): the backend adds the same fields under new names. `kind` (= `week_type`) and `week_in_cycle` (= `week_index`) on each week; `cycle_length` (= `cycle_weeks`) and `cycle_number` on the block. The web reads the new name first and falls back to the v1.63 name, then to `phase` / 8 weeks (`weekKind`, `blockLength`). `cycle_number` is typed but not shown. After week 9 the backend starts the next cycle on rebuild, so a "block is done" card only appears for a stale plan.
