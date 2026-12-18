@@ -24,9 +24,9 @@ export const TRAIN_DAYS_ON = true
 export const EQUIPMENT_ON = true
 
 /**
- * EDGE_ON = false (2026-12-17; v1.60): the edge-size chips for the max hang (20 / 25 / 30 / 35 mm) and the 30 mm campus rung in
- * Profile → Strength, saved as `strength_tests.finger_edge_mm` and `campus_rung_mm`. Stays false until MAIN says the DB migration is
- * live: a save with the new keys fails the DB check before that. Off = the chips are hidden and the keys are never sent. (The
+ * EDGE_ON = true (2026-12-17; v1.60; the migration is live): the edge-size chips for the max hang (20 / 25 / 30 / 35 mm) and the 30 mm campus rung in
+ * Profile → Strength, saved as `strength_tests.finger_edge_mm` and `campus_rung_mm`. Was false until the DB migration was live: a save with
+ * the new keys failed the DB check before that. Off = the chips are hidden and the keys are never sent. (The
  * +/− sign for assisted weights does not depend on it.)
  */
-export const EDGE_ON = false
+export const EDGE_ON = true
