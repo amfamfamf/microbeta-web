@@ -1297,3 +1297,12 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 **Profile (`/account`)**
 - Inputs, selects, "?", steppers, weekday chips, the slider and the "Assisted" chip are 44 px. "Assisted" is a toggle chip (`aria-pressed`), not a checkbox.
 - Save state: no line at the top. The header of the section last touched shows "Saving…" then "✓ Saved" (`.save-mark`). A failed save shows an error toast with Retry. A value pulled to its range shows a short toast ("Height: set to 7 ft 7 in max."; `clampNote`).
+
+## Profile as full pages, Plan "Why" collapsed, Remove injury (2026-12-17, batch 2)
+
+- **Profile index (`/account`)**: hero grade, then one card of 56 px rows (`.profile-row`): About you, then the four Strength areas. Each row has a short summary (About: grade, days, height, weight; area: grade, "Entered" or "Not tested") and a chevron. A row with an empty field gets a "Missing info" tag (`emptySections`; equipment never counts). Nothing opens by itself and nothing is sorted. Below: the Recovery link, then Notify, Give feedback and Sign out.
+- **Section pages** (hash routes `#/account/about`, `#/account/general`, `/max`, `/power`, `/power_endurance`): a header with a 44 px back arrow, the title and the "Saved" mark; then the fields. The arrow goes back in history (so a page opened from Plan returns to Plan); opened cold, it goes to the index. Saving, the error toast with Retry and the clamp toast work as before. The plan still rebuilds once, when the user leaves `/account/*`.
+- Plan links: "Edit climbing profile" and "Edit what you can use" go to `/account/about`; the retest card goes to the area page of the test.
+- **Keyboard**: a focused field scrolls to the middle after 300 ms and again when the visual viewport resizes; the section page gets 50vh of padding while a field has focus.
+- **Plan**: "Why this plan fits you" is collapsed by default: a 56 px+ header with a chevron and a one-line summary ("Built from your …"). Tap opens it in place. The four actions stay in the top row.
+- **Recovery**: on the last phase the buttons are "Back" and "Remove injury" (side by side, 44 px). Remove asks in a dialog, then deletes the injury (the Edit injuries sheet has no "healed" status, only delete or rewrite); the server rebuilds the training plan.

@@ -1934,3 +1934,4 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .back-arrow { width: 12px; height: 12px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(3px) rotate(45deg); }
 /* With a field focused, leave room below it so it can scroll above the keyboard. */
 .profile-page.is-section:focus-within { padding-bottom: 50vh; }
+.plan-why-head .about-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
