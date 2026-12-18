@@ -2,14 +2,13 @@ import { Link } from 'react-router-dom'
 import {
   changeIsHigh,
   changeText,
-  isLighter,
-  LIGHTER_NOTE,
   LOAD_AREAS,
   loadChanges,
   phaseName,
   retestRows,
   testValueText,
   weekLoad,
+  weekNote,
   weekStartLabel,
 } from '../lib/block'
 import type { PlanWeek } from '../lib/plan'
@@ -17,7 +16,7 @@ import { useScrollFade } from '../lib/useScrollFade'
 import { TESTS } from '../lib/profile'
 
 /**
- * The 8-week block on the Plan page (contract v1.56) as ONE card: "Week 3 of 8 · Base", a stacked bar chart (one bar per
+ * The block on the Plan page (a 9-week cycle since v1.63) as ONE card: "Week 3 of 9 · Train", a stacked bar chart (one bar per
  * week, height = the week's planned load, colours = the share of each area), the legend and a caption; and the retest card.
  * Pure view code; the page owns the data.
  */
@@ -26,10 +25,10 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
   const loads = weeks.map(weekLoad)
   const changes = loadChanges(weeks)
   const max = Math.max(0.0001, ...loads.map((l) => l.total))
-  const chartRef = useScrollFade<HTMLDivElement>(current) // 8 columns of 44 px do not fit a phone: scroll, with the current week centred
+  const chartRef = useScrollFade<HTMLDivElement>(current) // 9 columns of 44 px do not fit a phone: scroll, with the current week centred
   const startLabel = weekStartLabel(startedOn, sel.week)
   return (
-    <section className="card block-card" aria-label="Your 8-week block">
+    <section className="card block-card" aria-label={`Your ${weeks.length}-week block`}>
       <div className="block-head">
         <div>
           <h2 className="block-title">
@@ -43,8 +42,8 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           </button>
         )}
       </div>
-      {isLighter(sel) && <p className="block-lighter">{LIGHTER_NOTE}</p>}
-      <div ref={chartRef} className="block-chart scroll-fade" role="group" aria-label="Weeks, tap one to see it">
+      {weekNote(sel) && <p className="block-lighter">{weekNote(sel)}</p>}
+      <div ref={chartRef} className="block-chart scroll-fade" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(44px, 1fr))` }} role="group" aria-label="Weeks, tap one to see it">
         {weeks.map((w, i) => {
           const pct = changes[i]
           const l = loads[i]
@@ -92,7 +91,7 @@ const sizeOf = (key: string, tests: Record<string, number | string | null> | nul
 }
 const testLabel = (key: string) => TESTS.find((t) => t.key === key)?.label ?? key
 
-/** Week 8: "Retest your strength" opens Profile → Strength; after saving, before vs after per test. */
+/** The retest week (week 8; read from `retest`): "Retest your strength" opens Profile → Strength; after saving, before vs after per test. */
 export function RetestCard({
   tests,
   firstTest,

@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
-import { currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
+import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
 import { NextNudge } from '../components/RequireUnlocked'
 import { useUnlock } from '../lib/unlockContext'
@@ -68,7 +68,7 @@ export function Plan() {
     flipped.current = true
     setHealed((v) => !v)
   }
-  // The 8-week block (v1.56): the week on screen (null = this week) and the retest.
+  // The block (v1.56; 9-week cycle v1.63): the week on screen (null = this week) and the retest.
   const [weekSel, setWeekSel] = useState<number | null>(null)
   const [retest, setRetest] = useState<{ before: Record<string, number | string | null> | null; after: Record<string, number | string | null> | null; gradeBefore: string | null; gradeAfter: string | null } | null>(null)
   const [nextBlock, setNextBlock] = useState<'idle' | 'busy' | 'error'>('idle')
@@ -261,7 +261,7 @@ export function Plan() {
                 Start date
               </label>
               <input id="pl-start" type="date" className="profile-input" min={bounds.min} max={bounds.max} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              <p className="muted small">Pick a day within the last 8 weeks or the next 4. Weeks run Monday to Sunday, so week 1 starts that week's Monday. Your plan is rebuilt.</p>
+              <p className="muted small">Pick a day within the last 9 weeks or the next 4. Weeks run Monday to Sunday, so week 1 starts that week's Monday. Your plan is rebuilt.</p>
               <div className="plan-start-actions">
                 <button type="button" className="btn ghost" disabled={startBusy} onClick={() => setStartEdit(false)}>
                   Cancel
@@ -293,7 +293,7 @@ export function Plan() {
         <>
           {cur.over && (
             <section className="card block-over">
-              <h2 className="block-title">Your 8-week block is done</h2>
+              <h2 className="block-title">Your {blockLength(plan.block)}-week block is done</h2>
               <p>Build the next one from your latest profile.</p>
               <button
                 type="button"

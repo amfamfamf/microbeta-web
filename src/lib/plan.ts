@@ -82,7 +82,7 @@ export interface Plan {
   excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[]; /** v1.56: one equipment id ("hangboard") on an equipment entry; absent on injury entries. `reason` says what stands in. */ equipment?: string[] | string | null }[]
   see_physio: { area: string; side: string; text: string }[]
   /** v1.49/1.50: the same week as if every injury had healed. Missing on older plans. */
-  without_injuries?: { sessions: PlanSession[]; /** The 8 weeks with their load, for the healed view (when the backend sends them). */ weeks?: PlanWeek[] } | null
+  without_injuries?: { sessions: PlanSession[]; /** The weeks (9 since v1.63) with their load, for the healed view (when the backend sends them). */ weeks?: PlanWeek[] } | null
   /** v1.39: gone from new plans (older rows still have them; the page shows neither). */
   summary?: string
   disclaimer?: string
@@ -94,7 +94,8 @@ export interface Plan {
   /** v1.56: the 8-week block. Missing on older plans (they are one week: `sessions`). */
   weeks?: PlanWeek[]
   /** v1.61: `started_on` is the MONDAY of the week the block starts; `picked_on` the exact day the user chose (absent when derived; week 1 may hold days before it); `ends_on` the last Sunday. */
-  block?: { weeks: number; started_on: string; picked_on?: string; ends_on?: string }
+  /** v1.63: `weeks` and `cycle_weeks` are 9 (a 9-week cycle). Older plans: `weeks` 8 and no `cycle_weeks`. */
+  block?: { weeks: number; cycle_weeks?: number; started_on: string; picked_on?: string; ends_on?: string }
   /** v1.56: the profile as it was when the plan was made (the "before" of a retest). */
   baseline?: { strength_tests: Record<string, number | string | null> | null; weight_kg: number | null; grade_estimate: { grade: string; score: number } | null } | null
   train_days?: number[] | null
@@ -106,10 +107,16 @@ export interface Plan {
 /** v1.56 `plan.weeks[]`: one week of the block. Its `sessions` are 7 rows like `plan.sessions`. */
 export interface PlanWeek {
   week: number
-  phase: 'base' | 'deload' | 'build' | 'retest'
+  /** v1.63 adds 'breakthrough' (week 9). `week_type` is the one to read for the label. */
+  phase: 'base' | 'deload' | 'build' | 'retest' | 'breakthrough'
+  /** v1.63: "train" | "deload" | "breakthrough". Missing on plans from before (use `phase`). */
+  week_type?: 'train' | 'deload' | 'breakthrough'
+  /** v1.63: 1..9, and the cycle length. */
+  week_index?: number
+  cycle_weeks?: number
   /** "Base 1 of 3" | "Deload" | "Build 2 of 3" | "Retest + deload". */
   label: string
-  /** Relative to a Base week (1.0, 0.6, 0.8, 0.48). The blocks already carry the scaled sets and minutes. */
+  /** Relative to a Base week (v1.63: 0.85 / 0.92 / 1.0, 0.55, 1.05 / 1.1 / 1.15, 0.55, 0.4; older plans 1.0, 0.6, 0.8, 0.48). The blocks already carry the scaled sets and minutes. */
   volume: number
   /** v1.57: planned load in effort-minutes, by area. Stored v1.56 plans have a plain number here (and no `load_change_pct`). */
   load: number | { total: number; by_area: Record<'finger' | 'pulling' | 'power' | 'power_endurance' | 'technique', number> }
@@ -261,7 +268,7 @@ export function planError(status: number, detail: string | undefined): string {
   if (status === 0) return 'Could not reach the server. Check your connection, then tap “Make my plan” again.'
   if (status === 401) return 'Your sign-in expired. Sign out, sign in again, then try again.'
   if (status === 403) return 'Your account is not on the invite list yet. Ask the owner for an invite.'
-  if (detail === 'date_out_of_range') return 'Pick a start date between 8 weeks ago and 4 weeks from now.'
+  if (detail === 'date_out_of_range') return 'Pick a start date between 9 weeks ago and 4 weeks from now.'
   if (detail === 'bad_date') return 'That date is not valid. Pick it again.'
   if (status === 409 || detail === 'no_profile') return 'Save your climber profile first. The plan uses it.'
   if (status === 429 || detail === 'plan_limit') return 'You made 5 plans today. Try again tomorrow.'

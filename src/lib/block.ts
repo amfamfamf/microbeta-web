@@ -1,8 +1,10 @@
 import type { Plan, PlanSession, PlanWeek } from './plan.ts'
 
-/** The 8-week block (contract v1.56): current week, phases, session sizes, the session log and the weekly load. Pure. */
+/** The block: a 9-week cycle since contract v1.63 (8 weeks before): current week, phases, session sizes, the session log and the weekly load. Pure. */
 
-export const BLOCK_WEEKS = 8
+export const BLOCK_WEEKS = 9
+/** The length of this plan's block: `cycle_weeks` (v1.63), else `weeks`, else 8 (a plan stored before v1.63). */
+export const blockLength = (block: Plan['block'] | undefined): number => block?.cycle_weeks ?? block?.weeks ?? 8
 export const WEEKDAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
 /** A plan has a block when it carries `weeks` (v1.56). An older plan is one week: `plan.sessions`. */
@@ -16,26 +18,37 @@ const dayNumber = (iso: string): number | null => {
 export const isoDate = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /**
- * The current week of the block: 1 + floor((today - started_on) / 7). `over` = the block is finished (week 9 or later): the
- * plan should be rebuilt (POST /plans). `week` is clamped to 1..8 for display. null without a usable `block.started_on`.
+ * The current week of the block: 1 + floor((today - started_on) / 7). `over` = the block is finished (past its last week): the
+ * plan should be rebuilt (POST /plans). `week` is clamped to 1..length for display. null without a usable `block.started_on`.
  */
 export function currentWeek(block: Plan['block'] | undefined, today: Date): { week: number; over: boolean } | null {
   const a = block ? dayNumber(block.started_on) : null
   const b = dayNumber(isoDate(today))
   if (a === null || b === null) return null
   const w = 1 + Math.floor((b - a) / 7)
-  return { week: Math.min(BLOCK_WEEKS, Math.max(1, w)), over: w > BLOCK_WEEKS }
+  const n = blockLength(block)
+  return { week: Math.min(n, Math.max(1, w)), over: w > n }
 }
 
-/** The short phase name for "Week 3 of 8 · Base". */
-export function phaseName(w: Pick<PlanWeek, 'phase'>): string {
-  return w.phase === 'base' ? 'Base' : w.phase === 'build' ? 'Build' : w.phase === 'deload' ? 'Deload' : 'Retest'
+/**
+ * The short phase name for "Week 3 of 9 · Train". v1.63: from `week_type` (Train / Deload / Breakthrough), never from the
+ * week's position. A plan from before has no `week_type`: its old names (Base / Build / Deload / Retest).
+ */
+export function phaseName(w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): string {
+  if (w.week_type) return w.week_type === 'train' ? 'Train' : w.week_type === 'deload' ? 'Deload' : 'Breakthrough'
+  return w.phase === 'base' ? 'Base' : w.phase === 'build' ? 'Build' : w.phase === 'deload' ? 'Deload' : w.phase === 'breakthrough' ? 'Breakthrough' : 'Retest'
 }
-/** A deload or retest week is a lighter week: same days, fewer sets. */
-export const isLighter = (w: Pick<PlanWeek, 'phase'>): boolean => w.phase === 'deload' || w.phase === 'retest'
+const isBreakthrough = (w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): boolean => w.week_type === 'breakthrough' || w.phase === 'breakthrough'
+/** A deload or retest week is a lighter week: same days, fewer sets. (Breakthrough has its own note.) */
+export const isLighter = (w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): boolean =>
+  !isBreakthrough(w) && (w.week_type === 'deload' || w.phase === 'deload' || w.phase === 'retest')
 export const LIGHTER_NOTE = 'Lighter week: same days, fewer sets'
+export const BREAKTHROUGH_NOTE = 'Breakthrough week: fewer sessions, full effort on your attempts'
+/** The one-line note under a week's heading: lighter week, breakthrough week, or null. */
+export const weekNote = (w: Pick<PlanWeek, 'phase'> & { week_type?: PlanWeek['week_type'] }): string | null =>
+  isBreakthrough(w) ? BREAKTHROUGH_NOTE : isLighter(w) ? LIGHTER_NOTE : null
 
-/** Consecutive weeks of one phase, for the bar's labels: Base W1–3, Deload W4, Build W5–7, Retest W8. */
+/** Consecutive weeks of one phase, for the bar's labels: Train W1–3, Deload W4, Train W5–7, Deload W8, Breakthrough W9 (by phase). */
 export function phaseSpans(weeks: Pick<PlanWeek, 'week' | 'phase'>[]): { phase: PlanWeek['phase']; from: number; to: number }[] {
   const out: { phase: PlanWeek['phase']; from: number; to: number }[] = []
   for (const w of weeks) {
@@ -88,10 +101,10 @@ export function startLabel(block: Plan['block'] | undefined, today: Date, locale
   return `${isoDate(d) <= isoDate(today) ? 'Started' : 'Starts'} ${d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}`
 }
 
-/** The start dates the backend accepts: today − 56 days .. today + 28 days, as YYYY-MM-DD (for `<input type="date" min max>`). */
+/** The start dates the backend accepts: today − 63 days .. today + 28 days, as YYYY-MM-DD (for `<input type="date" min max>`). */
 export function startBounds(today: Date): { min: string; max: string } {
   const at = (n: number) => isoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + n))
-  return { min: at(-56), max: at(28) }
+  return { min: at(-63), max: at(28) }
 }
 
 /**

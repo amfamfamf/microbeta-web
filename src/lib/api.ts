@@ -297,7 +297,7 @@ export async function makePlan(accessToken: string): Promise<{ plan_id: string; 
   throw new ApiError(res.status, planError(res.status, (await readBody(res)).detail))
 }
 
-/** v1.61: start the 8-week block on a day (YYYY-MM-DD, today − 56 days .. today + 28 days). Rebuilds the plan at once; the block starts on that week's Monday. */
+/** v1.61: start the 8-week block on a day (YYYY-MM-DD, today − 63 days .. today + 28 days). Rebuilds the plan at once; the block starts on that week's Monday. */
 export async function setBlockStart(accessToken: string, startedOn: string): Promise<{ plan_id: string; plan: Plan }> {
   let res: Response
   try {

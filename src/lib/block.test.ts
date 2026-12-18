@@ -1,21 +1,31 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, LIGHTER_NOTE, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
-const block = { weeks: 8, started_on: '2026-12-14' } // a Monday
+const block = { weeks: 9, cycle_weeks: 9, started_on: '2026-12-14' } // a Monday, 9-week cycle (v1.63)
+const oldBlock = { weeks: 8, started_on: '2026-12-14' } // a plan stored before v1.63
 
-test('currentWeek: 1 + floor(days / 7), clamped; over after week 8', () => {
+test('currentWeek: 1 + floor(days / 7), clamped; over after week 9', () => {
   assert.deepEqual(currentWeek(block, new Date(2026, 11, 14)), { week: 1, over: false })
   assert.deepEqual(currentWeek(block, new Date(2026, 11, 20)), { week: 1, over: false }) // Sunday of week 1
   assert.deepEqual(currentWeek(block, new Date(2026, 11, 21)), { week: 2, over: false })
   assert.deepEqual(currentWeek(block, new Date(2027, 0, 4)), { week: 4, over: false })
   assert.deepEqual(currentWeek(block, new Date(2027, 1, 7)), { week: 8, over: false }) // 55 days: the last day of week 8
+  assert.deepEqual(currentWeek(block, new Date(2027, 1, 8)), { week: 9, over: false }) // 56 days: week 9 (breakthrough)
+  assert.deepEqual(currentWeek(block, new Date(2027, 1, 14)), { week: 9, over: false }) // 62 days: the last day of week 9
 })
-test('currentWeek: week 9 or later = over; a date before the start stays at week 1; no block = null', () => {
-  assert.deepEqual(currentWeek(block, new Date(2027, 1, 8)), { week: 8, over: true }) // 56 days: week 9
-  assert.deepEqual(currentWeek(block, new Date(2027, 1, 15)), { week: 8, over: true })
+test('currentWeek: a plan stored before v1.63 (no cycle_weeks, weeks 8) keeps 8 weeks', () => {
+  assert.equal(blockLength(oldBlock), 8)
+  assert.equal(blockLength(block), 9)
+  assert.equal(blockLength(undefined), 8)
+  assert.deepEqual(currentWeek(oldBlock, new Date(2027, 1, 7)), { week: 8, over: false })
+  assert.deepEqual(currentWeek(oldBlock, new Date(2027, 1, 8)), { week: 8, over: true }) // 56 days
+})
+test('currentWeek: past the last week = over; a date before the start stays at week 1; no block = null', () => {
+  assert.deepEqual(currentWeek(block, new Date(2027, 1, 15)), { week: 9, over: true }) // 63 days: the next block
+  assert.deepEqual(currentWeek(block, new Date(2027, 1, 22)), { week: 9, over: true })
   assert.deepEqual(currentWeek(block, new Date(2026, 11, 1)), { week: 1, over: false })
   assert.equal(currentWeek(undefined, new Date()), null)
   assert.equal(currentWeek({ weeks: 8, started_on: 'nope' }, new Date()), null)
@@ -33,6 +43,22 @@ test('phases: spans, names and the lighter weeks', () => {
   assert.equal(isLighter({ phase: 'deload' }), true)
   assert.equal(isLighter({ phase: 'retest' }), true)
   assert.equal(isLighter({ phase: 'base' }), false)
+  // v1.63: the label comes from week_type, not from the position
+  assert.equal(phaseName({ phase: 'base', week_type: 'train' }), 'Train')
+  assert.equal(phaseName({ phase: 'build', week_type: 'train' }), 'Train')
+  assert.equal(phaseName({ phase: 'deload', week_type: 'deload' }), 'Deload')
+  assert.equal(phaseName({ phase: 'breakthrough', week_type: 'breakthrough' }), 'Breakthrough')
+  assert.equal(phaseName({ phase: 'breakthrough' }), 'Breakthrough')
+  assert.equal(phaseName({ phase: 'retest' }), 'Retest') // an old plan
+  assert.equal(isLighter({ phase: 'retest', week_type: 'deload' }), true) // week 8 retest is a deload
+  assert.equal(isLighter({ phase: 'breakthrough', week_type: 'breakthrough' }), false)
+  assert.equal(weekNote({ phase: 'breakthrough', week_type: 'breakthrough' }), BREAKTHROUGH_NOTE)
+  assert.equal(weekNote({ phase: 'deload', week_type: 'deload' }), LIGHTER_NOTE)
+  assert.equal(weekNote({ phase: 'build', week_type: 'train' }), null)
+  assert.deepEqual(
+    phaseSpans([{ week: 8, phase: 'retest' }, { week: 9, phase: 'breakthrough' }]),
+    [{ phase: 'retest', from: 8, to: 8 }, { phase: 'breakthrough', from: 9, to: 9 }],
+  )
   assert.equal(hasBlock({ weeks: [] }), false)
   assert.equal(hasBlock({}), false)
 })
@@ -122,7 +148,7 @@ test('block start: label (started / starts), bounds, per-session date wins over 
   assert.equal(startLabel({ weeks: 8, started_on: '2026-12-21', picked_on: '2026-12-23' }, today, 'en-US'), 'Starts Dec 23')
   assert.equal(startLabel({ weeks: 8, started_on: '2026-12-18' }, today, 'en-US'), 'Started Dec 18') // today counts as started
   assert.equal(startLabel(undefined, today), null)
-  assert.deepEqual(startBounds(today), { min: '2026-10-23', max: '2027-01-15' })
+  assert.deepEqual(startBounds(today), { min: '2026-10-16', max: '2027-01-15' })
   assert.equal(sessionDateOf({ date: '2026-12-16', day: 1 }, '2026-12-14', 1)!.getDate(), 16)
   assert.equal(sessionDateOf({ day: 3 }, '2026-12-14', 1)!.getDate(), 16)
 })

@@ -1844,7 +1844,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .day-chip.on { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 .day-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-/* ── The 8-week block on the Plan page (v1.56) ─────────────────────────────────────────────────────────────────── */
+/* ── The block on the Plan page (v1.56; 9-week cycle v1.63) ─────────────────────────────────────────────────────────────────── */
 .retest-card, .block-over { display: flex; flex-direction: column; gap: 12px; }
 .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .block-title { margin: 0; font: var(--type-title) var(--font-ui); }
@@ -1871,7 +1871,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 
 /* The combined block card: stacked bars, one per week (v1.56). Colours are the share of each area. */
 .block-card { display: flex; flex-direction: column; gap: 12px; }
-.block-chart { position: relative; display: grid; grid-template-columns: repeat(8, minmax(44px, 1fr)); gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+.block-chart { position: relative; display: grid; grid-template-columns: repeat(9, minmax(44px, 1fr)); gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
 .block-chart::-webkit-scrollbar { display: none; }
 .block-chart > .block-col { scroll-snap-align: center; min-width: 44px; }
 .block-when { margin: 2px 0 0; }
