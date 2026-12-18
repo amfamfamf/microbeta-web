@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength } from '../lib/api'
-import { currentWeek, displaySession, hasBlock, LEGACY_OPEN_LINE, restDays, retestDone, todayIndex, weekdayOf } from '../lib/block'
+import { currentWeek, dayLabel, displaySession, hasBlock, LEGACY_OPEN_LINE, restDays, retestDone, sessionDate, todayIndex } from '../lib/block'
 import { useAuth } from '../lib/auth'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
@@ -254,7 +254,9 @@ export function Plan() {
                 .filter((x) => x.kind !== 'rest')
                 .map((x) => ({ x, isToday: !cur.over && weekNo === cur.week && todayIndex(new Date()) === x.day - 1 }))
                 .sort((a, b) => Number(b.isToday) - Number(a.isToday) || a.x.day - b.x.day) // today's session first, then the rest in week order
-                .map(({ x, isToday }) => <DayCard key={x.day} s={x} today={isToday} drills={drills} onDrill={setOpenDrill} />)
+                .map(({ x, isToday }) => (
+                  <DayCard key={x.day} s={x} today={isToday} label={dayLabel(sessionDate(startedOn, weekNo, x.day - 1), x.day - 1, new Date())} drills={drills} onDrill={setOpenDrill} />
+                ))
             ) : (
               <p className="muted">No training days this week.</p>
             )}
@@ -450,7 +452,7 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
 }
 
 /** One day of a block week (v1.56). Today's session is a full card; every other day is a one-line row that opens on tap. */
-function DayCard({ s: raw, today, drills, onDrill }: { s: PlanSession; today: boolean; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
+function DayCard({ s: raw, today, label, drills, onDrill }: { s: PlanSession; today: boolean; label: string; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
   const [open, setOpen] = useState(false)
   const legacyOpen = raw.kind === 'open' // a stored plan from before v1.58: a light session with a prescription
   const s = displaySession(raw)
@@ -458,8 +460,7 @@ function DayCard({ s: raw, today, drills, onDrill }: { s: PlanSession; today: bo
   const head = (
     <>
       <span className="day-name">
-        {weekdayOf(s)}
-        {today ? ' · Today' : ''}
+        {label}
       </span>
       <span className="day-title">{s.title}</span>
       <span className="day-meta">

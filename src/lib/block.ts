@@ -60,6 +60,26 @@ export const weekdayOf = (s: Pick<PlanSession, 'day'>): string => WEEKDAYS_SHORT
 /** Today as 0 = Mon .. 6 = Sun. */
 export const todayIndex = (d: Date): number => (d.getDay() + 6) % 7
 
+/**
+ * The calendar date of a session: week `week` starts `7 × (week − 1)` days after `started_on`; the session's weekday
+ * (0 = Mon .. 6 = Sun) is the first such weekday on or after that week start. null without a valid `started_on`.
+ * (Until the backend sends a date per session.)
+ */
+export function sessionDate(startedOn: string | undefined, week: number, dayIndex: number): Date | null {
+  const m = startedOn ? /^(\d{4})-(\d{2})-(\d{2})/.exec(startedOn) : null
+  if (!m) return null
+  const start = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 7 * (week - 1))
+  const offset = (dayIndex - todayIndex(start) + 7) % 7
+  return new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset)
+}
+
+/** "Dec 14, Monday"; today: "Today, Dec 18, Thursday". Without a date: the short weekday ("Mon"), as before. */
+export function dayLabel(date: Date | null, dayIndex: number, today: Date, locale?: string): string {
+  if (!date) return WEEKDAYS_SHORT[dayIndex]
+  const text = `${date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${date.toLocaleDateString(locale, { weekday: 'long' })}`
+  return isoDate(date) === isoDate(today) ? `Today, ${text}` : text
+}
+
 /** Rest days of a week as "Tue, Thu" (empty when none). */
 export function restDays(sessions: PlanSession[]): string {
   return sessions.filter((s) => s.kind === 'rest').sort((a, b) => a.day - b.day).map(weekdayOf).join(', ')

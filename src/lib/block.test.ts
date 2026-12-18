@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 8, started_on: '2026-12-14' } // a Monday
@@ -98,4 +98,19 @@ test('a stored open session shows as a normal light session, never "no plan"', (
   assert.ok(!/friends|no plan/i.test(LEGACY_OPEN_LINE))
   const climb: PlanSession = { ...open, kind: 'climb', title: 'Flash and volume', size: 'light' }
   assert.equal(displaySession(climb), climb)
+})
+
+test('session dates: week start + the first matching weekday; labels "Dec 14, Monday" and "Today, …"', () => {
+  const d = (w: number, day: number) => sessionDate('2026-12-14', w, day)
+  assert.equal(d(1, 0)!.getDate(), 14) // Monday of week 1
+  assert.equal(d(1, 3)!.getDate(), 17) // Thursday
+  assert.equal(d(2, 0)!.getDate(), 21)
+  assert.equal(sessionDate('nope', 1, 0), null)
+  // A block that starts on a Thursday (Dec 17): Monday of week 1 is the next Monday, Thursday is the start day.
+  assert.equal(sessionDate('2026-12-17', 1, 3)!.getDate(), 17)
+  assert.equal(sessionDate('2026-12-17', 1, 0)!.getDate(), 21)
+  const today = new Date(2026, 11, 17)
+  assert.equal(dayLabel(d(1, 0), 0, today, 'en-US'), 'Dec 14, Monday')
+  assert.equal(dayLabel(d(1, 3), 3, today, 'en-US'), 'Today, Dec 17, Thursday')
+  assert.equal(dayLabel(null, 2, today, 'en-US'), 'Wed')
 })
