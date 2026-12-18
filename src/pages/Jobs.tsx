@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
+import { BetaBadge } from '../components/BetaBadge'
 import { FALL_END, SenseiFall } from '../components/sensei/SenseiFall'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { PendingUploads } from '../components/PendingUploads'
@@ -47,7 +48,10 @@ export function Jobs() {
   return (
     <div className="stack">
       <div className="row between">
-        <h1>My climbs</h1>
+        <div className="title-with-badge">
+          <h1>My climbs</h1>
+          <BetaBadge />
+        </div>
         {(error || (jobs && !empty)) && <AddVideo size="small" />}
       </div>
       {error && <ErrorBox message={error} onRetry={retry} />}
