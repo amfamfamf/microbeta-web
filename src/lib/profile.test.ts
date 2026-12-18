@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { daysLabel, clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -313,4 +313,16 @@ test('clampNote names the first value pulled to its range end, and nothing for p
   assert.equal(clampNote({ ...f, units: 'metric', weight: '10' }), 'Weight: set to 25 kg min.')
   assert.equal(clampNote({ ...f, units: 'imperial', height: '9', heightIn: '0' }), 'Height: set to 7 ft 7 in max.')
   assert.equal(clampNote({ ...f, units: 'metric', height: '170.4', weight: '70.6' }), null)
+})
+
+test('daysLabel: Every day, Weekdays, Weekends, else the short list (and the About summary uses it)', () => {
+  assert.equal(daysLabel([0, 1, 2, 3, 4, 5, 6]), 'Every day')
+  assert.equal(daysLabel([4, 3, 2, 1, 0]), 'Weekdays') // order does not matter
+  assert.equal(daysLabel([5, 6]), 'Weekends')
+  assert.equal(daysLabel([0, 2, 4]), 'Mon Wed Fri')
+  assert.equal(daysLabel([0, 1, 2, 3]), 'Mon Tue Wed Thu') // not Mon-Fri
+  assert.equal(daysLabel([0, 1, 2, 3, 4, 5]), 'Mon Tue Wed Thu Fri Sat')
+  assert.equal(daysLabel([]), '')
+  const f = { ...emptyForm('metric'), grade: 'V6', trainDays: [0, 1, 2, 3, 4, 5, 6], height: '178' }
+  assert.equal(aboutSummary(f, true), 'V6 · Every day · 178 cm')
 })

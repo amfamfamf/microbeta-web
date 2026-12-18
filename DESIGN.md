@@ -1346,3 +1346,6 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Beta badge (2026-12-18)
 - My climbs: a small "Beta" pill (accent text and 1 px accent ring on the card colour, 12 px/600) sits next to the title. It is a button with a 44 × 44 px tap area and `aria-label="About the beta"` (`BetaBadge`).
 - Tap opens an in-page modal (native `<dialog>`, `modal` style): title "Beta", the text "Our AI coach is still in training and might miss a few things. Don't worry, a real coach will watch your climb and send notes within 24 hours.", and one 44 px "Got it" button. "Got it", Escape and a tap on the backdrop close it. Focus moves to "Got it" on open and back to the badge on close.
+
+### Training days in few words (2026-12-18)
+- The About you row summary and any other day list use `daysLabel`: all seven → "Every day", Mon–Fri exactly → "Weekdays", Sat + Sun exactly → "Weekends", otherwise the short list ("Mon Wed Fri"). The Plan page shows no training-day list (only the rest days), so only the Profile summary changed.

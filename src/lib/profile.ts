@@ -399,10 +399,20 @@ export function gradeToSlider(g: string): number | null {
 export const gradeFromSlider = (n: number): string => `V${Math.min(GRADE_SLIDER.max, Math.max(GRADE_SLIDER.min, Math.round(n)))}`
 
 /** One line for the collapsed About you card: "V5 · up to 3 days/wk · 5'10" · 161 lb · Female". */
+/** The training days in few words: all seven → "Every day"; Mon–Fri exactly → "Weekdays"; Sat + Sun exactly → "Weekends"; else "Mon Wed Fri". */
+export function daysLabel(days: number[]): string {
+  const d = cleanTrainDays(days)
+  const is = (want: number[]) => d.length === want.length && want.every((x, i) => d[i] === x)
+  if (is([0, 1, 2, 3, 4, 5, 6])) return 'Every day'
+  if (is([0, 1, 2, 3, 4])) return 'Weekdays'
+  if (is([5, 6])) return 'Weekends'
+  return d.map((x) => WEEKDAYS[x]).join(' ')
+}
+
 export function aboutSummary(f: ProfileForm, showDays = false, showEquipment = false): string {
   const parts: string[] = []
   if (f.grade) parts.push(f.grade)
-  if (showDays && f.trainDays.length > 0) parts.push(f.trainDays.map((d) => WEEKDAYS[d]).join(' '))
+  if (showDays && f.trainDays.length > 0) parts.push(daysLabel(f.trainDays))
   else if (f.days) parts.push(`up to ${f.days} days/wk`)
   if (f.height.trim()) parts.push(f.units === 'imperial' ? `${f.height}'${f.heightIn.trim() || 0}"` : `${f.height} cm`)
   if (f.weight.trim()) parts.push(`${f.weight} ${f.units === 'imperial' ? 'lb' : 'kg'}`)
