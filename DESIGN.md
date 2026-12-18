@@ -96,15 +96,23 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   description), `og:type` website; `public/manifest.webmanifest`: id, name and short_name "Sendsei", start_url/scope ".",
   display standalone, theme and background `#F0FBFF`, icons 192 and 512 (purpose "any" and "maskable": the hat sits
   inside the central 80%, so the same PNGs serve both) plus the SVG; `apple-touch-icon.png` (180) in index.html.
-- Download (signed-out landing top bar, `DownloadButton.tsx`, `TopbarAuth`): on a mobile device that is not running
-  as an installed app, the filled "Log in" button becomes a filled "Download" button. Desktop and standalone keep
-  "Log in". Mode comes from `landingMode()` in `lib/install.ts` (login / prompt / ios-safari / ios-other /
+- Get the app (signed-out landing top bar, `DownloadButton.tsx`, `TopbarAuth`): on a mobile device that is not running
+  as an installed app, the filled "Log in" button becomes a filled "Get the app" button. Standalone keeps
+  "Log in"; desktop keeps "Log in" and adds the QR button below. Mode comes from `landingMode()` in `lib/install.ts` (login / prompt / ios-safari / ios-other /
   android-menu). Android with a captured `beforeinstallprompt`: tap calls the native prompt. Other cases open a
   `Sheet` with numbered steps (iOS: Share, Add to Home Screen, Add; iOS non-Safari adds "open in Safari first";
   Android without a prompt: browser menu, Install app). Step glyphs are 40 px `--accent` tiles with an inset
   `--edge` ring. The install event is captured once in `lib/installPrompt.ts`, shared with the bottom
   `InstallPrompt`. After an accepted install the button returns to "Log in". Other sign-in buttons (hero, feed end,
   plan card) are unchanged.
+- Get the app on desktop (fine pointer, not installed; `DesktopGetApp` in `DownloadButton.tsx`, `showDesktopQr()`):
+  a quiet (non-primary) small button beside "Log in". Hover or keyboard focus opens a white `.qr-card` (208 px, 20 px
+  radius, `--edge` ring and soft shadow) under it with the QR and "Scan with your phone camera". It closes on
+  mouse-leave, blur and Esc (pure rules in `lib/qrCard.ts`; Esc keeps it closed until the next enter or focus). The QR is
+  an inline SVG (`role="img"`, aria-label "QR code to open Sendsei on your phone"), 4-module quiet zone, drawn in the
+  fixed `--qr-fg` on `--qr-bg` tokens: dark on white in every theme, including Night ice. It encodes the public site
+  link plus `?src=qr` (`qrLink()` in `lib/qr.ts`), made in the browser by `qrcode-generator` (MIT, no network). A
+  landing with `?src=qr` counts as `landing_view` with clip `src_qr`.
 - Loader (`Spinner` in Layout.tsx, every page and data load): `SenseiClimb`, the user's sensei animation
   (sendsei-climb.html) ported as is: inline SVG + JS (`src/components/sensei/`), 112 px wide (viewBox 320:480, so
   168 tall, `.sensei-loader`). The sensei climbs an endless route (one hand + the opposite foot per 0.85 s move), looping while

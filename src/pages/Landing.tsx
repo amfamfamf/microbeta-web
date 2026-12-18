@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth'
 import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
 import { PLAN_CARD_AFTER, PLAN_CARD_ID } from '../lib/feedSlots'
 import { useDarkHome } from '../lib/homeTheme'
+import { cameFromQr } from '../lib/qr'
 import { trackOnce } from '../lib/track'
 
 /**
@@ -29,7 +30,7 @@ export function HomeHead() {
 /**
  * The homepage is the demo, already open, as a vertical feed: one clip per screen, the title and subhead above the
  * first one, and the training-plan card after the 4th clip. `?clip=` follows the item on screen (replace; the card is
- * `plan`) so it can be shared. Calls to action: "Log in" in the top bar (Layout; "Download" instead on mobile browsers, see DownloadButton) and "Continue with Google" on the
+ * `plan`) so it can be shared. Calls to action: "Log in" in the top bar (Layout; "Get the app" instead on mobile browsers, see DownloadButton) and "Continue with Google" on the
  * feed's last item and the plan card ("Join waitlist" / "Already invited? Log in" instead while `WAITLIST_ON` is true).
  */
 export function Landing() {
@@ -42,7 +43,8 @@ export function Landing() {
   const [params, setParams] = useSearchParams()
   // The signed-out homepage is always dark (Night ice). An old ?hero= link param is ignored.
   useDarkHome(!session)
-  useEffect(() => trackOnce('landing_view'), [])
+  // A scan of the desktop "Get the app" QR lands with ?src=qr: counted on the same row (clip 'src_qr').
+  useEffect(() => trackOnce('landing_view', cameFromQr(window.location.search) ? 'src_qr' : null), [])
   // Google sign-in ("Log in") returns here. Invited: the app. Not invited (waitlist on only): /waitlisted.
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />

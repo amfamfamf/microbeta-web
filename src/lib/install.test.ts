@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DISMISS_DAYS, dismissExpired, installMode, isIOSSafari, isMobile, isStandalone, landingMode, readDismissed } from './install.ts'
+import { DISMISS_DAYS, dismissExpired, installMode, isIOSSafari, isMobile, isStandalone, landingMode, readDismissed, showDesktopQr } from './install.ts'
 
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.153 Mobile/15E148 Safari/604.1'
@@ -60,9 +60,9 @@ test('dismissal: gone for 14 days, then back; bad values do not block', () => {
   assert.equal(readDismissed(null), null)
 })
 
-// Public page top bar (2026-12-18): Download on a phone or tablet browser tab, Log in everywhere else.
+// Public page top bar (2026-12-18): Get the app on a phone or tablet browser tab, Log in everywhere else.
 const base = { platform: 'iPhone', maxTouchPoints: 5 }
-test('landingMode: iPhone Safari in a tab downloads with steps', () => {
+test('landingMode: iPhone Safari in a tab gets the steps', () => {
   assert.equal(landingMode({ ...base, ua: IPHONE_SAFARI }), 'ios-safari')
 })
 test('landingMode: other iOS browsers get the open-in-Safari steps', () => {
@@ -87,4 +87,14 @@ test('landingMode: iPadOS (says Macintosh, has touch) counts as mobile', () => {
   assert.equal(landingMode({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 5 }), 'ios-safari')
   assert.equal(isMobile({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 5 }), true)
   assert.equal(isMobile({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 0 }), false)
+})
+
+test('showDesktopQr: desktop with a mouse, not installed', () => {
+  const mac = { ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', platform: 'MacIntel', maxTouchPoints: 0 }
+  assert.equal(showDesktopQr({ ...mac, finePointer: true }), true)
+  assert.equal(showDesktopQr({ ...mac, finePointer: false }), false)
+  assert.equal(showDesktopQr({ ...mac }), false)
+  assert.equal(showDesktopQr({ ...mac, finePointer: true, displayStandalone: true }), false)
+  assert.equal(showDesktopQr({ ua: ANDROID_CHROME, finePointer: true }), false)
+  assert.equal(showDesktopQr({ ...base, ua: IPHONE_SAFARI, finePointer: true }), false)
 })

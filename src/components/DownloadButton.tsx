@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useMemo, useReducer, useState } from 'react'
 import { logEvent } from '../lib/analytics'
-import { landingMode, type LandingMode } from '../lib/install'
+import { landingMode, showDesktopQr, type LandingMode } from '../lib/install'
 import { promptInstall, readInstallEnv, subscribeInstall } from '../lib/installPrompt'
 import { WAITLIST_ON } from '../lib/flags'
+import { qrLink, qrModules, qrPath } from '../lib/qr'
+import { QR_CARD_INITIAL, qrCardOpen, qrCardReduce } from '../lib/qrCard'
 import { GoogleButton } from './GoogleButton'
 import { Sheet } from './Sheet'
 import { AddIcon, ShareIcon } from './ShareIcon'
@@ -14,14 +16,74 @@ function useLandingMode(): LandingMode {
   return landingMode(readInstallEnv())
 }
 
-/** The public top bar's main button: Download on a phone or tablet in a browser tab, Log in everywhere else. */
+/**
+ * The public top bar's account area. Phone or tablet in a browser tab: "Get the app" replaces "Log in". Desktop with a
+ * mouse: "Log in" plus a quiet "Get the app" button that opens a QR card. Everything else: "Log in".
+ */
 export function TopbarAuth() {
   const mode = useLandingMode()
-  return mode === 'login' ? <GoogleButton className="small" primary={!WAITLIST_ON} /> : <DownloadButton />
+  if (mode !== 'login') return <DownloadButton />
+  return (
+    <>
+      <GoogleButton className="small" primary={!WAITLIST_ON} />
+      {showDesktopQr(readInstallEnv()) && <DesktopGetApp />}
+    </>
+  )
 }
 
 /**
- * "Download" (2026-12-18): save Sendsei to the home screen. Replaces "Log in" on the public page for phones and tablets
+ * Desktop "Get the app" (2026-12-18): on hover or keyboard focus the button opens a white card with a QR code and
+ * "Scan with your phone camera". It closes on mouse-leave, blur and Esc (rules in `qrCard.ts`). The QR holds the public
+ * site link with `?src=qr`; it is made in the browser (`qrcode-generator`), no request leaves the page.
+ */
+function DesktopGetApp() {
+  const [state, dispatch] = useReducer(qrCardReduce, QR_CARD_INITIAL)
+  const open = qrCardOpen(state)
+  const id = useId()
+  return (
+    <span
+      className="qr-wrap"
+      onMouseEnter={() => dispatch('enter')}
+      onMouseLeave={() => dispatch('leave')}
+      onFocus={() => dispatch('focus')}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) dispatch('blur')
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation()
+          dispatch('escape')
+        }
+      }}
+    >
+      <button type="button" className="btn small download-btn" aria-expanded={open} aria-controls={open ? id : undefined}>
+        Get the app
+      </button>
+      {open && <QrCard id={id} />}
+    </span>
+  )
+}
+
+function QrCard({ id }: { id: string }) {
+  const { path, size } = useMemo(() => {
+    const m = qrModules(qrLink(window.location.origin, import.meta.env.BASE_URL))
+    return { path: qrPath(m), size: m.length }
+  }, [])
+  const quiet = 4
+  const label = 'QR code to open Sendsei on your phone'
+  return (
+    <div className="qr-card" id={id} role="group" aria-label="Get the app on your phone">
+      <svg className="qr-svg" viewBox={`${-quiet} ${-quiet} ${size + quiet * 2} ${size + quiet * 2}`} role="img" aria-label={label} shapeRendering="crispEdges">
+        <title>{label}</title>
+        <path d={path} />
+      </svg>
+      <p className="qr-line">Scan with your phone camera</p>
+    </div>
+  )
+}
+
+/**
+ * "Get the app" (2026-12-18): save Sendsei to the home screen. Replaces "Log in" on the public page for phones and tablets
  * that are not running the installed app.
  * - Android Chrome: the browser's own install prompt (`beforeinstallprompt`).
  * - iOS Safari: a sheet with the steps (Share, Add to Home Screen). Other iOS browsers: the same, plus "open in Safari".
@@ -47,7 +109,7 @@ export function DownloadButton({ className = '' }: { className?: string }) {
   return (
     <>
       <button type="button" className={'btn primary download-btn' + (className ? ` ${className}` : '')} aria-haspopup={mode === 'prompt' ? undefined : 'dialog'} onClick={() => void tap()}>
-        Download
+        Get the app
       </button>
       {open && <DownloadSheet mode={mode} onClose={() => setOpen(false)} />}
     </>

@@ -8,7 +8,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 // Chrome fires `beforeinstallprompt` early, often before any component is on screen: catch it at load and keep it.
-// Shared by the signed-in banner and the public "Download" button (2026-12-18).
+// Shared by the signed-in banner and the public "Get the app" button (2026-12-18).
 let deferred: BeforeInstallPromptEvent | null = null
 let installed = false
 const listeners = new Set<() => void>()
@@ -44,6 +44,7 @@ export function readInstallEnv(): InstallEnv {
     displayStandalone: installed || window.matchMedia?.('(display-mode: standalone)').matches,
     navStandalone: n.standalone,
     canPrompt: !!deferred,
+    finePointer: window.matchMedia?.('(hover: hover) and (pointer: fine)').matches,
   }
 }
 

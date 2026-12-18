@@ -22,6 +22,8 @@ export interface InstallEnv {
   navStandalone?: boolean
   /** Chrome fired `beforeinstallprompt` and the event is still unused. */
   canPrompt?: boolean
+  /** `matchMedia('(hover: hover) and (pointer: fine)').matches`: a mouse or trackpad. */
+  finePointer?: boolean
 }
 
 /** Opened from the home screen (installed web app), not in a browser tab. */
@@ -52,9 +54,9 @@ export function installMode(e: InstallEnv): InstallMode {
 export type LandingMode =
   /** Desktop, or the installed app: the normal "Log in" button. */
   | 'login'
-  /** Android Chrome with the install event: "Download" opens the browser's own install prompt. */
+  /** Android Chrome with the install event: "Get the app" opens the browser's own install prompt. */
   | 'prompt'
-  /** Safari on iPhone or iPad: "Download" opens the steps (Share, Add to Home Screen). */
+  /** Safari on iPhone or iPad: "Get the app" opens the steps (Share, Add to Home Screen). */
   | 'ios-safari'
   /** Other iOS browsers: the same steps, plus "open this page in Safari". */
   | 'ios-other'
@@ -65,7 +67,7 @@ export type LandingMode =
 export const isMobile = (e: Pick<InstallEnv, 'ua' | 'platform' | 'maxTouchPoints'>): boolean => isIOS(e) || /Android/i.test(e.ua)
 
 /**
- * Top bar on the public page (2026-12-18). On a phone or tablet in a browser tab, "Download" (save to the home screen)
+ * Top bar on the public page (2026-12-18). On a phone or tablet in a browser tab, "Get the app" (save to the home screen)
  * replaces "Log in". Installed app (standalone) and desktop keep "Log in".
  */
 export function landingMode(e: InstallEnv): LandingMode {
@@ -93,3 +95,9 @@ export function readDismissed(storage: Pick<Storage, 'getItem'> | null): number 
     return null
   }
 }
+
+/**
+ * Desktop with a mouse, not the installed app: the top bar gets a "Get the app" button next to "Log in". Hover or focus
+ * opens a card with a QR code to scan with a phone camera.
+ */
+export const showDesktopQr = (e: InstallEnv): boolean => !isStandalone(e) && !isMobile(e) && e.finePointer === true
