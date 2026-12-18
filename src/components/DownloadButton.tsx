@@ -32,11 +32,26 @@ export function TopbarAuth() {
 }
 
 /**
+ * The big "Get the app" call to action in the page body (hero and footer). Same rule as the top bar: phone or tablet in a
+ * browser tab gets "Get the app"; the installed app gets "Log in"; desktop gets "Log in" plus the QR button.
+ */
+export function GetAppCta({ className = 'ghost large' }: { className?: string }) {
+  const mode = useLandingMode()
+  if (mode !== 'login') return <DownloadButton className="large" />
+  return (
+    <span className="get-app-cta">
+      <GoogleButton className="large" primary={!WAITLIST_ON} />
+      {showDesktopQr(readInstallEnv()) && <DesktopGetApp className={className} />}
+    </span>
+  )
+}
+
+/**
  * Desktop "Get the app" (2026-12-18): on hover or keyboard focus the button opens a white card with a QR code and
  * "Scan with your phone camera". It closes on mouse-leave, blur and Esc (rules in `qrCard.ts`). The QR holds the public
  * site link with `?src=qr`; it is made in the browser (`qrcode-generator`), no request leaves the page.
  */
-function DesktopGetApp() {
+function DesktopGetApp({ className = 'small' }: { className?: string }) {
   const [state, dispatch] = useReducer(qrCardReduce, QR_CARD_INITIAL)
   const open = qrCardOpen(state)
   const id = useId()
@@ -56,7 +71,7 @@ function DesktopGetApp() {
         }
       }}
     >
-      <button type="button" className="btn small download-btn" aria-expanded={open} aria-controls={open ? id : undefined}>
+      <button type="button" className={`btn ${className} download-btn`} aria-expanded={open} aria-controls={open ? id : undefined}>
         Get the app
       </button>
       {open && <QrCard id={id} />}
