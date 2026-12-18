@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { computeUnlocked, gatedTab, isAboutComplete, newlyUnlocked, noFlags } from './unlock.ts'
+import { computeUnlocked, fromServer, gatedTab, isAboutComplete, newlyUnlocked, noFlags } from './unlock.ts'
 import { emptyLocal, loadLocal, saveLocal } from './unlockStore.ts'
 
 const base = { aboutDone: false, seen: noFlags(), legacy: false, stored: noFlags() }
@@ -52,4 +52,13 @@ test('local state: per user round trip; junk reads as empty', () => {
   m.set('sendsei.unlock.c', '{nope')
   assert.deepEqual(loadLocal('c', s), emptyLocal())
   assert.deepEqual(loadLocal('a', null), emptyLocal())
+})
+
+test('server state: a timestamp means open or seen', () => {
+  const r = fromServer({ unlocked: { recovery: '2026-12-18T10:00:00Z', plan: null, climbs: null }, seen: { recovery: null, plan: null } })
+  assert.deepEqual(r.stored, { recovery: true, plan: false, climbs: false })
+  assert.deepEqual(r.seen, noFlags())
+  const all = fromServer({ unlocked: { recovery: 'a', plan: 'b', climbs: 'c' }, seen: { recovery: 'a', plan: 'b' } })
+  assert.deepEqual(all.stored, { recovery: true, plan: true, climbs: true })
+  assert.deepEqual(all.seen, { recovery: true, plan: true, climbs: false })
 })

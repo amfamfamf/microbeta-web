@@ -46,3 +46,11 @@ export function gatedTab(pathname: string): Gated | null {
 
 /** Newly unlocked tabs whose "poof" has not played yet (in page order). */
 export const newlyUnlocked = (unlocked: Flags, played: Gated[]): Gated[] => GATED.filter((k) => unlocked[k] && !played.includes(k))
+
+/** The backend's onboarding body (v1.62) as flags: a timestamp is open / seen. Climbs has no "seen" on the server. */
+export function fromServer(o: { unlocked: Record<Gated, string | null>; seen: { recovery: string | null; plan: string | null } }): { stored: Flags; seen: Flags } {
+  return {
+    stored: { recovery: !!o.unlocked.recovery, plan: !!o.unlocked.plan, climbs: !!o.unlocked.climbs },
+    seen: { recovery: !!o.seen.recovery, plan: !!o.seen.plan, climbs: false },
+  }
+}

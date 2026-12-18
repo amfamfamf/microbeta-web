@@ -373,3 +373,29 @@ export function loadDrills(): Promise<Map<string, Drill>> {
     .catch(() => new Map<string, Drill>())
   return drillsCache
 }
+
+/** v1.62: progressive onboarding state. A timestamp means unlocked / seen; null means not yet. */
+export interface Onboarding {
+  unlocked: { recovery: string | null; plan: string | null; climbs: string | null }
+  seen: { recovery: string | null; plan: string | null }
+}
+
+async function onboardingCall(accessToken: string, path: string, body?: { page: 'recovery' | 'plan' }): Promise<Onboarding> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    })
+  } catch {
+    throw new ApiError(0, 'network')
+  }
+  if (res.ok) return (await res.json()) as Onboarding
+  throw new ApiError(res.status, (await readBody(res)).detail ?? String(res.status))
+}
+
+/** v1.62: which pages are unlocked and seen. */
+export const getOnboarding = (accessToken: string) => onboardingCall(accessToken, '/onboarding')
+/** v1.62: the user viewed Recovery (opens Plan) or Plan (opens My climbs). 409 `locked` when that page is still locked. */
+export const markOnboardingSeen = (accessToken: string, page: 'recovery' | 'plan') => onboardingCall(accessToken, '/onboarding/seen', { page })
