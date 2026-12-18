@@ -1935,3 +1935,10 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 /* With a field focused, leave room below it so it can scroll above the keyboard. */
 .profile-page.is-section:focus-within { padding-bottom: 50vh; }
 .plan-why-head .about-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Recovery injury tab: the name over a healing bar (fill = how healed, colour = the phase now; healed = green). The track is the card colour so the fill keeps 3:1 on a selected (dark) pill too. */
+.pill-tabs .chip:has(.heal-tab) { padding-block: 0; }
+.heal-tab { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; min-width: 56px; }
+.heal-name { font: 500 14px/16px var(--font-ui); }
+.heal-track { display: block; height: 6px; border-radius: 3px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+.heal-fill { display: block; height: 100%; border-radius: 3px; }

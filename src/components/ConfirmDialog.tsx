@@ -6,6 +6,9 @@ interface Props {
   title: string
   children: ReactNode
   confirmLabel: string
+  /** The confirm button's class (default: the red "destructive" one) and its label while busy. */
+  confirmClass?: string
+  busyLabel?: string
   busy?: boolean
   error?: string | null
   onConfirm: () => void
@@ -16,7 +19,7 @@ interface Props {
  * "Are you sure?" modal on the native <dialog>: focus trap, Esc to close, and a backdrop. Rendered on <body> (a portal),
  * so it never inherits pointer-events: none or inert from where it is used (e.g. the video's control row).
  */
-export function ConfirmDialog({ open, title, children, confirmLabel, busy, error, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ open, title, children, confirmLabel, confirmClass = 'btn destructive', busyLabel = 'Deleting…', busy, error, onConfirm, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -46,8 +49,8 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, error
         <button type="button" className="btn ghost" disabled={busy} onClick={onCancel} autoFocus>
           Cancel
         </button>
-        <button type="button" className="btn destructive" disabled={busy} onClick={onConfirm}>
-          {busy ? 'Deleting…' : confirmLabel}
+        <button type="button" className={confirmClass} disabled={busy} onClick={onConfirm}>
+          {busy ? busyLabel : confirmLabel}
         </button>
       </div>
     </dialog>,

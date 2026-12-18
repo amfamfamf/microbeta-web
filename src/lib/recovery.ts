@@ -265,10 +265,32 @@ export function recoveryError(status: number, detail: string | undefined): strin
   return `The server had a problem (${status}). Wait a minute, then try again.`
 }
 
-/** "Wrist · 1/4": the injury's name and where its plan is, so every tab shows progress. "Done" once every phase is. */
-export function tabLabel(title: string, plan: RecoveryPlanRow | undefined): string {
+/**
+ * How healed an injury is, 0..1: (finished phases + the share of the current phase's checks ticked) / phases. 1 = healed
+ * (status `past`, or every phase done). null = no plan yet (nothing to measure), so the tab shows no bar.
+ */
+export function healProgress(injury: Pick<Injury, 'status'>, plan: RecoveryPlanRow | undefined): number | null {
+  if (injury.status === 'past') return 1
+  if (!plan || plan.red_flag || plan.plan.phases.length === 0) return null
+  const n = plan.plan.phases.length
+  if (plan.phase_index >= n) return 1
+  const checks = plan.plan.phases[plan.phase_index].checks.length
+  const share = checks === 0 ? 0 : Math.min(1, ticked(plan, plan.phase_index).length / checks)
+  return (plan.phase_index + share) / n
+}
+
+/** The colour step of the bar: 0..3 = the phase the injury is in now (spread over the phases), 4 = healed. CSS: `--heal-0..3`, `--success`. */
+export function healStep(injury: Pick<Injury, 'status'>, plan: RecoveryPlanRow | undefined): number {
+  if (injury.status === 'past' || (plan && plan.phase_index >= plan.plan.phases.length && plan.plan.phases.length > 0)) return 4
   const n = plan?.plan.phases.length ?? 0
-  if (!plan || plan.red_flag || n === 0) return title
-  return plan.phase_index >= n ? `${title} · Done` : `${title} · ${plan.phase_index + 1}/${n}`
+  return n === 0 ? 0 : Math.min(3, Math.floor(((plan?.phase_index ?? 0) * 4) / n))
+}
+
+/** "Right ankle, 75% healed, phase 3 of 4" (healed: "Right ankle, healed"); just the title without a plan. */
+export function healLabel(injury: Pick<Injury, 'status' | 'title'>, plan: RecoveryPlanRow | undefined): string {
+  const p = healProgress(injury, plan)
+  if (p === null) return injury.title
+  if (p >= 1) return `${injury.title}, healed`
+  return `${injury.title}, ${Math.round(p * 100)}% healed, phase ${(plan?.phase_index ?? 0) + 1} of ${plan?.plan.phases.length ?? 0}`
 }
 

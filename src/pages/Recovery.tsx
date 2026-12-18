@@ -25,7 +25,9 @@ import {
   STATUS_LABEL,
   STATUSES,
   stepLabel,
-  tabLabel,
+  healLabel,
+  healProgress,
+  healStep,
   steps,
   TEXT_MAX,
   TITLE_MAX,
@@ -290,13 +292,14 @@ export function Recovery() {
                 role="tab"
                 className="chip"
                 aria-selected={i.id === activeId}
+                aria-label={healLabel(i, plans[i.id])}
                 aria-controls="rec-panel"
                 tabIndex={i.id === activeId ? 0 : -1}
                 data-active={i.id === activeId ? 'true' : undefined}
                 onClick={() => chooseTab(i.id)}
                 onKeyDown={onTabKey}
               >
-                {tabLabel(i.title, plans[i.id])}
+                <HealBar injury={i} plan={plans[i.id]} />
               </button>
             ))}
           </div>
@@ -692,24 +695,9 @@ function InjuryCard({
     onPhaseView(n)
   }
   const [busy, setBusy] = useState(false)
-  // "Remove injury" on the last phase: a confirm in the page, then DELETE /injuries/:id (the same call the Edit injuries sheet
-  // uses when it clears injuries; the sheet has no "healed" status to set). The server rebuilds the training plan.
-  const [confirmRemove, setConfirmRemove] = useState(false)
-  const [removing, setRemoving] = useState(false)
-  const [removeError, setRemoveError] = useState<string | null>(null)
-  const removeInjury = async () => {
-    setRemoving(true)
-    setRemoveError(null)
-    try {
-      await deleteInjury(token, injury.id)
-      setConfirmRemove(false)
-      onReload()
-    } catch (e) {
-      setRemoveError(errMsg(e))
-    } finally {
-      setRemoving(false)
-    }
-  }
+  // "Mark healed" on the last phase: a confirm in the page, then the plan goes to Done (PATCH /recovery-plans/:id with
+  // phase_index = phases), which sets the injury to past (healed) on the server and rebuilds the training plan. Checks are optional.
+  const [confirmHeal, setConfirmHeal] = useState(false)
   /** Toast after a tap on a phase card; `back` is the phase Undo returns to. */
   const [moved, setMoved] = useState<{ text: string; back: number } | null>(null)
   useEffect(() => {
@@ -833,7 +821,7 @@ function InjuryCard({
               )}
             </div>
           ) : (
-            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} busy={busy} onPatch={patch} onRemove={() => setConfirmRemove(true)} />
+            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} busy={busy} onPatch={patch} onHeal={() => setConfirmHeal(true)} />
           )}
         </>
       )
@@ -862,13 +850,17 @@ function InjuryCard({
         {error && <span className="err">{error}</span>}
       </p>
       <ConfirmDialog
-        open={confirmRemove}
-        title={`Remove ${injury.title.toLowerCase()} injury?`}
-        confirmLabel="Remove"
-        busy={removing}
-        error={removeError}
-        onConfirm={() => void removeInjury()}
-        onCancel={() => setConfirmRemove(false)}
+        open={confirmHeal}
+        title={`Mark ${injury.title.toLowerCase()} as healed?`}
+        confirmLabel="Mark healed"
+        confirmClass="btn"
+        busyLabel="Saving…"
+        busy={busy}
+        onConfirm={() => {
+          setConfirmHeal(false)
+          if (plan) void patch({ phase_index: plan.plan.phases.length })
+        }}
+        onCancel={() => setConfirmHeal(false)}
       >
         Your plan will add back the exercises it left out.
       </ConfirmDialog>
@@ -891,14 +883,14 @@ function PhaseView({
   readOnly,
   busy,
   onPatch,
-  onRemove,
+  onHeal,
 }: {
   plan: RecoveryPlanRow
   index: number
   readOnly: boolean
   busy: boolean
   onPatch: (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow) => void
-  onRemove: () => void
+  onHeal: () => void
 }) {
   const p = plan.plan.phases[index]
   const last = index === plan.plan.phases.length - 1
@@ -935,8 +927,8 @@ function PhaseView({
               </button>
             )}
             {last ? (
-              <button type="button" className="btn destructive" disabled={busy} onClick={onRemove}>
-                Remove injury
+              <button type="button" className="btn" disabled={busy} onClick={onHeal}>
+                Mark healed
               </button>
             ) : (
               <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
@@ -947,5 +939,21 @@ function PhaseView({
         </>
       )}
     </div>
+  )
+}
+
+/** A tab's content: the injury's name over a small healing bar (width = how healed; colour = the phase it is in; no number). */
+function HealBar({ injury, plan }: { injury: Injury; plan: RecoveryPlanRow | undefined }) {
+  const p = healProgress(injury, plan)
+  const step = healStep(injury, plan)
+  return (
+    <span className="heal-tab">
+      <span className="heal-name">{injury.title}</span>
+      {p !== null && (
+        <span className="heal-track" aria-hidden>
+          <span className="heal-fill" style={{ width: `${Math.max(4, Math.round(p * 100))}%`, background: step === 4 ? 'var(--success)' : `var(--heal-${step})` }} />
+        </span>
+      )}
+    </span>
   )
 }
