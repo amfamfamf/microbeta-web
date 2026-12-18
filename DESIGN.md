@@ -1321,3 +1321,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Weighted fields: one box, type a minus (2026-12-17)
 - The − / + stepper buttons and the "+ / −" sign toggle are gone. A weighted test (max hang, weighted pull-up) is ONE full-width 44 px box with the unit (kg / lb) inside, then the "% of body weight" line and the "Next: …" goal line.
 - A minus means assistance and is typed ("-20"; U+2212 is read as a minus too). The box is `type="number" step="any"` with NO `inputmode`: iOS then shows the numbers-and-punctuation keyboard, which has a minus (the numeric and decimal pads do not). A lone "-" is not a value yet: nothing is saved or clamped mid-edit (`validity.badInput`); blur clamps to max(−50 kg, −body weight) with the usual toast. Fields that can never be negative keep a numeric pad.
+
+### No flash of a wrong value on Profile (2026-12-18)
+- Cause: the page drew the hero and area rows before `/strength/score` answered, so they showed the "no grade" placeholder ("Test an area below…", rows "Entered") for a moment. The score request also started only after the profile row had loaded (two requests in a row).
+- Fix: (1) the request starts with the page, in parallel with the profile row; (2) the last answer is kept per user in localStorage (`scoreCache.ts`, try/catch) and drawn at once, then replaced by the fresh one; it is cleared on sign-out; (3) with nothing cached, the hero and the area rows show a skeleton (`.skeleton`, same size as the value, no text, `aria-busy`) until the answer or a failure arrives. A failed answer (no profile yet, offline) falls back to the placeholder text.
+- Plan and Recovery already show a spinner until their data is there, so they have no placeholder to flash.

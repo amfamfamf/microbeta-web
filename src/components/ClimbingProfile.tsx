@@ -10,6 +10,7 @@ import { goalFor } from '../lib/strengthGoal'
 import { EDGE_ON, EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
 import { createProfileSave } from '../lib/profileSave'
+import { readScoreCache, writeScoreCache } from '../lib/scoreCache'
 import { startUnits, unitsKey } from '../lib/units'
 
 /** Quiet time after the last change before a save (a short pause: a slider drag or a burst of taps is one save). */
@@ -62,7 +63,9 @@ export function ClimbingProfile({
     return () => clearTimeout(t)
   }, [note])
   // The last good answer of /strength/score: the hero, limiter, area grades and goal lines draw from it. null = none yet.
-  const [score, setScore] = useState<StrengthScore | null>(null)
+  // Starts from the last answer kept on this device (shown at once, then replaced by the fresh one); `scoreWait` = nothing to show yet (a skeleton, never a placeholder word).
+  const [score, setScore] = useState<StrengthScore | null>(() => readScoreCache(uid))
+  const [scoreWait, setScoreWait] = useState(() => readScoreCache(uid) === null)
   const [openHow, setOpenHow] = useState<string | null>(null)
   const navigate = useNavigate()
   const location = useLocation()
@@ -97,11 +100,17 @@ export function ClimbingProfile({
     const mine = ++scoreSeq.current
     scoreRef.current?.().then(
       (r) => {
-        if (alive.current && mine === scoreSeq.current) setScore(r)
+        if (alive.current && mine === scoreSeq.current) {
+          setScore(r)
+          setScoreWait(false)
+          writeScoreCache(uid, r)
+        }
       },
-      () => {},
+      () => {
+        if (alive.current && mine === scoreSeq.current) setScoreWait(false) // no answer (no profile yet, offline): the page says so instead of a skeleton
+      },
     )
-  }, [])
+  }, [uid])
   // The two controllers are made once, after mount (an effect: refs are not touched while rendering). They read everything
   // through refs, so they never see stale state.
   const saver = useRef<ReturnType<typeof createAutosave> | null>(null)
@@ -150,6 +159,7 @@ export function ClimbingProfile({
 
   useEffect(() => {
     let live = true
+    runScore() // the grade does not wait for the profile row: both requests run at once
     requireSupabase()
       .from('profiles')
       .select('*')
@@ -167,7 +177,6 @@ export function ClimbingProfile({
         formRef.current = f
         const row = profileSave.current!.seed(stored, f)
         if (row) lastBuilt.current = planInputsKey(row) // the plan on file was built from what is stored
-        if (stored) runScore()
         setForm(f)
       })
     return () => {
@@ -371,6 +380,14 @@ export function ClimbingProfile({
               )}
             </span>
           </>
+        ) : scoreWait ? (
+          <span className="skeleton-hero" aria-busy="true" aria-label="Loading your estimated grade">
+            <span className="skeleton grade-skel" aria-hidden />
+            <span className="skeleton-lines" aria-hidden>
+              <span className="skeleton line" />
+              <span className="skeleton line short" />
+            </span>
+          </span>
         ) : (
           <span className="grade-est-text">
             <strong>Estimated boulder grade</strong>
@@ -386,7 +403,7 @@ export function ClimbingProfile({
             {TEST_AREAS.map(({ area, label }) => {
               const grade = areaGrade(area)
               const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
-              return <ProfileRow key={area} to={`/account/${area}`} title={label} summary={grade ? gradeLabel(grade) : entered ? 'Entered' : 'Not tested'} missing={missing.includes(area)} rated={!!grade} />
+              return <ProfileRow key={area} to={`/account/${area}`} title={label} summary={grade ? gradeLabel(grade) : scoreWait && entered ? null : entered ? 'Entered' : 'Not tested'} missing={missing.includes(area)} rated={!!grade} />
             })}
           </nav>
         </>
@@ -409,12 +426,12 @@ export function ClimbingProfile({
 }
 
 /** One row of the Profile index: title, a short summary of its values, an optional "Missing info" tag, a chevron. 56 px tall. */
-function ProfileRow({ to, title, summary, missing, rated }: { to: string; title: string; summary: string; missing: boolean; rated?: boolean }) {
+function ProfileRow({ to, title, summary, missing, rated }: { to: string; title: string; summary: string | null; missing: boolean; rated?: boolean }) {
   return (
     <Link className="profile-row" to={to}>
       <span className="profile-row-text">
         <span className="profile-row-title">{title}</span>
-        <span className={'muted small profile-row-summary' + (rated ? ' rated' : '')}>{summary}</span>
+        {summary === null ? <span className="skeleton line short" aria-hidden /> : <span className={'muted small profile-row-summary' + (rated ? ' rated' : '')}>{summary}</span>}
       </span>
       {missing && <span className="missing-tag">Missing info</span>}
       <span className="area-chev row-chev" aria-hidden />

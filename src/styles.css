@@ -1944,3 +1944,13 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .added-input { width: 100%; }
 .added-input .profile-input { -moz-appearance: textfield; appearance: textfield; }
 .added-input .profile-input::-webkit-outer-spin-button, .added-input .profile-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Loading skeleton: the same size as the value it stands for, no text, so nothing reads as a wrong value. */
+.skeleton { display: block; border-radius: var(--r-inner); background: var(--surface-2); animation: skeleton-pulse 1.2s ease-in-out infinite; }
+.skeleton-hero { display: flex; align-items: center; gap: 14px; width: 100%; }
+.skeleton.grade-skel { flex: none; width: 56px; height: 38px; }
+.skeleton-lines { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.skeleton.line { height: 14px; width: 100%; }
+.skeleton.line.short { width: 55%; }
+@keyframes skeleton-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

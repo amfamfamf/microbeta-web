@@ -1,3 +1,4 @@
+import { clearScoreCache } from './scoreCache'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { logEvent } from './analytics'
 import type { Session } from '@supabase/supabase-js'
@@ -106,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [signedOut, setSignedOut] = useState(false)
   const signOut = useCallback(async () => {
     setSignedOut(true)
+    clearScoreCache() // the next person on this browser must not see this grade
     recoveryDraft.clearAll() // an unsent injury description must not outlive the session
     await supabase?.auth.signOut()
   }, [])
