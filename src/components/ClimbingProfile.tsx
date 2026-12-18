@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
+import { NextNudge } from './RequireUnlocked'
+import { useUnlock } from '../lib/unlockContext'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
 import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
@@ -88,10 +90,13 @@ export function ClimbingProfile({
   const profileSave = useRef<ReturnType<typeof createProfileSave> | null>(null)
   const rebuildRef = useRef(onRebuild)
   const scoreRef = useRef(onScore)
+  const { dot, reportProfile } = useUnlock()
+  const reportRef = useRef(reportProfile)
   // Keep the latest callbacks for the savers (written after each render, never during it).
   useEffect(() => {
     rebuildRef.current = onRebuild
     scoreRef.current = onScore
+    reportRef.current = reportProfile
   })
   const scoreSeq = useRef(0)
   const alive = useRef(true)
@@ -147,6 +152,7 @@ export function ClimbingProfile({
       onSaved: (row, planChanged) => {
         if (planChanged) logEvent('profile_saved', { fields: [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length, tests: !!row.strength_tests })
         setStatus({ kind: 'saved' })
+        reportRef.current(row) // About you may now be complete: Recovery opens
         runScore() // the grades follow the saved profile
       },
     })
@@ -364,6 +370,9 @@ export function ClimbingProfile({
         </>
       ) : (
         <>
+          <NextNudge show={dot.recovery} to="/recovery">
+            Next: check your recovery plan
+          </NextNudge>
       <section className="card profile-hero" aria-label="Estimated boulder grade">
         {estimate ? (
           <>

@@ -11,6 +11,8 @@ import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
 import { currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
+import { NextNudge } from '../components/RequireUnlocked'
+import { useUnlock } from '../lib/unlockContext'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 import type { Drill } from '../lib/drills'
@@ -48,6 +50,7 @@ export function Plan() {
     const t = setTimeout(() => setStartError(null), 6000)
     return () => clearTimeout(t)
   }, [startError])
+  const { dot } = useUnlock()
   const [whyOpen, setWhyOpen] = useState(false) // "Why this plan fits you" starts collapsed
   const [feedback, setFeedback] = useState(false)
   const viewed = useRef<string | null>(null)
@@ -237,6 +240,10 @@ export function Plan() {
       </div>
 
       <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
+
+      <NextNudge show={dot.climbs} to="/jobs">
+        Next: add your first climb
+      </NextNudge>
 
       {started && (
         <div className="plan-started">

@@ -1972,3 +1972,21 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .beta-badge { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .beta-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-pill); }
 .beta-pill { padding: 2px 10px; border-radius: var(--r-pill); font: 600 12px/16px var(--font-ui); color: var(--accent); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* Progressive onboarding: a tab that just opened plays a "ninja poof" (smoke puffs burst out and fade, the icon pops in, ~700 ms);
+   a small dot marks an open tab until its page has been viewed; a "Next:" nudge points to it. Reduced motion: a plain fade, no puffs. */
+.poof { position: absolute; left: 50%; top: 44%; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.poof::before { content: ''; position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: radial-gradient(circle, var(--surface) 0 40%, transparent 72%); animation: poof-core 700ms ease-out both; }
+.poof i { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge); animation: poof-puff 700ms ease-out both; }
+@keyframes poof-puff { 0% { transform: rotate(var(--a)) translateX(0) scale(0.3); opacity: 1; } 70% { opacity: 0.9; } 100% { transform: rotate(var(--a)) translateX(30px) scale(1.5); opacity: 0; } }
+@keyframes poof-core { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+.bottom-nav-tab.is-new svg { animation: nav-pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes nav-pop { 0%, 25% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes nav-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .poof { display: none; }
+  .bottom-nav-tab.is-new svg { animation: nav-fade 300ms ease both; }
+}
+.nav-dot { position: absolute; top: 8px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+.next-nudge { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 16px; border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font: 600 14px/20px var(--font-ui); text-decoration: none; }
+.next-nudge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
