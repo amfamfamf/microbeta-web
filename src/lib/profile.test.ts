@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -172,21 +172,13 @@ test('v1.53: the new tests save whole numbers within range', () => {
   assert.deepEqual(r!.strength_tests, { campus_level: 8, four_by_four_grade: 8, repeaters_reps: 12, tested_at: '2026-12-01' })
 })
 
-test('added weight stepper: sign flag, join, and steps through zero within limits', () => {
-  assert.deepEqual(splitAdded('-25'), { neg: true, mag: '25' })
-  assert.deepEqual(splitAdded('25'), { neg: false, mag: '25' })
-  assert.deepEqual(splitAdded('', true), { neg: true, mag: '' }) // an empty box keeps the chosen flag
-  assert.deepEqual(splitAdded('0', true), { neg: false, mag: '0' })
-  assert.equal(joinAdded(true, '25'), '-25')
-  assert.equal(joinAdded(false, '25'), '25')
-  assert.equal(joinAdded(true, ''), '')
-  assert.equal(joinAdded(true, '0'), '0')
-  assert.equal(stepAdded('', 1, 5, 331, 110), '5')
-  assert.equal(stepAdded('5', -1, 5, 331, 110), '0')
-  assert.equal(stepAdded('0', -1, 5, 331, 110), '-5') // goes on into assisted
-  assert.equal(stepAdded('-108', -1, 5, 331, 110), '-110') // clamped
-  assert.equal(stepAdded('330', 1, 5, 331, 110), '331')
-  assert.equal(stepAdded('abc', 1, 5, 331, 110), '5')
+test('a typed minus (hyphen or U+2212) makes an assisted weight; a lone minus is not a value yet', () => {
+  const f = (v: string) => ({ ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, hang1rm: v } })
+  assert.equal(toRow(f('-20'), '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -20)
+  assert.equal(toRow(f('\u221220'), '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -20)
+  assert.equal(normalizeForm(f('\u221220')).tests.hang1rm, '-20')
+  assert.equal(toRow(f('-'), '2026-12-17').row!.strength_tests, null) // half-typed: no value, no clamp
+  assert.equal(isSettled(f('-')), true)
 })
 
 test('both weighted tests allow assistance, never below minus body weight', () => {

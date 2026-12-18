@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampNote, EDGES, loadFloor, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
@@ -470,7 +470,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
           </select>
         </span>
       ) : weighted ? (
-        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} maxAdd={imperial ? 331 : t.hi} maxAssist={maxAssistIn(t, weightKg, imperial)} pct={pct} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
+        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} pct={pct} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
       ) : (
         <span className="unit-input strength-count">
           <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
@@ -483,12 +483,6 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
       )}
     </div>
   )
-}
-
-/** The most assistance a test allows, in the form's unit: its floor, and never more than body weight (v1.60 DB check). */
-function maxAssistIn(t: TestDef, weightKg: number | null, imperial: boolean): number {
-  const kg = -loadFloor(t, weightKg)
-  return imperial ? Math.floor(kg / 0.45359237) : Math.floor(kg)
 }
 
 /** A row of 44 px size chips (edge 35 / 30 / 25 / 20 mm, rung 20 / 30 mm). */
@@ -505,52 +499,28 @@ function SizeChips({ label, sizes, value, onChange }: { label: string; sizes: nu
 }
 
 /**
- * Added weight with a − / + stepper (5 per tap), a 44 px "+ / −" sign toggle for assistance (a number pad has no minus key;
- * a minus means help, down to minus body weight), and the live added % of body weight. The box shows the sign ("−10 kg").
+ * Added weight: ONE full-width 44 px box with the unit inside. A minus means assistance: the user types it ("-20"). It is a
+ * type="number" box with no inputmode, so iOS shows the numbers-and-punctuation keyboard (the numeric and decimal pads have no
+ * minus key). A lone "-" while typing is not a value yet: nothing is saved or clamped until it is a number (blur clamps).
  */
-function AddedWeight({ id, value, unit, maxAdd, maxAssist, pct, noWeight, onChange }: { id: string; value: string; unit: string; maxAdd: number; maxAssist: number; pct: string | null; noWeight: boolean; onChange: (v: string) => void }) {
-  const [prefNeg, setPrefNeg] = useState(() => value.trim().startsWith('-'))
-  const { neg, mag } = splitAdded(value, prefNeg)
-  const set = (n: boolean, m: string) => {
-    setPrefNeg(n)
-    onChange(joinAdded(n, m))
-  }
-  const step = (dir: 1 | -1) => {
-    const next = stepAdded(value, dir, 5, maxAdd, maxAssist)
-    setPrefNeg(next.startsWith('-'))
-    onChange(next)
-  }
+function AddedWeight({ id, value, unit, pct, noWeight, onChange }: { id: string; value: string; unit: string; pct: string | null; noWeight: boolean; onChange: (v: string) => void }) {
   return (
     <div className="added-weight">
-      <div className="stepper">
-        <button type="button" className="step-btn" aria-label="Less weight" onClick={() => step(-1)}>
-          −
-        </button>
-        <span className="unit-input signed">
-          {neg && mag !== '' && <span className="sign-prefix" aria-hidden>−</span>}
-          <input
-            id={id}
-            type="text"
-            className="profile-input"
-            inputMode="numeric"
-            placeholder="Added"
-            value={mag}
-            onChange={(e) => set(e.target.value.includes('-') ? true : neg, e.target.value.replace(/[^0-9.]/g, ''))}
-          />
-          <span className="unit">{unit}</span>
-        </span>
-        <button type="button" className="step-btn" aria-label="More weight" onClick={() => step(1)}>
-          +
-        </button>
-      </div>
-      <div className="sign-toggle" role="radiogroup" aria-label="Added or assisted">
-        <button type="button" role="radio" aria-checked={!neg} aria-label="Added weight (plus)" className={'chip' + (!neg ? ' on' : '')} onClick={() => set(false, mag)}>
-          +
-        </button>
-        <button type="button" role="radio" aria-checked={neg} aria-label="Assisted (minus)" className={'chip' + (neg ? ' on' : '')} onClick={() => set(true, mag)}>
-          −
-        </button>
-      </div>
+      <span className="unit-input added-input">
+        <input
+          id={id}
+          type="number"
+          step="any"
+          className="profile-input"
+          placeholder="Added"
+          value={value}
+          onChange={(e) => {
+            if (e.target.validity.badInput) return // "-" or "1e": half typed, keep it in the box
+            onChange(e.target.value)
+          }}
+        />
+        <span className="unit">{unit}</span>
+      </span>
       {pct && <span className="strength-pct">{pct}</span>}
       {noWeight && <span className="muted small">Add your weight to see your goal and % of body weight.</span>}
     </div>

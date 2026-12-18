@@ -1797,14 +1797,8 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 }
 .how-btn[aria-expanded='true'] { color: var(--on-primary); }
 .how-btn[aria-expanded='true']::before { background: var(--primary); border-color: var(--primary); }
-.how-btn:focus-visible, .step-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.added-weight { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.stepper { display: flex; align-items: center; gap: 8px; }
-.stepper .unit-input { width: 120px; }
-.step-btn {
-  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--edge); background: var(--surface); color: var(--text);
-  font: 600 20px/1 var(--font-ui); cursor: pointer;
-}
+.how-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.added-weight { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .strength-count { max-width: 140px; }
 .account-list .account-row:last-child { min-height: 48px; }
 .about-head { flex: 1; min-width: 0; }
@@ -1944,9 +1938,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .heal-fill { display: block; height: 100%; border-radius: 3px; }
 
 /* Strength tests (v1.60): edge / rung size chips, and the +/− sign toggle for assisted weights (a number pad has no minus key). */
-.size-chips, .sign-toggle { display: flex; flex-wrap: wrap; gap: 8px; }
-.sign-toggle .chip { min-width: 44px; padding: 0 12px; font-size: 20px; line-height: 1; }
-.unit-input.signed .sign-prefix { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font: 400 16px/20px var(--font-ui); color: var(--text); pointer-events: none; }
-.unit-input.signed:has(.sign-prefix) .profile-input { padding-left: 26px; }
+.size-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .size-chips { flex-wrap: nowrap; gap: 6px; }
 .size-chips .chip { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+.added-input { width: 100%; }
+.added-input .profile-input { -moz-appearance: textfield; appearance: textfield; }
+.added-input .profile-input::-webkit-outer-spin-button, .added-input .profile-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

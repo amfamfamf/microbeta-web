@@ -198,7 +198,7 @@ const CM_PER_IN = 2.54
 const KG_PER_LB = 0.45359237
 
 const num = (s: string): number | null | 'bad' => {
-  const t = s.trim().replace(',', '.')
+  const t = s.trim().replace(',', '.').replace(/\u2212/g, '-') // U+2212 (a typed or pasted minus sign) is a minus
   if (!t) return null
   const n = Number(t)
   return Number.isFinite(n) ? n : 'bad'
@@ -409,29 +409,6 @@ export function aboutSummary(f: ProfileForm, showDays = false, showEquipment = f
   if (f.sex) parts.push(f.sex === 'male' ? 'Male' : 'Female')
   if (showEquipment && f.equipment.length > 0) parts.push(equipmentSummary(f.equipment))
   return parts.length ? parts.join(' · ') : 'Not filled in yet'
-}
-
-/**
- * Added weight (a signed text; negative = assisted) split for the stepper UI: an "Assisted" flag and the size without a
- * sign. An empty box keeps the flag the user already chose (`prefNeg`).
- */
-export function splitAdded(text: string, prefNeg = false): { neg: boolean; mag: string } {
-  const t = text.trim()
-  return { neg: t.startsWith('-') ? true : t === '' ? prefNeg : false, mag: t.replace(/^-/, '') }
-}
-/** The signed text for a flag and a size: '' when the size is empty; "-0" is just "0". */
-export function joinAdded(neg: boolean, mag: string): string {
-  const m = mag.trim()
-  return m === '' ? '' : neg && Number(m) !== 0 ? `-${m}` : m
-}
-/**
- * The stepper's + and − on a signed added weight: moves by `step`, stays within -maxAssist..maxAdd (in the form's unit),
- * and passes through 0 from added to assisted. A non-number counts as 0.
- */
-export function stepAdded(text: string, dir: 1 | -1, step: number, maxAdd: number, maxAssist: number): string {
-  const v = Number(text.trim().replace(',', '.'))
-  const next = (Number.isFinite(v) ? Math.round(v) : 0) + dir * step
-  return String(Math.min(maxAdd, Math.max(-maxAssist, next)))
 }
 
 /** Added weight as a whole % of body weight, rounded away from zero at .5 so assisted (negative) mirrors added. 100 on 160 → 63. */
