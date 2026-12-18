@@ -22,11 +22,11 @@
   --card-edge: #6E9DB2;   /* 1 px edge of a card (2.6:1 on the page) */
   --success-strong: #1E6B28; /* green text on a light tint (5:1) */
   --success: #2E7D32;
-  /* Healing bar: the colour of the phase an injury is in (0 = just hurt .. 3 = nearly healed); healed uses --success. 3:1+ on a card. */
+  /* Healing bar: the colour of the phase an injury is in (0 = just hurt .. 3 = nearly healed: red, orange, amber, green); healed uses --success. 3:1+ on a card. */
   --heal-0: #C62828;
   --heal-1: #D9640A;
   --heal-2: #9A7200;
-  --heal-3: #1F7FA6;
+  --heal-3: #5A8F00; /* nearly healed: a yellower green than --success (full healed); 3.4:1+ on the card */
   --warning: #8A5A00;
   --scrim: rgb(6 19 28 / 0.6);  /* behind modals */
   --danger: #A4161A;      /* errors only, always with an icon */
@@ -137,7 +137,7 @@
   --heal-0: #FF8A80;
   --heal-1: #F5A04A;
   --heal-2: #E8C547;
-  --heal-3: #5CC2E8;
+  --heal-3: #9CCC65;
     --warning: #E0A526;
     --danger: #FF8A80;
     --frost: rgba(11, 31, 43, 0.72);

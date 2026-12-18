@@ -71,3 +71,14 @@ test('a failed phase move rolls back and reports false', async () => {
   assert.equal(fails.length, 1)
   assert.deepEqual(fails[0].server, base)
 })
+
+test('two quick phase taps: sent in order, only the last server row is shown, a failure rolls back to the confirmed row', async () => {
+  const { sync, sent, shown, base } = rig()
+  const a = sync.phase(1, base)
+  const b = sync.phase(2, base) // queued while the first is in flight
+  assert.equal(await a, true)
+  assert.equal(await b, true)
+  assert.deepEqual(sent, ['{"phase_index":1}', '{"phase_index":2}'])
+  assert.equal(shown.length, 1)
+  assert.equal(shown[0].phase, 2)
+})

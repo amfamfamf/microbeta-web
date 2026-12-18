@@ -120,12 +120,13 @@ test('injuryBody / injuryPatch: empty movements is null; the patch has only chan
   assert.ok(!('area' in body))
 })
 
-test('heal progress: finished phases plus the ticked share of this one, over all phases; healed = 1', () => {
+test('heal progress: finished phases over all phases (no ticks); healed = 1', () => {
   const four = { ...row(0, [[]]), plan: { ...row(0, [[]]).plan, phases: [phase('a', 2), phase('b', 2), phase('c', 2), phase('d', 2)] } } as RecoveryPlanRow
   const cur = { status: 'current' as const, title: 'Right ankle' }
   assert.equal(healProgress(cur, four), 0)
-  assert.equal(healProgress(cur, { ...four, checks_done: [[0]] }), 0.5 / 4)
-  assert.equal(healProgress(cur, { ...four, phase_index: 2, checks_done: [[], [], [0]] }), (2 + 0.5) / 4)
+  assert.equal(healProgress(cur, { ...four, checks_done: [[0]] }), 0) // ticks no longer count
+  assert.equal(healProgress(cur, { ...four, phase_index: 2 }), 0.5)
+  assert.equal(healProgress(cur, { ...four, phase_index: 3 }), 0.75)
   assert.equal(healProgress(cur, { ...four, phase_index: 4 }), 1)
   assert.equal(healProgress({ status: 'past' }, four), 1)
   assert.equal(healProgress(cur, undefined), null)

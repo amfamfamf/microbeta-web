@@ -9,7 +9,6 @@ import { createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecov
 import { useAuth } from '../lib/auth'
 import { DISCLAIMER } from '../lib/plan'
 import {
-  canAdvance,
   canGoBack,
   tapTarget,
   draftMissing,
@@ -30,8 +29,6 @@ import {
   steps,
   TEXT_MAX,
   TITLE_MAX,
-  ticked,
-  toggleCheck,
   viewOf,
   type Draft,
   type Injury,
@@ -692,7 +689,6 @@ function InjuryCard({
     setPickedState(n)
     onPhaseView(n)
   }
-  const [busy, setBusy] = useState(false)
   // "Mark healed" on the last phase: a confirm in the page, then the plan goes to Done (PATCH /recovery-plans/:id with
   // phase_index = phases), which sets the injury to past (healed) on the server and rebuilds the training plan. Checks are optional.
   const [confirmHeal, setConfirmHeal] = useState(false)
@@ -703,46 +699,40 @@ function InjuryCard({
   const phaseIndex = plan?.phase_index
   const stepsRef = useScrollFade<HTMLOListElement>(phaseIndex)
 
-  // Ticks apply at once and are sent in order (see planSync.ts); only a phase move waits, with its buttons disabled.
+  // A phase move shows at once (stepper, card, progress bar) and is saved in the background, in order (see planSync.ts). Two quick
+  // taps queue: the last one wins. A failure puts the page back on the last phase the server confirmed, with an error toast and Retry.
+  const [retryTo, setRetryTo] = useState<number | null>(null)
   const syncOpts = {
     send: (body: { checks_done: number[][] } | { phase_index: number }) => patchRecoveryPlan(token, plan!.id, body),
-    onServer: (row: RecoveryPlanRow, kind: 'checks' | 'phase') => {
+    // The row after the LAST queued move: it may flip the injury between current and past (Done), so re-read the rows too.
+    onServer: (row: RecoveryPlanRow) => {
       onPlan(row)
-      // A phase change can flip the injury between current and past (Done): re-read the rows.
-      if (kind === 'phase') {
-        setPicked(null)
-        onReload()
-        // Show the new phase from its top.
-        requestAnimationFrame(() => document.getElementById(headId)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
-      }
+      onReload()
     },
     onFail: (e: unknown, server: RecoveryPlanRow) => {
-      onPlan(server)
+      onPlan(server) // roll back
+      setPicked(null)
       setError(errMsg(e))
       if (errDetail(e) === 'changed_meanwhile') onReload()
     },
   }
   const [sync] = useState(() => createPlanSync<RecoveryPlanRow>(syncOpts))
   useEffect(() => sync.update(syncOpts))
-  const patch = async (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow): Promise<boolean | void> => {
-    if (!plan) return
+  /** Move to phase `to` now; save in the background. `plan` is the last confirmed row while nothing is in flight (the rollback point). */
+  const move = (to: number) => {
+    if (!plan || to < 0 || to > plan.plan.phases.length || to === plan.phase_index) return
     setError(null)
-    if (body.checks_done) {
-      sync.checks(body.checks_done, plan)
-      if (optimistic) onPlan(optimistic)
-      return
-    }
-    setBusy(true)
-    const ok = await sync.phase(body.phase_index as number, plan)
-    setBusy(false)
-    return ok
+    setRetryTo(to) // what Retry repeats if this save fails
+    setPicked(null)
+    onPlan({ ...plan, phase_index: to })
+    requestAnimationFrame(() => document.getElementById(headId)?.scrollIntoView({ block: 'start', behavior: 'smooth' })) // from its top
+    void sync.phase(to, plan)
   }
-  /** A tap on a phase card: one tap moves there (no confirm). */
-  const jump = async (i: number) => {
+  /** A tap on a phase card: one tap moves there (no confirm). The "Phase N of M" line is a polite live region, so no toast. */
+  const jump = (i: number) => {
     if (!plan) return
     const to = tapTarget(plan, i)
-    if (to === null || busy) return
-    await patch({ phase_index: to }) // no toast: the page shows the move (the "Phase N of M" line is a polite live region)
+    if (to !== null) move(to)
   }
 
   let body: ReactNode
@@ -774,8 +764,7 @@ function InjuryCard({
                   data-active={s.state === 'current' ? 'true' : undefined}
                   aria-pressed={i === shown}
                   aria-label={`${stepLabel(plan, i)}, ${s.weeks}${s.state === 'done' ? ', done' : s.state === 'current' ? ', current' : ''}`}
-                  disabled={busy}
-                  onClick={() => void jump(i)}
+                  onClick={() => jump(i)}
                 >
                   <span className="rec-step-dot" aria-hidden>
                     {s.state === 'done' ? <CheckIcon /> : i < plan.plan.phases.length ? i + 1 : <CheckIcon />}
@@ -805,7 +794,7 @@ function InjuryCard({
               )}
             </div>
           ) : (
-            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} busy={busy} onPatch={patch} onHeal={() => setConfirmHeal(true)} />
+            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} onMove={move} onHeal={() => setConfirmHeal(true)} />
           )}
         </>
       )
@@ -830,19 +819,29 @@ function InjuryCard({
         </div>
       )}
       {body}
-      <p className="small" role="status" aria-live="polite">
-        {error && <span className="err">{error}</span>}
-      </p>
+      {error && (
+        <div className="toast error" role="alert">
+          <p>{error}</p>
+          <div className="toast-actions">
+            {retryTo !== null && (
+              <button type="button" className="link-btn" onClick={() => move(retryTo)}>
+                Retry
+              </button>
+            )}
+            <button type="button" className="link-btn" onClick={() => setError(null)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
       <ConfirmDialog
         open={confirmHeal}
         title={`Mark ${injury.title.toLowerCase()} as healed?`}
         confirmLabel="Mark healed"
         confirmClass="btn"
-        busyLabel="Saving…"
-        busy={busy}
         onConfirm={() => {
           setConfirmHeal(false)
-          if (plan) void patch({ phase_index: plan.plan.phases.length })
+          if (plan) move(plan.plan.phases.length) // Done = healed; shown at once, saved in the background
         }}
         onCancel={() => setConfirmHeal(false)}
       >
@@ -857,62 +856,44 @@ function PhaseView({
   plan,
   index,
   readOnly,
-  busy,
-  onPatch,
+  onMove,
   onHeal,
 }: {
   plan: RecoveryPlanRow
   index: number
   readOnly: boolean
-  busy: boolean
-  onPatch: (body: { checks_done?: number[][]; phase_index?: number }, optimistic?: RecoveryPlanRow) => void
+  onMove: (to: number) => void
   onHeal: () => void
 }) {
   const p = plan.plan.phases[index]
   const last = index === plan.plan.phases.length - 1
-  const done = new Set(ticked(plan, index))
-  const ready = canAdvance(plan)
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
       <div className="rec-cols">
         <List title="Daily recovery exercises" items={p.prevention} />
       </div>
-      <fieldset className="rec-checks">
-        <legend>Checks</legend>
-        {p.checks.map((c, k) => (
-          <label key={k} className="rec-check">
-            <input
-              type="checkbox"
-              checked={done.has(k)}
-              disabled={readOnly || busy}
-              onChange={() => {
-                const checks_done = toggleCheck(plan, index, k)
-                onPatch({ checks_done }, { ...plan, checks_done })
-              }}
-            />
-            <span>{c}</span>
-          </label>
-        ))}
-      </fieldset>
+      {p.checks.length > 0 && (
+        <div className="rec-cols">
+          <List title="Before moving to next phase" items={p.checks} />
+        </div>
+      )}
       {!readOnly && (
-        <>
-          <div className={'rec-actions rec-phase-nav' + (ready ? ' rec-pinned' : '')}>
-            {canGoBack(plan) && (
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => onPatch({ phase_index: plan.phase_index - 1 })}>
-                Back
-              </button>
-            )}
-            {last ? (
-              <button type="button" className="btn" disabled={busy} onClick={onHeal}>
-                Mark healed
-              </button>
-            ) : (
-              <button type="button" className="btn" disabled={!ready || busy} onClick={() => onPatch({ phase_index: plan.phase_index + 1 })}>
-                Done, next phase
-              </button>
-            )}
-          </div>
-        </>
+        <div className="rec-actions rec-phase-nav">
+          {canGoBack(plan) && (
+            <button type="button" className="btn ghost" onClick={() => onMove(plan.phase_index - 1)}>
+              Back
+            </button>
+          )}
+          {last ? (
+            <button type="button" className="btn" onClick={onHeal}>
+              Mark healed
+            </button>
+          ) : (
+            <button type="button" className="btn" onClick={() => onMove(plan.phase_index + 1)}>
+              Next phase
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

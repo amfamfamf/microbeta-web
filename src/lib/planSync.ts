@@ -50,7 +50,8 @@ export function createPlanSync<T>(first: PlanSyncOpts<T>) {
             return fail(e)
           }
           p.done(true)
-          o.onServer(server, 'phase')
+          // Only the row after the LAST queued write: an older row would undo a newer optimistic tap.
+          if (!checks && phases.length === 0) o.onServer(server, 'phase')
         }
       }
     } finally {

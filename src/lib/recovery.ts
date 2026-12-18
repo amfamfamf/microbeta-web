@@ -266,7 +266,7 @@ export function recoveryError(status: number, detail: string | undefined): strin
 }
 
 /**
- * How healed an injury is, 0..1: (finished phases + the share of the current phase's checks ticked) / phases. 1 = healed
+ * How healed an injury is, 0..1: finished phases / phases (the checks are plain bullets now, nothing is ticked). 1 = healed
  * (status `past`, or every phase done). null = no plan yet (nothing to measure), so the tab shows no bar.
  */
 export function healProgress(injury: Pick<Injury, 'status'>, plan: RecoveryPlanRow | undefined): number | null {
@@ -274,9 +274,7 @@ export function healProgress(injury: Pick<Injury, 'status'>, plan: RecoveryPlanR
   if (!plan || plan.red_flag || plan.plan.phases.length === 0) return null
   const n = plan.plan.phases.length
   if (plan.phase_index >= n) return 1
-  const checks = plan.plan.phases[plan.phase_index].checks.length
-  const share = checks === 0 ? 0 : Math.min(1, ticked(plan, plan.phase_index).length / checks)
-  return (plan.phase_index + share) / n
+  return plan.phase_index / n
 }
 
 /** The colour step of the bar: 0..3 = the phase the injury is in now (spread over the phases), 4 = healed. CSS: `--heal-0..3`, `--success`. */
