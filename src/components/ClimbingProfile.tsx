@@ -388,9 +388,6 @@ export function ClimbingProfile({
               return <ProfileRow key={area} to={`/account/${area}`} title={label} summary={grade ? gradeLabel(grade) : entered ? 'Entered' : 'Not tested'} missing={missing.includes(area)} rated={!!grade} />
             })}
           </nav>
-          <p className="small profile-recovery">
-            <Link to="/recovery">Injuries are in Recovery plan →</Link>
-          </p>
         </>
       )}
 

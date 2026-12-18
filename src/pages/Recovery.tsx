@@ -274,7 +274,6 @@ export function Recovery() {
     <div className="stack recovery-page">
       <div className="rec-title-row">
         <h1>Recovery plan</h1>
-        {injuries.length > 1 && activeId && <span className="muted small rec-count">Injury {injuries.findIndex((i) => i.id === activeId) + 1} of {injuries.length}</span>}
       </div>
       {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
       {empty && (

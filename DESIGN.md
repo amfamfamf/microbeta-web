@@ -1307,3 +1307,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - **Plan**: "Why this plan fits you" is collapsed by default: a 56 px+ header with a chevron and a one-line summary ("Built from your …"). Tap opens it in place. The four actions stay in the top row.
 - **Recovery, last phase**: the buttons are "Back" and "Mark healed" (side by side, 44 px). "Mark healed" asks in a dialog ("Mark [wrist] as healed? Your plan will add back the exercises it left out."), then moves the plan to Done (`PATCH /recovery-plans/:id` with `phase_index = phases`), which sets the injury to past (healed) on the server and rebuilds the training plan. Nothing is deleted.
 - **Injury tabs**: no "1/4" fraction. Each tab is the name over a 6 px healing bar: width = (finished phases + ticked share of this phase) / phases (`healProgress`); healed = 100% and `--success`; colour = the phase now (`--heal-0..3`, spread over the phases; `healStep`). The track uses the card colour so the fill keeps 3:1 on a selected tab too. The tab's `aria-label` is "Right ankle, 75% healed, phase 3 of 4". Tab height stays 44 px. Not added to the phase card header (it repeats the stepper there).
+
+### Small removals (2026-12-17)
+- Recovery: no "Moved to …" toast on phase moves (the "Phase N of M" line is a polite live region); no "Injury 2 of 3" subhead. Failed phase changes still show their error.
+- Profile index: no "Injuries are in Recovery plan" link (injuries are reached from Plan and Recovery).
