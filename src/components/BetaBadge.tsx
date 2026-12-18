@@ -16,12 +16,12 @@ export function BetaBadge() {
     const d = dialog.current
     if (!d) return
     if (open && !d.open) d.showModal()
-    if (!open && d.open) d.close()
+    if (!open && d.open) {
+      d.close()
+      badge.current?.focus() // back to the badge (after the dialog has closed; it may have restored focus to <body>)
+    }
   }, [open])
-  const close = () => {
-    setOpen(false)
-    badge.current?.focus() // back to the badge
-  }
+  const close = () => setOpen(false)
   return (
     <>
       <button ref={badge} type="button" className="beta-badge" aria-label="About the beta" aria-haspopup="dialog" onClick={() => setOpen(true)}>
