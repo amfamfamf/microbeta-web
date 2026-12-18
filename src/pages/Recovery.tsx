@@ -11,7 +11,6 @@ import { DISCLAIMER } from '../lib/plan'
 import {
   canAdvance,
   canGoBack,
-  movedText,
   tapTarget,
   draftMissing,
   injuryBody,
@@ -698,13 +697,6 @@ function InjuryCard({
   // "Mark healed" on the last phase: a confirm in the page, then the plan goes to Done (PATCH /recovery-plans/:id with
   // phase_index = phases), which sets the injury to past (healed) on the server and rebuilds the training plan. Checks are optional.
   const [confirmHeal, setConfirmHeal] = useState(false)
-  /** Toast after a tap on a phase card; `back` is the phase Undo returns to. */
-  const [moved, setMoved] = useState<{ text: string; back: number } | null>(null)
-  useEffect(() => {
-    if (!moved) return
-    const t = setTimeout(() => setMoved(null), 8000)
-    return () => clearTimeout(t)
-  }, [moved])
   const [error, setError] = useState<string | null>(null)
   const headId = useId()
 
@@ -746,19 +738,12 @@ function InjuryCard({
     setBusy(false)
     return ok
   }
-  /** A tap on a phase card: one tap moves there (no confirm), then a toast with Undo. */
+  /** A tap on a phase card: one tap moves there (no confirm). */
   const jump = async (i: number) => {
     if (!plan) return
     const to = tapTarget(plan, i)
     if (to === null || busy) return
-    const back = plan.phase_index
-    setMoved(null)
-    if (await patch({ phase_index: to })) setMoved({ text: movedText(plan, to), back })
-  }
-  const undo = async () => {
-    const m = moved
-    setMoved(null)
-    if (m) await patch({ phase_index: m.back })
+    await patch({ phase_index: to }) // no toast: the page shows the move (the "Phase N of M" line is a polite live region)
   }
 
   let body: ReactNode
@@ -779,7 +764,7 @@ function InjuryCard({
       const shown = view.kind === 'done' ? plan.plan.phases.length : view.index
       body = (
         <>
-          {view.kind !== 'done' && <p className="muted small rec-count">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</p>}
+          {view.kind !== 'done' && <p className="muted small rec-count" role="status" aria-live="polite">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</p>}
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
             {all.map((s, i) => (
               <li key={i}>
@@ -864,14 +849,6 @@ function InjuryCard({
       >
         Your plan will add back the exercises it left out.
       </ConfirmDialog>
-      {moved && (
-        <div className="toast" role="status">
-          <p>{moved.text}</p>
-          <button type="button" className="link-btn" onClick={() => void undo()}>
-            Undo
-          </button>
-        </div>
-      )}
     </article>
   )
 }
