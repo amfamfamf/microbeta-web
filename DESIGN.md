@@ -1336,3 +1336,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Session labels use the backend's `session.date` (v1.61); older plans compute it from `started_on`.
 - Today has a session: it is the first card, open. Today is a rest day: a one-line "Today, Dec 18, Friday · Rest day" row first, then the NEXT upcoming session open, the later ones as rows, and the days already past last as rows (`orderDays`). Other weeks: day order, all rows.
 - Week 1, days before `picked_on`: the card keeps its text but the date and title use the muted colour (`.is-before`).
+
+### Recovery: bullets, optimistic phase moves, health-bar colours (2026-12-18)
+- **Checks are bullets**: the phase's checks are a plain list under "Before moving to next phase" (same `List` as "Daily recovery exercises"). No ticking, no stored tick state used in the UI, and "Next phase" is never disabled by checks (the backend `checks_done` is left alone).
+- **Buttons**: "Next phase" (was "Done, next phase") and "Back"; the last phase keeps "Back" + "Mark healed" (behind its confirm).
+- **Optimistic moves**: Next, Back, a stepper tap and "Mark healed" switch the stepper, the card, the "Phase N of M" line and the healing bar at once; the save runs in the background in order (`planSync`). Two quick taps queue and the last one wins; only the row after the last queued move is applied. A failure rolls the page back to the last phase the server confirmed and shows an error toast with Retry and Dismiss. The rows are re-read after a save (the injury may flip between current and past).
+- **Healing bar**: progress = finished phases / phases (no ticks); healed = 100%. Colours run red → orange → amber → green: `--heal-3` is now a yellower green (`#5A8F00` light, `#9CCC65` dark, 3.4:1+ on the card), distinct from the full `--success` green used for healed.
