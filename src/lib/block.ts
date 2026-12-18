@@ -73,6 +73,42 @@ export function sessionDate(startedOn: string | undefined, week: number, dayInde
   return new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset)
 }
 
+/** A session's date: the backend's `date` (v1.61), else computed from the block start (stored plans from before). */
+export function sessionDateOf(s: { date?: string; day: number }, startedOn: string | undefined, week: number): Date | null {
+  const m = s.date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(s.date) : null
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : sessionDate(startedOn, week, s.day - 1)
+}
+
+/** "Started Dec 23" (a day in the past or today) or "Starts Dec 23" (ahead): the exact day picked, else the block's Monday. null without a block. */
+export function startLabel(block: Plan['block'] | undefined, today: Date, locale?: string): string | null {
+  const iso = block?.picked_on ?? block?.started_on
+  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null
+  if (!m) return null
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return `${isoDate(d) <= isoDate(today) ? 'Started' : 'Starts'} ${d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}`
+}
+
+/** The start dates the backend accepts: today − 56 days .. today + 28 days, as YYYY-MM-DD (for `<input type="date" min max>`). */
+export function startBounds(today: Date): { min: string; max: string } {
+  const at = (n: number) => isoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + n))
+  return { min: at(-56), max: at(28) }
+}
+
+/**
+ * The order of a week's training days. Current week with a session today: today first. Current week, today has none (a rest
+ * day): `restToday` (a one-line row is drawn first), then the NEXT upcoming session (`openDay`, expanded), the later ones,
+ * then the days already past. Any other week: day order, nothing open.
+ */
+export function orderDays(items: { day: number; iso: string }[], isCurrentWeek: boolean, todayIso: string): { order: number[]; openDay: number | null; restToday: boolean } {
+  const byDate = [...items].sort((a, b) => a.iso.localeCompare(b.iso) || a.day - b.day)
+  if (!isCurrentWeek) return { order: byDate.map((i) => i.day), openDay: null, restToday: false }
+  const today = byDate.find((i) => i.iso === todayIso)
+  if (today) return { order: [today.day, ...byDate.filter((i) => i !== today).map((i) => i.day)], openDay: today.day, restToday: false }
+  const upcoming = byDate.filter((i) => i.iso > todayIso)
+  const past = byDate.filter((i) => i.iso < todayIso)
+  return { order: [...upcoming, ...past].map((i) => i.day), openDay: upcoming[0]?.day ?? null, restToday: true }
+}
+
 /** "Dec 14, Monday"; today: "Today, Dec 18, Thursday". Without a date: the short weekday ("Mon"), as before. */
 export function dayLabel(date: Date | null, dayIndex: number, today: Date, locale?: string): string {
   if (!date) return WEEKDAYS_SHORT[dayIndex]

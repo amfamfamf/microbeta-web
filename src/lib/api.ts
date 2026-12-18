@@ -297,6 +297,22 @@ export async function makePlan(accessToken: string): Promise<{ plan_id: string; 
   throw new ApiError(res.status, planError(res.status, (await readBody(res)).detail))
 }
 
+/** v1.61: start the 8-week block on a day (YYYY-MM-DD, today − 56 days .. today + 28 days). Rebuilds the plan at once; the block starts on that week's Monday. */
+export async function setBlockStart(accessToken: string, startedOn: string): Promise<{ plan_id: string; plan: Plan }> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/plan/block`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ started_on: startedOn }),
+    })
+  } catch {
+    throw new ApiError(0, planError(0, undefined))
+  }
+  if (res.ok) return (await res.json()) as { plan_id: string; plan: Plan }
+  throw new ApiError(res.status, planError(res.status, (await readBody(res)).detail))
+}
+
 /** v1.55: `POST /strength/score` answer: what `plan.strength` and `plan.grade_estimate` hold for the SAVED profile. */
 export interface StrengthScore {
   strength: StrengthGrade[]

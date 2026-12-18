@@ -23,6 +23,8 @@ export interface PlanSession {
   minutes: number
   blocks: PlanBlock[]
   note: string
+  /** v1.61: the calendar date of the session, YYYY-MM-DD (rest rows too). Missing on older plans: computed from `block.started_on`. */
+  date?: string
   /** v1.39: the fixed safety lines only (48 h hangboard, warm-up per past injury, physio). [] on rest days. */
   rule_notes?: string[]
 }
@@ -91,7 +93,8 @@ export interface Plan {
   grade_estimate?: GradeEstimate | null
   /** v1.56: the 8-week block. Missing on older plans (they are one week: `sessions`). */
   weeks?: PlanWeek[]
-  block?: { weeks: number; started_on: string }
+  /** v1.61: `started_on` is the MONDAY of the week the block starts; `picked_on` the exact day the user chose (absent when derived; week 1 may hold days before it); `ends_on` the last Sunday. */
+  block?: { weeks: number; started_on: string; picked_on?: string; ends_on?: string }
   /** v1.56: the profile as it was when the plan was made (the "before" of a retest). */
   baseline?: { strength_tests: Record<string, number | string | null> | null; weight_kg: number | null; grade_estimate: { grade: string; score: number } | null } | null
   train_days?: number[] | null
@@ -258,6 +261,8 @@ export function planError(status: number, detail: string | undefined): string {
   if (status === 0) return 'Could not reach the server. Check your connection, then tap “Make my plan” again.'
   if (status === 401) return 'Your sign-in expired. Sign out, sign in again, then try again.'
   if (status === 403) return 'Your account is not on the invite list yet. Ask the owner for an invite.'
+  if (detail === 'date_out_of_range') return 'Pick a start date between 8 weeks ago and 4 weeks from now.'
+  if (detail === 'bad_date') return 'That date is not valid. Pick it again.'
   if (status === 409 || detail === 'no_profile') return 'Save your climber profile first. The plan uses it.'
   if (status === 429 || detail === 'plan_limit') return 'You made 5 plans today. Try again tomorrow.'
   return `The server had a problem (${status}). Wait a minute, then try again.`

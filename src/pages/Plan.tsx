@@ -8,8 +8,8 @@ import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
-import { loadDrills, makePlan, scoreStrength } from '../lib/api'
-import { currentWeek, dayLabel, displaySession, hasBlock, LEGACY_OPEN_LINE, restDays, retestDone, sessionDate, todayIndex } from '../lib/block'
+import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
+import { currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
@@ -38,6 +38,16 @@ export function Plan() {
   const [row, setRow] = useState<PlanRow | null | undefined>(undefined)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
+  // "Started Dec 14 · Edit": the date box, its value, and the save state (v1.61, PATCH /plan/block).
+  const [startEdit, setStartEdit] = useState(false)
+  const [startDate, setStartDate] = useState('')
+  const [startBusy, setStartBusy] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!startError) return
+    const t = setTimeout(() => setStartError(null), 6000)
+    return () => clearTimeout(t)
+  }, [startError])
   const [whyOpen, setWhyOpen] = useState(false) // "Why this plan fits you" starts collapsed
   const [feedback, setFeedback] = useState(false)
   const viewed = useRef<string | null>(null)
@@ -179,6 +189,28 @@ export function Plan() {
   // Week 1 is `plan.sessions` (which is also what the "without injuries" view replaces); the other weeks are as stored.
   const weekSessions: PlanSession[] = weekData ? (weekData.week === 1 ? plan.sessions : weekData.sessions) : plan.sessions
   const groups = sessionGroups(plan.sessions)
+  const started = blockOn ? startLabel(plan.block, new Date()) : null
+  const bounds = startBounds(new Date())
+  const currentStart = plan.block?.picked_on ?? plan.block?.started_on ?? ''
+  const startValid = startDate >= bounds.min && startDate <= bounds.max && startDate !== currentStart
+  const openStartEdit = () => {
+    setStartDate(currentStart < bounds.min ? bounds.min : currentStart > bounds.max ? bounds.max : currentStart)
+    setStartError(null)
+    setStartEdit(true)
+  }
+  const saveStart = async () => {
+    setStartBusy(true)
+    try {
+      await setBlockStart(token, startDate)
+      setStartEdit(false)
+      setWeekSel(null)
+      setNonce((n) => n + 1) // read the rebuilt plan
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : 'Could not change the start date. Try again.')
+    } finally {
+      setStartBusy(false)
+    }
+  }
   const strength = plan.strength ?? null
   const why = whyPlan(plan, row.inputs)
   const active = groups.find((g) => g.key === tabDay) ?? groups[0] ?? null
@@ -205,6 +237,36 @@ export function Plan() {
       </div>
 
       <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
+
+      {started && (
+        <div className="plan-started">
+          <p className="plan-started-line">
+            <span>{started}</span>
+            {!startEdit && (
+              <button type="button" className="btn small ghost" onClick={openStartEdit}>
+                Edit
+              </button>
+            )}
+          </p>
+          {startEdit && (
+            <div className="plan-start-edit card">
+              <label className="field-label" htmlFor="pl-start">
+                Start date
+              </label>
+              <input id="pl-start" type="date" className="profile-input" min={bounds.min} max={bounds.max} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <p className="muted small">Pick a day within the last 8 weeks or the next 4. Weeks run Monday to Sunday, so week 1 starts that week's Monday. Your plan is rebuilt.</p>
+              <div className="plan-start-actions">
+                <button type="button" className="btn ghost" disabled={startBusy} onClick={() => setStartEdit(false)}>
+                  Cancel
+                </button>
+                <button type="button" className="btn" disabled={!startValid || startBusy} onClick={() => void saveStart()}>
+                  {startBusy ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <nav className="plan-actions" aria-label="Change what the plan is built from">
         <Link className="btn small ghost" to="/groups/new">
@@ -250,13 +312,40 @@ export function Plan() {
           <BlockChart weeks={weeks} startedOn={startedOn} current={cur.over ? weeks.length : cur.week} selected={weekNo} onSelect={(w) => setWeekSel(w)} />
           <section className="plan-week" aria-label={`Week ${weekNo} sessions`}>
             {weekSessions.some((x) => x.kind !== 'rest') ? (
-              weekSessions
-                .filter((x) => x.kind !== 'rest')
-                .map((x) => ({ x, isToday: !cur.over && weekNo === cur.week && todayIndex(new Date()) === x.day - 1 }))
-                .sort((a, b) => Number(b.isToday) - Number(a.isToday) || a.x.day - b.x.day) // today's session first, then the rest in week order
-                .map(({ x, isToday }) => (
-                  <DayCard key={x.day} s={x} today={isToday} label={dayLabel(sessionDate(startedOn, weekNo, x.day - 1), x.day - 1, new Date())} drills={drills} onDrill={setOpenDrill} />
-                ))
+              (() => {
+                const todayD = new Date()
+                const todayIso = isoDate(todayD)
+                const training = weekSessions.filter((x) => x.kind !== 'rest')
+                const dated = training.map((x) => ({ x, date: sessionDateOf(x, startedOn, weekNo) }))
+                const isCurrent = !cur.over && weekNo === cur.week && !(startedOn && todayIso < startedOn)
+                const { order, openDay, restToday } = orderDays(
+                  dated.map((d) => ({ day: d.x.day, iso: d.date ? isoDate(d.date) : '' })),
+                  isCurrent,
+                  todayIso,
+                )
+                const picked = plan.block?.picked_on
+                return (
+                  <>
+                    {restToday && <p className="card day-rest-today">{dayLabel(todayD, (todayD.getDay() + 6) % 7, todayD)} · Rest day</p>}
+                    {order.map((day) => {
+                      const d = dated.find((y) => y.x.day === day)!
+                      const iso = d.date ? isoDate(d.date) : ''
+                      return (
+                        <DayCard
+                          key={day}
+                          s={d.x}
+                          today={iso === todayIso}
+                          open0={day === openDay}
+                          before={weekNo === 1 && !!picked && iso !== '' && iso < picked}
+                          label={dayLabel(d.date, day - 1, todayD)}
+                          drills={drills}
+                          onDrill={setOpenDrill}
+                        />
+                      )
+                    })}
+                  </>
+                )
+              })()
             ) : (
               <p className="muted">No training days this week.</p>
             )}
@@ -377,6 +466,15 @@ export function Plan() {
         </section>
       )}
 
+      {startError && (
+        <div className="toast error" role="alert">
+          <p>{startError}</p>
+          <button type="button" className="link-btn" onClick={() => setStartError(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+
       <div className="plan-feedback">
         <button type="button" className="btn ghost wide" onClick={() => setFeedback(true)}>
           Give feedback
@@ -452,8 +550,8 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
 }
 
 /** One day of a block week (v1.56). Today's session is a full card; every other day is a one-line row that opens on tap. */
-function DayCard({ s: raw, today, label, drills, onDrill }: { s: PlanSession; today: boolean; label: string; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
-  const [open, setOpen] = useState(false)
+function DayCard({ s: raw, today, open0, before, label, drills, onDrill }: { s: PlanSession; today: boolean; open0: boolean; before: boolean; label: string; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
+  const [open, setOpen] = useState(open0)
   const legacyOpen = raw.kind === 'open' // a stored plan from before v1.58: a light session with a prescription
   const s = displaySession(raw)
   const shown = today || open
@@ -471,7 +569,7 @@ function DayCard({ s: raw, today, label, drills, onDrill }: { s: PlanSession; to
   )
   const body = legacyOpen && s.blocks.length === 0 ? <p className="plan-block-meta">{LEGACY_OPEN_LINE}</p> : s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />
   return (
-    <div className={'card plan-day day-card' + (today ? ' is-today' : ' is-row')}>
+    <div className={'card plan-day day-card' + (today ? ' is-today' : ' is-row') + (before ? ' is-before' : '')}>
       {today ? (
         <div className="day-head">{head}</div>
       ) : (

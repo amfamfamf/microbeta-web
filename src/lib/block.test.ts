@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 8, started_on: '2026-12-14' } // a Monday
@@ -113,4 +113,24 @@ test('session dates: week start + the first matching weekday; labels "Dec 14, Mo
   assert.equal(dayLabel(d(1, 0), 0, today, 'en-US'), 'Dec 14, Monday')
   assert.equal(dayLabel(d(1, 3), 3, today, 'en-US'), 'Today, Dec 17, Thursday')
   assert.equal(dayLabel(null, 2, today, 'en-US'), 'Wed')
+})
+
+test('block start: label (started / starts), bounds, per-session date wins over the computed one', () => {
+  const today = new Date(2026, 11, 18)
+  assert.equal(startLabel({ weeks: 8, started_on: '2026-12-14', picked_on: '2026-12-16' }, today, 'en-US'), 'Started Dec 16')
+  assert.equal(startLabel({ weeks: 8, started_on: '2026-12-14' }, today, 'en-US'), 'Started Dec 14')
+  assert.equal(startLabel({ weeks: 8, started_on: '2026-12-21', picked_on: '2026-12-23' }, today, 'en-US'), 'Starts Dec 23')
+  assert.equal(startLabel({ weeks: 8, started_on: '2026-12-18' }, today, 'en-US'), 'Started Dec 18') // today counts as started
+  assert.equal(startLabel(undefined, today), null)
+  assert.deepEqual(startBounds(today), { min: '2026-10-23', max: '2027-01-15' })
+  assert.equal(sessionDateOf({ date: '2026-12-16', day: 1 }, '2026-12-14', 1)!.getDate(), 16)
+  assert.equal(sessionDateOf({ day: 3 }, '2026-12-14', 1)!.getDate(), 16)
+})
+
+test('day order: today first; on a rest day the next session opens, the rest follow, past days last', () => {
+  const items = [{ day: 1, iso: '2026-12-14' }, { day: 2, iso: '2026-12-15' }, { day: 4, iso: '2026-12-17' }, { day: 6, iso: '2026-12-19' }, { day: 7, iso: '2026-12-20' }]
+  assert.deepEqual(orderDays(items, true, '2026-12-17'), { order: [4, 1, 2, 6, 7], openDay: 4, restToday: false })
+  assert.deepEqual(orderDays(items, true, '2026-12-18'), { order: [6, 7, 1, 2, 4], openDay: 6, restToday: true })
+  assert.deepEqual(orderDays(items.slice(0, 3), true, '2026-12-19'), { order: [1, 2, 4], openDay: null, restToday: true }) // nothing left this week
+  assert.deepEqual(orderDays(items, false, '2026-12-18'), { order: [1, 2, 4, 6, 7], openDay: null, restToday: false })
 })
