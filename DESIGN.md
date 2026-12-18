@@ -1349,3 +1349,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ### Training days in few words (2026-12-18)
 - The About you row summary and any other day list use `daysLabel`: all seven → "Every day", Mon–Fri exactly → "Weekdays", Sat + Sun exactly → "Weekends", otherwise the short list ("Mon Wed Fri"). The Plan page shows no training-day list (only the rest days), so only the Profile summary changed.
+
+## Progressive onboarding (2026-12-18)
+- **Flow** (`lib/unlock.ts`, pure and tested): a new user sees ONLY Profile in the nav (the other tabs are hidden, not greyed) and every other app route sends them to Profile. About you complete (grade, training days, height, weight, sex; equipment does not count) opens Recovery. Showing the Recovery page opens Plan. Showing the Plan page opens My climbs. An unlock is never taken back. An existing user (any training plan, climb or injury, checked once per user and kept) has everything open and sees no animation, dot or nudge. When BE ships its per-user unlock state, `unlockStore.ts` is the seam to replace.
+- **Where**: `UnlockProvider` (state: opened, viewed, animation played, existing-user check; re-read when the tab becomes visible), `RequireUnlocked` (route gate inside `RequireInvite`; waits until the state is known so nobody with data is bounced; showing the page marks it viewed), `BottomNav` (filters tabs).
+- **Unlock moment**: the new nav slot plays a "ninja poof" once per unlock (remembered per user in localStorage): 7 smoke puffs burst out and fade around the slot and the icon pops in, ~700 ms, CSS only. `prefers-reduced-motion`: a 300 ms fade, no puffs. A small accent dot (`.nav-dot`) marks an open tab until its page has been viewed.
+- **Nudges** (`NextNudge`, a 44 px outlined row): Profile → "Next: check your recovery plan" (until Recovery has been viewed); Recovery → "Next: see your training plan"; Plan → "Next: add your first climb".
