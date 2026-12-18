@@ -127,6 +127,10 @@ test('heal progress: finished phases over all phases (no ticks); healed = 1', ()
   assert.equal(healProgress(cur, { ...four, checks_done: [[0]] }), 0) // ticks no longer count
   assert.equal(healProgress(cur, { ...four, phase_index: 2 }), 0.5)
   assert.equal(healProgress(cur, { ...four, phase_index: 3 }), 0.75)
+  // The last phase, not healed, never fills the bar: (n-1)/n, and every tick on it is ignored.
+  assert.ok(healProgress(cur, { ...four, phase_index: 3, checks_done: [[], [], [], [0, 1]] })! < 1)
+  assert.equal(healProgress(cur, { ...four, phase_index: 3, checks_done: [[], [], [], [0, 1]] }), 0.75)
+  assert.equal(healStep(cur, { ...four, phase_index: 3 }), 3) // the nearly-healed green, not the healed one
   assert.equal(healProgress(cur, { ...four, phase_index: 4 }), 1)
   assert.equal(healProgress({ status: 'past' }, four), 1)
   assert.equal(healProgress(cur, undefined), null)
