@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TESTS, clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, joinAdded, splitAdded, stepAdded, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -55,7 +55,7 @@ test('whole numbers: decimals round, out-of-range clamps, junk is empty, no numb
   assert.equal(r!.height_cm, 100)
   assert.equal(r!.weight_kg, null)
   assert.equal(r!.days_per_week, 7)
-  assert.deepEqual(r!.strength_tests, { finger_1rm_added_kg: 0, pullup_1rm_added_kg: 150, repeaters_reps: 13, tested_at: '2026-12-01' })
+  assert.deepEqual(r!.strength_tests, { finger_1rm_added_kg: -50, pullup_1rm_added_kg: 150, repeaters_reps: 13, tested_at: '2026-12-01' })
   // Only a note that is too long is still an error.
   assert.deepEqual(Object.keys(toRow({ ...emptyForm(), injuries: [{ ...newInjury(), note: 'n'.repeat(201) }] }).errors), ['note0'])
 })
@@ -63,7 +63,7 @@ test('whole numbers: decimals round, out-of-range clamps, junk is empty, no numb
 test('normalizeForm: what the box shows after blur', () => {
   const f = { ...emptyForm('metric'), height: '178.6', weight: '70.4', tests: { ...emptyForm().tests, pullup1rm: '20.5', campus: '12', fourByFour: 'abc', hang1rm: '-80' } }
   const n = normalizeForm(f)
-  assert.deepEqual([n.height, n.weight, n.tests.pullup1rm, n.tests.campus, n.tests.fourByFour, n.tests.hang1rm], ['179', '70', '21', '8', '', '0'])
+  assert.deepEqual([n.height, n.weight, n.tests.pullup1rm, n.tests.campus, n.tests.fourByFour, n.tests.hang1rm], ['179', '70', '21', '8', '', '-50'])
   // Weight is clamped to 25–200 kg; a rounded value is idempotent.
   assert.equal(normalizeForm({ ...f, weight: '500' }).weight, '200')
   assert.deepEqual(normalizeForm(n), n)
@@ -189,12 +189,28 @@ test('added weight stepper: sign flag, join, and steps through zero within limit
   assert.equal(stepAdded('abc', 1, 5, 331, 110), '5')
 })
 
-test('max hang is not assisted: only the pull-up allows a minus; a typed minus on the hang clamps to 0', () => {
-  assert.equal(TESTS.find((t) => t.field === 'pullup1rm')!.assist, true)
-  assert.equal(TESTS.find((t) => t.field === 'hang1rm')!.assist, undefined)
-  const n = normalizeForm({ ...emptyForm('metric'), tests: { ...emptyForm().tests, hang1rm: '-10', pullup1rm: '-10' } })
-  assert.deepEqual([n.tests.hang1rm, n.tests.pullup1rm], ['0', '-10'])
-  assert.equal(toRow({ ...emptyForm('metric'), tests: { ...emptyForm().tests, hang1rm: '-10' } }, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, 0)
+test('both weighted tests allow assistance, never below minus body weight', () => {
+  const base = { ...emptyForm('metric'), weight: '40', tests: { ...emptyForm().tests, hang1rm: '-60', pullup1rm: '-10' } }
+  const n = normalizeForm(base)
+  assert.deepEqual([n.tests.hang1rm, n.tests.pullup1rm], ['-40', '-10']) // 40 kg climber: floor -40 on the hang
+  assert.equal(toRow(base, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -40)
+  assert.equal(clampNote(base), 'Max hang, 7 s: set to 40 kg min.'.replace('40 kg', '-40 kg'))
+  const heavy = { ...base, weight: '80', tests: { ...base.tests, hang1rm: '-60' } }
+  assert.equal(toRow(heavy, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -50) // the -50 floor
+})
+
+test('edge and rung: sent only when not 20 and only with their test; stripped until EDGE_ON; a plan input', () => {
+  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, hang1rm: '10', campus: '3' } }
+  assert.equal(toRow(f, '2026-12-17').row!.strength_tests!.finger_edge_mm, undefined)
+  const wide = { ...f, fingerEdge: 30, campusRung: 30 }
+  const row = toRow(wide, '2026-12-17').row!
+  assert.deepEqual([row.strength_tests!.finger_edge_mm, row.strength_tests!.campus_rung_mm], [30, 30])
+  assert.equal(profileUpsert(row, true, true, false).strength_tests!.finger_edge_mm, undefined)
+  assert.equal(profileUpsert(row, true, true, true).strength_tests!.finger_edge_mm, 30)
+  assert.equal(toRow({ ...wide, tests: { ...wide.tests, hang1rm: '' } }, '2026-12-17').row!.strength_tests!.finger_edge_mm, undefined) // no hang, no edge
+  assert.notEqual(planInputsKey(row), planInputsKey(toRow(f, '2026-12-17').row!))
+  assert.equal(formFromRow(row, 'metric').fingerEdge, 30)
+  assert.equal(formFromRow({ ...row, strength_tests: { ...row.strength_tests, finger_edge_mm: 99 } }, 'metric').fingerEdge, 20) // unknown edge = 20
 })
 
 test('aboutSummary: one line for the collapsed card', () => {

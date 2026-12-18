@@ -39,6 +39,12 @@ export interface StrengthGrade {
   next_grade?: string | null
   /** v1.55: its threshold. A 1RM test: the ratio (body + added) ÷ body; the others: the raw number. null at the top. */
   next_target?: number | null
+  /** v1.60: the edge (finger row) or rung (campus row) the value was tested on, mm; missing = 20. `value` is the converted (20 mm scale) value, `raw_value` as tested. */
+  edge_mm?: number | null
+  rung_mm?: number | null
+  raw_value?: number | null
+  /** v1.60: the next thing to try (finger and pull-up rows): assisted → less help; added >= 0 on a wide edge → the next smaller edge. null = use `next_target`. */
+  next_test?: { added_kg: number; edge_mm?: number } | null
 }
 /** v1.53 `plan.grade_estimate`: the boulder grade the rated areas point to. null/missing = no area could be rated. */
 export interface GradeEstimate {
@@ -314,8 +320,9 @@ export function strengthChip(s: StrengthGrade): { title: string; percentile: str
   const name = STRENGTH_NAME[s.test] ?? s.test
   const below = /^below\b/i.test(s.grade)
   const cap = name.charAt(0).toUpperCase() + name.slice(1)
+  const where = s.test === 'finger_1rm_added_kg' ? ` (${s.edge_mm ?? 20} mm edge)` : s.test === 'campus_level' && s.rung_mm && s.rung_mm !== 20 ? ` (${s.rung_mm} mm rungs)` : ''
   return {
-    title: below ? `${cap}: ${s.grade}` : `${s.grade} ${name} strength`,
+    title: below ? `${cap}: ${s.grade}${where}` : `${s.grade} ${name} strength${where}`,
     percentile: !below && s.percentile != null ? `Stronger than about ${Math.round(s.percentile)}% of climbers` : null,
     target: s.gap && s.target_for_your_grade != null ? `Target for your grade: ${strengthTarget(s.test, s.target_for_your_grade)}` : null,
   }

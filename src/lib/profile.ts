@@ -31,6 +31,10 @@ export interface StrengthTests {
   finger_1rm_added_kg?: number | null
   /** v1.53: campus board max reach, ladder level 0–8. */
   campus_level?: number | null
+  /** v1.60: the edge the max hang was tested on, 20 | 25 | 30 | 35 mm (null/missing = 20). */
+  finger_edge_mm?: number | null
+  /** v1.60: the rung size of the campus test, 20 | 30 mm (null/missing = 20). */
+  campus_rung_mm?: number | null
   /** v1.53: the V grade you can finish 4x4s at, 0–12. */
   four_by_four_grade?: number | null
   /** v1.53: repeaters (7 s on, 3 s off, 20 mm) reps to failure. */
@@ -47,6 +51,12 @@ export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'power', label: 'Power' },
   { area: 'power_endurance', label: 'Power endurance' },
 ]
+/** v1.60: the edge sizes of the max hang, and the campus rung sizes, in mm. 20 is the scale every score is converted to. */
+export const EDGES = [35, 30, 25, 20]
+export const RUNGS = [20, 30]
+/** The lowest added weight a test may hold: its own floor, and never below minus body weight (a DB check on writes). */
+export const loadFloor = (t: { lo: number }, weightKg: number | null) => (weightKg != null && t.lo < 0 ? Math.max(t.lo, -weightKg) : t.lo)
+
 /** Campus board ladder levels (v1.53); `campus_level` is the number. */
 export const CAMPUS_LEVELS = ['Below the ladder', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8 small rungs', '1-6-9']
 export interface TestDef {
@@ -59,8 +69,6 @@ export interface TestDef {
   hi: number
   label: string
   how: string
-  /** A weighted test the user can do with assistance (a minus value). Max hang cannot: it is unassisted or not done. */
-  assist?: boolean
   /** A fixed list of answers (value, words) instead of a number box. */
   options?: [string, string][]
 }
@@ -75,11 +83,10 @@ export const TESTS: TestDef[] = [
     key: 'pullup_1rm_added_kg',
     area: 'general',
     kind: 'load',
-    assist: true,
     lo: -50,
     hi: 150,
     label: 'Weighted pull-up, 1 rep max',
-    how: 'One strict pull-up with the most weight you can add. Enter the weight you added. Tick Assisted if you used assistance.',
+    how: 'One strict pull-up with the most weight you can add. Enter the weight you added. If you used assistance, switch to − (minus) and enter how much.',
   },
   {
     field: 'pullupsMax',
@@ -96,10 +103,10 @@ export const TESTS: TestDef[] = [
     key: 'finger_1rm_added_kg',
     area: 'max',
     kind: 'load',
-    lo: 0,
+    lo: -50,
     hi: 150,
-    label: 'Max hang, 20 mm edge, 7 s',
-    how: 'Hang a 20 mm edge for 7 s with the most weight you can. Enter the weight you added.',
+    label: 'Max hang, 7 s',
+    how: 'Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
   },
   {
     field: 'campus',
@@ -109,7 +116,7 @@ export const TESTS: TestDef[] = [
     lo: 0,
     hi: 8,
     label: 'Campus board max reach',
-    how: 'The hardest ladder you can reach on the campus board.',
+    how: 'The hardest ladder you can reach on the campus board. Pick the rung size you used.',
     options: [['', 'Not tested'], ...CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string])],
   },
   {
@@ -182,6 +189,9 @@ export interface ProfileForm {
   injuries: { area: Area; side: Side; status: Status; severity: Severity; note: string }[]
   /** The six tests, as typed, in the form's units. */
   tests: Record<TestField, string>
+  /** v1.60: the edge of the max hang (20, 25, 30, 35 mm) and the campus rung (20, 30 mm). 20 = the default. */
+  fingerEdge: number
+  campusRung: number
 }
 
 const CM_PER_IN = 2.54
@@ -269,7 +279,7 @@ export function clampMaxDays(days: string, trainDays: number[]): string {
 }
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests() }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, campusRung: 20 }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -291,6 +301,8 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     sex: row.sex === 'male' || row.sex === 'female' ? row.sex : '',
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
     tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
+    fingerEdge: EDGES.includes(s.finger_edge_mm ?? 20) ? (s.finger_edge_mm ?? 20) : 20,
+    campusRung: RUNGS.includes(s.campus_rung_mm ?? 20) ? (s.campus_rung_mm ?? 20) : 20,
   }
 }
 
@@ -351,14 +363,17 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   for (const t of TESTS) {
     const raw = f.tests[t.field]
     if (t.kind === 'load') {
-      const v = clampTo(massKg(raw, u), t.lo, t.hi)
+      const v = clampTo(massKg(raw, u), loadFloor(t, weight_kg), t.hi)
       if (v !== null) tests[t.key] = v
     } else {
       const n = num(raw)
       if (n !== null && n !== 'bad') tests[t.key] = Math.min(t.hi, Math.max(t.lo, Math.round(n)))
     }
   }
-  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null))
+  // v1.60: the edge and rung are sent only when they differ from the default (null = 20) and their test has a value.
+  if (tests.finger_1rm_added_kg != null && f.fingerEdge !== 20) tests.finger_edge_mm = f.fingerEdge
+  if (tests.campus_level != null && f.campusRung !== 20) tests.campus_rung_mm = f.campusRung
+  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20)
   const hasAny = Object.keys(tests).length > 0
   if (hasAny) tests.tested_at = changed || !prev?.tested_at ? today : prev.tested_at
 
@@ -458,7 +473,7 @@ export function normalizeForm(f: ProfileForm): ProfileForm {
     const raw = f.tests[t.field]
     if (t.kind === 'load') {
       const v = massKg(raw, u)
-      tests[t.field] = typeof v === 'number' ? massText(clamp(v, t.lo, t.hi), u) : ''
+      tests[t.field] = typeof v === 'number' ? massText(clamp(v, loadFloor(t, typeof kg === 'number' ? clamp(kg, 25, 200) : null), t.hi), u) : ''
     } else {
       const n = num(raw)
       tests[t.field] = n === null || n === 'bad' ? '' : String(clamp(Math.round(n), t.lo, t.hi))
@@ -490,8 +505,10 @@ export function clampNote(f: ProfileForm): string | null {
   for (const t of TESTS) {
     const raw = f.tests[t.field]
     if (t.kind === 'load') {
-      const x = side(massKg(raw, u), t.lo, t.hi, 0.5)
-      const n = say(t.label, x, massLabel(t.lo), massLabel(t.hi))
+      const wkg = massKg(f.weight, u)
+      const lo = loadFloor(t, typeof wkg === 'number' ? Math.min(200, Math.max(25, wkg)) : null)
+      const x = side(massKg(raw, u), lo, t.hi, 0.5)
+      const n = say(t.label, x, massLabel(lo), massLabel(t.hi))
       if (n) return n
     } else {
       const n = num(raw)
@@ -519,7 +536,8 @@ export function isSettled(f: ProfileForm): boolean {
   for (const t of TESTS) {
     const raw = f.tests[t.field]
     if (t.kind === 'load') {
-      if (!inside(massKg(raw, u), t.lo, t.hi, 0.5)) return false
+      const wkg = massKg(f.weight, u)
+      if (!inside(massKg(raw, u), loadFloor(t, typeof wkg === 'number' ? Math.min(200, Math.max(25, wkg)) : null), t.hi, 0.5)) return false
     } else {
       const n = num(raw)
       if (typeof n === 'number' && (Math.round(n) < t.lo || Math.round(n) > t.hi)) return false
@@ -534,14 +552,14 @@ export function isSettled(f: ProfileForm): boolean {
  */
 export function planInputsKey(row: ProfileRow): string {
   const t = row.strength_tests ?? {}
-  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null)])
+  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20])
 }
 
 /**
  * The columns the web writes to `profiles` (2026-12-01): everything but `injuries`. Injuries live in Recovery (the
  * backend's injuries table feeds the plan rules), so a profile save never touches profiles.injuries.
  */
-export function profileUpsert(row: ProfileRow, trainDaysOn = false, equipmentOn = false): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
+export function profileUpsert(row: ProfileRow, trainDaysOn = false, equipmentOn = false, edgeOn = false): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
   // Injuries live in Recovery (never sent). Height is saved again since 2026-12-17 (the plan targets scale with it);
   // wingspan is still not asked, so its column stays untouched. strength_tests is one jsonb value: an upsert replaces
   // it, so keys left out here (the legacy tests) are gone from it after the user's next save.
@@ -557,6 +575,11 @@ export function profileUpsert(row: ProfileRow, trainDaysOn = false, equipmentOn 
   if (rest.strength_tests) {
     const t: StrengthTests = { ...rest.strength_tests }
     for (const k of LEGACY_TEST_KEYS) delete t[k]
+    // `finger_edge_mm` and `campus_rung_mm` (v1.60) go out only once the DB check allows them (`EDGE_ON`): before that a save with them fails.
+    if (!edgeOn) {
+      delete t.finger_edge_mm
+      delete t.campus_rung_mm
+    }
     rest.strength_tests = Object.keys(t).some((k) => k !== 'tested_at') ? t : null
   }
   return rest

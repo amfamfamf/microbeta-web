@@ -11,6 +11,7 @@ export function createProfileSave({
   upsert,
   trainDaysOn,
   equipmentOn,
+  edgeOn = false,
   onSaving,
   onSaved,
 }: {
@@ -19,13 +20,15 @@ export function createProfileSave({
   upsert: (payload: Record<string, unknown>) => Promise<void>
   trainDaysOn: boolean
   equipmentOn: boolean
+  /** v1.60: send `finger_edge_mm` / `campus_rung_mm` (EDGE_ON). */
+  edgeOn?: boolean
   onSaving?: () => void
   onSaved?: (row: ProfileRow, planChanged: boolean) => void
 }) {
   let savedTests: StrengthTests | null = null
   let lastPayload: string | null = null
   let latest: ProfileRow | null = null
-  const payloadOf = (row: ProfileRow) => ({ user_id: uid, ...profileUpsert(row, trainDaysOn, equipmentOn) })
+  const payloadOf = (row: ProfileRow) => ({ user_id: uid, ...profileUpsert(row, trainDaysOn, equipmentOn, edgeOn) })
   return {
     /** What is stored now (the form was just loaded from it): the baseline "nothing changed" is measured against. */
     seed(stored: ProfileRow | null, form: ProfileForm) {

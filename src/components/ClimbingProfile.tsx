@@ -3,11 +3,11 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampNote, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { aboutSummary, clampNote, EDGES, loadFloor, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, joinAdded, profileReady, splitAdded, stepAdded, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor } from '../lib/strengthGoal'
-import { EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
+import { EDGE_ON, EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
 import { createProfileSave } from '../lib/profileSave'
 import { startUnits, unitsKey } from '../lib/units'
@@ -129,6 +129,7 @@ export function ClimbingProfile({
       getForm: () => formRef.current,
       trainDaysOn: TRAIN_DAYS_ON,
       equipmentOn: EQUIPMENT_ON,
+      edgeOn: EDGE_ON,
       upsert: async (payload) => {
         const { error } = await requireSupabase().from('profiles').upsert(payload, { onConflict: 'user_id' })
         if (error) throw new Error('save failed')
@@ -345,7 +346,7 @@ export function ClimbingProfile({
               <ul className="strength-list area-body">
                 {TESTS.filter((t) => t.area === sect).map((t) => (
                   <li key={t.field} className="strength-row">
-                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} />
+                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit({ fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
                   </li>
                 ))}
               </ul>
@@ -434,7 +435,7 @@ function SaveMark({ status, show }: { status: Status; show: boolean }) {
 }
 
 /** One test: its label with a "?" that opens the how-to, then the input (stepper for a weighted test, a list for the campus board). */
-function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange }: { t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void }) {
+function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange, onEdge, onRung }: { t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void; onEdge: (n: number) => void; onRung: (n: number) => void }) {
   const id = useId()
   const weighted = t.kind === 'load'
   const value = form.tests[t.field]
@@ -455,6 +456,8 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
           {t.how}
         </p>
       )}
+      {EDGE_ON && t.field === 'hang1rm' && <SizeChips label="Edge size" sizes={EDGES} value={form.fingerEdge} onChange={onEdge} />}
+      {EDGE_ON && t.field === 'campus' && <SizeChips label="Rung size" sizes={RUNGS} value={form.campusRung} onChange={onRung} />}
       {t.options ? (
         <span className={'select-wrap' + (value ? '' : ' is-empty')}>
           <span className="select-text">{t.options.find(([v]) => v === value)?.[1] ?? ''}</span>
@@ -467,7 +470,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
           </select>
         </span>
       ) : weighted ? (
-        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} maxAdd={imperial ? 331 : t.hi} maxAssist={t.assist ? (imperial ? 110 : -t.lo) : 0} allowAssist={!!t.assist} pct={pct} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
+        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} maxAdd={imperial ? 331 : t.hi} maxAssist={maxAssistIn(t, weightKg, imperial)} pct={pct} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
       ) : (
         <span className="unit-input strength-count">
           <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
@@ -482,11 +485,30 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
   )
 }
 
+/** The most assistance a test allows, in the form's unit: its floor, and never more than body weight (v1.60 DB check). */
+function maxAssistIn(t: TestDef, weightKg: number | null, imperial: boolean): number {
+  const kg = -loadFloor(t, weightKg)
+  return imperial ? Math.floor(kg / 0.45359237) : Math.floor(kg)
+}
+
+/** A row of 44 px size chips (edge 35 / 30 / 25 / 20 mm, rung 20 / 30 mm). */
+function SizeChips({ label, sizes, value, onChange }: { label: string; sizes: number[]; value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="size-chips" role="radiogroup" aria-label={label}>
+      {sizes.map((n) => (
+        <button key={n} type="button" role="radio" aria-checked={value === n} className={'chip' + (value === n ? ' on' : '')} onClick={() => onChange(n)}>
+          {n} mm
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /**
- * Added weight with a − / + stepper (5 per tap), an "Assisted" switch for a minus value (no minus key needed, so the
- * number pad works), and the live added % of body weight.
+ * Added weight with a − / + stepper (5 per tap), a 44 px "+ / −" sign toggle for assistance (a number pad has no minus key;
+ * a minus means help, down to minus body weight), and the live added % of body weight. The box shows the sign ("−10 kg").
  */
-function AddedWeight({ id, value, unit, maxAdd, maxAssist, allowAssist, pct, noWeight, onChange }: { id: string; value: string; unit: string; maxAdd: number; maxAssist: number; allowAssist: boolean; pct: string | null; noWeight: boolean; onChange: (v: string) => void }) {
+function AddedWeight({ id, value, unit, maxAdd, maxAssist, pct, noWeight, onChange }: { id: string; value: string; unit: string; maxAdd: number; maxAssist: number; pct: string | null; noWeight: boolean; onChange: (v: string) => void }) {
   const [prefNeg, setPrefNeg] = useState(() => value.trim().startsWith('-'))
   const { neg, mag } = splitAdded(value, prefNeg)
   const set = (n: boolean, m: string) => {
@@ -504,7 +526,8 @@ function AddedWeight({ id, value, unit, maxAdd, maxAssist, allowAssist, pct, noW
         <button type="button" className="step-btn" aria-label="Less weight" onClick={() => step(-1)}>
           −
         </button>
-        <span className="unit-input">
+        <span className="unit-input signed">
+          {neg && mag !== '' && <span className="sign-prefix" aria-hidden>−</span>}
           <input
             id={id}
             type="text"
@@ -512,7 +535,7 @@ function AddedWeight({ id, value, unit, maxAdd, maxAssist, allowAssist, pct, noW
             inputMode="numeric"
             placeholder="Added"
             value={mag}
-            onChange={(e) => set(allowAssist && e.target.value.includes('-') ? true : allowAssist ? neg : false, e.target.value.replace(/[^0-9.]/g, ''))}
+            onChange={(e) => set(e.target.value.includes('-') ? true : neg, e.target.value.replace(/[^0-9.]/g, ''))}
           />
           <span className="unit">{unit}</span>
         </span>
@@ -520,11 +543,14 @@ function AddedWeight({ id, value, unit, maxAdd, maxAssist, allowAssist, pct, noW
           +
         </button>
       </div>
-      {allowAssist && (
-        <button type="button" className={'chip assist' + (neg ? ' on' : '')} aria-pressed={neg} onClick={() => set(!neg, mag)}>
-          Assisted
+      <div className="sign-toggle" role="radiogroup" aria-label="Added or assisted">
+        <button type="button" role="radio" aria-checked={!neg} aria-label="Added weight (plus)" className={'chip' + (!neg ? ' on' : '')} onClick={() => set(false, mag)}>
+          +
         </button>
-      )}
+        <button type="button" role="radio" aria-checked={neg} aria-label="Assisted (minus)" className={'chip' + (neg ? ' on' : '')} onClick={() => set(true, mag)}>
+          −
+        </button>
+      </div>
       {pct && <span className="strength-pct">{pct}</span>}
       {noWeight && <span className="muted small">Add your weight to see your goal and % of body weight.</span>}
     </div>

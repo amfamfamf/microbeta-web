@@ -73,8 +73,10 @@ test('weekStartLabel: the Monday of each week, from block.started_on', () => {
 })
 
 test('retest: value text, rows and done', () => {
-  assert.equal(testValueText('finger_1rm_added_kg', 20, 'metric'), '+20 kg')
-  assert.equal(testValueText('finger_1rm_added_kg', 20, 'imperial'), '+44 lb')
+  assert.equal(testValueText('finger_1rm_added_kg', 20, 'metric'), '+20 kg · 20 mm edge')
+  assert.equal(testValueText('finger_1rm_added_kg', -10, 'metric', 30), '−10 kg · 30 mm edge')
+  assert.equal(testValueText('campus_level', 3, 'metric', 30), '3 · 30 mm rungs')
+  assert.equal(testValueText('finger_1rm_added_kg', 20, 'imperial'), '+44 lb · 20 mm edge')
   assert.equal(testValueText('pullups_max', 12, 'metric'), '12')
   assert.equal(testValueText('pullups_max', null, 'metric'), 'Not tested')
   const rows = retestRows(['finger_1rm_added_kg', 'pullups_max'], { finger_1rm_added_kg: 20, pullups_max: 8 }, { finger_1rm_added_kg: 25 })

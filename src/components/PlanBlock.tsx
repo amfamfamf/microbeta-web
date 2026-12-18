@@ -85,6 +85,11 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
 
 /** The Profile page of the strength area that holds this test (back returns here). */
 const retestPath = (key: string) => `/account/${TESTS.find((t) => t.key === key)?.area ?? ''}`.replace(/\/$/, '')
+/** The edge (max hang) or rung (campus) a stored test was done on, mm; undefined = the default. */
+const sizeOf = (key: string, tests: Record<string, number | string | null> | null | undefined): number | undefined => {
+  const v = key === 'finger_1rm_added_kg' ? tests?.finger_edge_mm : key === 'campus_level' ? tests?.campus_rung_mm : undefined
+  return typeof v === 'number' ? v : undefined
+}
 const testLabel = (key: string) => TESTS.find((t) => t.key === key)?.label ?? key
 
 /** Week 8: "Retest your strength" opens Profile → Strength; after saving, before vs after per test. */
@@ -132,7 +137,7 @@ export function RetestCard({
               <li key={r.key}>
                 <span className="retest-name">{testLabel(r.key)}</span>
                 <span className="retest-vals">
-                  {testValueText(r.key, r.before, units)} → <strong>{testValueText(r.key, r.after, units)}</strong>
+                  {testValueText(r.key, r.before, units, sizeOf(r.key, before))} → <strong>{testValueText(r.key, r.after, units, sizeOf(r.key, after))}</strong>
                 </span>
               </li>
             ))}

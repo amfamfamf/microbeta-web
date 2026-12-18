@@ -116,12 +116,14 @@ export function weekStartLabel(startedOn: string | undefined, n: number, locale?
 
 const KG_PER_LB = 0.45359237
 /** One strength test value for display: a weighted test is ADDED weight ("+20 lb"), the others the plain number. */
-export function testValueText(key: string, kg: number | null | undefined, units: 'metric' | 'imperial'): string {
+export function testValueText(key: string, kg: number | null | undefined, units: 'metric' | 'imperial', sizeMm?: number | null): string {
   if (typeof kg !== 'number') return 'Not tested'
   if (key === 'finger_1rm_added_kg' || key === 'pullup_1rm_added_kg') {
     const v = Math.round(units === 'imperial' ? kg / KG_PER_LB : kg)
-    return `${v > 0 ? '+' : ''}${v} ${units === 'imperial' ? 'lb' : 'kg'}`
+    const text = `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} ${units === 'imperial' ? 'lb' : 'kg'}`
+    return key === 'finger_1rm_added_kg' ? `${text} · ${sizeMm ?? 20} mm edge` : text
   }
+  if (key === 'campus_level' && sizeMm && sizeMm !== 20) return `${Math.round(kg)} · ${sizeMm} mm rungs`
   if (key === 'pullups_max') return String(Math.round(kg))
   return String(Math.round(kg))
 }

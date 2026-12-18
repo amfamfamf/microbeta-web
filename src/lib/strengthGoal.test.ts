@@ -39,3 +39,11 @@ test('goalFor: top band, missing row and stored rows without next_grade', () => 
   assert.equal(goalFor(undefined, 70, 'metric'), null)
   assert.equal(goalFor(row('pullups_max', undefined, undefined), 70, 'metric'), null)
 })
+
+test('v1.60 next_test: less help, or the next smaller edge, on the user\'s own edge', () => {
+  const base = { test: 'finger_1rm_added_kg', value: 1, grade: 'V4', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V5', next_target: 1.3 }
+  assert.deepEqual(goalFor({ ...base, next_test: { added_kg: -5, edge_mm: 30 } }, 70, 'metric'), { action: 'Next: −5 kg on a 30 mm edge', result: 'toward V5 strength' })
+  assert.deepEqual(goalFor({ ...base, next_test: { added_kg: 0, edge_mm: 25 } }, 70, 'metric'), { action: 'Next: body weight only on a 25 mm edge', result: 'toward V5 strength' })
+  assert.deepEqual(goalFor({ ...base, test: 'pullup_1rm_added_kg', next_test: { added_kg: 0 } }, 70, 'metric'), { action: 'Next: body weight only', result: 'toward V5 strength' })
+  assert.deepEqual(goalFor({ ...base, next_test: null }, 70, 'metric'), { action: 'Hit +21 kg', result: 'to get V5 strength' })
+})

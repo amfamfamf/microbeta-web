@@ -1942,3 +1942,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .heal-name { font: 500 14px/16px var(--font-ui); }
 .heal-track { display: block; height: 6px; border-radius: 3px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
 .heal-fill { display: block; height: 100%; border-radius: 3px; }
+
+/* Strength tests (v1.60): edge / rung size chips, and the +/− sign toggle for assisted weights (a number pad has no minus key). */
+.size-chips, .sign-toggle { display: flex; flex-wrap: wrap; gap: 8px; }
+.sign-toggle .chip { min-width: 44px; padding: 0 12px; font-size: 20px; line-height: 1; }
+.unit-input.signed .sign-prefix { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font: 400 16px/20px var(--font-ui); color: var(--text); pointer-events: none; }
+.unit-input.signed:has(.sign-prefix) .profile-input { padding-left: 26px; }

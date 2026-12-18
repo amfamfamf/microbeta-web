@@ -32,6 +32,13 @@ export function addedFromRatio(ratio: number, weightKg: number, units: Units): n
  */
 export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): Goal | null {
   if (!s || s.next_grade === undefined) return null
+  // v1.60: the backend names the next thing to try (less assistance, or the next smaller edge), on the user's own edge.
+  if (s.next_test) {
+    const unit = units === 'imperial' ? 'lb' : 'kg'
+    const v = Math.round(units === 'imperial' ? s.next_test.added_kg / KG_PER_LB : s.next_test.added_kg)
+    const load = v === 0 ? 'body weight only' : `${v < 0 ? '−' : '+'}${Math.abs(v)} ${unit}`
+    return { action: `Next: ${load}${s.next_test.edge_mm ? ` on a ${s.next_test.edge_mm} mm edge` : ''}`, result: s.next_grade ? `toward ${s.next_grade} strength` : '' }
+  }
   if (s.next_grade === null || s.next_target == null) return { action: "You're at the top", result: 'of our benchmarks' }
   const need = s.next_target
   const result = `to get ${s.next_grade} strength`
