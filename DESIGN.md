@@ -1326,3 +1326,8 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Cause: the page drew the hero and area rows before `/strength/score` answered, so they showed the "no grade" placeholder ("Test an area below…", rows "Entered") for a moment. The score request also started only after the profile row had loaded (two requests in a row).
 - Fix: (1) the request starts with the page, in parallel with the profile row; (2) the last answer is kept per user in localStorage (`scoreCache.ts`, try/catch) and drawn at once, then replaced by the fresh one; it is cleared on sign-out; (3) with nothing cached, the hero and the area rows show a skeleton (`.skeleton`, same size as the value, no text, `aria-busy`) until the answer or a failure arrives. A failed answer (no profile yet, offline) falls back to the placeholder text.
 - Plan and Recovery already show a spinner until their data is there, so they have no placeholder to flash.
+
+### Plan: real dates on sessions (2026-12-18)
+- Each session header shows the date first: "Dec 14, Monday"; today: "Today, Dec 18, Thursday" (`dayLabel`). The date comes from `block.started_on` + the week + the weekday (`sessionDate`: the week starts 7 × (week − 1) days after the start, the session is the first matching weekday on or after it) until the backend sends a date per session. The selected week's sessions use that week's dates.
+- Today's session is the first card and is open on load; the other days are rows. The block chart opens with the CURRENT week selected and centred (`useScrollFade`), not week 1; tapping another week selects it without re-centring.
+- Still to do: "Started Dec 14 · Edit" with a date input (waits for the backend start-date call).
