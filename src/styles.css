@@ -1767,6 +1767,14 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .install-title { font: 600 16px/20px var(--font-ui); }
 .install-share { display: inline-block; vertical-align: -3px; color: var(--accent); }
 .install-actions { display: flex; flex: none; flex-direction: column; gap: 6px; }
+/* Public page "Download" button and its steps sheet (2026-12-18). */
+.download-btn { white-space: nowrap; }
+.download-note { margin: 0; padding: 10px 12px; border-radius: var(--r-inner); background: var(--surface-2, var(--surface)); box-shadow: inset 0 0 0 1px var(--edge); font-size: 14px; line-height: 20px; }
+.download-steps { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.download-steps li { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 22px; }
+.download-glyph { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--r-inner); box-shadow: inset 0 0 0 1px var(--edge); color: var(--accent); }
+.download-glyph .install-share { vertical-align: 0; }
+.download-glyph-text { font: 600 14px/1 var(--font-ui); }
 @media (max-width: 359px) { .install-prompt { flex-direction: column; align-items: stretch; } .install-actions { flex-direction: row; } }
 
 /* Profile redesign (2026-12-17): hero grade, one status line, About you, Strength as four collapsible areas. */

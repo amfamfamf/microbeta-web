@@ -1,9 +1,12 @@
 {
+  "id": ".",
   "name": "Sendsei",
   "short_name": "Sendsei",
   "start_url": ".",
   "scope": ".",
   "description": "Send your project. Upload a climb and Sendsei shows why you fell.",
+  "lang": "en",
+  "categories": ["sports", "health", "fitness"],
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F0FBFF",
@@ -20,6 +23,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "favicon.svg",

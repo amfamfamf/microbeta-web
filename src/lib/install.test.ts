@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DISMISS_DAYS, dismissExpired, installMode, isIOSSafari, isStandalone, readDismissed } from './install.ts'
+import { DISMISS_DAYS, dismissExpired, installMode, isIOSSafari, isMobile, isStandalone, landingMode, readDismissed } from './install.ts'
 
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.153 Mobile/15E148 Safari/604.1'
@@ -58,4 +58,33 @@ test('dismissal: gone for 14 days, then back; bad values do not block', () => {
   assert.equal(readDismissed({ getItem: () => null }), null)
   assert.equal(readDismissed({ getItem: () => { throw new Error('blocked') } }), null)
   assert.equal(readDismissed(null), null)
+})
+
+// Public page top bar (2026-12-18): Download on a phone or tablet browser tab, Log in everywhere else.
+const base = { platform: 'iPhone', maxTouchPoints: 5 }
+test('landingMode: iPhone Safari in a tab downloads with steps', () => {
+  assert.equal(landingMode({ ...base, ua: IPHONE_SAFARI }), 'ios-safari')
+})
+test('landingMode: other iOS browsers get the open-in-Safari steps', () => {
+  assert.equal(landingMode({ ...base, ua: IPHONE_CHROME }), 'ios-other')
+  assert.equal(landingMode({ ...base, ua: IPHONE_INSTAGRAM }), 'ios-other')
+})
+test('landingMode: Android uses the native prompt when Chrome fired the event, else the menu steps', () => {
+  assert.equal(landingMode({ ua: ANDROID_CHROME, canPrompt: true }), 'prompt')
+  assert.equal(landingMode({ ua: ANDROID_CHROME, canPrompt: false }), 'android-menu')
+  assert.equal(landingMode({ ua: ANDROID_CHROME }), 'android-menu')
+})
+test('landingMode: the installed app shows Log in (display-mode or navigator.standalone)', () => {
+  assert.equal(landingMode({ ...base, ua: IPHONE_HOME_SCREEN, navStandalone: true }), 'login')
+  assert.equal(landingMode({ ...base, ua: IPHONE_SAFARI, navStandalone: true }), 'login')
+  assert.equal(landingMode({ ua: ANDROID_CHROME, displayStandalone: true, canPrompt: true }), 'login')
+})
+test('landingMode: desktop shows Log in, even if the install event fired', () => {
+  assert.equal(landingMode({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 0 }), 'login')
+  assert.equal(landingMode({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 0, canPrompt: true }), 'login')
+})
+test('landingMode: iPadOS (says Macintosh, has touch) counts as mobile', () => {
+  assert.equal(landingMode({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 5 }), 'ios-safari')
+  assert.equal(isMobile({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 5 }), true)
+  assert.equal(isMobile({ ua: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 0 }), false)
 })

@@ -29,7 +29,7 @@ export function HomeHead() {
 /**
  * The homepage is the demo, already open, as a vertical feed: one clip per screen, the title and subhead above the
  * first one, and the training-plan card after the 4th clip. `?clip=` follows the item on screen (replace; the card is
- * `plan`) so it can be shared. Calls to action: "Log in" in the top bar (Layout) and "Continue with Google" on the
+ * `plan`) so it can be shared. Calls to action: "Log in" in the top bar (Layout; "Download" instead on mobile browsers, see DownloadButton) and "Continue with Google" on the
  * feed's last item and the plan card ("Join waitlist" / "Already invited? Log in" instead while `WAITLIST_ON` is true).
  */
 export function Landing() {

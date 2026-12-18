@@ -6,9 +6,8 @@ import { BottomNav } from './BottomNav'
 import { InstallPrompt } from './InstallPrompt'
 import { SenseiHead } from './sensei/SenseiHead'
 import { SenseiClimb } from './sensei/SenseiClimb'
-import { GoogleButton } from './GoogleButton'
+import { TopbarAuth } from './DownloadButton'
 import { JoinWaitlistButton } from './WaitlistSheet'
-import { WAITLIST_ON } from '../lib/flags'
 import { ReadyNotice } from './ReadyNotice'
 import { sendingCount } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
@@ -37,7 +36,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </Link>
         {!session && pathname === '/' && (
           <div className="topbar-auth">
-            <GoogleButton className="small" primary={!WAITLIST_ON} />
+            <TopbarAuth />
             <JoinWaitlistButton source="homepage" className="small" />
           </div>
         )}

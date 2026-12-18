@@ -48,6 +48,32 @@ export function installMode(e: InstallEnv): InstallMode {
   return 'none'
 }
 
+/** What the signed-out landing page shows in the top bar. */
+export type LandingMode =
+  /** Desktop, or the installed app: the normal "Log in" button. */
+  | 'login'
+  /** Android Chrome with the install event: "Download" opens the browser's own install prompt. */
+  | 'prompt'
+  /** Safari on iPhone or iPad: "Download" opens the steps (Share, Add to Home Screen). */
+  | 'ios-safari'
+  /** Other iOS browsers: the same steps, plus "open this page in Safari". */
+  | 'ios-other'
+  /** Android without the install event (Firefox, Samsung Internet, already offered…): steps with the browser menu. */
+  | 'android-menu'
+
+/** A phone or tablet: iOS (incl. iPadOS) or Android. */
+export const isMobile = (e: Pick<InstallEnv, 'ua' | 'platform' | 'maxTouchPoints'>): boolean => isIOS(e) || /Android/i.test(e.ua)
+
+/**
+ * Top bar on the public page (2026-12-18). On a phone or tablet in a browser tab, "Download" (save to the home screen)
+ * replaces "Log in". Installed app (standalone) and desktop keep "Log in".
+ */
+export function landingMode(e: InstallEnv): LandingMode {
+  if (isStandalone(e) || !isMobile(e)) return 'login'
+  if (isIOS(e)) return isIOSSafari(e) ? 'ios-safari' : 'ios-other'
+  return e.canPrompt ? 'prompt' : 'android-menu'
+}
+
 export const DISMISS_KEY = 'ss-install-dismissed'
 /** A dismissed prompt stays away this many days. */
 export const DISMISS_DAYS = 14

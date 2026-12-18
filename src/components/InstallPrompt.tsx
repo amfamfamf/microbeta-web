@@ -1,47 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { logEvent } from '../lib/analytics'
-import { DISMISS_KEY, dismissExpired, installMode, readDismissed, type InstallEnv } from '../lib/install'
-
-/** Chrome's install event (not in the DOM typings). */
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
-
-// Chrome fires `beforeinstallprompt` early, often before this component is on screen: catch it at load and keep it.
-let deferred: BeforeInstallPromptEvent | null = null
-const listeners = new Set<() => void>()
-const notify = () => listeners.forEach((l) => l())
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault()
-    deferred = e as BeforeInstallPromptEvent
-    notify()
-  })
-  window.addEventListener('appinstalled', () => {
-    deferred = null
-    logEvent('install_done', { via: 'browser' })
-    notify()
-  })
-}
-
-function readEnv(): InstallEnv {
-  const n = navigator as Navigator & { standalone?: boolean }
-  return {
-    ua: n.userAgent,
-    platform: n.platform,
-    maxTouchPoints: n.maxTouchPoints,
-    displayStandalone: window.matchMedia?.('(display-mode: standalone)').matches,
-    navStandalone: n.standalone,
-    canPrompt: !!deferred,
-  }
-}
-
-const SHARE_ICON = (
-  <svg className="install-share" viewBox="0 0 24 24" width="16" height="16" aria-label="Share" role="img" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />
-  </svg>
-)
+import { DISMISS_KEY, dismissExpired, installMode, readDismissed } from '../lib/install'
+import { ShareIcon } from './ShareIcon'
+import { promptInstall, readInstallEnv, subscribeInstall } from '../lib/installPrompt'
 
 /**
  * "Add to Home Screen" prompt (2026-12-17), for signed-in people on a phone or tablet BROWSER (not the installed app,
@@ -57,13 +18,9 @@ export function InstallPrompt() {
   const shown = useRef(false)
   const [now] = useState(() => Date.now()) // read once at mount (render stays pure)
   useEffect(() => {
-    const l = () => setTick((t) => t + 1)
-    listeners.add(l)
-    return () => {
-      listeners.delete(l)
-    }
+    return subscribeInstall(() => setTick((t) => t + 1))
   }, [])
-  const mode = gone ? 'none' : installMode(readEnv())
+  const mode = gone ? 'none' : installMode(readInstallEnv())
   const ok = mode !== 'none' && dismissExpired(readDismissed(safeStorage()), now)
   useEffect(() => {
     if (ok && !shown.current) {
@@ -83,19 +40,9 @@ export function InstallPrompt() {
     setGone(true)
   }
   const install = async () => {
-    const e = deferred
-    if (!e) return
-    deferred = null // Chrome allows one prompt() per event.
-    try {
-      await e.prompt()
-      const { outcome } = await e.userChoice
-      if (outcome === 'accepted') {
-        logEvent('install_done', { via: 'prompt' })
-        setGone(true)
-      } else dismiss('native')
-    } catch {
-      setGone(true)
-    }
+    const outcome = await promptInstall()
+    if (outcome === 'dismissed') dismiss('native')
+    else setGone(true)
   }
 
   return (
@@ -104,8 +51,8 @@ export function InstallPrompt() {
         <p className="install-title">Add Sendsei to your home screen</p>
         <p className="muted small">
           {mode === 'android' && 'It opens full screen, with more room for your videos.'}
-          {mode === 'ios-safari' && <>Tap Share {SHARE_ICON} then “Add to Home Screen”. It opens full screen, with more room.</>}
-          {mode === 'ios-other' && <>Open this page in Safari, tap Share {SHARE_ICON} then “Add to Home Screen”.</>}
+          {mode === 'ios-safari' && <>Tap Share <ShareIcon /> then “Add to Home Screen”. It opens full screen, with more room.</>}
+          {mode === 'ios-other' && <>Open this page in Safari, tap Share <ShareIcon /> then “Add to Home Screen”.</>}
         </p>
       </div>
       <div className="install-actions">

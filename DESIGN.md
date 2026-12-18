@@ -93,8 +93,18 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   the header height. The link's accessible name is "Sendsei, home". Favicon: unchanged (a still frame of the old
   stick figure, inline SVG, accent).
 - Share and install metadata (index.html): `og:title` and `og:site_name` "Sendsei", `og:description` (the page
-  description), `og:type` website; `public/manifest.webmanifest` with name and short_name "Sendsei" (minimal: no
-  icons yet).
+  description), `og:type` website; `public/manifest.webmanifest`: id, name and short_name "Sendsei", start_url/scope ".",
+  display standalone, theme and background `#F0FBFF`, icons 192 and 512 (purpose "any" and "maskable": the hat sits
+  inside the central 80%, so the same PNGs serve both) plus the SVG; `apple-touch-icon.png` (180) in index.html.
+- Download (signed-out landing top bar, `DownloadButton.tsx`, `TopbarAuth`): on a mobile device that is not running
+  as an installed app, the filled "Log in" button becomes a filled "Download" button. Desktop and standalone keep
+  "Log in". Mode comes from `landingMode()` in `lib/install.ts` (login / prompt / ios-safari / ios-other /
+  android-menu). Android with a captured `beforeinstallprompt`: tap calls the native prompt. Other cases open a
+  `Sheet` with numbered steps (iOS: Share, Add to Home Screen, Add; iOS non-Safari adds "open in Safari first";
+  Android without a prompt: browser menu, Install app). Step glyphs are 40 px `--accent` tiles with an inset
+  `--edge` ring. The install event is captured once in `lib/installPrompt.ts`, shared with the bottom
+  `InstallPrompt`. After an accepted install the button returns to "Log in". Other sign-in buttons (hero, feed end,
+  plan card) are unchanged.
 - Loader (`Spinner` in Layout.tsx, every page and data load): `SenseiClimb`, the user's sensei animation
   (sendsei-climb.html) ported as is: inline SVG + JS (`src/components/sensei/`), 112 px wide (viewBox 320:480, so
   168 tall, `.sensei-loader`). The sensei climbs an endless route (one hand + the opposite foot per 0.85 s move), looping while
