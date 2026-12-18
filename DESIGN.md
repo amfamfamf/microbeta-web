@@ -1311,3 +1311,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Small removals (2026-12-17)
 - Recovery: no "Moved to …" toast on phase moves (the "Phase N of M" line is a polite live region); no "Injury 2 of 3" subhead. Failed phase changes still show their error.
 - Profile index: no "Injuries are in Recovery plan" link (injuries are reached from Plan and Recovery).
+
+## Strength tests for climbers who cannot hang 20 mm yet (2026-12-17, contract v1.60)
+- **Max hang** (Profile → Finger strength): the label is "Max hang, 7 s". Above the weight field, a row of four 44 px chips picks the edge: 35 / 30 / 25 / 20 mm (`role=radiogroup`, one row, default 20). **Campus** has a rung row: 20 / 30 mm. Both are behind `EDGE_ON` (flags.ts, false until MAIN says the DB migration is live); off = the chips are hidden and `finger_edge_mm` / `campus_rung_mm` are never sent. They are sent only when not 20 and only with their test.
+- **Assisted weight**: the "Assisted" chip is gone. Both weighted tests (pull-up 1RM and max hang) take a minus: a 44 px "+ / −" sign toggle sits under the − / + stepper (a number pad has no minus key). The box shows the sign ("−10 kg"). Floor = max(−50, −body weight) (`loadFloor`); a value below it is clamped with the usual "set to … min" toast. Works without `EDGE_ON`.
+- **Edge shown with the result**: the strength chip ("V4 finger strength (30 mm edge)"; campus "(30 mm rungs)" when not 20), the retest card ("−10 kg · 30 mm edge"), and the goal line. The goal uses the backend's `next_test` when it is set: "Next: −5 kg on a 30 mm edge" or "Next: body weight only on a 25 mm edge"; else the old "Hit +X" line.
+- Scores are on the 20 mm scale (BE's assumption, not fitted data); the app only shows what `/strength/score` returns.

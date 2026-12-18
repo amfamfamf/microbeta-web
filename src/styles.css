@@ -1948,3 +1948,5 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .sign-toggle .chip { min-width: 44px; padding: 0 12px; font-size: 20px; line-height: 1; }
 .unit-input.signed .sign-prefix { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font: 400 16px/20px var(--font-ui); color: var(--text); pointer-events: none; }
 .unit-input.signed:has(.sign-prefix) .profile-input { padding-left: 26px; }
+.size-chips { flex-wrap: nowrap; gap: 6px; }
+.size-chips .chip { flex: 1 1 0; min-width: 0; padding: 0 6px; }
