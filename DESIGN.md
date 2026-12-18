@@ -1330,4 +1330,9 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 ### Plan: real dates on sessions (2026-12-18)
 - Each session header shows the date first: "Dec 14, Monday"; today: "Today, Dec 18, Thursday" (`dayLabel`). The date comes from `block.started_on` + the week + the weekday (`sessionDate`: the week starts 7 × (week − 1) days after the start, the session is the first matching weekday on or after it) until the backend sends a date per session. The selected week's sessions use that week's dates.
 - Today's session is the first card and is open on load; the other days are rows. The block chart opens with the CURRENT week selected and centred (`useScrollFade`), not week 1; tapping another week selects it without re-centring.
-- Still to do: "Started Dec 14 · Edit" with a date input (waits for the backend start-date call).
+
+### Plan: block start date, per-session dates, rest-day row (2026-12-18, contract v1.61)
+- Under the intro line: "Started Dec 14" (or "Starts Dec 23" when ahead) with a 44 px "Edit". It shows the exact day the user picked (`block.picked_on`), else the block's Monday. Edit opens a card with a native `<input type="date">` (44 px, min = today − 56 days, max = today + 28 days, `startBounds`), a note, and Cancel / Save (44 px). Save calls `PATCH /plan/block`, then reloads the plan and selects the current week. A failure shows an error toast (role alert; "Pick a start date between 8 weeks ago and 4 weeks from now." etc.). Never saved from checks.
+- Session labels use the backend's `session.date` (v1.61); older plans compute it from `started_on`.
+- Today has a session: it is the first card, open. Today is a rest day: a one-line "Today, Dec 18, Friday · Rest day" row first, then the NEXT upcoming session open, the later ones as rows, and the days already past last as rows (`orderDays`). Other weeks: day order, all rows.
+- Week 1, days before `picked_on`: the card keeps its text but the date and title use the muted colour (`.is-before`).
