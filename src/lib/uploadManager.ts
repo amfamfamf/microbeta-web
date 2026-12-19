@@ -1,6 +1,6 @@
 /**
  * App-level upload manager, pure part (2026-12-01). The upload flow hands its routes over at the last step's Continue
- * and goes straight to My climbs; uploading and starting the analysis then run off-page (UploadManager in
+ * and goes straight to Video analysis; uploading and starting the analysis then run off-page (UploadManager in
  * uploadRunner.ts), so they survive navigation inside the app. This file holds what the UI reads: one card per pending
  * route, the "Uploading N videos" count, and the routes kept in localStorage so a reload can say what was lost.
  *
@@ -11,7 +11,7 @@ import { stageShare, type Snapshot, type UploadState } from './uploadQueue.ts'
 /** One route as handed over: its answers (v1.24 finalize body; v1.33 POST /groups) and its videos in order. */
 export interface RouteJob {
   key: string
-  /** The name the flow showed ("Blue V4"); the server's name replaces it once the route shows in My climbs. */
+  /** The name the flow showed ("Blue V4"); the server's name replaces it once the route shows in Video analysis. */
   name: string
   colour: string | null
   grade: string | null

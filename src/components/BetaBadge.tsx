@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 const BETA_TEXT = "Our AI coach is still in training and might miss a few things. Don't worry, a real coach will watch your climb and send notes within 24 hours."
 
 /**
- * "Beta" pill next to the My climbs title. A 44 px button (aria-label "About the beta") that opens an in-page modal on the
+ * "Beta" pill next to the Video analysis title. A 44 px button (aria-label "About the beta") that opens an in-page modal on the
  * native <dialog>: focus moves into it, Escape and a tap on the backdrop close it, and focus goes back to the badge.
  */
 export function BetaBadge() {

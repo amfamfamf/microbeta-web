@@ -6,7 +6,7 @@ import { ProgressLine } from './Status'
 import { NotifyOptIn } from './ReadyNotice'
 
 /**
- * My climbs, full width above the grid (2026-12-01, v1.33): one card per pending route, then the normal tile.
+ * Video analysis, full width above the grid (2026-12-01, v1.33): one card per pending route, then the normal tile.
  * `server`: routes submitted with POST /groups and not started yet, read from their jobs rows (so a reload keeps them):
  * Uploading N of M… (bar), Analyzing (sliding bar), "Upload interrupted · Retry" (this tab still has the file), or
  * "Upload interrupted. Add the video again." (no file here, e.g. after a reload). `local`: routes the server does not

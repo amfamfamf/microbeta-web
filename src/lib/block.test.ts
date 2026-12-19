@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, LIGHTER_NOTE, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, LIGHTER_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 9, cycle_weeks: 9, started_on: '2026-12-14' } // a Monday, 9-week cycle (v1.63)
@@ -95,6 +95,11 @@ test('load change vs the previous week; green up to +10%, pink above; week 1 has
   assert.equal(changeIsHigh(-30), false)
 })
 
+test('loadVsPeak: each week against the highest EARLIER week', () => {
+  assert.deepEqual(loadVsPeak([{ load: 10 }, { load: 12 }, { load: 6 }, { load: 12 }, { load: 15 }]), [null, 20, -50, 0, 25])
+  assert.deepEqual(loadVsPeak([{ load: 0 }, { load: 5 }]), [null, null])
+})
+
 test('weekStartLabel: the Monday of each week, from block.started_on', () => {
   assert.equal(weekStartLabel('2026-12-14', 1, 'en-US'), 'Dec 14')
   assert.equal(weekStartLabel('2026-12-14', 3, 'en-US'), 'Dec 28')
@@ -164,4 +169,20 @@ test('day order: today first; on a rest day the next session opens, the rest fol
   assert.deepEqual(orderDays(items, true, '2026-12-18'), { order: [6, 7, 1, 2, 4], openDay: 6, restToday: true })
   assert.deepEqual(orderDays(items.slice(0, 3), true, '2026-12-19'), { order: [1, 2, 4], openDay: null, restToday: true }) // nothing left this week
   assert.deepEqual(orderDays(items, false, '2026-12-18'), { order: [1, 2, 4, 6, 7], openDay: null, restToday: false })
+})
+
+test('weekTypeLoad: null without by_type or with all zeros; else all 7 keys', () => {
+  assert.equal(weekTypeLoad({ load: { total: 100, areas: null } as never }), null)
+  assert.equal(weekTypeLoad({ load: null } as never), null)
+  assert.equal(weekTypeLoad({ load: { total: 0, by_type: { board: 0 } } as never }), null)
+  const t = weekTypeLoad({ load: { total: 90, by_type: { board: 60, drills: 30, junk: -5 } } as never })
+  assert.deepEqual(t, { projecting: 0, board: 60, hangboard: 0, drills: 30, strength: 0, endurance: 0, other: 0 })
+})
+test('typeLegend: fixed order, only used types, API labels win, empty without by_type', () => {
+  const w = (by_type: object, session_types?: { type: string; label: string }[]) => ({ load: { total: 1, by_type } as never, session_types })
+  assert.deepEqual(typeLegend([{ load: null } as never]), [])
+  const l = typeLegend([w({ drills: 5, projecting: 2 }), w({ board: 3 }, [{ type: 'board', label: 'Board sessions' }])])
+  assert.deepEqual(l.map((x) => x.key), ['projecting', 'board', 'drills'])
+  assert.equal(l[1].label, 'Board sessions')
+  assert.equal(l[0].label, 'Projecting')
 })

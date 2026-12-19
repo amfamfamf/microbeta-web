@@ -180,7 +180,7 @@ function ThumbMedia({ src }: { src?: ThumbSrc }) {
 /**
  * Upload many videos at once, organized into climb groups (one group = one route). Steps: 1 pick, 2 organize (route,
  * send or attempt), 3 route details (per route its hold color, grade and wall angle). Uploads start at pick time in
- * the app-level upload manager; Continue on route details hands the routes over and goes to My climbs, where each
+ * the app-level upload manager; Continue on route details hands the routes over and goes to Video analysis, where each
  * route shows as a card until it is started (2026-12-01: no upload step). Back from route details keeps everything.
  */
 export function GroupUpload() {
@@ -417,7 +417,7 @@ export function GroupUpload() {
     return placeOf(next, key, gs)
   }
 
-  /** Continue on Route details: hand the routes to the upload manager and go to My climbs (no upload step). */
+  /** Continue on Route details: hand the routes to the upload manager and go to Video analysis (no upload step). */
   const handOff = () => {
     const jobs: Omit<RouteJob, 'at'>[] = live.map((g) => ({
       key: g.key,
@@ -535,7 +535,7 @@ export function GroupUpload() {
 
 
   // Organize shows no upload status, so a transient upload failure is retried silently: 3 times (2, 5, 15 s apart).
-  // After that it waits for the hand-off: the manager retries and My climbs shows the failure. Final failures are not retried.
+  // After that it waits for the hand-off: the manager retries and Video analysis shows the failure. Final failures are not retried.
   const autoRetries = useRef<Record<string, number>>({})
   useEffect(() => {
     const timers: number[] = []
@@ -927,7 +927,7 @@ function PlayThumb({ url, label, onPlay }: { url?: ThumbSrc; label: string; onPl
 /**
  * Organize shows no upload status (uploads run in the background). Only a failure the user must act on shows on the
  * row: too large / cannot shrink / today's limit (final upload failures) and a server analysis failure. Transient
- * upload failures retry silently and surface on the My climbs card.
+ * upload failures retry silently and surface on the Video analysis card.
  */
 function permanentProblem(state: ClipState): string | null {
   if (state.s === 'failed' && state.final) return state.msg
@@ -1186,7 +1186,7 @@ function RouteFields({ group, flash, onChange }: { group: Group; flash: RouteFie
 function DupNotice({ of, onAllow, onRemove }: { of: DuplicateOf; onAllow: () => void; onRemove: () => void }) {
   const d = new Date(of.created_at)
   const date = Number.isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
-  // Only My climbs jobs match (BE), so a route name is expected; the date alone (or neither) is the fallback.
+  // Only Video analysis jobs match (BE), so a route name is expected; the date alone (or neither) is the fallback.
   const text = ['You added this', date && `on ${date}`, of.group_name && `to ${of.group_name}`].filter(Boolean).join(' ')
   return (
     <div className="dup-notice" role="group" aria-label="Already uploaded">

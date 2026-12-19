@@ -5,8 +5,8 @@
 export type TabId = 'climbs' | 'plan' | 'recovery' | 'account'
 
 export const TABS: { id: TabId; to: string; label: string; also?: RegExp }[] = [
-  // Upload (/groups/new) starts from My climbs, so that tab stays active there.
-  { id: 'climbs', to: '/jobs', label: 'My climbs', also: /^\/groups\// },
+  // Upload (/groups/new) starts from Video analysis, so that tab stays active there.
+  { id: 'climbs', to: '/jobs', label: 'Video analysis', also: /^\/groups\// },
   { id: 'plan', to: '/plan', label: 'Training plan' },
   { id: 'recovery', to: '/recovery', label: 'Recovery plan' },
   { id: 'account', to: '/account', label: 'Profile' },

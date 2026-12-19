@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, equipmentBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, limiterOf, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, excludedByInjury, equipmentBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, limiterOf, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -248,4 +248,17 @@ test('injuries item: past-only injuries count as not injured; parts are de-dupli
   assert.match(t([{ title: 'Wrist' }, { title: 'Finger' }, { title: 'Shoulder' }]), /your wrist, finger and shoulder can heal/)
   assert.equal(t([{ area: 'wrist', status: 'past' }, { title: 'Elbow', status: 'current' }]).includes('elbow'), true)
   assert.doesNotMatch(rule + t([{ title: 'Wrist' }]), /physio|doctor/i)
+})
+
+test('excludedByInjury: exercise names grouped under each injury; equipment swaps skipped', () => {
+  const ex = [
+    { exercise_id: 'a', name: 'Hangboard: max hang', injuries: [{ title: 'Right wrist injury', phase: 1, phases: 3 }] },
+    { exercise_id: 'b', name: 'Pull-ups', injuries: [{ title: 'Right wrist injury', phase: 1, phases: 3 }, { title: 'Left elbow', phase: 2, phases: 3 }] },
+    { exercise_id: 'c', name: 'Campus: ladders', injuries: [{ title: 'Left elbow', phase: 2, phases: 3 }] },
+  ] as unknown as Plan['excluded']
+  assert.deepEqual(excludedByInjury(ex), [
+    { title: 'Right wrist injury', exercises: ['Hangboard', 'Pull-ups'] },
+    { title: 'Left elbow', exercises: ['Pull-ups', 'Campus'] },
+  ])
+  assert.deepEqual(excludedByInjury([]), [])
 })

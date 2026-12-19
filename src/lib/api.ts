@@ -51,9 +51,9 @@ export async function startJob(jobId: string, accessToken: string): Promise<void
         ? 'Your account is not on the invite list yet. Ask the owner for an invite.'
         : 'You are not allowed to start this job. Sign in with the invited Google account.')
     case 404:
-      throw new ApiError(404, 'The server could not find this job. Go back to “My climbs” and upload it again.')
+      throw new ApiError(404, 'The server could not find this job. Go back to “Video analysis” and upload it again.')
     case 409:
-      throw new ApiError(409, 'This video is already being analyzed. Open “My climbs” to follow it.')
+      throw new ApiError(409, 'This video is already being analyzed. Open “Video analysis” to follow it.')
     case 429:
       throw new ApiError(429, 'You reached today’s limit of 100 videos. Try again tomorrow.')
     default:
@@ -378,13 +378,15 @@ export function loadDrills(): Promise<Map<string, Drill>> {
 export interface Onboarding {
   unlocked: { recovery: string | null; plan: string | null; climbs: string | null }
   seen: { recovery: string | null; plan: string | null }
+  /** v1.66: walkthrough state across devices. Absent on an older backend. */
+  onboarding?: { step: string | null; status: Record<string, string>; injured: boolean | null }
 }
 
-async function onboardingCall(accessToken: string, path: string, body?: { page: 'recovery' | 'plan' }): Promise<Onboarding> {
+async function onboardingCall(accessToken: string, path: string, body?: object, method?: 'POST' | 'GET'): Promise<Onboarding> {
   let res: Response
   try {
     res = await fetch(`${API_URL}${path}`, {
-      method: body ? 'POST' : 'GET',
+      method: method ?? (body ? 'POST' : 'GET'),
       headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     })
@@ -397,5 +399,8 @@ async function onboardingCall(accessToken: string, path: string, body?: { page: 
 
 /** v1.62: which pages are unlocked and seen. */
 export const getOnboarding = (accessToken: string) => onboardingCall(accessToken, '/onboarding')
-/** v1.62: the user viewed Recovery (opens Plan) or Plan (opens My climbs). 409 `locked` when that page is still locked. */
+/** v1.62: the user viewed Recovery (opens Plan) or Plan (opens Video analysis). 409 `locked` when that page is still locked. */
 export const markOnboardingSeen = (accessToken: string, page: 'recovery' | 'plan') => onboardingCall(accessToken, '/onboarding/seen', { page })
+/** v1.66: save the walkthrough step, step statuses (merged server side) and the injured answer. Missing keys stay as they are. */
+export const saveOnboardingFlow = (accessToken: string, flow: { step?: string | null; status?: Record<string, 'done' | 'skipped'>; injured?: boolean | null }) =>
+  onboardingCall(accessToken, '/onboarding', flow)

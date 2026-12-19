@@ -16,14 +16,15 @@ import { SharePage } from './pages/SharePage'
 import { ClimbsRoute, GroupRedirect } from './pages/ClimbPlayer'
 import { GroupUpload } from './pages/GroupUpload'
 import { UploadsProvider } from './components/UploadsProvider'
-import { UnlockProvider } from './components/UnlockProvider'
-import { RequireUnlocked } from './components/RequireUnlocked'
+import { OnboardingFlowProvider } from './components/OnboardingFlowProvider'
+import { RequireFlow } from './components/RequireFlow'
+import { Start } from './pages/Start'
 
 export default function App() {
   return (
     <AuthProvider>
       <UploadsProvider>
-      <UnlockProvider>
+      <OnboardingFlowProvider>
       <HashRouter>
         <Layout>
           <ErrorBoundary>
@@ -38,23 +39,24 @@ export default function App() {
             {/* One flow for every upload (2026-11-30): the single /upload is gone; old links land on the group flow. */}
             <Route path="/guide" element={<Navigate to="/groups/new" replace />} />
             <Route path="/upload" element={<Navigate to="/groups/new" replace />} />
-            <Route path="/groups/new" element={<RequireInvite><RequireUnlocked tab="climbs"><GroupUpload /></RequireUnlocked></RequireInvite>} />
+            <Route path="/groups/new" element={<RequireInvite><RequireFlow><GroupUpload /></RequireFlow></RequireInvite>} />
+            <Route path="/start" element={<RequireInvite><Start /></RequireInvite>} />
             <Route path="/groups/:id" element={<GroupRedirect />} />
-            {/* One element for both (2026-12-01): the My climbs feed moves between them without remounting. */}
-            <Route path="/climbs/:id" element={<RequireInvite><RequireUnlocked tab="climbs"><ClimbsRoute /></RequireUnlocked></RequireInvite>} />
-            <Route path="/jobs" element={<RequireInvite><RequireUnlocked tab="climbs"><Jobs /></RequireUnlocked></RequireInvite>} />
+            {/* One element for both (2026-12-01): the Video analysis feed moves between them without remounting. */}
+            <Route path="/climbs/:id" element={<RequireInvite><RequireFlow><ClimbsRoute /></RequireFlow></RequireInvite>} />
+            <Route path="/jobs" element={<RequireInvite><RequireFlow><Jobs /></RequireFlow></RequireInvite>} />
             {/* Account replaces Profile (2026-12-01); the climbing profile moved into the Training plan page. */}
             <Route path="/profile" element={<Navigate to="/account" replace />} />
             <Route path="/account/:section?" element={<RequireInvite><Account /></RequireInvite>} />
-            <Route path="/recovery" element={<RequireInvite><RequireUnlocked tab="recovery"><Recovery /></RequireUnlocked></RequireInvite>} />
-            <Route path="/plan" element={<RequireInvite><RequireUnlocked tab="plan"><Plan /></RequireUnlocked></RequireInvite>} />
-            <Route path="/jobs/:id" element={<RequireInvite><RequireUnlocked tab="climbs"><ClimbsRoute /></RequireUnlocked></RequireInvite>} />
+            <Route path="/recovery" element={<RequireInvite><RequireFlow><Recovery /></RequireFlow></RequireInvite>} />
+            <Route path="/plan" element={<RequireInvite><RequireFlow><Plan /></RequireFlow></RequireInvite>} />
+            <Route path="/jobs/:id" element={<RequireInvite><RequireFlow><ClimbsRoute /></RequireFlow></RequireInvite>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           </ErrorBoundary>
         </Layout>
       </HashRouter>
-      </UnlockProvider>
+      </OnboardingFlowProvider>
       </UploadsProvider>
     </AuthProvider>
   )

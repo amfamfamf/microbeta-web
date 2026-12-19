@@ -11,6 +11,8 @@ import {
   injuryBody,
   injuryPatch,
   isDone,
+  daysToNextPhase,
+  nextPhaseText,
   movedText,
   tapTarget,
   stepLabel,
@@ -165,4 +167,27 @@ test('movedText: "Moved to phase X of Y", or Done past the last phase', () => {
   assert.equal(movedText(row(0, []), 1), 'Moved to phase 2 of 3')
   assert.equal(movedText(row(0, []), 0), 'Moved to phase 1 of 3')
   assert.equal(movedText(row(0, []), 3), 'Moved to Done · Full climbing')
+})
+
+const ph = (min: number | null, max: number | null) => ({ name: 'P', weeks: 'x', do: [], avoid: [], prevention: [], checks: [], min_days: min, max_days: max })
+const recRow = (over: object = {}) =>
+  ({ id: 'r', injury_id: 'i', plan: { title: 't', story: '', phases: [ph(0, 7), ph(7, 14), ph(14, null)] }, phase_index: 0, checks_done: [], red_flag: false, red_flag_text: null, disclaimer: '', text_source: 'llm', created_at: '', updated_at: '', ...over }) as never
+test('nextPhaseText: ranges, open end, single value, nothing when unknown', () => {
+  assert.equal(nextPhaseText(null), null)
+  assert.equal(nextPhaseText({ min: 5, max: 12 }), 'About 5–12 days to next phase')
+  assert.equal(nextPhaseText({ min: 14, max: null }), 'About 14+ days to next phase')
+  assert.equal(nextPhaseText({ min: 1, max: 1 }), 'About 1 day to next phase')
+  assert.equal(nextPhaseText({ min: 0, max: 3 }), 'Up to 3 days to next phase')
+  assert.equal(nextPhaseText({ min: 0, max: 0 }), 'The usual time for this phase is up')
+})
+test('daysToNextPhase: counts from phase_started_at; falls back to the API value; null when unknown', () => {
+  const now = new Date('2026-12-18T12:00:00Z')
+  assert.deepEqual(daysToNextPhase(recRow({ phase_started_at: '2026-12-15T12:00:00Z' }), now), { min: 0, max: 4 }) // phase 0: 0..7, 3 days in
+  assert.deepEqual(daysToNextPhase(recRow({ phase_index: 1, phase_started_at: '2026-12-16T12:00:00Z' }), now), { min: 5, max: 12 })
+  assert.deepEqual(daysToNextPhase(recRow({ phase_index: 2, phase_started_at: '2026-12-16T12:00:00Z' }), now), { min: 12, max: null })
+  assert.deepEqual(daysToNextPhase(recRow({ days_to_next_phase: { min: 2, max: 6 } }), now), { min: 2, max: 6 })
+  assert.equal(daysToNextPhase(recRow(), now), null) // live API today: no fields
+  assert.equal(daysToNextPhase(recRow({ phase_started_at: 'nope' }), now), null)
+  assert.equal(daysToNextPhase(recRow({ red_flag: true, days_to_next_phase: { min: 1, max: 2 } }), now), null)
+  assert.equal(daysToNextPhase(recRow({ phase_index: 3, days_to_next_phase: { min: 1, max: 2 } }), now), null) // Done
 })

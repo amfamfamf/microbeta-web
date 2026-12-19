@@ -3,9 +3,11 @@ import {
   changeIsHigh,
   changeText,
   LOAD_AREAS,
-  loadChanges,
+  loadVsPeak,
   phaseName,
   retestRows,
+  typeLegend,
+  weekTypeLoad,
   testValueText,
   weekLoad,
   weekNote,
@@ -15,6 +17,8 @@ import type { PlanWeek } from '../lib/plan'
 import { useScrollFade } from '../lib/useScrollFade'
 import { TESTS } from '../lib/profile'
 
+const phaseSlug = (n: string) => n.toLowerCase().replace(/[^a-z]+/g, '-')
+
 /**
  * The block on the Plan page (a 9-week cycle since v1.63) as ONE card: "Week 3 of 9 · Train", a stacked bar chart (one bar per
  * week, height = the week's planned load, colours = the share of each area), the legend and a caption; and the retest card.
@@ -23,9 +27,11 @@ import { TESTS } from '../lib/profile'
 export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { weeks: PlanWeek[]; startedOn?: string; current: number; selected: number; onSelect: (w: number) => void }) {
   const sel = weeks.find((w) => w.week === selected) ?? weeks[0]
   const loads = weeks.map(weekLoad)
-  const changes = loadChanges(weeks)
+  const changes = loadVsPeak(weeks)
   const max = Math.max(0.0001, ...loads.map((l) => l.total))
   const chartRef = useScrollFade<HTMLDivElement>(current) // 9 columns of 44 px do not fit a phone: scroll, with the current week centred
+  const phaseSet = Array.from(new Set(weeks.map(phaseName)))
+  const types = typeLegend(weeks) // v1.65: by session type; empty on an older API: stack by area as before
   const startLabel = weekStartLabel(startedOn, sel.week)
   return (
     <section className="card block-card" aria-label={`Your ${weeks.length}-week block`}>
@@ -47,6 +53,7 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
         {weeks.map((w, i) => {
           const pct = changes[i]
           const l = loads[i]
+          const bt = types.length ? weekTypeLoad(w) : null
           return (
             <button
               key={w.week}
@@ -55,14 +62,18 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
               aria-pressed={w.week === selected}
               aria-current={w.week === current ? 'date' : undefined}
               data-active={w.week === selected ? 'true' : undefined}
-              aria-label={`Week ${w.week}, ${phaseName(w)}${pct === null ? '' : `, load ${changeText(pct)} on the week before`}${w.week === current ? ', this week' : ''}`}
+              aria-label={`Week ${w.week}, ${phaseName(w)}${pct === null ? '' : `, load ${changeText(pct)} on your highest earlier week`}${w.week === current ? ', this week' : ''}`}
               onClick={() => onSelect(w.week)}
             >
-              <span className="block-phase">{phaseName(w)}</span>
+              <span className={`block-phase ph-${phaseSlug(phaseName(w))}`} aria-hidden="true" />
               <span className={'block-delta' + (pct === null ? ' none' : changeIsHigh(pct) ? ' high' : ' ok')}>{pct === null ? '–' : changeText(pct)}</span>
               <span className="block-bar-slot">
                 <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * 100))}%` }}>
-                  {l.areas ? LOAD_AREAS.map((a) => (l.areas![a.key] > 0 ? <span key={a.key} className={`seg seg-${a.key}`} style={{ flexGrow: l.areas![a.key] }} /> : null)) : <span className="seg seg-technique" style={{ flexGrow: 1 }} />}
+                  {bt
+                    ? types.map((t) => (bt[t.key] > 0 ? <span key={t.key} className={`bseg bseg-${t.key}`} style={{ flexGrow: bt[t.key] }} /> : null))
+                    : l.areas
+                      ? LOAD_AREAS.map((a) => (l.areas![a.key] > 0 ? <span key={a.key} className={`bseg bseg-${a.key}`} style={{ flexGrow: l.areas![a.key] }} /> : null))
+                      : <span className="bseg bseg-technique" style={{ flexGrow: 1 }} />}
                 </span>
               </span>
               <span className="block-wk">W{w.week}</span>
@@ -70,10 +81,19 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           )
         })}
       </div>
-      <ul className="block-legend" aria-label="Legend">
-        {LOAD_AREAS.map((a) => (
+      <p className="muted small block-explain">The percent above each bar is that week&apos;s load against your highest earlier week.</p>
+      <ul className="block-legend block-legend-phase" aria-label="Week types">
+        {phaseSet.map((n) => (
+          <li key={n}>
+            <span className={`lg-bar ph-${phaseSlug(n)}`} aria-hidden="true" />
+            {n}
+          </li>
+        ))}
+      </ul>
+      <ul className="block-legend" aria-label={types.length ? 'Load by session type' : 'Load by area'}>
+        {(types.length ? types : LOAD_AREAS).map((a) => (
           <li key={a.key}>
-            <span className={`lg-dot seg-${a.key}`} aria-hidden="true" />
+            <span className={`lg-dot bseg-${a.key}`} aria-hidden="true" />
             {a.label}
           </li>
         ))}

@@ -1,4 +1,4 @@
-import type { Plan, PlanSession, PlanWeek } from './plan.ts'
+import type { Plan, PlanSession, PlanWeek, SessionTypeKey } from './plan.ts'
 
 /** The block: a 9-week cycle since contract v1.63 (8 weeks before): current week, phases, session sizes, the session log and the weekly load. Pure. */
 
@@ -162,6 +162,41 @@ export function weekLoad(w: Pick<PlanWeek, 'load'>): WeekLoad {
   }
   return { total: typeof w.load === 'number' ? w.load : 0, areas: null }
 }
+/** v1.65: the session types of the chart, in the contract's fixed order. Labels are the web's own (plain words). */
+export const SESSION_TYPES: { key: SessionTypeKey; label: string }[] = [
+  { key: 'projecting', label: 'Projecting' },
+  { key: 'board', label: 'Board climbing' },
+  { key: 'hangboard', label: 'Finger training' },
+  { key: 'drills', label: 'Drills' },
+  { key: 'strength', label: 'Strength' },
+  { key: 'endurance', label: 'Endurance' },
+  { key: 'other', label: 'Other' },
+]
+/** A week's load by session type (v1.65), or null when the API does not send it (or sends nothing above 0): keep the old colours. */
+export function weekTypeLoad(w: Pick<PlanWeek, 'load'>): Record<SessionTypeKey, number> | null {
+  const bt = w.load && typeof w.load === 'object' ? w.load.by_type : undefined
+  if (!bt || typeof bt !== 'object') return null
+  const out = {} as Record<SessionTypeKey, number>
+  let sum = 0
+  for (const t of SESSION_TYPES) {
+    const v = bt[t.key]
+    out[t.key] = typeof v === 'number' && v > 0 ? v : 0
+    sum += out[t.key]
+  }
+  return sum > 0 ? out : null
+}
+/** The type legend for a chart: types with load in any shown week, in the fixed order; label from the API's `session_types` when it has one. Empty without by_type. */
+export function typeLegend(weeks: Pick<PlanWeek, 'load' | 'session_types'>[]): { key: SessionTypeKey; label: string }[] {
+  const used = new Set<SessionTypeKey>()
+  const labels = new Map<string, string>()
+  for (const w of weeks) {
+    const t = weekTypeLoad(w)
+    if (!t) continue
+    for (const s of SESSION_TYPES) if (t[s.key] > 0) used.add(s.key)
+    for (const st of w.session_types ?? []) if (st && typeof st.label === 'string' && st.label) labels.set(st.type, st.label)
+  }
+  return SESSION_TYPES.filter((s) => used.has(s.key)).map((s) => ({ key: s.key, label: labels.get(s.key) ?? s.label }))
+}
 /**
  * Load change of each week against the previous one, in whole percent: the backend's `load_change_pct` when it sends one
  * (null in week 1); otherwise computed from the totals (null for week 1 or when the previous load is 0).
@@ -174,9 +209,22 @@ export function loadChanges(weeks: Pick<PlanWeek, 'load' | 'load_change_pct'>[])
     return Math.round(((totals[i] - totals[i - 1]) / totals[i - 1]) * 100)
   })
 }
+/**
+ * Each week's load against the HIGHEST load of any earlier week, in whole percent (+15 = 15% above your earlier peak).
+ * null for week 1 (nothing before it) or when no earlier week has load.
+ */
+export function loadVsPeak(weeks: Pick<PlanWeek, 'load'>[]): (number | null)[] {
+  let peak = 0
+  return weeks.map((w) => {
+    const t = weekLoad(w).total
+    const out = peak > 0 ? Math.round(((t - peak) / peak) * 100) : null
+    peak = Math.max(peak, t)
+    return out
+  })
+}
 /** "+12%", "−40%", "0%". */
 export const changeText = (pct: number): string => (pct > 0 ? `+${pct}%` : pct < 0 ? `−${Math.abs(pct)}%` : '0%')
-/** Green when the load grows by 10% or less (or drops), pink above. */
+/** Green when the load is at most 10% above the earlier peak (or lower), pink above. */
 export const changeIsHigh = (pct: number): boolean => pct > 10
 /** "Dec 14": the Monday of week `n` of a block that started on `startedOn` (YYYY-MM-DD); null without a usable date. */
 export function weekStartLabel(startedOn: string | undefined, n: number, locale?: string): string | null {

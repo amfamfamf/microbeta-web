@@ -104,6 +104,7 @@ export interface Plan {
   /** v1.56: the no-gym line ("No gym: these are home sessions…"), else null. */
   equipment_note?: string | null
 }
+export type SessionTypeKey = 'projecting' | 'board' | 'hangboard' | 'drills' | 'strength' | 'endurance' | 'other'
 /** v1.56 `plan.weeks[]`: one week of the block. Its `sessions` are 7 rows like `plan.sessions`. */
 export interface PlanWeek {
   week: number
@@ -122,7 +123,9 @@ export interface PlanWeek {
   /** Relative to a Base week (v1.63: 0.85 / 0.92 / 1.0, 0.55, 1.05 / 1.1 / 1.15, 0.55, 0.4; older plans 1.0, 0.6, 0.8, 0.48). The blocks already carry the scaled sets and minutes. */
   volume: number
   /** v1.57: planned load in effort-minutes, by area. Stored v1.56 plans have a plain number here (and no `load_change_pct`). */
-  load: number | { total: number; by_area: Record<'finger' | 'pulling' | 'power' | 'power_endurance' | 'technique', number> }
+  load: number | { total: number; by_area: Record<'finger' | 'pulling' | 'power' | 'power_endurance' | 'technique', number>; /** v1.65: effort-minutes by session type (all seven keys). Missing on the live API until v1.65 is deployed. */ by_type?: Partial<Record<SessionTypeKey, number>> }
+  /** v1.65: the legend: the session types used this week, in the fixed order. Optional. */
+  session_types?: { type: string; label: string }[]
   /** v1.57: % change of `load.total` vs the previous week (1 decimal); null in week 1. */
   load_change_pct?: number | null
   /** v1.57: the old numeric load (size points x volume). */
@@ -404,6 +407,22 @@ export function excludedBullets(excluded: Plan['excluded']): string[] {
     const why = inj.length ? `: ${inj.map(part).join(' and ')}` : old ? `: ${old}` : ''
     const line = `${name} excluded${why}`
     if (!out.includes(line)) out.push(line)
+  }
+  return out
+}
+
+/** Per injury: the exercises this plan leaves out because of it ("Right wrist injury" → ["Hangboard", "Pull-ups"]). Equipment swaps are not here. */
+export function excludedByInjury(excluded: Plan['excluded']): { title: string; exercises: string[] }[] {
+  const out: { title: string; exercises: string[] }[] = []
+  for (const x of excluded) {
+    if (equipmentNeeded(x).length) continue
+    const name = plainName(x.name)
+    for (const i of x.injuries ?? []) {
+      if (!i || !i.title) continue
+      let g = out.find((o) => o.title === i.title)
+      if (!g) out.push((g = { title: i.title, exercises: [] }))
+      if (!g.exercises.includes(name)) g.exercises.push(name)
+    }
   }
   return out
 }

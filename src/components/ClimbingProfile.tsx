@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
-import { NextNudge } from './RequireUnlocked'
-import { useUnlock } from '../lib/unlockContext'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
 import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
@@ -19,6 +17,7 @@ import { startUnits, unitsKey } from '../lib/units'
 export const SAVE_DELAY_MS = 300
 
 /** What the plan adds for a weak area (BE gap exercises). Power and power endurance add nothing yet, so we promise nothing. */
+const BAR_LABEL: Record<TestArea, string> = { general: 'Pulling', max: 'Fingers', power: 'Power', power_endurance: 'Endurance' }
 const LIMITER_PLAN: Partial<Record<TestArea, string>> = {
   general: 'weighted pull-ups and lock-offs',
   max: 'hangboard work',
@@ -44,8 +43,11 @@ export function ClimbingProfile({
   section,
   onRebuild,
   onScore,
+  flow,
 }: {
   uid: string
+  /** Onboarding (`/start`): draws one step's body instead of the Profile page. 'hidden' keeps the state mounted and draws nothing. */
+  flow?: 'about' | 'strengths' | 'payoff' | 'hidden'
   /** The route's section (`/account/:section`): 'about' or a strength area. Undefined = the index. */
   section?: string
   /** Rebuild the plan (POST /plans) once, when the user leaves the page with a changed plan input. Throws when it fails. */
@@ -77,7 +79,7 @@ export function ClimbingProfile({
     if (!vv) return
     const fix = () => {
       const el = document.activeElement
-      if ((el instanceof HTMLInputElement && el.type !== 'range') || el instanceof HTMLSelectElement) el.scrollIntoView({ block: 'center' })
+      if ((el instanceof HTMLInputElement && el.type !== 'range') || el instanceof HTMLSelectElement) el.scrollIntoView({ block: 'nearest' })
     }
     vv.addEventListener('resize', fix)
     return () => vv.removeEventListener('resize', fix)
@@ -90,13 +92,10 @@ export function ClimbingProfile({
   const profileSave = useRef<ReturnType<typeof createProfileSave> | null>(null)
   const rebuildRef = useRef(onRebuild)
   const scoreRef = useRef(onScore)
-  const { dot, reportProfile } = useUnlock()
-  const reportRef = useRef(reportProfile)
   // Keep the latest callbacks for the savers (written after each render, never during it).
   useEffect(() => {
     rebuildRef.current = onRebuild
     scoreRef.current = onScore
-    reportRef.current = reportProfile
   })
   const scoreSeq = useRef(0)
   const alive = useRef(true)
@@ -152,7 +151,6 @@ export function ClimbingProfile({
       onSaved: (row, planChanged) => {
         if (planChanged) logEvent('profile_saved', { fields: [row.weight_kg, row.max_grade, row.days_per_week].filter((v) => v != null).length, tests: !!row.strength_tests })
         setStatus({ kind: 'saved' })
-        reportRef.current(row) // About you may now be complete: Recovery opens
         runScore() // the grades follow the saved profile
       },
     })
@@ -214,6 +212,11 @@ export function ClimbingProfile({
     }
   }, [])
 
+  // Onboarding: moving to another step saves what is waiting, so the next step scores the saved profile.
+  useEffect(() => {
+    void saver.current?.flush()
+  }, [flow])
+
   if (loadError)
     return (
       <ErrorBox
@@ -258,23 +261,22 @@ export function ClimbingProfile({
     void saver.current!.flush()
   }
   const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...formRef.current!.tests, [field]: v } })
-  // Keyboard: a focused field scrolls to the middle of the screen once the keyboard is up, and again when the visible area resizes.
+  // Keyboard: a focused field scrolls only as far as needed to stay visible (block 'nearest'): moving to the next field never jumps the page.
   const onFocusField = (e: FocusEvent<HTMLElement>) => {
     const t = e.target
     if ((t instanceof HTMLInputElement && t.type !== 'range') || t instanceof HTMLSelectElement) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      window.setTimeout(() => t.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }), 300)
+      window.setTimeout(() => t.scrollIntoView({ block: 'nearest', behavior: 'auto' }), 300)
     }
   }
   const imperial = form.units === 'imperial'
   const ready = !!form.grade || !!form.days
   const estimate = score?.grade_estimate ?? null
-  const areaGrade = (area: string) => estimate?.areas.find((x) => x.area === area)?.grade ?? null
   // Under About you: what is missing (the plan needs a grade or days; weight scores the lifts).
   const aboutNote = !ready ? 'Add your grade or days a week to get a training plan.' : !form.weight.trim() ? 'Add your weight to score your lifts.' : null
   const row = toRow(form).row
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
+  const allRated = !!estimate && estimate.areas.length >= TEST_AREAS.length
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
   const sect: 'about' | TestArea | null = section === 'about' ? 'about' : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
@@ -282,30 +284,8 @@ export function ClimbingProfile({
   const missing = emptySections(form, TRAIN_DAYS_ON)
   const areaLabel = TEST_AREAS.find((x) => x.area === sect)?.label
 
-  return (
-    <div className={'stack profile-page' + (sect ? ' is-section' : '')} onBlur={onBlur} onFocusCapture={onFocusField}>
-      {sect ? (
-        <>
-          <header className="section-head">
-            <button type="button" className="back-btn" aria-label="Back" onClick={goBack}>
-              <span className="back-arrow" aria-hidden />
-            </button>
-            <h1 className="section-title">{sect === 'about' ? 'About you' : areaLabel}</h1>
-            <SaveMark status={status} show />
-          </header>
-          {sect === 'about' ? (
-            <section className="card profile-section about" aria-label="About you">
-              <div className="units" role="radiogroup" aria-label="Units">
-                {(['metric', 'imperial'] as const).map((u) => (
-                  <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
-                    {u === 'metric' ? 'cm, kg' : 'ft, lb'}
-                  </button>
-                ))}
-              </div>
+  const aboutFields = (
       <div className="about-body" id="about-body">
-        <p className="muted small">
-          This helps us personalize your estimated boulder grade and training plan. For example, taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.
-        </p>
         <SliderField
           label="Hardest grade you can send in a session"
           min={1}
@@ -331,6 +311,13 @@ export function ClimbingProfile({
             onChange={(n) => edit({ days: String(n) })}
           />
         )}
+        <div className="units seg" role="radiogroup" aria-label="Units">
+          {(['metric', 'imperial'] as const).map((u) => (
+            <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'seg-btn' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
+              {u === 'metric' ? 'cm, kg' : 'ft, lb'}
+            </button>
+          ))}
+        </div>
         <div className="profile-body-row">
           {imperial ? (
             <Field label="Height">
@@ -355,6 +342,117 @@ export function ClimbingProfile({
         <Pick label="Sex" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
         {aboutNote && <p className="muted small">{aboutNote}</p>}
       </div>
+  )
+  const heroCard = (
+      <section className="card profile-hero" aria-label="Estimated boulder grade">
+        {allRated && estimate ? (
+          <>
+            <span className="grade-est-value">{gradeLabel(estimate.grade)}</span>
+            <span className="grade-est-text">
+              <strong>Estimated boulder grade</strong>
+              {limiter ? (
+                <span className="muted small">
+                  Limiter: {gradeLabel(limiter.grade)} {limiterLabel.toLowerCase()}.
+                  {LIMITER_PLAN[limiter.area] ? ` We'll add ${LIMITER_PLAN[limiter.area]} to your training plan.` : ''}
+                </span>
+              ) : null}
+            </span>
+          </>
+        ) : scoreWait ? (
+          <span className="skeleton-hero" aria-busy="true" aria-label="Loading your estimated grade">
+            <span className="skeleton grade-skel" aria-hidden />
+            <span className="skeleton-lines" aria-hidden>
+              <span className="skeleton line" />
+              <span className="skeleton line short" />
+            </span>
+          </span>
+        ) : (
+          <>
+            <span className="grade-est-value grade-est-hidden" aria-hidden>
+              ?
+            </span>
+            <span className="grade-est-text">
+              <strong>Estimated boulder grade</strong>
+              <span className="muted small">{flow ? 'Add your strength numbers to reveal it.' : 'Test every area below to reveal it.'}</span>
+            </span>
+          </>
+        )}
+      </section>
+  )
+
+  if (flow === 'hidden') return null
+  if (flow) {
+    return (
+      <div className="stack profile-page flow-body" onBlur={onBlur} onFocusCapture={onFocusField}>
+        {flow === 'about' && <section className="card profile-section about" aria-label="About you">{aboutFields}</section>}
+        {flow === 'strengths' &&
+          TEST_AREAS.map((a) => (
+            <section key={a.area} className="card profile-section" aria-label={a.label}>
+              <h2 className="flow-area">{a.label}</h2>
+              <ul className="strength-list area-body">
+                {TESTS.filter((t) => t.area === a.area).map((t) => (
+                  <li key={t.field} className="strength-row">
+                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit({ fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        {flow === 'payoff' && (
+          <>
+            {heroCard}
+            <section className="card area-bars" aria-label="Strength by area">
+              <ul className="area-bar-list">
+                {TEST_AREAS.map(({ area }) => {
+                  const a = estimate?.areas.find((x) => x.area === area)
+                  const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0
+                  return (
+                    <li key={area} className="area-bar-row">
+                      <span className="area-bar-top">
+                        <span className="area-bar-label">{BAR_LABEL[area]}</span>
+                        {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
+                        <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : scoreWait ? '' : 'Not tested'}</span>
+                      </span>
+                      <span className="area-bar-track" aria-hidden>
+                        <span className="area-bar-fill" style={{ width: `${Math.round(fill * 100)}%` }} />
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+            {!allRated && !scoreWait && <p className="muted small">You can add your strength numbers any time in your profile. Your plan starts from your grade until then.</p>}
+          </>
+        )}
+        {flow !== 'payoff' && <SaveMark status={status} show />}
+        {status.kind === 'error' && (
+          <div className="toast error" role="alert">
+            <p>Could not save your changes.</p>
+            <button type="button" className="link-btn" onClick={retry}>
+              Retry
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className={'stack profile-page' + (sect ? ' is-section' : '')} onBlur={onBlur} onFocusCapture={onFocusField}>
+      {sect ? (
+        <>
+          <header className="section-head">
+            <button type="button" className="back-btn" aria-label="Back" onClick={goBack}>
+              <span className="back-arrow" aria-hidden />
+            </button>
+            <h1 className="section-title">{sect === 'about' ? 'About you' : areaLabel}</h1>
+          </header>
+          {sect === 'about' ? (
+            <section className="card profile-section about" aria-label="About you">
+      <p className="muted small">
+        This helps us personalize your estimated boulder grade and training plan. For example, our finger and pull-up targets drop about 1% for every 5 cm above 175 cm (men) or 163 cm (women), up to 4%, and women have their own targets.
+        </p>
+      {aboutFields}
             </section>
           ) : (
             <section className="card profile-section" aria-label={areaLabel}>
@@ -367,53 +465,41 @@ export function ClimbingProfile({
               </ul>
             </section>
           )}
+          <SaveMark status={status} show />
         </>
       ) : (
         <>
-          <NextNudge show={dot.recovery} to="/recovery">
-            Next: check your recovery plan
-          </NextNudge>
-      <section className="card profile-hero" aria-label="Estimated boulder grade">
-        {estimate ? (
-          <>
-            <span className="grade-est-value">{gradeLabel(estimate.grade)}</span>
-            <span className="grade-est-text">
-              <strong>Estimated boulder grade</strong>
-              {limiter ? (
-                <span className="muted small">
-                  Limiter: {gradeLabel(limiter.grade)} {limiterLabel.toLowerCase()}.
-                  {LIMITER_PLAN[limiter.area] ? ` We'll add ${LIMITER_PLAN[limiter.area]} to your training plan.` : ''}
-                </span>
-              ) : (
-                <span className="muted small">Test another area to find your limiter.</span>
-              )}
-            </span>
-          </>
-        ) : scoreWait ? (
-          <span className="skeleton-hero" aria-busy="true" aria-label="Loading your estimated grade">
-            <span className="skeleton grade-skel" aria-hidden />
-            <span className="skeleton-lines" aria-hidden>
-              <span className="skeleton line" />
-              <span className="skeleton line short" />
-            </span>
-          </span>
-        ) : (
-          <span className="grade-est-text">
-            <strong>Estimated boulder grade</strong>
-            <span className="muted small">Test an area below to see it.</span>
-          </span>
-        )}
+          {heroCard}
+
+      <section className="card area-bars" aria-label="Strength by area">
+        <ul className="area-bar-list">
+          {TEST_AREAS.map(({ area }) => {
+            const label = BAR_LABEL[area]
+            const a = estimate?.areas.find((x) => x.area === area)
+            const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
+            const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0
+            return (
+              <li key={area}>
+                <Link className="area-bar-row" to={`/account/${area}`}>
+                  <span className="area-bar-top">
+                    <span className="area-bar-label">{label}</span>
+                    {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
+                    <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : scoreWait && entered ? '' : entered ? 'Entered' : 'Not tested'}</span>
+                    <span className="area-chev row-chev" aria-hidden />
+                  </span>
+                  <span className="area-bar-track" aria-hidden>
+                    <span className="area-bar-fill" style={{ width: `${Math.round(fill * 100)}%` }} />
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
       </section>
 
           <nav className="card profile-index" aria-label="Profile sections">
             <ProfileRow to="/account/about" title="About you" summary={aboutSummary(form, TRAIN_DAYS_ON, EQUIPMENT_ON)} missing={missing.includes('about')} />
-            <h2 className="index-group">Strength</h2>
-            <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
-            {TEST_AREAS.map(({ area, label }) => {
-              const grade = areaGrade(area)
-              const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
-              return <ProfileRow key={area} to={`/account/${area}`} title={label} summary={grade ? gradeLabel(grade) : scoreWait && entered ? null : entered ? 'Entered' : 'Not tested'} missing={missing.includes(area)} rated={!!grade} />
-            })}
           </nav>
         </>
       )}
