@@ -1395,3 +1395,10 @@ v1.64 (same day): the backend adds the same fields under new names. `kind` (= `w
   purple) with a legend; the % above each bar is the week's load against the highest earlier week (`loadVsPeak`).
   "Your injuries" lists the skipped exercise names per injury (`excludedByInjury`). Plan actions live inside "Why this plan fits you".
 - "My climbs" is now "Video analysis" in all UI copy (routes and ids still use `climbs`).
+
+## Plan load by session type and time to next phase (2026-12-18, contract v1.65)
+
+- Plan chart: when a week has `load.by_type`, bars stack by session type (not by area) and the legend lists the types with load, in a fixed order, using the API label from `session_types` when sent. Colours (tokens only): Projecting `--primary`, Board climbing `--ice-500`, Finger training `--hold-orange`, Drills `--hold-green`, Strength `--hold-blue`, Endurance `--cog`, Other `--border`. Without `by_type` the old by-area stacking stays.
+- Chart segment classes are `.bseg` / `.bseg-<key>`. They were `.seg`, which collided with the units toggle `.seg`.
+- Recovery: under "Phase N of M", the current phase shows "About N–M days to next phase" (or "N+ days", "Up to N days"). Counted from `phase_started_at` against the phase's `min_days`/`max_days`, else the API's `days_to_next_phase`. Nothing shows when it is unknown, in Done, in red flag, or on a phase tab that is not the current one. Never guessed.
+- All v1.65 fields are optional. The live API lacks them until migration `20270101000000_recovery_phase_started_at.sql` and deploy.

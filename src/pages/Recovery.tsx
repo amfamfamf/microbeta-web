@@ -10,6 +10,8 @@ import { useAuth } from '../lib/auth'
 import { DISCLAIMER } from '../lib/plan'
 import {
   canGoBack,
+  daysToNextPhase,
+  nextPhaseText,
   tapTarget,
   draftMissing,
   injuryBody,
@@ -760,6 +762,7 @@ function InjuryCard({
       body = (
         <>
           {view.kind !== 'done' && <p className="muted small rec-count" role="status" aria-live="polite">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</p>}
+          {view.kind !== 'done' && view.index === plan.phase_index && nextPhaseText(daysToNextPhase(plan)) && <p className="muted small rec-eta">{nextPhaseText(daysToNextPhase(plan))}</p>}
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
             {all.map((s, i) => (
               <li key={i}>

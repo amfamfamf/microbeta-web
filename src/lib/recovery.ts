@@ -45,6 +45,15 @@ export interface Phase {
   avoid: string[]
   prevention: string[]
   checks: string[]
+  /** v1.65: days parsed from `weeks` (week N = days 7(N-1)..7N); `max_days` null = open end ("Weeks 5–6+"). Both null/missing = unknown. */
+  min_days?: number | null
+  max_days?: number | null
+}
+
+/** v1.65: days left in the current phase. `max` null = open-ended. */
+export interface DaysToNext {
+  min: number
+  max: number | null
 }
 
 export interface RecoveryPlanRow {
@@ -57,6 +66,10 @@ export interface RecoveryPlanRow {
   red_flag_text: string | null
   disclaimer: string
   text_source: 'llm' | 'template'
+  /** v1.65: when the current phase began (ISO), null = unknown (older plans, red-flag plans). Missing until the migration is applied. */
+  phase_started_at?: string | null
+  /** v1.65: in the POST/PATCH response only (not a column). */
+  days_to_next_phase?: DaysToNext | null
   created_at: string
   updated_at: string
 }
@@ -184,6 +197,33 @@ export const changesPlan = (patch: object) => PLAN_FIELDS.some((k) => k in patch
 export type StepState = 'done' | 'current' | 'future'
 
 export const isDone = (r: RecoveryPlanRow) => !r.red_flag && r.plan.phases.length > 0 && r.phase_index >= r.plan.phases.length
+
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+/**
+ * v1.65: days left in the current phase, or null when unknown (nothing is guessed). Counted from `phase_started_at` against the
+ * phase's `min_days` / `max_days` (so it stays right as days pass); else the API's own `days_to_next_phase`. null for Done and red flag.
+ */
+export function daysToNextPhase(r: RecoveryPlanRow, now: Date = new Date()): DaysToNext | null {
+  if (r.red_flag || isDone(r)) return null
+  const phase = r.plan.phases[r.phase_index]
+  const started = r.phase_started_at ? Date.parse(r.phase_started_at) : NaN
+  if (phase && Number.isFinite(started) && isInt(phase.min_days)) {
+    const spent = Math.max(0, Math.floor((now.getTime() - started) / 86_400_000))
+    return { min: Math.max(0, phase.min_days - spent), max: isInt(phase.max_days) ? Math.max(0, phase.max_days - spent) : null }
+  }
+  const d = r.days_to_next_phase
+  return d && isInt(d.min) ? { min: d.min, max: isInt(d.max) ? d.max : null } : null
+}
+
+const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
+/** "About 5–12 days to next phase". null (show nothing) when the estimate is unknown. */
+export function nextPhaseText(d: DaysToNext | null): string | null {
+  if (!d) return null
+  if (d.max === null) return d.min > 0 ? `About ${d.min}+ days to next phase` : 'The usual time for this phase is up'
+  if (d.max <= 0) return 'The usual time for this phase is up'
+  if (d.min <= 0) return `Up to ${days(d.max)} to next phase`
+  return d.min === d.max ? `About ${days(d.min)} to next phase` : `About ${d.min}–${d.max} days to next phase`
+}
 
 /** One step per phase, then "Done". Steps before `phase_index` are done; the one at it is current. */
 export function steps(r: RecoveryPlanRow): { name: string; weeks: string; state: StepState }[] {
