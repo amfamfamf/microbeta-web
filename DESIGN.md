@@ -1413,3 +1413,10 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 - Skipping strengths never invents numbers: the payoff keeps the "?" hero and a muted note.
 - Fun facts on About you carry no percentages until the numbers come from our own data.
 - Step 7: Yes goes to `/recovery`, No goes to `/plan`.
+
+## Recovery page cleanup (2026-12-18)
+
+- Above the phase stepper: "Pick the phase that matches how your injury feels now. Your training plan adjusts to it, so it is only accurate if the phase is right." Replaces the visible "Phase N of M" line (the text stays as a screen-reader-only live region). The read-only line says "You are on phase N" (no "of M").
+- The injury title (body part) is no longer shown in the card: the pill at the top already names it. The `h2` stays as `.sr-only` for `aria-labelledby`.
+- No divider lines around the disclaimer or above "Give feedback"; spacing only (16 px above the disclaimer, 8 px above the button). Disclaimer text is unchanged.
+- Onboarding About you facts use only formula numbers: women's V6 targets are ~5% (finger) and ~7% (pull-up) lower, and the height factor is 1% per 5 cm shorter, max 4%. Sources: backend `strength.py` (SCORE_TARGETS, SCORE_TARGETS_FEMALE), `plan_rules.py` (`height_factor`), CONTRACT v1.53. Both terms apply only to the finger and pull-up 1RM tests. `/start` needs sign-in, so it has no Log in link; the homepage keeps its own.

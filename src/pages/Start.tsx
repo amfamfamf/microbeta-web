@@ -17,10 +17,15 @@ const TITLE: Record<StepId, string> = {
   injured: 'Are you currently injured?',
 }
 
-/** Fun facts on About you. No percentages until we have numbers from our own data (see DESIGN.md, Onboarding flow). */
+/**
+ * Fun facts on About you. Every number comes from our own grade-estimate formulas, not from outside data:
+ * backend microbeta/strength.py (SCORE_TARGETS vs SCORE_TARGETS_FEMALE: V6 finger 1.30 vs 1.23 x bodyweight, V6 pull-up 1.35
+ * vs 1.25) and microbeta/plan_rules.py height_factor (1% per 5 cm shorter, capped at 4%). Both apply only to the two 1RM
+ * tests (finger and pull-up), see CONTRACT.md v1.53. Change a fact here only with the formula.
+ */
 const FACTS = [
-  'Based on our data, female climbers tend to be more flexible and need less finger strength for the same grade.',
-  'Taller climbers have more reach and cut their feet less, so they need less finger strength too.',
+  'For a V6, our model asks women for about 5% less finger strength and 7% less pull-up strength than men, relative to body weight.',
+  'Our model asks for about 1% more finger and pull-up strength for every 5 cm you are shorter, up to 4%.',
 ]
 
 const LIMITERS = [

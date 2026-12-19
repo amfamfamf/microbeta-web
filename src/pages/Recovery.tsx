@@ -755,7 +755,12 @@ function InjuryCard({
       const shown = view.kind === 'done' ? plan.plan.phases.length : view.index
       body = (
         <>
-          {view.kind !== 'done' && <p className="muted small rec-count" role="status" aria-live="polite">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</p>}
+          {view.kind !== 'done' && (
+            <p className="muted small rec-count" role="status" aria-live="polite">
+              <span className="sr-only">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</span>
+              Pick the phase that matches how your injury feels now. Your training plan adjusts to it, so it is only accurate if the phase is right.
+            </p>
+          )}
           {view.kind !== 'done' && view.index === plan.phase_index && nextPhaseText(daysToNextPhase(plan)) && <p className="muted small rec-eta">{nextPhaseText(daysToNextPhase(plan))}</p>}
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
             {all.map((s, i) => (
@@ -782,7 +787,7 @@ function InjuryCard({
           </ol>
           {view.readOnly && (
             <p className="rec-readonly small">
-              <span className="muted">You are on {stepLabel(plan).split(' · ')[0]}. This phase is read-only. </span>
+              <span className="muted">You are on {view.kind === 'done' ? 'Done' : `phase ${view.index + 1}`}. This phase is read-only. </span>
               <button type="button" className="link-btn inline" onClick={() => setPicked(null)}>
                 Back to current phase
               </button>
@@ -806,13 +811,9 @@ function InjuryCard({
 
   return (
     <article className="card rec-card" id={`injury-${injury.id}`} aria-labelledby={headId}>
-      <div className="rec-card-head">
-        <div className="rec-card-title">
-          <h2 id={headId} tabIndex={-1}>
-            {injury.title}
-          </h2>
-        </div>
-      </div>
+      <h2 id={headId} className="sr-only" tabIndex={-1}>
+        {injury.title}
+      </h2>
       {note && (
         <div className="banner warn rec-note">
           <p className="small">{note}</p>
