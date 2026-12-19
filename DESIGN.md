@@ -1142,6 +1142,10 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   checkboxes, 44 px rows, saved at once (PATCH `checks_done`, optimistic, put back on error). "Move to next phase"
   is disabled until every check is ticked (hint "Tick every check to move on." / "All checks ticked. You can move
   on."); ghost "Go back a phase" from phase 2. `409 changed_meanwhile` reloads the rows.
+- Pick-phase note (`.rec-pick-note`, muted small): "Pick the phase that matches how your injury feels now. Your training plan
+  adjusts to it, so it is only accurate if the phase is right." sits directly under the H1 and above the body-part pills (not
+  inside the card). Shown only when the selected injury has a plan that is not red-flag or Done. The card keeps a screen-reader-only
+  "Phase N of M" live line. Selecting or moving a phase never scrolls the page (no scrollIntoView on a phase tap; the page keeps its position).
 - Tapping a step that is not the current one moves the injury there (v1.51, PATCH `phase_index`, any phase or Done; one tap,
   no confirm; forward jumps tick the skipped checks, backward keep them). The step is disabled while it saves. A toast
   (`.toast`) says "Moved to phase X of Y" with Undo (back to the previous phase, 8 s). The current step does nothing; a red
@@ -1250,7 +1254,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 
 ### Next phase ticks the checks; "Add attempts" (2026-12-03)
 - "Move to next phase": the server ticks every check of the phase being left (contract v1.41) and returns `checks_done`;
-  the page takes the returned row, shows the new current phase (not a picked past phase) and scrolls to its top. Back
+  the page takes the returned row, shows the new current phase (not a picked past phase); the page does not scroll. Back
   leaves the ticks as they are.
 - Why this plan fits you, "Your recent attempts": a small ghost "Add attempts" link to /groups/new (the add-videos flow),
   shown with or without recent attempts.

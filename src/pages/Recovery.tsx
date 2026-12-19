@@ -260,6 +260,7 @@ export function Recovery() {
     setTabId(id)
     viewStore.setTab(uid, id)
   }
+  const activePlan = activeId ? plans[activeId] : undefined
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!d || !activeId) return
@@ -277,6 +278,11 @@ export function Recovery() {
       {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
       {empty && (
         <Describe has={false} text={text} unchanged={false} busy={reading} error={flowError} onText={(t) => recoveryDraft.setText(uid, t)} onContinue={onContinue} />
+      )}
+      {activePlan && !activePlan.red_flag && activePlan.phase_index < activePlan.plan.phases.length && (
+        <p className="muted small rec-pick-note">
+          Pick the phase that matches how your injury feels now. Your training plan adjusts to it, so it is only accurate if the phase is right.
+        </p>
       )}
       {!empty && (
         <div className="pill-tabs rec-pills scroll-fade" ref={pillsRef}>
@@ -727,7 +733,6 @@ function InjuryCard({
     setRetryTo(to) // what Retry repeats if this save fails
     setPicked(null)
     onPlan({ ...plan, phase_index: to })
-    requestAnimationFrame(() => document.getElementById(headId)?.scrollIntoView({ block: 'start', behavior: 'smooth' })) // from its top
     void sync.phase(to, plan)
   }
   /** A tap on a phase card: one tap moves there (no confirm). The "Phase N of M" line is a polite live region, so no toast. */
@@ -756,10 +761,7 @@ function InjuryCard({
       body = (
         <>
           {view.kind !== 'done' && (
-            <p className="muted small rec-count" role="status" aria-live="polite">
-              <span className="sr-only">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</span>
-              Pick the phase that matches how your injury feels now. Your training plan adjusts to it, so it is only accurate if the phase is right.
-            </p>
+            <p className="sr-only rec-count" role="status" aria-live="polite">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</p>
           )}
           {view.kind !== 'done' && view.index === plan.phase_index && nextPhaseText(daysToNextPhase(plan)) && <p className="muted small rec-eta">{nextPhaseText(daysToNextPhase(plan))}</p>}
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
