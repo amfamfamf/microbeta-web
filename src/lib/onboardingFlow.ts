@@ -88,3 +88,32 @@ export function isAboutComplete(row: Pick<ProfileRow, 'max_grade' | 'days_per_we
   const days = trainDaysOn ? (row.train_days?.length ?? 0) > 0 : row.days_per_week != null
   return !!row.max_grade && days && row.height_cm != null && row.weight_kg != null && !!row.sex
 }
+
+/** Server copy of the flow (contract v1.66). `step` is null until the first write. */
+export interface ServerFlow {
+  step: string | null
+  status: Record<string, string>
+  injured: boolean | null
+}
+
+/** Server value as a flow, or null when the server holds nothing yet. */
+export function flowFromServer(o: ServerFlow | null | undefined): FlowState | null {
+  if (!o || typeof o !== 'object') return null
+  const status: FlowState['status'] = {}
+  if (o.status && typeof o.status === 'object') {
+    for (const [k, v] of Object.entries(o.status)) if (isStep(k) && isStatus(v)) status[k] = v
+  }
+  const injured = typeof o.injured === 'boolean' ? o.injured : null
+  if (!isStep(o.step) && Object.keys(status).length === 0 && injured === null) return null
+  return { step: isStep(o.step) ? o.step : 'intro', status, injured, done: injured !== null || status.injured === 'done' }
+}
+
+/** The fields we write to the server (POST /onboarding). */
+export const flowToServer = (st: FlowState): ServerFlow => ({ step: st.step, status: { ...st.status }, injured: st.injured })
+
+/** Local and server copies: a finished flow wins, else the one further along; a tie keeps the local copy. */
+export function mergeFlow(local: FlowState, server: FlowState | null): FlowState {
+  if (!server || local.done) return local
+  if (server.done) return server
+  return stepIndex(server.step) > stepIndex(local.step) ? server : local
+}

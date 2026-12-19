@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, answer, back, canGoBack, canSkip, finishedFlow, initialFlow, isAboutComplete, landing, parseFlow, serializeFlow, skip, STEPS, strengthsSkipped, type FlowState } from './onboardingFlow.ts'
+import { advance, answer, back, canGoBack, canSkip, finishedFlow, flowFromServer, flowToServer, initialFlow, mergeFlow, isAboutComplete, landing, parseFlow, serializeFlow, skip, STEPS, strengthsSkipped, type FlowState } from './onboardingFlow.ts'
 import { loadFlow, saveFlow } from './onboardingFlowStore.ts'
 
 const upTo = (n: number): FlowState => {
@@ -126,4 +126,28 @@ test('About you complete: grade, training days, height, weight, sex; equipment d
   for (const patch of [{ max_grade: null }, { train_days: [] }, { height_cm: null }, { weight_kg: null }, { sex: null }]) assert.equal(isAboutComplete({ ...full, ...patch }, true), false)
   assert.equal(isAboutComplete({ ...full, train_days: [], days_per_week: 3 }, false), true)
   assert.equal(isAboutComplete(null, true), false)
+})
+
+test('server flow: empty gives null, a step gives a resumable flow, an injured answer means done', () => {
+  assert.equal(flowFromServer({ step: null, status: {}, injured: null }), null)
+  assert.equal(flowFromServer(null), null)
+  const mid = flowFromServer({ step: 'strengths', status: { intro: 'done', about: 'done', bogus: 'done' }, injured: null })
+  assert.equal(mid?.step, 'strengths')
+  assert.deepEqual(mid?.status, { intro: 'done', about: 'done' })
+  assert.equal(mid?.done, false)
+  assert.equal(flowFromServer({ step: 'injured', status: {}, injured: false })?.done, true)
+  assert.deepEqual(flowToServer(upTo(2)), { step: 'learn-strength', status: { intro: 'done', about: 'done' }, injured: null })
+})
+
+test('merge: finished wins, then the further step, a tie keeps local', () => {
+  const a = upTo(1)
+  const b = upTo(3)
+  assert.equal(mergeFlow(a, b), b)
+  assert.equal(mergeFlow(b, a), b)
+  assert.equal(mergeFlow(a, null), a)
+  const fin = answer(upTo(6), true)
+  assert.equal(mergeFlow(b, fin), fin)
+  assert.equal(mergeFlow(fin, b), fin)
+  const t = upTo(3)
+  assert.equal(mergeFlow(b, t), b)
 })

@@ -450,7 +450,7 @@ export function ClimbingProfile({
           {sect === 'about' ? (
             <section className="card profile-section about" aria-label="About you">
       <p className="muted small">
-        This helps us personalize your estimated boulder grade and training plan. For example, taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.
+        This helps us personalize your estimated boulder grade and training plan. For example, our finger and pull-up targets drop about 1% for every 5 cm above 175 cm (men) or 163 cm (women), up to 4%, and women have their own targets.
         </p>
       {aboutFields}
             </section>

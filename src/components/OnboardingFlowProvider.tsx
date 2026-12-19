@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../lib/auth'
 import { TRAIN_DAYS_ON } from '../lib/flags'
-import { advance, answer, back, finishedFlow, initialFlow, isAboutComplete, skip, type FlowState } from '../lib/onboardingFlow'
+import { getOnboarding, saveOnboardingFlow } from '../lib/api'
+import { advance, answer, back, finishedFlow, flowFromServer, flowToServer, initialFlow, isAboutComplete, mergeFlow, skip, type FlowState } from '../lib/onboardingFlow'
 import { OnboardingFlowContext } from '../lib/onboardingFlowContext'
 import { loadFlow, saveFlow } from '../lib/onboardingFlowStore'
 import { supabase } from '../lib/supabase'
@@ -28,6 +29,12 @@ export function OnboardingFlowProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<FlowState>(initialFlow)
   const [loaded, setLoaded] = useState(false)
   const loadedFor = useRef<string | null>(null)
+  const tokenRef = useRef<string | undefined>(undefined)
+  const accessToken = session?.access_token
+  // Declared before the load effect so the token is current when it runs.
+  useEffect(() => {
+    tokenRef.current = accessToken
+  }, [accessToken])
 
   useEffect(() => {
     if (!uid) {
@@ -37,29 +44,54 @@ export function OnboardingFlowProvider({ children }: { children: ReactNode }) {
     if (loadedFor.current === uid) return
     loadedFor.current = uid
     let alive = true
+    const token = tokenRef.current
+    // Server copy (v1.66): null when offline, signed out or the backend is older.
+    const remote: Promise<FlowState | null> = token ? getOnboarding(token).then((o) => flowFromServer(o.onboarding), () => null) : Promise.resolve(null)
     const saved = loadFlow(uid)
-    const start: Promise<FlowState> = saved
-      ? Promise.resolve(saved)
-      : isExistingUser(uid)
-          .catch(() => null)
-          .then((existing) => {
-            const st = existing === false ? initialFlow() : finishedFlow()
-            saveFlow(uid, st)
-            return st
-          })
-    void start.then((st) => {
-      if (!alive) return
-      setState(st)
-      setLoaded(true)
-    })
+    if (saved) {
+      // Fast path: show the local step at once, then let a further-along server copy win.
+      void Promise.resolve().then(() => {
+        if (!alive) return
+        setState(saved)
+        setLoaded(true)
+      })
+      void remote.then((srv) => {
+        if (!alive || !srv) return
+        setState((cur) => {
+          const next = mergeFlow(cur, srv)
+          if (next !== cur) saveFlow(uid, next)
+          return next
+        })
+      })
+    } else {
+      void remote
+        .then((srv) => srv ?? isExistingUser(uid).catch(() => null).then((existing) => (existing === false ? initialFlow() : finishedFlow())))
+        .then((st) => {
+          saveFlow(uid, st)
+          if (!alive) return
+          setState(st)
+          setLoaded(true)
+        })
+    }
     return () => {
       alive = false
       if (loadedFor.current === uid) loadedFor.current = null
     }
   }, [uid])
 
+  // Each user step is written to the server after the state settles. Merges from the server never write back.
+  const push = useRef(false)
+  const token = accessToken
+  useEffect(() => {
+    if (!push.current || !token || !loaded) return
+    push.current = false
+    const f = flowToServer(state)
+    void saveOnboardingFlow(token, { step: f.step, status: f.status as Record<string, 'done' | 'skipped'>, injured: f.injured }).catch(() => undefined)
+  }, [state, token, loaded])
+
   const change = useCallback(
     (fn: (s: FlowState) => FlowState) => {
+      push.current = true
       setState((s) => {
         const next = fn(s)
         if (uid) saveFlow(uid, next)
