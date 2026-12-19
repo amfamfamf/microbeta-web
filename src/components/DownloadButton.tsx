@@ -22,9 +22,10 @@ function useLandingMode(): LandingMode {
  */
 export function TopbarAuth() {
   const mode = useLandingMode()
-  if (mode !== 'login') return <DownloadButton />
+  // Log in is always shown (2026-12-18); on phones and tablets it sits beside Get the app.
   return (
     <>
+      {mode !== 'login' && <DownloadButton />}
       <GoogleButton className="small" primary={!WAITLIST_ON} />
       {showDesktopQr(readInstallEnv()) && <DesktopGetApp />}
     </>

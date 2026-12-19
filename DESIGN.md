@@ -1402,3 +1402,14 @@ v1.64 (same day): the backend adds the same fields under new names. `kind` (= `w
 - Chart segment classes are `.bseg` / `.bseg-<key>`. They were `.seg`, which collided with the units toggle `.seg`.
 - Recovery: under "Phase N of M", the current phase shows "About N–M days to next phase" (or "N+ days", "Up to N days"). Counted from `phase_started_at` against the phase's `min_days`/`max_days`, else the API's `days_to_next_phase`. Nothing shows when it is unknown, in Done, in red flag, or on a phase tab that is not the current one. Never guessed.
 - All v1.65 fields are optional. The live API lacks them until migration `20270101000000_recovery_phase_started_at.sql` and deploy.
+
+## Onboarding flow (2026-12-18)
+
+Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav always shows every tab. Log in is always in the public top bar (beside "Get the app" on phones and tablets).
+
+- Route `/start`, 7 steps: intro, about you, strength education, strengths, payoff, injuries education, "Are you currently injured?". Pure state machine in `lib/onboardingFlow.ts` (tested); saved per user in `localStorage` (`sendsei.flow.<uid>`), so a closed app resumes on the same step. Existing users (plan, job, injury or complete profile) are marked finished and never see it. `RequireFlow` sends everyone else to `/start` until the last step is answered.
+- Every screen but the first has a Back button (`.btn.small.ghost`, 44 px) and shows "n / 7". One primary button per screen; Skip (strengths) and Not now (injuries) are `.btn.ghost`.
+- One `ClimbingProfile` stays mounted for steps 2 to 5 (`flow` prop: about, strengths, payoff, hidden), so edits and autosave survive Back and Continue.
+- Skipping strengths never invents numbers: the payoff keeps the "?" hero and a muted note.
+- Fun facts on About you carry no percentages until the numbers come from our own data.
+- Step 7: Yes goes to `/recovery`, No goes to `/plan`.

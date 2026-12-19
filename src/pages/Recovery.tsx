@@ -41,8 +41,6 @@ import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
 import { createPlanSync } from '../lib/planSync'
 import { requireSupabase } from '../lib/supabase'
 import { useScrollFade } from '../lib/useScrollFade'
-import { NextNudge } from '../components/RequireUnlocked'
-import { useUnlock } from '../lib/unlockContext'
 
 /** What the page shows instead of the list. Describe, Reading and Confirm live in `recoveryDraft` (they survive a nav switch). */
 type Flow =
@@ -124,7 +122,6 @@ export function Recovery() {
     el?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
   }, [focusId, flow])
 
-  const { dot } = useUnlock()
   const pillsRef = useScrollFade<HTMLDivElement>(`${injuries ? 'ready' : 'loading'}:${tabId ?? ''}`)
   if (loadError)
     return (
@@ -274,9 +271,6 @@ export function Recovery() {
 
   return (
     <div className="stack recovery-page">
-      <NextNudge show={dot.plan} to="/plan">
-        Next: see your training plan
-      </NextNudge>
       <div className="rec-title-row">
         <h1>Recovery plan</h1>
       </div>

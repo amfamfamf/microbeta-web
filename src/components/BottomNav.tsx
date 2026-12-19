@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
 import { activeTab, TABS, type TabId } from '../lib/nav'
-import { useUnlock } from '../lib/unlockContext'
 
 /** Line icons, 24 px, currentColor (the active tab takes the accent color from CSS). */
 const ICON = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
@@ -43,23 +42,13 @@ const ICONS: Record<TabId, () => React.JSX.Element> = {
 export function BottomNav() {
   const { pathname } = useLocation()
   const on = activeTab(pathname)
-  const { unlocked, fresh, dot } = useUnlock()
   return (
     <nav className="bottom-nav" aria-label="Main">
-      {TABS.filter(({ id }) => id === 'account' || unlocked[id]).map(({ id, to, label }) => {
+      {TABS.map(({ id, to, label }) => {
         const Icon = ICONS[id]
-        const isNew = id !== 'account' && fresh.includes(id)
         return (
-          <Link key={id} to={to} className={'bottom-nav-tab' + (isNew ? ' is-new' : '')} aria-label={label} title={label} aria-current={on === id ? 'page' : undefined}>
-            {isNew && (
-              <span className="poof" aria-hidden>
-                {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-                  <i key={n} style={{ '--a': `${n * 51 + 10}deg` } as React.CSSProperties} />
-                ))}
-              </span>
-            )}
+          <Link key={id} to={to} className="bottom-nav-tab" aria-label={label} title={label} aria-current={on === id ? 'page' : undefined}>
             <Icon />
-            {id !== 'account' && dot[id] && <span className="nav-dot" aria-hidden />}
             <span className="nav-label" aria-hidden>
               {label}
             </span>
