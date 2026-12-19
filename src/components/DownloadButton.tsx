@@ -17,17 +17,32 @@ function useLandingMode(): LandingMode {
 }
 
 /**
- * The public top bar's account area. Phone or tablet in a browser tab: "Get the app" replaces "Log in". Desktop with a
- * mouse: "Log in" plus a quiet "Get the app" button that opens a QR card. Everything else: "Log in".
+ * The public top bar's account area. "Log in" is always there. Phone or tablet in a browser tab: plus the primary
+ * "Get the app" button. Desktop with a mouse: plus a quiet "Get the app" button that opens a QR card.
  */
 export function TopbarAuth() {
   const mode = useLandingMode()
-  if (mode !== 'login') return <DownloadButton />
+  const browserTab = mode !== 'login'
   return (
     <>
-      <GoogleButton className="small" primary={!WAITLIST_ON} />
-      {showDesktopQr(readInstallEnv()) && <DesktopGetApp />}
+      <GoogleButton className="small" primary={!WAITLIST_ON && !browserTab} />
+      {browserTab ? <DownloadButton /> : showDesktopQr(readInstallEnv()) && <DesktopGetApp />}
     </>
+  )
+}
+
+/**
+ * The big call to action at the bottom of the page. Same rule as the top bar: "Log in" is always there; phone or tablet
+ * in a browser tab adds the primary "Get the app"; desktop adds the QR button.
+ */
+export function GetAppCta({ className = 'ghost large' }: { className?: string }) {
+  const mode = useLandingMode()
+  const browserTab = mode !== 'login'
+  return (
+    <span className="get-app-cta">
+      <GoogleButton className={browserTab ? 'ghost large' : 'large'} primary={!WAITLIST_ON && !browserTab} />
+      {browserTab ? <DownloadButton className="large" /> : showDesktopQr(readInstallEnv()) && <DesktopGetApp className={className} />}
+    </span>
   )
 }
 
@@ -36,7 +51,7 @@ export function TopbarAuth() {
  * "Scan with your phone camera". It closes on mouse-leave, blur and Esc (rules in `qrCard.ts`). The QR holds the public
  * site link with `?src=qr`; it is made in the browser (`qrcode-generator`), no request leaves the page.
  */
-function DesktopGetApp() {
+function DesktopGetApp({ className = 'small' }: { className?: string }) {
   const [state, dispatch] = useReducer(qrCardReduce, QR_CARD_INITIAL)
   const open = qrCardOpen(state)
   const id = useId()
@@ -56,7 +71,7 @@ function DesktopGetApp() {
         }
       }}
     >
-      <button type="button" className="btn small download-btn" aria-expanded={open} aria-controls={open ? id : undefined}>
+      <button type="button" className={`btn ${className} download-btn`} aria-expanded={open} aria-controls={open ? id : undefined}>
         Get the app
       </button>
       {open && <QrCard id={id} />}

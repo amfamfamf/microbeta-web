@@ -1383,3 +1383,16 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Not yet seen against the live backend (v1.63 was not deployed when this was built): checked with unit tests only.
 
 v1.64 (same day): the backend adds the same fields under new names. `kind` (= `week_type`) and `week_in_cycle` (= `week_index`) on each week; `cycle_length` (= `cycle_weeks`) and `cycle_number` on the block. The web reads the new name first and falls back to the v1.63 name, then to `phase` / 8 weeks (`weekKind`, `blockLength`). `cycle_number` is typed but not shown. After week 9 the backend starts the next cycle on rebuild, so a "block is done" card only appears for a stale plan.
+
+## Homepage rewrite (2026-12-18, signed-out)
+- Three blocks: hero (one demo video, short headline, "Get the app"), a 3-card carousel, a final "Get the app".
+- Carousel (`HomeCarousel`): CSS scroll-snap, one card plus a peek of the next, dots and arrows (44 px), arrow keys/Home/End on the track, no autoplay, smooth scroll off under `prefers-reduced-motion`. Pure index maths in `src/lib/carousel.ts`.
+- Cards show a `PhoneFrame` preview with fixed demo data from `src/lib/homeDemo.ts`. The plan card uses the real `BlockChart`; strength and recovery are small components that reuse the real `.profile-*` and `.rec-*` classes. Previews are `inert` and `aria-hidden`. They never show the safety note or principle names.
+- `GetAppCta` (in `DownloadButton.tsx`) is the one "Get the app" button; `.btn.large` is the large size.
+- The signed-out home stays always dark (Night ice). It scrolls normally (`.home-app`/`.home-page`), unlike the locked feed.
+
+## Homepage polish (2026-12-18)
+- No "Get the app" under the hero video. The hero is headline + video only; the one CTA row is at the page bottom, plus the buttons in the header.
+- "Log in" is always visible, in the header (`TopbarAuth`) and in the bottom CTA (`GetAppCta`). Phone or tablet in a browser tab: Log in (ghost) + primary "Get the app". Desktop: Log in + QR "Get the app". Installed app: Log in. Targets are 44 px or more.
+- Header: a SOLID `var(--bg)` fill on the dark homepage (no blur, no divider line), so logo and buttons stay readable when content scrolls under it. The feed keeps its own header rule.
+- Scroll-snap: `:root[data-home="dark"]:has(.home-app)` has `scroll-snap-type: y proximity` (the page scrolls on the document). `.home-hero` and `.home-snap` (the carousel wrapper) snap with `scroll-snap-align: start`; `scroll-padding-top: 72px + safe area` keeps a snapped section out from under the header. `proximity` never traps the scroll. Only with `prefers-reduced-motion: no-preference`. The carousel's own horizontal snap is unchanged.

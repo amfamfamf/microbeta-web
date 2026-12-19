@@ -23,12 +23,13 @@ export function Layout({ children }: { children: ReactNode }) {
   const { session, invite } = useAuth()
   const { pathname } = useLocation()
   const float = FLOAT_PAGES.test(pathname)
-  const feed = (pathname === '/' && !session) || DEMO_CLIP.test(pathname)
+  const home = pathname === '/' && !session // the scrolling public homepage (not a one-screen feed)
+  const feed = DEMO_CLIP.test(pathname)
   const nav = !!session && invite === 'invited' && !float && !NO_NAV.test(pathname)
   const { state: up, snap } = useUploads()
   const sending = nav ? sendingCount(up.routes, snap) : 0
   return (
-    <div className={'app' + (feed ? ' feed-app' : '') + (nav ? ' has-nav' : '') + (sending ? ' has-upload-line' : '')}>
+    <div className={'app' + (feed ? ' feed-app' : '') + (home ? ' home-app' : '') + (nav ? ' has-nav' : '') + (sending ? ' has-upload-line' : '')}>
       {!float && !session && (
       <header className="topbar">
         <Link to="/" className="brand" aria-label="Sendsei, home">
@@ -42,7 +43,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       </header>
       )}
-      <main className={'page' + (feed ? ' feed-page' : float ? ' has-float' : '')}>
+      <main className={'page' + (feed ? ' feed-page' : home ? ' home-page' : float ? ' has-float' : '')}>
         {nav && <InstallPrompt />}
         {children}
       </main>

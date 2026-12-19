@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
-import { DemoFeed } from '../components/DemoFeed'
-import { FeedEnd } from '../components/FeedEnd'
-import { PlanCard } from '../components/PlanCard'
-import { Spinner } from '../components/Layout'
+import { useEffect } from 'react'
+import { Navigate } from 'react-router-dom'
+import { GetAppCta } from '../components/DownloadButton'
+import { HomeCarousel, type Slide } from '../components/HomeCarousel'
+import { PlanPreview, RecoveryPreview, StrengthPreview } from '../components/HomePreviews'
 import { useAuth } from '../lib/auth'
-import { fetchClipIndex, type DemoClip } from '../lib/demoClips'
-import { PLAN_CARD_AFTER, PLAN_CARD_ID } from '../lib/feedSlots'
+import { clipBase } from '../lib/demoClips'
 import { useDarkHome } from '../lib/homeTheme'
 import { cameFromQr } from '../lib/qr'
 import { trackOnce } from '../lib/track'
@@ -27,21 +25,41 @@ export function HomeHead() {
   )
 }
 
+/** The hero clip: an existing demo clip (public/demo/clips), muted, no autoplay. */
+const HERO_CLIP = 'blue-v6-vertcity_1'
+
+const SLIDES: Slide[] = [
+  {
+    id: 'weakness',
+    title: 'Find your physical weakness',
+    sub: 'Test your strength. See which area holds your grade back.',
+    preview: <StrengthPreview />,
+  },
+  {
+    id: 'recovery',
+    title: 'Recover faster with a recovery plan',
+    sub: 'Hurt a finger or a shoulder? Get a phase-by-phase plan to climb again.',
+    preview: <RecoveryPreview />,
+  },
+  {
+    id: 'plan',
+    title: 'A personalized plan to break through your grade',
+    sub: 'Nine weeks built around your injuries, strength and technique.',
+    preview: <PlanPreview />,
+  },
+]
+
 /**
- * The homepage is the demo, already open, as a vertical feed: one clip per screen, the title and subhead above the
- * first one, and the training-plan card after the 4th clip. `?clip=` follows the item on screen (replace; the card is
- * `plan`) so it can be shared. Calls to action: "Log in" in the top bar (Layout; "Get the app" instead on mobile browsers, see DownloadButton) and "Continue with Google" on the
- * feed's last item and the plan card ("Join waitlist" / "Already invited? Log in" instead while `WAITLIST_ON` is true).
+ * The signed-out homepage (2026-12-18): one hero video, a swipeable carousel of three value props with sample
+ * screens, and a final "Get the app". Short on purpose. The old demo feed and plan card are no longer on `/`.
  */
 export function Landing() {
   const { session, invite, signedOut, clearSignedOut } = useAuth()
-  const clips = useDemoClips()
   // Arrived here from "Sign out": done; a later guarded page asks to sign in again.
   useEffect(() => {
     if (signedOut && !session) clearSignedOut()
   }, [signedOut, session, clearSignedOut])
-  const [params, setParams] = useSearchParams()
-  // The signed-out homepage is always dark (Night ice). An old ?hero= link param is ignored.
+  // The signed-out homepage is always dark (Night ice).
   useDarkHome(!session)
   // A scan of the desktop "Get the app" QR lands with ?src=qr: counted on the same row (clip 'src_qr').
   useEffect(() => trackOnce('landing_view', cameFromQr(window.location.search) ? 'src_qr' : null), [])
@@ -49,50 +67,20 @@ export function Landing() {
   if (session && invite === 'invited') return <Navigate to="/jobs" replace />
   if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
 
-  if (clips === null) return <Spinner label="Loading demo…" />
-  if (clips.length === 0)
-    return (
-      <div className="stack home page-pad">
-        <HomeHead />
-        <FeedEnd />
-      </div>
-    )
+  const base = clipBase(HERO_CLIP)
   return (
-    <DemoFeed
-      list={clips}
-      startId={params.get('clip')}
-      header={<HomeHead />}
-      onActive={(id) => {
-        // The first clip on a fresh visit keeps the plain URL; any other clip goes into ?clip= (replace).
-        if (!params.get('clip') && id === clips[0].id) return
-        setParams(
-          (p) => {
-            p.set('clip', id)
-            return p
-          },
-          { replace: true },
-        )
-      }}
-      end={<FeedEnd />}
-      // The training-plan card after the 4th clip (or before the end item); ?clip=plan opens on it.
-      card={{ id: PLAN_CARD_ID, after: PLAN_CARD_AFTER, labelId: 'plan-card-h', render: (active) => <PlanCard active={active} /> }}
-      swipeHint
-      intro
-    />
+    <div className="home">
+      <section className="home-hero">
+        <HomeHead />
+        <video className="home-video" src={`${base}video.mp4`} poster={`${base}poster.jpg`} controls playsInline preload="none" aria-label="Demo: the AI coach reviews a climb" />
+      </section>
+      <div className="home-snap">
+        <HomeCarousel slides={SLIDES} label="What Sendsei does" />
+      </div>
+      <section className="home-final">
+        <h2 className="home-final-title">Climb your next grade</h2>
+        <GetAppCta />
+      </section>
+    </div>
   )
-}
-
-/** The demo clip list: null while loading, [] when it is missing (then the homepage shows text only). */
-function useDemoClips(): DemoClip[] | null {
-  const [clips, setClips] = useState<DemoClip[] | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    fetchClipIndex()
-      .then((l) => !cancelled && setClips(l))
-      .catch(() => !cancelled && setClips([]))
-    return () => {
-      cancelled = true
-    }
-  }, [])
-  return clips
 }

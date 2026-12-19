@@ -1033,10 +1033,14 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* ---- Homepage "Night ice" (signed-out homepage, always dark): the dark theme tokens come from data-theme="dark",
    set with data-home="dark" by useDarkHome while the homepage is shown. Slate → ink gradient behind everything
    (top bar included), a small ice all-caps eyebrow over a big uppercase title. ---- */
-:root[data-home="dark"] .app.feed-app { background: linear-gradient(to bottom, var(--home-slate), var(--home-ink) 70%); }
-:root[data-home="dark"] .app.feed-app .topbar {
+:root[data-home="dark"] .app.feed-app, :root[data-home="dark"] .app.home-app { background: linear-gradient(to bottom, var(--home-slate), var(--home-ink) 70%); }
+:root[data-home="dark"] .app.feed-app .topbar, :root[data-home="dark"] .app.home-app .topbar {
   background: transparent; box-shadow: none; border-bottom-color: transparent;
   -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-home="dark"] .app.home-app .topbar {
+  /* Solid fill (2026-12-18): content scrolls under the bar, so no see-through and no blur. Token only; no divider line. */
+  background: var(--bg);
 }
 :root[data-home="dark"] .feed-item:not(.feed-end) { background: transparent; }
 :root[data-home="dark"] .feed-shell > .feed-head { gap: 8px; }
@@ -2003,3 +2007,64 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .nav-dot { position: absolute; top: 8px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
 .next-nudge { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 16px; border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font: 600 14px/20px var(--font-ui); text-decoration: none; }
 .next-nudge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Homepage (signed-out, 2026-12-18): hero video, 3-slide carousel, final CTA. Scrolls normally (no feed lock). ---- */
+.btn.large { min-height: var(--btn-lg); padding: 0 24px; font-size: 16px; }
+.get-app-cta { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.page.home-page { padding: 0; max-width: 720px; }
+.home { display: flex; flex-direction: column; gap: 32px; padding: 8px var(--gutter) 48px; }
+.home-hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-stack); }
+.home-hero .feed-head:has(> .home-title) { container-type: inline-size; width: 100%; }
+.home-video {
+  width: 100%; max-height: 60svh; aspect-ratio: 9 / 16; object-fit: cover;
+  background: var(--surface-2); border: 1px solid var(--card-edge); border-radius: var(--r-card);
+}
+.home-final { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-stack); }
+.home-final-title { margin: 0; font: 700 24px/28px var(--font-ui); color: var(--text); }
+
+.home-carousel { display: flex; flex-direction: column; gap: 12px; margin: 0 calc(var(--gutter) * -1); }
+.hc-track {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 0 var(--gutter); scroll-padding: 0 var(--gutter); overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+}
+.hc-track::-webkit-scrollbar { display: none; }
+.hc-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-inner); }
+.hc-slide { flex: 0 0 calc(100% - 48px); scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hc-title { margin: 0; font: 700 20px/24px var(--font-ui); color: var(--text); }
+.hc-sub { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 21px; }
+
+.phone-frame {
+  position: relative; margin-top: 8px; height: 360px; overflow: hidden; border: 1px solid var(--card-edge);
+  border-radius: 28px; background: var(--bg); padding: 12px;
+}
+.phone-frame::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+}
+.phone-screen { display: flex; flex-direction: column; gap: 12px; pointer-events: none; user-select: none; }
+
+.hc-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.hc-dots { display: flex; }
+.hc-dot, .hc-arrow {
+  min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; border-radius: var(--r-pill);
+}
+.hc-dot span { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--border); transition: background var(--motion-base) var(--ease-standard), width var(--motion-base) var(--ease-standard); }
+.hc-dot[aria-current="true"] span { background: var(--accent); width: 20px; }
+.hc-arrow { font-size: 24px; line-height: 1; }
+.hc-arrow:disabled { opacity: 0.35; cursor: default; }
+.hc-dot:focus-visible, .hc-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+@media (min-width: 768px) {
+  .hc-slide { flex-basis: calc(100% - 96px); }
+}
+/* Scroll-snap from the hero to the carousel (2026-12-18). The page scrolls on the document, so the snap type sits on
+   :root while the dark homepage shows. `proximity` keeps free scrolling (no trap). The top bar is ~65 px tall plus the
+   safe area: scroll-padding-top keeps a snapped section from hiding under it. Off under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-home="dark"]:has(.home-app) { scroll-snap-type: y proximity; scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
+  .home-app .home-hero, .home-app .home-snap { scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-track { scroll-behavior: auto; }
+  .hc-dot span { transition: none; }
+}
