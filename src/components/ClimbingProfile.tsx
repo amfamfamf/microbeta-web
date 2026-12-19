@@ -344,19 +344,22 @@ export function ClimbingProfile({
         {aboutNote && <p className="muted small">{aboutNote}</p>}
       </div>
   )
-  const heroCard = (
-      <section className="card profile-hero" aria-label="Estimated boulder grade">
-        {allRated && estimate ? (
+  const hasEstimate = !!estimate && estimate.areas.length > 0
+  const heroBody = (
+      <>
+        {hasEstimate && estimate ? (
           <>
             <span className="grade-est-value">{gradeLabel(estimate.grade)}</span>
             <span className="grade-est-text">
               <strong>Estimated boulder grade</strong>
-              {limiter ? (
+              {allRated && limiter ? (
                 <span className="muted small">
                   Limiter: {gradeLabel(limiter.grade)} {limiterLabel.toLowerCase()}.
                   {LIMITER_PLAN[limiter.area] ? ` We'll add ${LIMITER_PLAN[limiter.area]} to your training plan.` : ''}
                 </span>
-              ) : null}
+              ) : (
+                <span className="muted small">Based on the areas you have added. Add more to sharpen it.</span>
+              )}
             </span>
           </>
         ) : scoreWait ? (
@@ -374,12 +377,18 @@ export function ClimbingProfile({
             </span>
             <span className="grade-est-text">
               <strong>Estimated boulder grade</strong>
-              <span className="muted small">{flow ? 'Add your strength numbers to reveal it.' : 'Test every area below to reveal it.'}</span>
+              <span className="muted small">Add your strength data to see it.</span>
             </span>
           </>
         )}
-      </section>
+      </>
   )
+  const heroCard = (
+    <section className="card profile-hero" aria-label="Estimated boulder grade">
+      {heroBody}
+    </section>
+  )
+  const anyUntested = TEST_AREAS.some(({ area }) => !estimate?.areas.some((x) => x.area === area))
 
   if (flow === 'hidden') return null
   if (flow) {
@@ -406,7 +415,7 @@ export function ClimbingProfile({
               <ul className="area-bar-list">
                 {TEST_AREAS.map(({ area }) => {
                   const a = estimate?.areas.find((x) => x.area === area)
-                  const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0
+                  const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0.04
                   return (
                     <li key={area} className="area-bar-row">
                       <span className="area-bar-top">
@@ -470,9 +479,8 @@ export function ClimbingProfile({
         </>
       ) : (
         <>
-          {heroCard}
-
-      <section className="card area-bars" aria-label="Strength by area">
+      <section className="card area-bars" aria-label="Estimated boulder grade and strength by area">
+        <div className="profile-hero">{heroBody}</div>
         <ul className="area-bar-list">
           {TEST_AREAS.map(({ area }) => {
             const label = BAR_LABEL[area]
@@ -497,7 +505,7 @@ export function ClimbingProfile({
         </ul>
         <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
         <Link className="btn ghost area-edit-cta" to={`/account/${editArea}`}>
-          Edit strength
+          {anyUntested ? 'Add strength data' : 'Edit strength data'}
         </Link>
       </section>
 

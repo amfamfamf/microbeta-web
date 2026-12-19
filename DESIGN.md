@@ -1402,11 +1402,14 @@ v1.64 (same day): the backend adds the same fields under new names. `kind` (= `w
 - Scroll-snap: `:root[data-home="dark"]:has(.home-app)` has `scroll-snap-type: y proximity` (the page scrolls on the document). `.home-hero` and `.home-snap` (the carousel wrapper) snap with `scroll-snap-align: start`; `scroll-padding-top: 72px + safe area` keeps a snapped section out from under the header. `proximity` never traps the scroll. Only with `prefers-reduced-motion: no-preference`. The carousel's own horizontal snap is unchanged.
 
 ### Profile and Plan polish (2026-12-18)
-- Profile: "Estimated boulder grade" shows a big "?" (`.grade-est-hidden`) until every area is tested, then the grade. Below it,
-  `.area-bars` is ONE card: a row per area (label, V-grade on the right when tested, no "Not tested" text, no chevron; the row
-  still links to `/account/<area>`), the 50K+ climbers note, and an "Edit strength" button (`.area-edit-cta`, 44 px, goes to the
+- Profile (merged 2026-12-18): ONE card (`.area-bars`) holds the grade header, then the bars, the note and the CTA. The header shows
+  a big "?" (`.grade-est-hidden`) only when NO area has input; with any area tested it shows the estimated grade from
+  `grade_estimate` (weighted mean of the tested areas, the rest rescale), subtitle "Based on the areas you have added. Add more to
+  sharpen it." (all four tested: the limiter line). CTA label: "Add strength data" if any bar is gray, else "Edit strength data".
+  The card: a row per area (label, V-grade on the right when tested, no "Not tested" text, no chevron; the row
+  still links to `/account/<area>`), the 50K+ climbers note, and the CTA (`.area-edit-cta`, 44 px, goes to the
   first untested area, else the limiter, else Pulling). Every row has a bar: an outlined track (`--edge`) across the full width;
-  the fill is the area's grade level (`(score+1)/8`, min 4%). Untested: a gray stub (`.area-bar-fill.untested`) at the start.
+  the fill is the area's grade level (`(score+1)/8`, min 4%). Untested: a gray stub (`.area-bar-fill.untested`, 4%) at the start, also in the payoff flow.
   The weakest tested area carries a "Your limiter" tag. The "?" is centered in its icon area (`min-width: 2.2ch`, centered).
 - About you: field order is Sex, Height + Weight, then the units toggle (`.seg` / `.seg-btn.on`) last. The "Saved" mark sits below the
   lowest field. Focus moves use `scrollIntoView({block:'nearest'})` so the page does not jump.
