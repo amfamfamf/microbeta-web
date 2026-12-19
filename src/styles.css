@@ -1929,7 +1929,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .bseg-strength { background: var(--hold-blue); }
 .bseg-endurance { background: var(--cog); }
 .bseg-other { background: var(--border); }
-.block-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font: 400 12px/16px var(--font-ui); }
+.block-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 400 12px/16px var(--font-ui); }
 .block-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .lg-dot { width: 10px; height: 10px; border-radius: 2px; flex: none; }
 
@@ -2134,8 +2134,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .ph-train, .ph-base { background: var(--success); }
 .ph-deload, .ph-build { background: var(--warning); }
 .ph-breakthrough, .ph-retest { background: var(--hold-purple); }
-.block-legend-phase { margin-top: 8px; }
-.lg-bar { display: inline-block; width: 14px; height: 6px; margin-right: 6px; border-radius: var(--r-pill); vertical-align: middle; }
+.lg-bar { display: inline-block; width: 10px; height: 6px; margin-right: 0; border-radius: var(--r-pill); vertical-align: middle; }
 .block-explain { margin: 8px 0 0; }
 
 /* Plan polish: plain start-date field, heal switch row, per-injury list */

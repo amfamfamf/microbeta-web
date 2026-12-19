@@ -81,16 +81,13 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           )
         })}
       </div>
-      <p className="muted small block-explain">The percent above each bar is that week&apos;s load against your highest earlier week.</p>
-      <ul className="block-legend block-legend-phase" aria-label="Week types">
+      <ul className="block-legend" aria-label="Legend">
         {phaseSet.map((n) => (
           <li key={n}>
             <span className={`lg-bar ph-${phaseSlug(n)}`} aria-hidden="true" />
             {n}
           </li>
         ))}
-      </ul>
-      <ul className="block-legend" aria-label={types.length ? 'Load by session type' : 'Load by area'}>
         {(types.length ? types : LOAD_AREAS).map((a) => (
           <li key={a.key}>
             <span className={`lg-dot bseg-${a.key}`} aria-hidden="true" />
@@ -98,6 +95,7 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           </li>
         ))}
       </ul>
+      <p className="muted small block-explain">The percent above each bar is that week&apos;s load against your highest earlier week.</p>
     </section>
   )
 }
