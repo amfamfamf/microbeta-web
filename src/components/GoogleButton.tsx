@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
-import { isConfigured } from '../lib/env'
 import { WAITLIST_ON } from '../lib/flags'
 import { track } from '../lib/track'
 import { JoinWaitlistButton } from './WaitlistSheet'
@@ -15,6 +14,7 @@ function useStartSignIn(clip?: string) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const start = async () => {
+    if (busy) return
     track('signin_click', clip)
     setBusy(true)
     setError(null)
@@ -40,7 +40,6 @@ export function GoogleButton({ clip, className, primary, label = 'Log in' }: { c
       <button
         type="button"
         className={'btn' + (primary ? '' : ' ghost') + (className ? ` ${className}` : '')}
-        disabled={busy || !isConfigured}
         aria-busy={busy || undefined}
         onClick={start}
       >
@@ -66,12 +65,12 @@ export function StartButton({ source, clip, className }: { source: 'homepage' | 
 
 /** "Already invited? Log in" under a Join waitlist button (inline link style). */
 export function LoginLink({ clip }: { clip?: string }) {
-  const { start, busy, error } = useStartSignIn(clip)
+  const { start, error } = useStartSignIn(clip)
   if (!WAITLIST_ON) return null
   return (
     <p className="muted small login-link">
       Already invited?{' '}
-      <button type="button" className="link-btn inline" disabled={busy || !isConfigured} onClick={start}>
+      <button type="button" className="link-btn inline" onClick={start}>
         Log in
       </button>
       {error && (
