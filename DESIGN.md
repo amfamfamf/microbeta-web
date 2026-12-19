@@ -1390,3 +1390,9 @@ v1.64 (same day): the backend adds the same fields under new names. `kind` (= `w
 - Cards show a `PhoneFrame` preview with fixed demo data from `src/lib/homeDemo.ts`. The plan card uses the real `BlockChart`; strength and recovery are small components that reuse the real `.profile-*` and `.rec-*` classes. Previews are `inert` and `aria-hidden`. They never show the safety note or principle names.
 - `GetAppCta` (in `DownloadButton.tsx`) is the one "Get the app" button; `.btn.large` is the large size.
 - The signed-out home stays always dark (Night ice). It scrolls normally (`.home-app`/`.home-page`), unlike the locked feed.
+
+## Homepage polish (2026-12-18)
+- No "Get the app" under the hero video. The hero is headline + video only; the one CTA row is at the page bottom, plus the buttons in the header.
+- "Log in" is always visible, in the header (`TopbarAuth`) and in the bottom CTA (`GetAppCta`). Phone or tablet in a browser tab: Log in (ghost) + primary "Get the app". Desktop: Log in + QR "Get the app". Installed app: Log in. Targets are 44 px or more.
+- Header: a SOLID `var(--bg)` fill on the dark homepage (no blur, no divider line), so logo and buttons stay readable when content scrolls under it. The feed keeps its own header rule.
+- Scroll-snap: `:root[data-home="dark"]:has(.home-app)` has `scroll-snap-type: y proximity` (the page scrolls on the document). `.home-hero` and `.home-snap` (the carousel wrapper) snap with `scroll-snap-align: start`; `scroll-padding-top: 72px + safe area` keeps a snapped section out from under the header. `proximity` never traps the scroll. Only with `prefers-reduced-motion: no-preference`. The carousel's own horizontal snap is unchanged.

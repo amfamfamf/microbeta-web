@@ -73,9 +73,10 @@ export function Landing() {
       <section className="home-hero">
         <HomeHead />
         <video className="home-video" src={`${base}video.mp4`} poster={`${base}poster.jpg`} controls playsInline preload="none" aria-label="Demo: the AI coach reviews a climb" />
-        <GetAppCta />
       </section>
-      <HomeCarousel slides={SLIDES} label="What Sendsei does" />
+      <div className="home-snap">
+        <HomeCarousel slides={SLIDES} label="What Sendsei does" />
+      </div>
       <section className="home-final">
         <h2 className="home-final-title">Climb your next grade</h2>
         <GetAppCta />

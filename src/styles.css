@@ -1038,6 +1038,10 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   background: transparent; box-shadow: none; border-bottom-color: transparent;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+:root[data-home="dark"] .app.home-app .topbar {
+  /* Solid fill (2026-12-18): content scrolls under the bar, so no see-through and no blur. Token only; no divider line. */
+  background: var(--bg);
+}
 :root[data-home="dark"] .feed-item:not(.feed-end) { background: transparent; }
 :root[data-home="dark"] .feed-shell > .feed-head { gap: 8px; }
 .home-eyebrow {
@@ -2052,6 +2056,13 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .hc-dot:focus-visible, .hc-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 @media (min-width: 768px) {
   .hc-slide { flex-basis: calc(100% - 96px); }
+}
+/* Scroll-snap from the hero to the carousel (2026-12-18). The page scrolls on the document, so the snap type sits on
+   :root while the dark homepage shows. `proximity` keeps free scrolling (no trap). The top bar is ~65 px tall plus the
+   safe area: scroll-padding-top keeps a snapped section from hiding under it. Off under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-home="dark"]:has(.home-app) { scroll-snap-type: y proximity; scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
+  .home-app .home-hero, .home-app .home-snap { scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hc-track { scroll-behavior: auto; }
