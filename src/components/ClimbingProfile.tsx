@@ -459,9 +459,11 @@ export function ClimbingProfile({
           </header>
           {sect === 'about' ? (
             <section className="card profile-section about" aria-label="About you">
-      <p className="muted small">
-        This helps us personalize your estimated boulder grade and training plan. For example, our finger and pull-up targets drop about 1% for every 5 cm above 175 cm (men) or 163 cm (women), up to 4%, and women have their own targets.
-        </p>
+      <p className="muted small about-intro">Used to personalize your grade estimate and plan.</p>
+      <details className="rec-details about-why">
+        <summary>Why we ask<span className="area-chev rec-details-chev" aria-hidden /></summary>
+        <p className="muted small">Our finger and pull-up targets drop about 1% for every 5 cm above 175 cm (men) or 163 cm (women), up to 4%. Women have their own targets.</p>
+      </details>
       {aboutFields}
             </section>
           ) : sect === 'strength' ? (
