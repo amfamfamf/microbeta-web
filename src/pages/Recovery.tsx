@@ -10,6 +10,8 @@ import { useAuth } from '../lib/auth'
 import { DISCLAIMER } from '../lib/plan'
 import {
   canGoBack,
+  carryPhase,
+  phaseMemos,
   daysToNextPhase,
   nextPhaseText,
   tapTarget,
@@ -158,35 +160,53 @@ export function Recovery() {
     setFocusId(injury.id)
   }
 
-  /** What the store needs to save injuries and write their plans (it runs on even if the user leaves the page). */
-  const io = {
-    save: async (d: Draft) => {
-      const injury = await createInjury(token, injuryBody(d))
-      setInjuries((list) => [injury, ...(list ?? [])])
-      return injury
-    },
-    // The new injuries are saved: the old ones and their plans go (a resave replaces them).
-    replace: async (ids: string[]) => {
-      if (ids.length === 0) return
-      await Promise.allSettled(ids.map((id) => deleteInjury(token, id)))
-      setInjuries((list) => (list ?? []).filter((i) => !ids.includes(i.id)))
-      setPlans((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !ids.includes(id))))
-    },
-    // One LLM call each (about 10 s): run them together, not one after another.
-    plan: async (list: Injury[]) => {
-      await Promise.allSettled(
-        list.map(async (injury) => {
-          try {
-            setPlan(await makeRecoveryPlan(token, injury.id))
-            setNote(injury.id, null)
-          } catch (e) {
-            setNote(injury.id, `The plan was not made: ${errMsg(e)}`)
-          }
-        }),
-      )
-      setFocusId(list[0].id)
-    },
+  /**
+   * What the store needs to save injuries and write their plans (it runs on even if the user leaves the page).
+   * `replaces` = the old injuries this save removes: each one's phase is remembered, and a new injury for the same body
+   * part and side is put back at that phase once its plan is written (the server starts every new plan at phase 1).
+   */
+  const makeIo = (replaces: string[]) => {
+    let memos = phaseMemos((injuries ?? []).filter((i) => replaces.includes(i.id)), plans)
+    return {
+      save: async (d: Draft) => {
+        const injury = await createInjury(token, injuryBody(d))
+        setInjuries((list) => [injury, ...(list ?? [])])
+        return injury
+      },
+      // The new injuries are saved: the old ones and their plans go (a resave replaces them).
+      replace: async (ids: string[]) => {
+        if (ids.length === 0) return
+        await Promise.allSettled(ids.map((id) => deleteInjury(token, id)))
+        setInjuries((list) => (list ?? []).filter((i) => !ids.includes(i.id)))
+        setPlans((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !ids.includes(id))))
+      },
+      // One LLM call each (about 10 s): run them together, not one after another.
+      plan: async (list: Injury[]) => {
+        await Promise.allSettled(
+          list.map(async (injury) => {
+            try {
+              let row = await makeRecoveryPlan(token, injury.id)
+              setPlan(row)
+              setNote(injury.id, null)
+              const carry = row.red_flag ? null : carryPhase(memos, injury, row.plan.phases.length)
+              if (carry) {
+                memos = carry.rest
+                if (carry.phase > 0) {
+                  // A failed restore is not an error: the plan stays at phase 1, as before.
+                  row = await patchRecoveryPlan(token, row.id, { phase_index: carry.phase }).catch(() => row)
+                  setPlan(row)
+                }
+              }
+            } catch (e) {
+              setNote(injury.id, `The plan was not made: ${errMsg(e)}`)
+            }
+          }),
+        )
+        setFocusId(list[0].id)
+      },
+    }
   }
+  const io = makeIo((injuries ?? []).map((i) => i.id))
 
   // The extract keeps running if the user leaves; its result lands in the store and shows on return. When every injury
   // is clear and there is no red flag, they are saved and their plans written without the Confirm screen.
@@ -230,7 +250,8 @@ export function Recovery() {
     )
 
   // Fallback only: a red flag or a missing detail after reading the words.
-  if (kept.flow?.step === 'confirm')
+  if (kept.flow?.step === 'confirm') {
+    const replaces = kept.flow.replaces
     return (
       <div className="stack recovery-page">
         <Confirm
@@ -238,12 +259,13 @@ export function Recovery() {
           busy={kept.flow.saving}
           error={flowError}
           onDrafts={(d) => recoveryDraft.setDrafts(uid, d)}
-          onConfirm={() => void recoveryDraft.submit(uid, io)}
+          onConfirm={() => void recoveryDraft.submit(uid, makeIo(replaces))}
           onRewrite={() => recoveryDraft.rewrite(uid)}
           onCancel={() => recoveryDraft.rewrite(uid)}
         />
       </div>
     )
+  }
 
   const ids = injuries.map((i) => i.id)
   const activeId = pickTab(tabId, ids)

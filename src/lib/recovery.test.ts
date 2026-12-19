@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  carryPhase,
+  phaseMemos,
   readExtract,
   canAdvance,
   canGoBack,
@@ -24,6 +26,7 @@ import {
   viewOf,
   type Injury,
   type Phase,
+  type PhaseMemo,
   type RecoveryPlanRow,
 } from './recovery.ts'
 
@@ -190,4 +193,28 @@ test('daysToNextPhase: counts from phase_started_at; falls back to the API value
   assert.equal(daysToNextPhase(recRow({ phase_started_at: 'nope' }), now), null)
   assert.equal(daysToNextPhase(recRow({ red_flag: true, days_to_next_phase: { min: 1, max: 2 } }), now), null)
   assert.equal(daysToNextPhase(recRow({ phase_index: 3, days_to_next_phase: { min: 1, max: 2 } }), now), null) // Done
+})
+
+
+test('carryPhase: same title and side keeps the phase; used once', () => {
+  const memos: PhaseMemo[] = [{ title: 'Left ankle', area: 'ankle', side: 'left', phase: 2, phases: 4 }]
+  const a = carryPhase(memos, { title: ' left  ANKLE ', area: 'ankle', side: 'left' }, 4)
+  assert.equal(a?.phase, 2)
+  assert.equal(carryPhase(a!.rest, { title: 'Left ankle', area: 'ankle', side: 'left' }, 4), null)
+})
+
+test('carryPhase: other side or other part gets nothing; Done stays Done; cap at last phase', () => {
+  const memos: PhaseMemo[] = [{ title: 'Finger', area: 'finger', side: 'left', phase: 4, phases: 4 }]
+  assert.equal(carryPhase(memos, { title: 'Finger', area: 'finger', side: 'right' }, 4), null)
+  assert.equal(carryPhase(memos, { title: 'Shoulder', area: 'shoulder', side: 'left' }, 4), null)
+  assert.equal(carryPhase(memos, { title: 'Finger', area: 'finger', side: 'left' }, 3)?.phase, 3)
+  const mid: PhaseMemo[] = [{ title: 'Finger', area: 'finger', side: 'left', phase: 3, phases: 4 }]
+  assert.equal(carryPhase(mid, { title: 'Finger', area: 'finger', side: 'left' }, 3)?.phase, 2)
+})
+
+test('phaseMemos skips phase 0, red flag and missing plans', () => {
+  const inj = [1, 2, 3].map((n) => ({ id: String(n), title: 'T' + n, area: 'a', side: null }))
+  const plan = (phase_index: number, red_flag = false) => ({ phase_index, red_flag, plan: { phases: [{}, {}, {}] } }) as never
+  const m = phaseMemos(inj, { '1': plan(0), '2': plan(2, true), '3': plan(2) })
+  assert.deepEqual(m.map((x) => x.title), ['T3'])
 })

@@ -332,3 +332,38 @@ export function healLabel(injury: Pick<Injury, 'status' | 'title'>, plan: Recove
   return `${injury.title}, ${Math.round(p * 100)}% healed, phase ${(plan?.phase_index ?? 0) + 1} of ${plan?.plan.phases.length ?? 0}`
 }
 
+
+/** What an injury looked like before an edit: enough to find it again and put its phase back. */
+export interface PhaseMemo {
+  title: string
+  area: Area
+  side: Side | null
+  phase: number
+  phases: number
+}
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
+
+/** Remember each old injury's phase (red-flag plans, missing plans and phase 0 have nothing to restore). */
+export function phaseMemos(old: Pick<Injury, 'id' | 'title' | 'area' | 'side'>[], plans: Record<string, RecoveryPlanRow | undefined>): PhaseMemo[] {
+  return old.flatMap((i) => {
+    const p = plans[i.id]
+    if (!p || p.red_flag || p.phase_index <= 0) return []
+    return [{ title: i.title, area: i.area, side: i.side, phase: p.phase_index, phases: p.plan.phases.length }]
+  })
+}
+
+/**
+ * Which phase a new injury should start at after an edit. The same body part (title, else area) on the same side
+ * keeps its old phase; each memo is used once. Returns the phase and the memos left, or null for a new injury.
+ * A finished plan (Done) stays Done; otherwise the phase is capped at the new plan's last phase.
+ */
+export function carryPhase(memos: PhaseMemo[], injury: Pick<Injury, 'title' | 'area' | 'side'>, newPhases: number): { phase: number; rest: PhaseMemo[] } | null {
+  const sameSide = (m: PhaseMemo) => (m.side ?? 'both') === (injury.side ?? 'both')
+  const byTitle = memos.findIndex((m) => sameSide(m) && norm(m.title) === norm(injury.title))
+  const at = byTitle >= 0 ? byTitle : memos.findIndex((m) => sameSide(m) && m.area !== '' && m.area !== 'other' && m.area === injury.area)
+  if (at < 0) return null
+  const m = memos[at]
+  const phase = m.phase >= m.phases ? newPhases : Math.min(m.phase, Math.max(newPhases - 1, 0))
+  return { phase, rest: memos.filter((_, n) => n !== at) }
+}
