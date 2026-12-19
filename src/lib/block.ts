@@ -174,9 +174,22 @@ export function loadChanges(weeks: Pick<PlanWeek, 'load' | 'load_change_pct'>[])
     return Math.round(((totals[i] - totals[i - 1]) / totals[i - 1]) * 100)
   })
 }
+/**
+ * Each week's load against the HIGHEST load of any earlier week, in whole percent (+15 = 15% above your earlier peak).
+ * null for week 1 (nothing before it) or when no earlier week has load.
+ */
+export function loadVsPeak(weeks: Pick<PlanWeek, 'load'>[]): (number | null)[] {
+  let peak = 0
+  return weeks.map((w) => {
+    const t = weekLoad(w).total
+    const out = peak > 0 ? Math.round(((t - peak) / peak) * 100) : null
+    peak = Math.max(peak, t)
+    return out
+  })
+}
 /** "+12%", "−40%", "0%". */
 export const changeText = (pct: number): string => (pct > 0 ? `+${pct}%` : pct < 0 ? `−${Math.abs(pct)}%` : '0%')
-/** Green when the load grows by 10% or less (or drops), pink above. */
+/** Green when the load is at most 10% above the earlier peak (or lower), pink above. */
 export const changeIsHigh = (pct: number): boolean => pct > 10
 /** "Dec 14": the Monday of week `n` of a block that started on `startedOn` (YYYY-MM-DD); null without a usable date. */
 export function weekStartLabel(startedOn: string | undefined, n: number, locale?: string): string | null {

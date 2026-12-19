@@ -3,7 +3,7 @@ import {
   changeIsHigh,
   changeText,
   LOAD_AREAS,
-  loadChanges,
+  loadVsPeak,
   phaseName,
   retestRows,
   testValueText,
@@ -15,6 +15,8 @@ import type { PlanWeek } from '../lib/plan'
 import { useScrollFade } from '../lib/useScrollFade'
 import { TESTS } from '../lib/profile'
 
+const phaseSlug = (n: string) => n.toLowerCase().replace(/[^a-z]+/g, '-')
+
 /**
  * The block on the Plan page (a 9-week cycle since v1.63) as ONE card: "Week 3 of 9 · Train", a stacked bar chart (one bar per
  * week, height = the week's planned load, colours = the share of each area), the legend and a caption; and the retest card.
@@ -23,9 +25,10 @@ import { TESTS } from '../lib/profile'
 export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { weeks: PlanWeek[]; startedOn?: string; current: number; selected: number; onSelect: (w: number) => void }) {
   const sel = weeks.find((w) => w.week === selected) ?? weeks[0]
   const loads = weeks.map(weekLoad)
-  const changes = loadChanges(weeks)
+  const changes = loadVsPeak(weeks)
   const max = Math.max(0.0001, ...loads.map((l) => l.total))
   const chartRef = useScrollFade<HTMLDivElement>(current) // 9 columns of 44 px do not fit a phone: scroll, with the current week centred
+  const phaseSet = Array.from(new Set(weeks.map(phaseName)))
   const startLabel = weekStartLabel(startedOn, sel.week)
   return (
     <section className="card block-card" aria-label={`Your ${weeks.length}-week block`}>
@@ -55,10 +58,10 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
               aria-pressed={w.week === selected}
               aria-current={w.week === current ? 'date' : undefined}
               data-active={w.week === selected ? 'true' : undefined}
-              aria-label={`Week ${w.week}, ${phaseName(w)}${pct === null ? '' : `, load ${changeText(pct)} on the week before`}${w.week === current ? ', this week' : ''}`}
+              aria-label={`Week ${w.week}, ${phaseName(w)}${pct === null ? '' : `, load ${changeText(pct)} on your highest earlier week`}${w.week === current ? ', this week' : ''}`}
               onClick={() => onSelect(w.week)}
             >
-              <span className="block-phase">{phaseName(w)}</span>
+              <span className={`block-phase ph-${phaseSlug(phaseName(w))}`} aria-hidden="true" />
               <span className={'block-delta' + (pct === null ? ' none' : changeIsHigh(pct) ? ' high' : ' ok')}>{pct === null ? '–' : changeText(pct)}</span>
               <span className="block-bar-slot">
                 <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * 100))}%` }}>
@@ -70,7 +73,16 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           )
         })}
       </div>
-      <ul className="block-legend" aria-label="Legend">
+      <p className="muted small block-explain">The percent above each bar is that week&apos;s load against your highest earlier week.</p>
+      <ul className="block-legend block-legend-phase" aria-label="Week types">
+        {phaseSet.map((n) => (
+          <li key={n}>
+            <span className={`lg-bar ph-${phaseSlug(n)}`} aria-hidden="true" />
+            {n}
+          </li>
+        ))}
+      </ul>
+      <ul className="block-legend" aria-label="Load by area">
         {LOAD_AREAS.map((a) => (
           <li key={a.key}>
             <span className={`lg-dot seg-${a.key}`} aria-hidden="true" />

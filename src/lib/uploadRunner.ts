@@ -2,12 +2,12 @@
  * App-level upload manager (2026-12-01): one per signed-in user, mounted above the router (UploadsProvider), so
  * uploads and the start of the analysis survive navigation inside the app. The upload flow adds each picked video
  * to `queue` at once (uploads start while the user organizes); the last step's Continue hands the routes over with
- * `start()` and goes to My climbs, which shows a card per route until it is started.
+ * `start()` and goes to Video analysis, which shows a card per route until it is started.
  *
  * Start sequence per route (contract v1.33): once every video has a server upload id (the files may still be sending),
  * one POST /groups with the ids and the route answers (network errors and 5xx are retried; a 4xx makes nothing). The
  * server starts the route when the last /ready arrives, so the manager only finishes sending the files. No finalize.
- * From then on My climbs reads the route's state from its `jobs` and `climb_groups` rows (it survives a reload).
+ * From then on Video analysis reads the route's state from its `jobs` and `climb_groups` rows (it survives a reload).
  */
 import { logEvent } from './analytics'
 import { createGroup, createUpload, deleteUpload, GroupApiError, uploadReady, type GroupRoute } from './api'
@@ -208,7 +208,7 @@ export class UploadManager {
   /**
    * As soon as every video has a server upload id (POST /uploads answered; the file may still be sending), one POST
    * /groups with the ids and the route answers. Then finish sending the files; the server starts the route on the last
-   * /ready. Once POST /groups answered, My climbs shows the route from the server rows, so the route is "done" here
+   * /ready. Once POST /groups answered, Video analysis shows the route from the server rows, so the route is "done" here
    * when its files are settled (a failed one is retried from the card with retryGroup).
    */
   private async run(key: string): Promise<void> {

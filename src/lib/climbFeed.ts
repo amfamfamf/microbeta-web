@@ -4,9 +4,9 @@ import type { ClimbGroup } from './groups'
 import type { Job } from './types'
 
 /**
- * My climbs tiles and the My climbs feed (pure, node-tested).
+ * Video analysis tiles and the Video analysis feed (pure, node-tested).
  *
- * Feed (2026-12-01): a climb opened from My climbs is one vertical feed of the user's climbs in grid order (newest
+ * Feed (2026-12-01): a climb opened from Video analysis is one vertical feed of the user's climbs in grid order (newest
  * first). Every video is one screen: a route gives its videos in `climbOrder` (as its own player does), an old single
  * video gives itself. Swiping past a route's last video goes on to the next tile. Only finished tiles join (every
  * video analyzed or failed; pending or analyzing routes stay out), plus the tile it was opened on.
@@ -17,7 +17,7 @@ export function when(iso: string) {
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-/** One My climbs tile: a route (all its videos) or an old single video. */
+/** One Video analysis tile: a route (all its videos) or an old single video. */
 export interface TileItem {
   key: string
   to: string

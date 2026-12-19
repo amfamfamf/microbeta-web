@@ -40,7 +40,7 @@ export default function App() {
             <Route path="/upload" element={<Navigate to="/groups/new" replace />} />
             <Route path="/groups/new" element={<RequireInvite><RequireUnlocked tab="climbs"><GroupUpload /></RequireUnlocked></RequireInvite>} />
             <Route path="/groups/:id" element={<GroupRedirect />} />
-            {/* One element for both (2026-12-01): the My climbs feed moves between them without remounting. */}
+            {/* One element for both (2026-12-01): the Video analysis feed moves between them without remounting. */}
             <Route path="/climbs/:id" element={<RequireInvite><RequireUnlocked tab="climbs"><ClimbsRoute /></RequireUnlocked></RequireInvite>} />
             <Route path="/jobs" element={<RequireInvite><RequireUnlocked tab="climbs"><Jobs /></RequireUnlocked></RequireInvite>} />
             {/* Account replaces Profile (2026-12-01); the climbing profile moved into the Training plan page. */}

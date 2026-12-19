@@ -2,7 +2,7 @@ import type { ProfileRow } from './profile.ts'
 
 /**
  * Progressive onboarding (2026-12-18). A brand-new user sees only Profile. About you complete → Recovery; Recovery viewed →
- * Plan; Plan viewed → My climbs. An existing user (any plan, climb or injury, or the backend says so) has everything.
+ * Plan; Plan viewed → Video analysis. An existing user (any plan, climb or injury, or the backend says so) has everything.
  * Pure rules; `unlockStore.ts` keeps the local state and `UnlockProvider` wires it to the app.
  */
 export type Gated = 'recovery' | 'plan' | 'climbs'

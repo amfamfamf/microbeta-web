@@ -639,7 +639,7 @@ a.vc-icon { text-decoration: none; }
 /* Add videos (opens the file picker directly) + Record (camera; touch devices only) */
 .add-video { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .add-video.wide { display: flex; flex-direction: column; align-items: stretch; }
-/* My climbs zero state: title, one line of guidance, then the only Add videos (+ Record on touch). */
+/* Video analysis zero state: title, one line of guidance, then the only Add videos (+ Record on touch). */
 .empty-card { padding: 32px 16px; }
 .empty-card h2 { margin: 0; }
 .empty-card p { margin: 8px auto 20px; max-width: 32ch; }
@@ -731,7 +731,7 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .step-dots li.done { background: var(--text-muted); }
 .step-dots li.on { background: var(--text); }
 
-/* My climbs, top: a card per route handed over by the upload flow until it is started (2026-12-01). */
+/* Video analysis, top: a card per route handed over by the upload flow until it is started (2026-12-01). */
 .pending-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
 .pending-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .pending-name { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px/22px var(--font-ui); }
@@ -748,7 +748,7 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .app.has-upload-line { --line-h: 31px; }
 .app.has-nav.has-upload-line .page { padding-bottom: calc(48px + var(--nav-h) + var(--line-h) + env(safe-area-inset-bottom)); }
 
-/* ---------------------------------------------------------------- My climbs grid (3 across, like a profile grid) */
+/* ---------------------------------------------------------------- Video analysis grid (3 across, like a profile grid) */
 .video-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
 .tile {
   position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden;
@@ -865,7 +865,7 @@ dialog.modal h2 { margin: 0 0 8px; }
 :root:has(.app.feed-app), :root:has(.app.feed-app) body,
 :root:has(.climb-player), :root:has(.climb-player) body,
 :root:has(.result-screen), :root:has(.result-screen) body { overflow: hidden; overscroll-behavior: none; }
-/* The climb player is a feed on /jobs/:id too (My climbs feed, 2026-12-01), where Layout cannot tell: key on it. */
+/* The climb player is a feed on /jobs/:id too (Video analysis feed, 2026-12-01), where Layout cannot tell: key on it. */
 .app.feed-app, .app:has(.climb-player) { height: 100svh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .app.feed-app .topbar { flex: none; position: relative; }
 .page.feed-page, .page:has(> .climb-player) { flex: 1; min-height: 0; width: 100%; padding: 0; overflow-y: auto; }
@@ -1886,7 +1886,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .block-col[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--primary); } /* the SELECTED week */
 .block-col.now .block-wk::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 3px; border-radius: 50%; background: var(--accent); vertical-align: middle; } /* this week: a quiet dot */
 .block-col:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.block-phase { font: 600 12px/14px var(--font-ui); color: var(--text-muted); }
+.block-phase { display: block; width: 100%; height: 6px; border-radius: var(--r-pill); background: var(--border); }
 .block-delta { padding: 1px 5px; border-radius: var(--r-pill); font: 600 12px/16px var(--font-ui); }
 .block-delta.none { color: var(--text-muted); }
 .block-delta.ok { background: color-mix(in srgb, var(--success) 16%, var(--surface)); color: var(--success-strong); }
@@ -1979,7 +1979,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .toast-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .toast-actions .link-btn { align-self: auto; }
 
-/* "Beta" badge beside the My climbs title: a 44 px tap area around a small pill (accent text on the card colour, 5:1+). */
+/* "Beta" badge beside the Video analysis title: a 44 px tap area around a small pill (accent text on the card colour, 5:1+). */
 .title-with-badge { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .title-with-badge h1 { margin: 0; }
 .beta-badge { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -2003,3 +2003,37 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .nav-dot { position: absolute; top: 8px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
 .next-nudge { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 16px; border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font: 600 14px/20px var(--font-ui); text-decoration: none; }
 .next-nudge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Profile polish (2026-12-18): hidden grade, per-area bars, segmented units toggle. */
+.grade-est-hidden { color: var(--text-muted); }
+.area-bar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.area-bar-row { display: flex; flex-direction: column; gap: 8px; min-height: 44px; padding: 8px 0; color: var(--text); text-decoration: none; }
+.area-bar-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-inner); }
+.area-bar-top { display: flex; align-items: center; gap: 8px; }
+.area-bar-label { font: 600 16px/20px var(--font-ui); }
+.area-bar-grade { margin-left: auto; font: 400 14px/18px var(--font-ui); color: var(--text-muted); }
+.area-bar-grade.rated { font-weight: 600; color: var(--accent); }
+.area-bar-top .row-chev { margin-left: 0; }
+.area-bar-track { display: block; height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
+.area-bar-fill { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+.seg { display: flex; gap: 0; padding: 3px; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.seg-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-muted); font: 600 14px/18px var(--font-ui); cursor: pointer; }
+.seg-btn.on { background: var(--primary); color: var(--on-primary); }
+.seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Plan chart: week types (2026-12-18). Distinct from the area colours above. */
+.ph-train, .ph-base { background: var(--success); }
+.ph-deload, .ph-build { background: var(--warning); }
+.ph-breakthrough, .ph-retest { background: var(--hold-purple); }
+.block-legend-phase { margin-top: 8px; }
+.lg-bar { display: inline-block; width: 14px; height: 6px; margin-right: 6px; border-radius: var(--r-pill); vertical-align: middle; }
+.block-explain { margin: 8px 0 0; }
+
+/* Plan polish: plain start-date field, heal switch row, per-injury list */
+.plan-started { gap: 6px; }
+.plan-started .plan-start-input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: var(--btn-md); font-size: 16px; }
+.plan-started p { margin: 0; }
+.plan-heal { display: flex; flex-direction: column; gap: 4px; }
+.plan-by-injury { display: flex; flex-direction: column; gap: 6px; }
+.plan-by-injury li { display: flex; flex-direction: column; gap: 2px; }
+.plan-why .plan-actions { margin-top: 12px; }

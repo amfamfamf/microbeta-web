@@ -13,7 +13,7 @@ import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, 
 import { useAuth } from '../lib/auth'
 import { NextNudge } from '../components/RequireUnlocked'
 import { useUnlock } from '../lib/unlockContext'
-import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
+import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, excludedByInjury, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 import type { Drill } from '../lib/drills'
 
@@ -41,7 +41,6 @@ export function Plan() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   // "Started Dec 14 · Edit": the date box, its value, and the save state (v1.61, PATCH /plan/block).
-  const [startEdit, setStartEdit] = useState(false)
   const [startDate, setStartDate] = useState('')
   const [startBusy, setStartBusy] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -195,17 +194,15 @@ export function Plan() {
   const started = blockOn ? startLabel(plan.block, new Date()) : null
   const bounds = startBounds(new Date())
   const currentStart = plan.block?.picked_on ?? plan.block?.started_on ?? ''
-  const startValid = startDate >= bounds.min && startDate <= bounds.max && startDate !== currentStart
-  const openStartEdit = () => {
-    setStartDate(currentStart < bounds.min ? bounds.min : currentStart > bounds.max ? bounds.max : currentStart)
-    setStartError(null)
-    setStartEdit(true)
-  }
-  const saveStart = async () => {
+  const clampStart = (v: string) => (v < bounds.min ? bounds.min : v > bounds.max ? bounds.max : v)
+  const shownStart = startDate || (currentStart ? clampStart(currentStart) : '')
+  // A plain date field: a complete, in-range, changed date saves at once (the backend snaps it to that week's Monday).
+  const saveStart = async (v: string) => {
     setStartBusy(true)
+    setStartError(null)
     try {
-      await setBlockStart(token, startDate)
-      setStartEdit(false)
+      await setBlockStart(token, v)
+      setStartDate('')
       setWeekSel(null)
       setNonce((n) => n + 1) // read the rebuilt plan
     } catch (e) {
@@ -216,6 +213,7 @@ export function Plan() {
   }
   const strength = plan.strength ?? null
   const why = whyPlan(plan, row.inputs)
+  const byInjury = excludedByInjury(plan.excluded)
   const active = groups.find((g) => g.key === tabDay) ?? groups[0] ?? null
   const choose = (key: string) => {
     setTabDay(key)
@@ -239,7 +237,7 @@ export function Plan() {
         </div>
       </div>
 
-      <p className="plan-personal">Personalized to your strength, injuries, and recent attempts.</p>
+      <p className="plan-personal">Personalized based on video analysis, recovery plan, and strength</p>
 
       <NextNudge show={dot.climbs} to="/jobs">
         Next: add your first climb
@@ -247,47 +245,33 @@ export function Plan() {
 
       {started && (
         <div className="plan-started">
-          <p className="plan-started-line">
-            <span>{started}</span>
-            {!startEdit && (
-              <button type="button" className="btn small ghost" onClick={openStartEdit}>
-                Edit
-              </button>
-            )}
-          </p>
-          {startEdit && (
-            <div className="plan-start-edit card">
-              <label className="field-label" htmlFor="pl-start">
-                Start date
-              </label>
-              <input id="pl-start" type="date" className="profile-input" min={bounds.min} max={bounds.max} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              <p className="muted small">Pick a day within the last 9 weeks or the next 4. Weeks run Monday to Sunday, so week 1 starts that week's Monday. Your plan is rebuilt.</p>
-              <div className="plan-start-actions">
-                <button type="button" className="btn ghost" disabled={startBusy} onClick={() => setStartEdit(false)}>
-                  Cancel
-                </button>
-                <button type="button" className="btn" disabled={!startValid || startBusy} onClick={() => void saveStart()}>
-                  {startBusy ? 'Saving…' : 'Save'}
-                </button>
-              </div>
-            </div>
-          )}
+          <label className="field-label" htmlFor="pl-start">
+            Start date
+          </label>
+          <input
+            id="pl-start"
+            type="date"
+            className="profile-input plan-start-input"
+            min={bounds.min}
+            max={bounds.max}
+            value={shownStart}
+            disabled={startBusy}
+            onChange={(e) => {
+              const v = e.target.value
+              setStartDate(v)
+              if (v && v >= bounds.min && v <= bounds.max && v !== currentStart) void saveStart(v)
+            }}
+          />
+          <p className="muted small">{started}. Weeks run Monday to Sunday.</p>
         </div>
       )}
 
-      <nav className="plan-actions" aria-label="Change what the plan is built from">
-        <Link className="btn small ghost" to="/groups/new">
-          Add attempts
-        </Link>
-        <Link className="btn small ghost" to="/account/about">
-          Edit climbing profile
-        </Link>
-        <Link className="btn small ghost" to="/recovery?edit=1">
-          Edit injuries
-        </Link>
-        {healSwitch}
-      </nav>
-      {healNote}
+      {(healSwitch || healNote) && (
+        <div className="plan-heal">
+          {healSwitch}
+          {healNote}
+        </div>
+      )}
 
       {blockOn && weekData && cur && (
         <>
@@ -441,12 +425,23 @@ export function Plan() {
               <li key={w.key}>
                 <strong>{w.title}</strong>
                 <span>{w.text}</span>
-                {w.bullets && w.bullets.length > 0 && (
-                  <ul className="plan-excluded">
-                    {w.bullets.map((b) => (
-                      <li key={b}>{b}</li>
+                {byInjury.length > 0 ? (
+                  <ul className="plan-excluded plan-by-injury">
+                    {byInjury.map((g) => (
+                      <li key={g.title}>
+                        <strong>{g.title}</strong>
+                        <span className="muted small">Skipped: {g.exercises.join(', ')}</span>
+                      </li>
                     ))}
                   </ul>
+                ) : (
+                  w.bullets && w.bullets.length > 0 && (
+                    <ul className="plan-excluded">
+                      {w.bullets.map((b) => (
+                        <li key={b}>{b}</li>
+                      ))}
+                    </ul>
+                  )
                 )}
               </li>
             ))}
@@ -467,6 +462,18 @@ export function Plan() {
               </li>
             ))}
           </ul>
+          <nav className="plan-actions" aria-label="Change what the plan is built from">
+            <Link className="btn small ghost" to="/groups/new">
+              Add attempts
+            </Link>
+            <Link className="btn small ghost" to="/account/about">
+              Edit climbing profile
+            </Link>
+            <Link className="btn small ghost" to="/recovery?edit=1">
+              Edit injuries
+            </Link>
+            {healSwitch}
+          </nav>
           <p className="muted small plan-updated">Last updated {updated}</p>
           </div>
           )}

@@ -117,7 +117,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   (sendsei-climb.html) ported as is: inline SVG + JS (`src/components/sensei/`), 112 px wide (viewBox 320:480, so
   168 tall, `.sensei-loader`). The sensei climbs an endless route (one hand + the opposite foot per 0.85 s move), looping while
   the loader shows. `role="status"` with the visible label ("Loading…", "Checking your invite…"). Reduced motion: one
-  still frame. The small static status ring on My climbs tiles is separate.
+  still frame. The small static status ring on Video analysis tiles is separate.
 - Sendsei scenes (`SenseiFall`, `SenseiClimb`): the SVG and `frame()` of the user's two HTML files, unchanged except:
   ids prefixed per instance (two scenes on one page never share `<defs>` ids); a rAF clock that runs only while the
   scene is on screen (IntersectionObserver) and the tab is visible, stops on unmount, and does not jump ahead after a
@@ -265,7 +265,7 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   - Homepage feed and demo deep link (signed out): no control row at all (`ResultView topBar={false}`, 2026-12-01): no back, ghost,
     eye, Details or Share on the video. A tap still plays/pauses; tips, timeline and the swipe hint are unchanged.
   - Left (`.vc-side.start`): ← back, then `.vc-top-group`: ghost (when the result has one), sender, and on the share
-    page i (Details). Back: job page "Back to My climbs"; share link "What is Sendsei?".
+    page i (Details). Back: job page "Back to Video analysis"; share link "What is Sendsei?".
   - Right (`.vc-side.end`), in this order: eye, sound (signed-in pages), Share, ⋯. The eye is first on the right and
     never moves. Signed-in pages (job page, climb player) have no i: Details is the first item of ⋯. No event captions ("Release", "Catch", "Foot placed"…) on the video: the events stay
     in `features.events` but nothing draws them.
@@ -285,13 +285,13 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
     sound needs the backend to keep audio there.
   - Share and ⋯ (signed-in pages only; the last two items on the right). The share page has Share only; the demo pages
     have no Share (removed 2026-12-01). The share toast is portaled to `body`.
-- My climbs feed (2026-12-01, `lib/climbFeed.ts`, `ClimbsRoute` in ClimbPlayer.tsx for both `/climbs/:id` and
-  `/jobs/:id`): a climb opened from My climbs is one vertical feed of the user's finished tiles in grid order (newest
+- Video analysis feed (2026-12-01, `lib/climbFeed.ts`, `ClimbsRoute` in ClimbPlayer.tsx for both `/climbs/:id` and
+  `/jobs/:id`): a climb opened from Video analysis is one vertical feed of the user's finished tiles in grid order (newest
   first; every video analyzed or failed; pending and analyzing routes stay out, except the tile it was opened on).
   One video per screen: a route gives its videos in climb order (sends first) with its own "2 of 5" ▲/▼ (▲/▼ stay
   inside the route); swipe, wheel, ↑/↓ and PageUp/PageDown also cross into the next or previous tile (useFeedNav:
   direction lock, wheel gate, rubber band at both ends). The URL follows the video (replace): `/climbs/:id?v=` or
-  `/jobs/:id` for an old single video, so Back is My climbs and a reload stays. Current ± 1 mounted (neighbors
+  `/jobs/:id` for an old single video, so Back is Video analysis and a reload stays. Current ± 1 mounted (neighbors
   preload metadata and show their poster); the one that leaves pauses. `/jobs/:id` for a video in a route, or one
   still analyzing, keeps the job page. Full-screen layout keys on `.climb-player` (Layout only knows `/climbs/`).
 - Upload notes (v1.37, 2026-12-01, `lib/qualityNotes.ts`): the quality check never blocks the analysis. On a ready
@@ -311,7 +311,7 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   tip). Swipes and ‹ › still step tips; scrubber ticks only jump. Vertical drags, the wheel and arrow keys inside the
   list scroll it and never change the clip or climb (`.tips-list` in useFeedNav). On a video box under 210 px wide
   the top icons shrink to 30 px circles (44 px hit areas). The old `/demo` page (not one-screen) has no list.
-- Job page while not ready (and loading/error states) keeps the small `FloatBar` (← My climbs, ⋯) above the status.
+- Job page while not ready (and loading/error states) keeps the small `FloatBar` (← Video analysis, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.
 
@@ -350,9 +350,9 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
 - If the link cannot be copied, the toast shows the link in a read-only field and a "Close" link, and stays open.
 - Job-ready notice (2026-12-01, `ReadyNotice` in Layout, signed in): when a video this tab saw uploading or
   analyzing finishes, the toast says "Your video is ready." / "3 videos are ready." / "A video could not be analyzed."
-  (failed only: `.error`) with View (one video: its place in the climb player or its job page; several: My climbs),
+  (failed only: `.error`) with View (one video: its place in the climb player or its job page; several: Video analysis),
   for 8 s. None when the page already shows that video. When the tab is hidden and the user allowed notifications,
-  a system notification says the same (sensei icon; a tap focuses the tab and opens it). My climbs offers, after a
+  a system notification says the same (sensei icon; a tap focuses the tab and opens it). Video analysis offers, after a
   hand-off, "Notify me when they are ready" (asks permission from the tap; hidden when unsupported, allowed or blocked;
   "We will notify you when your videos are ready." once allowed).
 
@@ -604,13 +604,13 @@ no sign-in).
   server inside `join_waitlist`, for joined and already; the browser does not send it). Dev builds only log, unless `VITE_TRACK=1`. Never send an email, phone or user id.
 - `#/demo` (synthetic stick figure) stays as a dev fixture.
 
-### Add videos (`AddVideo`: My climbs, job page)
+### Add videos (`AddVideo`: Video analysis, job page)
 - "Add videos" (primary `.btn`) opens the file input directly: `accept="video/*" multiple`, no `capture`, no menu of
   ours. iOS then shows its own sheet (Photo Library / Take Video / Choose File); no `accept` value skips it and a
   web page cannot open the library directly, so a menu of ours only added a tap. Android opens its photo/video
   picker; desktop opens the file dialog. Every pick, 1 file included, goes to the group upload (added once,
   `location.state` cleared).
-- The pair matches: same size class as each other (both small in the My climbs title row, both medium in the
+- The pair matches: same size class as each other (both small in the Video analysis title row, both medium in the
   empty card), so the same height, padding and font size. Each has a 16 px leading icon from one set (24 grid,
   1.8 stroke, 6 px gap): "+" on Add videos, a video camera on Record. Only filled (primary) vs outline (ghost)
   differs. On desktop Record is hidden and Add videos keeps its size.
@@ -693,11 +693,11 @@ no sign-in).
     / "Pick a wall angle for Blue V4." (`missingHint`, with the route's live name). Continue is then `.is-blocked` +
     `aria-disabled` (focusable, tappable): a tap scrolls that field to the middle, focuses it and flashes its row
     (`.field-flash`, the Organize `row-flash` ring, 1.6 s). When all is answered, Continue hands the routes to the
-    upload manager and goes to My climbs.
+    upload manager and goes to Video analysis.
 - US spelling "Color" in all UI text; API field names (`hold_color`) and code identifiers (`colour`) are unchanged.
 - Route names as the server gives them: "Blue V4", "Blue" (no grade), "Kilter V5"; a repeat gets " · 2"
   (`routeNames`). Before a color is picked (all of Organize): "Route 1", "Route 2", … in order. Shown live on the route head and on the
-  My climbs upload card. The server makes the real name at finalize (same rule, " · 2" for a repeat
+  Video analysis upload card. The server makes the real name at finalize (same rule, " · 2" for a repeat
   that day in the user's UTC offset), so POST /groups sends `name: null`; the route's tile shows the server's name once
   it is started. bad_hold_color / bad_grade / bad_utc_offset get plain messages.
 - Organize row: a drag handle (see "Drag to reorder"), then a 64x80 thumbnail from 45 % into the clip (not the first frame) with a ▶ badge (`--vc-btn`); it is a
@@ -724,9 +724,9 @@ no sign-in).
   server analysis failure): `.row-problem` "⚠ <reason>" (`--danger`, wraps to full width) + "Remove" (`.link-btn`,
   removes at once, like the duplicate notice); that row hides Attempt | Send and ✕ (it keeps its drag handle). A transient upload
   failure is retried silently, 3 times (2, 5, 15 s apart), then left for the hand-off: the manager retries and the
-  My climbs card shows it. After that (route page, job page) the four words stay: "Uploading N%" → "Analyzing N%"
+  Video analysis card shows it. After that (route page, job page) the four words stay: "Uploading N%" → "Analyzing N%"
   (`jobs.progress`, with the bar) → "✓ Analyzed" / "⚠ Failed" (+ "Retry" for an upload failure when it can help).
-  No pulsing ring anywhere a bar or % shows (the bar is the indicator); the My climbs tile keeps a static ring for
+  No pulsing ring anywhere a bar or % shows (the bar is the indicator); the Video analysis tile keeps a static ring for
   Analyzing (no %). Status rows are read at once when the set of videos changes, then every 1.5 s. ✕ cancels the
   upload and sends
   DELETE /uploads/{id}. Leaving the page cancels uploads not yet attached
@@ -764,7 +764,7 @@ no sign-in).
   `training_consent_job_ids` are not sent). At most 20 videos per upload, all routes together (the daily limit is
   100). Videos past 20 are not added: they show in the "left out" list with "only 20 videos at a time; add it in
   the next upload". Step buttons in both upload flows say "Continue", not "Next"; Continue on Route details hands the routes to
-  the upload manager and goes to My climbs. `target_hint` is always null.
+  the upload manager and goes to Video analysis. `target_hint` is always null.
 - Upload manager (2026-12-01; `lib/uploadRunner.ts`, pure state in `lib/uploadManager.ts`): one per signed-in user,
   mounted above the router (`UploadsProvider`), so uploads survive navigation inside the app. Picked videos start
   uploading at once (as before); leaving the flow without Continue cancels them and deletes their server uploads.
@@ -775,7 +775,7 @@ no sign-in).
   resumes, so the job id stays). Network errors and 5xx: 3 more tries (2, 5, 15 s); a 4xx makes nothing, so the
   card's Retry calls it again. No finalize (the two-call path is gone from the web). The upload id exists only after
   on-device shrinking and POST /uploads, so with more than 2 videos the call waits for a free upload slot.
-  - My climbs, full width above the 3-column grid: one `.pending-card` per pending route, then the normal tile (hidden
+  - Video analysis, full width above the 3-column grid: one `.pending-card` per pending route, then the normal tile (hidden
     while its card shows). Name (one line, ellipsis) and "N videos". After POST /groups the card comes from the server
     rows (so it survives a reload): a route is pending while `climb_groups.submitted_at` is set, `finalized_at` is
     null and a job is still `uploaded`. Per video (`videoState`): uploading = `uploaded` with no `uploaded_at`;
@@ -793,7 +793,7 @@ no sign-in).
     reload or close while any route runs.
 - Organize and Route details rows still read the `uploads` row (polled) so a pose failure shows before Continue.
 - Climb player `/climbs/:groupId?v=:jobId` (2026-11-30; replaces the route list page; old `/groups/:id` links
-  redirect here). A route tile on My climbs opens it. Every video of the climb is one item (a video is never split
+  redirect here). A route tile on Video analysis opens it. Every video of the climb is one item (a video is never split
   into "Attempt 1, Attempt 2"; with `compact` the player has no attempt chips or Full video, and an attempt still
   starts at its trim start). A send plays its whole video (2026-12-01): its trim window comes from fall detection and
   can be a few seconds of a long send, so ResultView ignores it when `result.outcome = 'send'`. Every player
@@ -812,12 +812,12 @@ no sign-in).
   movement, shared as `useFeedNav`): one video per screen; swipe up/down, wheel and ↑/↓ move one video. ▲/▼ (40 px
   `.vc-icon` circles) and "2 of 5" sit over the video's right side, vertically centered (`.climb-steps`); ▲ hides
   on the first video, ▼ on the last (each keeps its place), both on a one-video climb. `?v=` follows the video on
-  screen (replace), so reload and back keep the place; back (←) goes to My climbs. No pills on the player. In the
+  screen (replace), so reload and back keep the place; back (←) goes to Video analysis. No pills on the player. In the
   tip card's place (`.tip-card.vc-note`, under the control row): not analyzed yet = the raw video with the browser's
   controls and "Analyzing 42%" (the same words and bar as elsewhere); Failed = "⚠ reason" and Remove (the delete
   confirmation); a send = "This video contains a send. Scroll down to see your attempts." (the second sentence only when an attempt video is below it) Only the current video and its neighbors are mounted
   (neighbors `preload="metadata"`); a video that leaves the screen pauses; each video's result loads when it comes
-  near. ⋯ (feedback, delete) is per video; deleting moves to the next video, or back to My climbs when none is left.
+  near. ⋯ (feedback, delete) is per video; deleting moves to the next video, or back to Video analysis when none is left.
   Coaching is for attempts only:
   on the job page a send (job `outcome = 'send'`, or `result.outcome = 'send'`) keeps its video and pose but has no
   fall reason, ghost, tips or comparison. Every analyzed video has Share. A job page of a grouped video goes back
@@ -869,7 +869,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   they never disagree. `StatusPill` (route page, job page): no ring (the progress bar beside it is the indicator), ✓ in `--success` for
   Analyzed, ✕ in `--danger` for Failed.
 - Progress bar + percent wherever a video shows Uploading or Analyzing (`ProgressLine`, or the row's own bar):
-  the My climbs upload card (share of bytes), route page cards, job page. Upload % from
+  the Video analysis upload card (share of bytes), route page cards, job page. Upload % from
   tus; analysis % from v1.25 `uploads.progress` / `jobs.progress` (0–100; read with `select('*')` so an older backend
   does not fail). No number yet: an indeterminate sliding bar (static at reduced motion) and the word alone; the job
   page keeps its time estimate until the server reports progress. The estimate's "time left" (`timeLeftText`) is in
@@ -881,7 +881,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Job page before the result: the uploaded original plays (`.original-video`, signed URL to the `videos` bucket,
   native controls, muted), above the stepper; hidden after the 30-day cleanup.
 
-### My climbs (2026-11-30)
+### Video analysis (2026-11-30)
 - One tile per route (`.route-grid`: 3 across on every width, 8 px gap), newest first: the route's first video's
   frame (by capture time), with the route name as a badge on it (2026-12-01, `.tile-badge`): top centre, 5 px down, a
   pill in `--vc-card` with `--vc-fg` 12/16 semibold text, one line, ellipsis at the tile width. No name row under the
@@ -951,7 +951,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   and the last 2 MB (`file.slice`, at most 4 MB read; files of 4 MB or less hashed whole), sent with POST /uploads.
   A `200 duplicate_of` answer (failed jobs and uploads never match) starts no upload. "Already uploaded" is said once per row: the notice's accessible name (no status word in the
   status slot: not "Uploading", not "Waiting"). Until the user decides, the row shows only its thumbnail, time and a `.dup-notice` (`--surface-2`,
-  `--r-card`) in the text column: "You added this on Nov 28 to Blue V4" (only My climbs jobs match, so a route name
+  `--r-card`) in the text column: "You added this on Nov 28 to Blue V4" (only Video analysis jobs match, so a route name
   is expected; the date alone is the fallback), then two real buttons (`.btn.ghost.small` on `--surface`): "Upload
   anyway" (the same request with `allow_duplicate: true`) and "Remove". Attempt | Send, ✕ and Change route are
   hidden on that row. Continue then looks disabled (`.is-blocked`, `aria-disabled`) with "Decide on the videos you
@@ -1233,7 +1233,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
   "Move to next phase" is pinned above the bottom nav (nav height + safe area) once every check is ticked.  The phase view shows no avoid list.
 - First-visit empty states, short and friendly, one CTA, no safety note: Training plan ("Your training plan starts here",
   CTA "Fill in your climbing profile"); Recovery plan ("Hurt something? Tell us what and how it happened…", the text
-  field); My climbs keeps "No climbs yet" with its add-videos CTA.
+  field); Video analysis keeps "No climbs yet" with its add-videos CTA.
 
 ### Follow-up (2026-12-02): flat profile form, reordered "Why this plan fits you"
 - Climbing profile: no section headings or cards per section. One card of fields in order: Weight (with the "cm, kg" / "ft, lb"
@@ -1362,14 +1362,14 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - **Healing bar**: progress = finished phases / phases (no ticks); healed = 100%. Colours run red → orange → amber → green: `--heal-3` is now a yellower green (`#5A8F00` light, `#9CCC65` dark, 3.4:1+ on the card), distinct from the full `--success` green used for healed.
 
 ### Beta badge (2026-12-18)
-- My climbs: a small "Beta" pill (accent text and 1 px accent ring on the card colour, 12 px/600) sits next to the title. It is a button with a 44 × 44 px tap area and `aria-label="About the beta"` (`BetaBadge`).
+- Video analysis: a small "Beta" pill (accent text and 1 px accent ring on the card colour, 12 px/600) sits next to the title. It is a button with a 44 × 44 px tap area and `aria-label="About the beta"` (`BetaBadge`).
 - Tap opens an in-page modal (native `<dialog>`, `modal` style): title "Beta", the text "Our AI coach is still in training and might miss a few things. Don't worry, a real coach will watch your climb and send notes within 24 hours.", and one 44 px "Got it" button. "Got it", Escape and a tap on the backdrop close it. Focus moves to "Got it" on open and back to the badge on close.
 
 ### Training days in few words (2026-12-18)
 - The About you row summary and any other day list use `daysLabel`: all seven → "Every day", Mon–Fri exactly → "Weekdays", Sat + Sun exactly → "Weekends", otherwise the short list ("Mon Wed Fri"). The Plan page shows no training-day list (only the rest days), so only the Profile summary changed.
 
 ## Progressive onboarding (2026-12-18)
-- **Flow** (`lib/unlock.ts`, pure and tested): a new user sees ONLY Profile in the nav (the other tabs are hidden, not greyed) and every other app route sends them to Profile. About you complete (grade, training days, height, weight, sex; equipment does not count) opens Recovery. Showing the Recovery page opens Plan. Showing the Plan page opens My climbs. An unlock is never taken back. An existing user (any training plan, climb or injury, checked once per user and kept) has everything open and sees no animation, dot or nudge. **Server-backed (BE v1.62)**: `GET /onboarding` on load, when the tab shows again and after a profile save; `POST /onboarding/seen {page}` when Recovery or Plan is shown (My climbs has no server mark). The first read of a visit is silent (existing users and unlocks from another device get no poof); an unlock that arrives later in the visit plays once. 409 or a network error on the mark is ignored. If `GET /onboarding` fails, the old local rules apply so nobody is locked out. If that check fails too, the state is unknown and everything stays open (fail open, no animation).
+- **Flow** (`lib/unlock.ts`, pure and tested): a new user sees ONLY Profile in the nav (the other tabs are hidden, not greyed) and every other app route sends them to Profile. About you complete (grade, training days, height, weight, sex; equipment does not count) opens Recovery. Showing the Recovery page opens Plan. Showing the Plan page opens Video analysis. An unlock is never taken back. An existing user (any training plan, climb or injury, checked once per user and kept) has everything open and sees no animation, dot or nudge. **Server-backed (BE v1.62)**: `GET /onboarding` on load, when the tab shows again and after a profile save; `POST /onboarding/seen {page}` when Recovery or Plan is shown (Video analysis has no server mark). The first read of a visit is silent (existing users and unlocks from another device get no poof); an unlock that arrives later in the visit plays once. 409 or a network error on the mark is ignored. If `GET /onboarding` fails, the old local rules apply so nobody is locked out. If that check fails too, the state is unknown and everything stays open (fail open, no animation).
 - **Where**: `UnlockProvider` (state: opened, viewed, animation played; re-read when the tab becomes visible; existing-user count check only as the offline fallback), `RequireUnlocked` (route gate inside `RequireInvite`; waits until the state is known so nobody with data is bounced; showing the page marks it viewed), `BottomNav` (filters tabs).
 - **Unlock moment**: the new nav slot plays a "ninja poof" once per unlock (remembered per user in localStorage): 7 smoke puffs burst out and fade around the slot and the icon pops in, ~700 ms, CSS only. `prefers-reduced-motion`: a 300 ms fade, no puffs. A small accent dot (`.nav-dot`) marks an open tab until its page has been viewed.
 - **Nudges** (`NextNudge`, a 44 px outlined row): Profile → "Next: check your recovery plan" (until Recovery has been viewed); Recovery → "Next: see your training plan"; Plan → "Next: add your first climb".
@@ -1383,3 +1383,15 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Not yet seen against the live backend (v1.63 was not deployed when this was built): checked with unit tests only.
 
 v1.64 (same day): the backend adds the same fields under new names. `kind` (= `week_type`) and `week_in_cycle` (= `week_index`) on each week; `cycle_length` (= `cycle_weeks`) and `cycle_number` on the block. The web reads the new name first and falls back to the v1.63 name, then to `phase` / 8 weeks (`weekKind`, `blockLength`). `cycle_number` is typed but not shown. After week 9 the backend starts the next cycle on rebuild, so a "block is done" card only appears for a stale plan.
+
+### Profile and Plan polish (2026-12-18)
+- Profile: "Estimated boulder grade" shows a big "?" (`.grade-est-hidden`) until every area is tested, then the grade. Below it,
+  `.area-bars`: one row per area (label, grade or "Not tested", bar, chevron to `/account/<area>`); the weakest tested area
+  carries a "Your limiter" tag. The separate Strength section is gone; one line says the benchmarks come from 50K+ climbers.
+- About you: units are a segmented toggle (`.seg` / `.seg-btn.on`) above height and weight. The "Saved" mark sits below the
+  lowest field. Focus moves use `scrollIntoView({block:'nearest'})` so the page does not jump.
+- Plan: the start date is a plain date field (`.plan-start-input`, 16px, 44px tall, saves on a valid change; bounds today-63..+28,
+  snaps to Monday). Week types are coloured stripes (`.block-phase.ph-*`: Train success, Deload warning, Breakthrough
+  purple) with a legend; the % above each bar is the week's load against the highest earlier week (`loadVsPeak`).
+  "Your injuries" lists the skipped exercise names per injury (`excludedByInjury`). Plan actions live inside "Why this plan fits you".
+- "My climbs" is now "Video analysis" in all UI copy (routes and ids still use `climbs`).

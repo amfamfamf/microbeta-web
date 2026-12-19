@@ -408,6 +408,22 @@ export function excludedBullets(excluded: Plan['excluded']): string[] {
   return out
 }
 
+/** Per injury: the exercises this plan leaves out because of it ("Right wrist injury" → ["Hangboard", "Pull-ups"]). Equipment swaps are not here. */
+export function excludedByInjury(excluded: Plan['excluded']): { title: string; exercises: string[] }[] {
+  const out: { title: string; exercises: string[] }[] = []
+  for (const x of excluded) {
+    if (equipmentNeeded(x).length) continue
+    const name = plainName(x.name)
+    for (const i of x.injuries ?? []) {
+      if (!i || !i.title) continue
+      let g = out.find((o) => o.title === i.title)
+      if (!g) out.push((g = { title: i.title, exercises: [] }))
+      if (!g.exercises.includes(name)) g.exercises.push(name)
+    }
+  }
+  return out
+}
+
 /**
  * Why the plan fits this climber, from what the plan and its inputs actually say: the grade and days, the cue
  * categories of the last 30 days of attempts (and whether a session has drills for them), the strength tests, and the

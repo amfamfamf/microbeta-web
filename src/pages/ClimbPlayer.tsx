@@ -16,7 +16,7 @@ import { useJobs } from '../lib/jobs'
 import type { Job } from '../lib/types'
 import { DeleteVideo, JobMore, JobPage } from './JobPage'
 
-const BACK = { to: '/jobs', label: 'Back to My climbs' }
+const BACK = { to: '/jobs', label: 'Back to Video analysis' }
 
 type Entry =
   | { kind: 'result'; data: LoadedResult }
@@ -41,12 +41,12 @@ export function ClimbsRoute() {
 const isFinished = (j: Job) => j.status === 'ready' || j.status === 'failed'
 
 /**
- * My climbs feed (2026-12-01; replaces the one-route player of 2026-11-30): a climb opened from My climbs is a
+ * Video analysis feed (2026-12-01; replaces the one-route player of 2026-11-30): a climb opened from Video analysis is a
  * vertical feed of all the user's finished climbs in grid order (`lib/climbFeed`), one video per screen. A route
  * gives its videos in `climbOrder` (sends first) with its "2 of 5" and ▲/▼; past its last video the next tile comes.
  * Swipe up/down, wheel, ↑/↓ and PageUp/PageDown move one video (useFeedNav). The URL follows the video on screen
  * (replace): `/climbs/:id?v=` for a route, `/jobs/:id` for an old single video, so reload keeps the place and Back
- * goes to My climbs. Only the current video and its neighbors are mounted (neighbors with preload="metadata" and
+ * goes to Video analysis. Only the current video and its neighbors are mounted (neighbors with preload="metadata" and
  * their poster); a video that leaves the screen pauses.
  *
  * `/jobs/:id` opens the feed for an old single video that is analyzed or failed; any other job (in a route, or still

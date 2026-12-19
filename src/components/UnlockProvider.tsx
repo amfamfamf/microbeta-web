@@ -139,7 +139,7 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
   const unlocked = useMemo(() => computeUnlocked({ aboutDone: false, seen: local.seen, legacy, stored: local.stored }), [local.seen, local.stored, legacy])
   const markSeen = useCallback(
     (k: Gated) => {
-      // My climbs has no server mark, and without the server the page view is kept here.
+      // Video analysis has no server mark, and without the server the page view is kept here.
       if (k === 'climbs' || mode.current !== 'server') {
         commit((l) => (l.seen[k] ? l : { ...l, seen: { ...l.seen, [k]: true } }))
         return

@@ -288,7 +288,7 @@ const introSvg = (p: string) => {
 }
 
 /**
- * My climbs empty card: the sensei slips off the wall, lands on the crash pad, sees stars, waves, and stops on a rest
+ * Video analysis empty card: the sensei slips off the wall, lands on the crash pad, sees stars, waves, and stops on a rest
  * frame (FALL_END). It plays once on mount and again from t=0 each time `replayKey` changes. With reduced motion it
  * shows the rest frame only. Inline SVG; colors come from the --ss-* tokens.
  */

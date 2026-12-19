@@ -15,7 +15,7 @@ import { useTiles, type Tile } from '../lib/thumbs'
 import { groupPending } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
 
-/** My climbs: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
+/** Video analysis: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
 export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
@@ -39,7 +39,7 @@ export function Jobs() {
   const empty = jobs?.length === 0 && !handedOver
   const fall = useFallReplay(FALL_END * 1000)
   useEffect(() => {
-    document.title = 'My climbs · Sendsei'
+    document.title = 'Video analysis · Sendsei'
     return () => {
       document.title = 'Sendsei'
     }
@@ -49,7 +49,7 @@ export function Jobs() {
     <div className="stack">
       <div className="row between">
         <div className="title-with-badge">
-          <h1>My climbs</h1>
+          <h1>Video analysis</h1>
           <BetaBadge />
         </div>
         {(error || (jobs && !empty)) && <AddVideo size="small" />}

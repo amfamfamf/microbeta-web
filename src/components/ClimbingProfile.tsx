@@ -19,6 +19,7 @@ import { startUnits, unitsKey } from '../lib/units'
 export const SAVE_DELAY_MS = 300
 
 /** What the plan adds for a weak area (BE gap exercises). Power and power endurance add nothing yet, so we promise nothing. */
+const BAR_LABEL: Record<TestArea, string> = { general: 'Pulling', max: 'Fingers', power: 'Power', power_endurance: 'Endurance' }
 const LIMITER_PLAN: Partial<Record<TestArea, string>> = {
   general: 'weighted pull-ups and lock-offs',
   max: 'hangboard work',
@@ -77,7 +78,7 @@ export function ClimbingProfile({
     if (!vv) return
     const fix = () => {
       const el = document.activeElement
-      if ((el instanceof HTMLInputElement && el.type !== 'range') || el instanceof HTMLSelectElement) el.scrollIntoView({ block: 'center' })
+      if ((el instanceof HTMLInputElement && el.type !== 'range') || el instanceof HTMLSelectElement) el.scrollIntoView({ block: 'nearest' })
     }
     vv.addEventListener('resize', fix)
     return () => vv.removeEventListener('resize', fix)
@@ -258,23 +259,22 @@ export function ClimbingProfile({
     void saver.current!.flush()
   }
   const setTest = (field: keyof ProfileForm['tests'], v: string) => edit({ tests: { ...formRef.current!.tests, [field]: v } })
-  // Keyboard: a focused field scrolls to the middle of the screen once the keyboard is up, and again when the visible area resizes.
+  // Keyboard: a focused field scrolls only as far as needed to stay visible (block 'nearest'): moving to the next field never jumps the page.
   const onFocusField = (e: FocusEvent<HTMLElement>) => {
     const t = e.target
     if ((t instanceof HTMLInputElement && t.type !== 'range') || t instanceof HTMLSelectElement) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      window.setTimeout(() => t.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }), 300)
+      window.setTimeout(() => t.scrollIntoView({ block: 'nearest', behavior: 'auto' }), 300)
     }
   }
   const imperial = form.units === 'imperial'
   const ready = !!form.grade || !!form.days
   const estimate = score?.grade_estimate ?? null
-  const areaGrade = (area: string) => estimate?.areas.find((x) => x.area === area)?.grade ?? null
   // Under About you: what is missing (the plan needs a grade or days; weight scores the lifts).
   const aboutNote = !ready ? 'Add your grade or days a week to get a training plan.' : !form.weight.trim() ? 'Add your weight to score your lifts.' : null
   const row = toRow(form).row
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
+  const allRated = !!estimate && estimate.areas.length >= TEST_AREAS.length
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
   const sect: 'about' | TestArea | null = section === 'about' ? 'about' : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
@@ -291,17 +291,9 @@ export function ClimbingProfile({
               <span className="back-arrow" aria-hidden />
             </button>
             <h1 className="section-title">{sect === 'about' ? 'About you' : areaLabel}</h1>
-            <SaveMark status={status} show />
           </header>
           {sect === 'about' ? (
             <section className="card profile-section about" aria-label="About you">
-              <div className="units" role="radiogroup" aria-label="Units">
-                {(['metric', 'imperial'] as const).map((u) => (
-                  <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'chip' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
-                    {u === 'metric' ? 'cm, kg' : 'ft, lb'}
-                  </button>
-                ))}
-              </div>
       <div className="about-body" id="about-body">
         <p className="muted small">
           This helps us personalize your estimated boulder grade and training plan. For example, taller climbers need up to 4% less finger strength for the same grade, and female climbers have their own targets.
@@ -331,6 +323,13 @@ export function ClimbingProfile({
             onChange={(n) => edit({ days: String(n) })}
           />
         )}
+        <div className="units seg" role="radiogroup" aria-label="Units">
+          {(['metric', 'imperial'] as const).map((u) => (
+            <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'seg-btn' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
+              {u === 'metric' ? 'cm, kg' : 'ft, lb'}
+            </button>
+          ))}
+        </div>
         <div className="profile-body-row">
           {imperial ? (
             <Field label="Height">
@@ -367,6 +366,7 @@ export function ClimbingProfile({
               </ul>
             </section>
           )}
+          <SaveMark status={status} show />
         </>
       ) : (
         <>
@@ -374,7 +374,7 @@ export function ClimbingProfile({
             Next: check your recovery plan
           </NextNudge>
       <section className="card profile-hero" aria-label="Estimated boulder grade">
-        {estimate ? (
+        {allRated && estimate ? (
           <>
             <span className="grade-est-value">{gradeLabel(estimate.grade)}</span>
             <span className="grade-est-text">
@@ -384,9 +384,7 @@ export function ClimbingProfile({
                   Limiter: {gradeLabel(limiter.grade)} {limiterLabel.toLowerCase()}.
                   {LIMITER_PLAN[limiter.area] ? ` We'll add ${LIMITER_PLAN[limiter.area]} to your training plan.` : ''}
                 </span>
-              ) : (
-                <span className="muted small">Test another area to find your limiter.</span>
-              )}
+              ) : null}
             </span>
           </>
         ) : scoreWait ? (
@@ -398,22 +396,47 @@ export function ClimbingProfile({
             </span>
           </span>
         ) : (
-          <span className="grade-est-text">
-            <strong>Estimated boulder grade</strong>
-            <span className="muted small">Test an area below to see it.</span>
-          </span>
+          <>
+            <span className="grade-est-value grade-est-hidden" aria-hidden>
+              ?
+            </span>
+            <span className="grade-est-text">
+              <strong>Estimated boulder grade</strong>
+              <span className="muted small">Test every area below to reveal it.</span>
+            </span>
+          </>
         )}
+      </section>
+
+      <section className="card area-bars" aria-label="Strength by area">
+        <ul className="area-bar-list">
+          {TEST_AREAS.map(({ area }) => {
+            const label = BAR_LABEL[area]
+            const a = estimate?.areas.find((x) => x.area === area)
+            const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
+            const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0
+            return (
+              <li key={area}>
+                <Link className="area-bar-row" to={`/account/${area}`}>
+                  <span className="area-bar-top">
+                    <span className="area-bar-label">{label}</span>
+                    {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
+                    <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : scoreWait && entered ? '' : entered ? 'Entered' : 'Not tested'}</span>
+                    <span className="area-chev row-chev" aria-hidden />
+                  </span>
+                  <span className="area-bar-track" aria-hidden>
+                    <span className="area-bar-fill" style={{ width: `${Math.round(fill * 100)}%` }} />
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
       </section>
 
           <nav className="card profile-index" aria-label="Profile sections">
             <ProfileRow to="/account/about" title="About you" summary={aboutSummary(form, TRAIN_DAYS_ON, EQUIPMENT_ON)} missing={missing.includes('about')} />
-            <h2 className="index-group">Strength</h2>
-            <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
-            {TEST_AREAS.map(({ area, label }) => {
-              const grade = areaGrade(area)
-              const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
-              return <ProfileRow key={area} to={`/account/${area}`} title={label} summary={grade ? gradeLabel(grade) : scoreWait && entered ? null : entered ? 'Entered' : 'Not tested'} missing={missing.includes(area)} rated={!!grade} />
-            })}
           </nav>
         </>
       )}

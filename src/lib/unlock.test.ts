@@ -6,7 +6,7 @@ import { emptyLocal, loadLocal, saveLocal } from './unlockStore.ts'
 
 const base = { aboutDone: false, seen: noFlags(), legacy: false, stored: noFlags() }
 
-test('a new user: nothing open; About you opens Recovery; viewing Recovery opens Plan; viewing Plan opens My climbs', () => {
+test('a new user: nothing open; About you opens Recovery; viewing Recovery opens Plan; viewing Plan opens Video analysis', () => {
   assert.deepEqual(computeUnlocked(base), { recovery: false, plan: false, climbs: false })
   assert.deepEqual(computeUnlocked({ ...base, aboutDone: true }), { recovery: true, plan: false, climbs: false })
   // Viewing a page that is still locked changes nothing.

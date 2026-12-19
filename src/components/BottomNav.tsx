@@ -36,7 +36,7 @@ const ICONS: Record<TabId, () => React.JSX.Element> = {
 }
 
 /**
- * Signed-in navigation (2026-12-01): My climbs, Training plan, Recovery, Account (`lib/nav`). Phones and tablets: fixed
+ * Signed-in navigation (2026-12-01): Video analysis, Training plan, Recovery, Account (`lib/nav`). Phones and tablets: fixed
  * to the bottom, icon-only tabs (each tab's name is its aria-label and tooltip). From 1024 px (`RAIL_MIN`): a left rail
  * with icons and labels (CSS). The active tab gets aria-current="page".
  */

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, LIGHTER_NOTE, loadChanges, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, LIGHTER_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 9, cycle_weeks: 9, started_on: '2026-12-14' } // a Monday, 9-week cycle (v1.63)
@@ -93,6 +93,11 @@ test('load change vs the previous week; green up to +10%, pink above; week 1 has
   assert.equal(changeIsHigh(10), false)
   assert.equal(changeIsHigh(11), true)
   assert.equal(changeIsHigh(-30), false)
+})
+
+test('loadVsPeak: each week against the highest EARLIER week', () => {
+  assert.deepEqual(loadVsPeak([{ load: 10 }, { load: 12 }, { load: 6 }, { load: 12 }, { load: 15 }]), [null, 20, -50, 0, 25])
+  assert.deepEqual(loadVsPeak([{ load: 0 }, { load: 5 }]), [null, null])
 })
 
 test('weekStartLabel: the Monday of each week, from block.started_on', () => {

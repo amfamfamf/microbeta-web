@@ -58,7 +58,7 @@ export function JobMore({
   buttonClass?: string
   /** The result's tips and their ratings; absent before the result is loaded. */
   tips?: { cues: Cue[]; feedback: FeedbackApi }
-  /** After the delete (default: go to My climbs). */
+  /** After the delete (default: go to Video analysis). */
   onDeleted?: () => void
   /** The loaded result, for "Share as image"; absent before the result is loaded. */
   card?: LoadedResult
@@ -124,7 +124,7 @@ function JobHeader({ job }: { job: Job }) {
   return (
     <>
       <h1 className="sr-only">Video from {when(job.created_at)}</h1>
-      <FloatBar back={{ to: '/jobs', label: 'Back to My climbs' }}>
+      <FloatBar back={{ to: '/jobs', label: 'Back to Video analysis' }}>
         <JobMore job={job} />
       </FloatBar>
       <p className="row small muted">
@@ -286,7 +286,7 @@ function AnalysisProgress({ since, durationS, actual }: { since: string; duratio
       </div>
       <p className="muted small">
         {actual != null ? '' : timeLeftText(left) ? `${timeLeftText(left)}. ` : 'Almost done — a long clip can take a bit more. '}You can leave this page; the
-        result shows up in “My climbs”.
+        result shows up in “Video analysis”.
       </p>
     </div>
   )
@@ -334,7 +334,7 @@ function ReadyResult({ job }: { job: Job }) {
         poster={data.posterUrl}
         fill
         filmingNotes={qualityNotes(job.quality)}
-        back={job.group_id ? { to: `/climbs/${job.group_id}?v=${job.id}`, label: 'Back to the climb' } : { to: '/jobs', label: 'Back to My climbs' }}
+        back={job.group_id ? { to: `/climbs/${job.group_id}?v=${job.id}`, label: 'Back to the climb' } : { to: '/jobs', label: 'Back to Video analysis' }}
         sound
         actions={(d) => (
           <>
