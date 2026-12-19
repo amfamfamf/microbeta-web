@@ -410,7 +410,7 @@ function Describe({
         if (ok && !busy) (clearing ? onClear : onContinue)(text)
       }}
     >
-      <div className="card stack rec-describe-card">
+      <div className={onClose ? 'stack rec-describe-card' : 'card stack rec-describe-card'}>
         <label className="rec-describe-label" htmlFor={id}>
           {has ? 'Your injuries, in your words' : 'Tell us about your injury'}
         </label>

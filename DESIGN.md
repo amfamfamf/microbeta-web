@@ -1443,3 +1443,8 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 - The injury title (body part) is no longer shown in the card: the pill at the top already names it. The `h2` stays as `.sr-only` for `aria-labelledby`.
 - No divider lines around the disclaimer or above "Give feedback"; spacing only (16 px above the disclaimer, 8 px above the button). Disclaimer text is unchanged.
 - Onboarding About you facts use only formula numbers: women's V6 targets are ~5% (finger) and ~7% (pull-up) lower, and the height factor is 1% per 5 cm shorter, max 4%. Sources: backend `strength.py` (SCORE_TARGETS, SCORE_TARGETS_FEMALE), `plan_rules.py` (`height_factor`), CONTRACT v1.53. Both terms apply only to the finger and pull-up 1RM tests. `/start` needs sign-in, so it has no Log in link; the homepage keeps its own.
+
+## Strength data page and one-frame Edit injuries sheet (2026-12-18)
+- Profile grade card CTA ("Add strength data" / "Edit strength data") opens `/account/strength`, titled "Strength data": all strength fields in one page, one `.card.profile-section` per area (H2 `.flow-area`, then the test rows). The bar rows on the card are no longer links. Per-area routes `/account/<area>` still work.
+- Edit injuries sheet: the sheet is the only frame. The form inside is bare (`.stack`, no `.card`); inline on the Recovery page it keeps the card. Sheet panel scrolls (`max-height: 90svh; overflow-y: auto`) so the keyboard cannot push the buttons off screen; textarea min-height 128px.
+- Recovery "Daily recovery exercises" text comes from the backend plan (`phases[].prevention`); the web does not write it.

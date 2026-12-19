@@ -1714,7 +1714,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .rec-title-row h1 { margin: 0; min-width: 0; }
 .rec-edit-btn { flex: none; }
-.rec-edit-sheet .rec-describe-card { padding: 0; background: none; box-shadow: none; }
+/* In the sheet the form is bare (the sheet is the one frame); inline it is a card. Scrolls when the keyboard shrinks the viewport. */
+.rec-edit-sheet .sheet-panel { max-height: 90svh; overflow-y: auto; }
+.rec-edit-sheet .rec-text { min-height: 128px; }
 .rec-phase-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 
 /* Why this plan fits you: light CTAs under an item. */

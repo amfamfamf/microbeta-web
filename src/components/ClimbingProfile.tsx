@@ -277,10 +277,9 @@ export function ClimbingProfile({
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
   const allRated = !!estimate && estimate.areas.length >= TEST_AREAS.length
-  const editArea = TEST_AREAS.find(({ area }) => !estimate?.areas.some((x) => x.area === area))?.area ?? limiter?.area ?? TEST_AREAS[0].area
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
-  const sect: 'about' | TestArea | null = section === 'about' ? 'about' : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
+  const sect: 'about' | 'strength' | TestArea | null = section === 'about' || section === 'strength' ? section : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
   if (section && !sect) return <Navigate to="/account" replace />
   const missing = emptySections(form, TRAIN_DAYS_ON)
   const areaLabel = TEST_AREAS.find((x) => x.area === sect)?.label
@@ -390,24 +389,25 @@ export function ClimbingProfile({
   )
   const anyUntested = TEST_AREAS.some(({ area }) => !estimate?.areas.some((x) => x.area === area))
 
+  /** Every strength input, grouped by area: the onboarding step and the Strength data page. */
+  const strengthSections = TEST_AREAS.map((a) => (
+    <section key={a.area} className="card profile-section" aria-label={a.label}>
+      <h2 className="flow-area">{a.label}</h2>
+      <ul className="strength-list area-body">
+        {TESTS.filter((t) => t.area === a.area).map((t) => (
+          <li key={t.field} className="strength-row">
+            <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit({ fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
   if (flow === 'hidden') return null
   if (flow) {
     return (
       <div className="stack profile-page flow-body" onBlur={onBlur} onFocusCapture={onFocusField}>
         {flow === 'about' && <section className="card profile-section about" aria-label="About you">{aboutFields}</section>}
-        {flow === 'strengths' &&
-          TEST_AREAS.map((a) => (
-            <section key={a.area} className="card profile-section" aria-label={a.label}>
-              <h2 className="flow-area">{a.label}</h2>
-              <ul className="strength-list area-body">
-                {TESTS.filter((t) => t.area === a.area).map((t) => (
-                  <li key={t.field} className="strength-row">
-                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit({ fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+        {flow === 'strengths' && strengthSections}
         {flow === 'payoff' && (
           <>
             {heroCard}
@@ -455,7 +455,7 @@ export function ClimbingProfile({
             <button type="button" className="back-btn" aria-label="Back" onClick={goBack}>
               <span className="back-arrow" aria-hidden />
             </button>
-            <h1 className="section-title">{sect === 'about' ? 'About you' : areaLabel}</h1>
+            <h1 className="section-title">{sect === 'about' ? 'About you' : sect === 'strength' ? 'Strength data' : areaLabel}</h1>
           </header>
           {sect === 'about' ? (
             <section className="card profile-section about" aria-label="About you">
@@ -464,6 +464,8 @@ export function ClimbingProfile({
         </p>
       {aboutFields}
             </section>
+          ) : sect === 'strength' ? (
+            strengthSections
           ) : (
             <section className="card profile-section" aria-label={areaLabel}>
               <ul className="strength-list area-body">
@@ -489,7 +491,7 @@ export function ClimbingProfile({
             const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0.04
             return (
               <li key={area}>
-                <Link className="area-bar-row" to={`/account/${area}`}>
+                <div className="area-bar-row">
                   <span className="area-bar-top">
                     <span className="area-bar-label">{label}</span>
                     {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
@@ -498,13 +500,13 @@ export function ClimbingProfile({
                   <span className="area-bar-track" aria-hidden>
                     <span className={'area-bar-fill' + (a ? '' : ' untested')} style={{ width: `${Math.round(fill * 100)}%` }} />
                   </span>
-                </Link>
+                </div>
               </li>
             )
           })}
         </ul>
         <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
-        <Link className="btn ghost area-edit-cta" to={`/account/${editArea}`}>
+        <Link className="btn ghost area-edit-cta" to="/account/strength">
           {anyUntested ? 'Add strength data' : 'Edit strength data'}
         </Link>
       </section>
