@@ -1717,6 +1717,22 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 /* In the sheet the form is bare (the sheet is the one frame); inline it is a card. Scrolls when the keyboard shrinks the viewport. */
 .rec-edit-sheet .sheet-panel { max-height: 90svh; overflow-y: auto; }
 .rec-edit-sheet .rec-text { min-height: 128px; }
+/* Phase change slides sideways (2026-12-19): next = in from the right, back = in from the left. None under reduced motion. */
+.rec-slide { display: flex; flex-direction: column; gap: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-slide.next { animation: rec-in-next var(--motion-base) var(--ease-standard); }
+  .rec-slide.prev { animation: rec-in-prev var(--motion-base) var(--ease-standard); }
+}
+@keyframes rec-in-next { from { opacity: 0; transform: translateX(24px); } }
+@keyframes rec-in-prev { from { opacity: 0; transform: translateX(-24px); } }
+.rec-details > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  min-height: 44px; font: 600 14px/18px var(--font-ui); color: var(--text-muted);
+}
+.rec-details > summary::-webkit-details-marker { display: none; }
+.rec-details > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rec-details[open] > summary .rec-details-chev { transform: rotate(-135deg); margin-bottom: -3px; }
+@media (prefers-reduced-motion: reduce) { .rec-details-chev { transition: none; } }
 .rec-phase-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 
 /* Why this plan fits you: light CTAs under an item. */

@@ -764,6 +764,14 @@ function InjuryCard({
     if (to !== null) move(to)
   }
 
+  // Slide direction: which way the shown phase moved since the last render (null until the first change, so no slide on load).
+  const viewNow = plan ? viewOf(plan, picked) : null
+  const shownNow = plan && viewNow && viewNow.kind !== 'red_flag' ? (viewNow.kind === 'done' ? plan.plan.phases.length : viewNow.index) : null
+  const [track, setTrack] = useState<{ shown: number | null; dir: 'next' | 'prev' | null }>({ shown: shownNow, dir: null })
+  if (shownNow !== track.shown) {
+    setTrack({ shown: shownNow, dir: shownNow !== null && track.shown !== null ? (shownNow > track.shown ? 'next' : 'prev') : null })
+  }
+
   let body: ReactNode
   if (!plan) {
     body = (
@@ -817,6 +825,7 @@ function InjuryCard({
               </button>
             </p>
           )}
+          <div key={shown} className={'rec-slide' + (track.dir ? ` ${track.dir}` : '')}>
           {view.kind === 'done' ? (
             <div className="rec-phase">
               <h3>Recovered</h3>
@@ -828,6 +837,7 @@ function InjuryCard({
           ) : (
             <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} onMove={move} onHeal={() => setConfirmHeal(true)} />
           )}
+          </div>
         </>
       )
     }
@@ -895,33 +905,40 @@ function PhaseView({
 }) {
   const p = plan.plan.phases[index]
   const last = index === plan.plan.phases.length - 1
+  const actions = !readOnly && (
+    <div className="rec-actions rec-phase-nav">
+      {canGoBack(plan) && (
+        <button type="button" className="btn ghost" onClick={() => onMove(plan.phase_index - 1)}>
+          Back
+        </button>
+      )}
+      {last ? (
+        <button type="button" className="btn" onClick={onHeal}>
+          Mark healed
+        </button>
+      ) : (
+        <button type="button" className="btn" onClick={() => onMove(plan.phase_index + 1)}>
+          Next phase
+        </button>
+      )}
+    </div>
+  )
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
+      {actions}
       <div className="rec-cols">
         <List title="Daily recovery exercises" items={p.prevention} />
       </div>
       {p.checks.length > 0 && (
-        <div className="rec-cols">
-          <List title="Before moving to next phase" items={p.checks} />
-        </div>
-      )}
-      {!readOnly && (
-        <div className="rec-actions rec-phase-nav">
-          {canGoBack(plan) && (
-            <button type="button" className="btn ghost" onClick={() => onMove(plan.phase_index - 1)}>
-              Back
-            </button>
-          )}
-          {last ? (
-            <button type="button" className="btn" onClick={onHeal}>
-              Mark healed
-            </button>
-          ) : (
-            <button type="button" className="btn" onClick={() => onMove(plan.phase_index + 1)}>
-              Next phase
-            </button>
-          )}
-        </div>
+        <details className="rec-details" open={!readOnly}>
+          <summary>
+            Details
+            <span className="area-chev rec-details-chev" aria-hidden />
+          </summary>
+          <div className="rec-cols">
+            <List title="Before moving to next phase" items={p.checks} />
+          </div>
+        </details>
       )}
     </div>
   )
