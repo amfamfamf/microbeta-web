@@ -1448,3 +1448,11 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 - Profile grade card CTA ("Add strength data" / "Edit strength data") opens `/account/strength`, titled "Strength data": all strength fields in one page, one `.card.profile-section` per area (H2 `.flow-area`, then the test rows). The bar rows on the card are no longer links. Per-area routes `/account/<area>` still work.
 - Edit injuries sheet: the sheet is the only frame. The form inside is bare (`.stack`, no `.card`); inline on the Recovery page it keeps the card. Sheet panel scrolls (`max-height: 90svh; overflow-y: auto`) so the keyboard cannot push the buttons off screen; textarea min-height 128px.
 - Recovery "Daily recovery exercises" text comes from the backend plan (`phases[].prevention`); the web does not write it.
+
+## Design review pass (2026-12-19)
+- Recovery: phase actions (Back / Next phase / Mark healed) sit directly under the phase switcher, above the "Daily recovery exercises" list. The phase body is wrapped in `.rec-slide`; changing phase slides it in from the right (next) or left (previous), 24px + fade, `--motion-base`; none on first load and none under `prefers-reduced-motion: reduce`. The checks list ("Before moving to next phase") sits in `.rec-details` ("Details" summary, 44px, chevron, open by default unless read-only).
+- Recovery keeps each injury's phase across an injury edit (`carryPhase`: same title + side, else same area + side; each old phase used once; Done stays Done).
+- Training plan legend: one compact wrapped row (week types, then load colours), then one muted caption.
+- Profile: one section-title style (`.flow-area`, grade card title, row title: 16/24 600) and one muted caption style (14/20, no margin; 12px section gap). About you: one-line intro plus a "Why we ask" `.rec-details` disclosure.
+- Drill sheets: 3 steps + key cue first; a "More" disclosure holds step 4 and the common mistake.
+- Start: helper text trimmed to one line.

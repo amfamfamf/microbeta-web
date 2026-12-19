@@ -596,7 +596,7 @@ function DrillSheet({ drill, note, onClose }: { drill: Drill; note: string; onCl
     <Sheet title={drill.name} className="drill-sheet" onClose={onClose}>
       {note && <p className="drill-for-you">{note}</p>}
       <ol className="drill-steps">
-        {drill.steps.slice(0, 4).map((t, i) => (
+        {drill.steps.slice(0, 3).map((t, i) => (
           <li key={i}>{t}</li>
         ))}
       </ol>
@@ -606,11 +606,23 @@ function DrillSheet({ drill, note, onClose }: { drill: Drill; note: string; onCl
           {drill.cue}
         </p>
       )}
-      {drill.mistake && (
-        <p className="drill-note">
-          <strong>Common mistake</strong>
-          {drill.mistake}
-        </p>
+      {(drill.mistake || drill.steps.length > 3) && (
+        <details className="rec-details drill-more">
+          <summary>More<span className="area-chev rec-details-chev" aria-hidden /></summary>
+          {drill.steps.length > 3 && (
+            <ol className="drill-steps" start={4}>
+              {drill.steps.slice(3, 4).map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ol>
+          )}
+          {drill.mistake && (
+            <p className="drill-note">
+              <strong>Common mistake</strong>
+              {drill.mistake}
+            </p>
+          )}
+        </details>
       )}
       {drill.video_url && (
         <a className="btn wide" href={drill.video_url} target="_blank" rel="noopener noreferrer">

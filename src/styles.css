@@ -2150,3 +2150,5 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .flow-area, .grade-est-text > strong, .profile-row-title { font: 600 16px/24px var(--font-ui); letter-spacing: normal; }
 .profile-section > .muted.small, .index-note, .about-intro { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
 .about-why > p { margin: 0; padding-bottom: 8px; }
+.drill-more { display: flex; flex-direction: column; gap: 8px; }
+.drill-more[open] > summary { margin-bottom: 8px; }

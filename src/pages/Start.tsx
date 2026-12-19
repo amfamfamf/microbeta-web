@@ -112,7 +112,7 @@ export function Start() {
               </li>
             ))}
           </ul>
-          <p className="muted small">You may pull like a V7 climber and still have the finger strength of a V4. Your plan trains the weakest one.</p>
+          <p className="muted small">Your plan trains the weakest one.</p>
         </Screen>
       )
       break
@@ -200,7 +200,7 @@ export function Start() {
         />
       )}
       {step === 'payoff' && strengthsSkipped(state) && (
-        <p className="muted small">You skipped the strength numbers, so we can’t estimate your grade yet. Add them any time in Profile.</p>
+        <p className="muted small">No grade estimate yet. Add strength numbers in Profile.</p>
       )}
       {profileActions && <div className="flow-actions">{profileActions}</div>}
     </div>
