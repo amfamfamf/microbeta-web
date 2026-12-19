@@ -277,6 +277,7 @@ export function ClimbingProfile({
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
   const allRated = !!estimate && estimate.areas.length >= TEST_AREAS.length
+  const editArea = TEST_AREAS.find(({ area }) => !estimate?.areas.some((x) => x.area === area))?.area ?? limiter?.area ?? TEST_AREAS[0].area
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
   const sect: 'about' | TestArea | null = section === 'about' ? 'about' : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
@@ -311,13 +312,7 @@ export function ClimbingProfile({
             onChange={(n) => edit({ days: String(n) })}
           />
         )}
-        <div className="units seg" role="radiogroup" aria-label="Units">
-          {(['metric', 'imperial'] as const).map((u) => (
-            <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'seg-btn' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
-              {u === 'metric' ? 'cm, kg' : 'ft, lb'}
-            </button>
-          ))}
-        </div>
+        <Pick label="Sex" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
         <div className="profile-body-row">
           {imperial ? (
             <Field label="Height">
@@ -339,7 +334,13 @@ export function ClimbingProfile({
           )}
           <Num label="Weight" unit={imperial ? 'lb' : 'kg'} value={form.weight} onChange={(v) => edit({ weight: v })} whole />
         </div>
-        <Pick label="Sex" value={form.sex} onChange={(v) => edit({ sex: v === 'male' || v === 'female' ? v : '' })} options={[['', 'Not set'], ['male', 'Male'], ['female', 'Female']]} />
+        <div className="units seg" role="radiogroup" aria-label="Units">
+          {(['metric', 'imperial'] as const).map((u) => (
+            <button key={u} type="button" role="radio" aria-checked={form.units === u} className={'seg-btn' + (form.units === u ? ' on' : '')} onClick={() => setUnits(u)}>
+              {u === 'metric' ? 'cm, kg' : 'ft, lb'}
+            </button>
+          ))}
+        </div>
         {aboutNote && <p className="muted small">{aboutNote}</p>}
       </div>
   )
@@ -411,10 +412,10 @@ export function ClimbingProfile({
                       <span className="area-bar-top">
                         <span className="area-bar-label">{BAR_LABEL[area]}</span>
                         {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
-                        <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : scoreWait ? '' : 'Not tested'}</span>
+                        <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : ''}</span>
                       </span>
                       <span className="area-bar-track" aria-hidden>
-                        <span className="area-bar-fill" style={{ width: `${Math.round(fill * 100)}%` }} />
+                        <span className={'area-bar-fill' + (a ? '' : ' untested')} style={{ width: `${Math.round(fill * 100)}%` }} />
                       </span>
                     </li>
                   )
@@ -477,18 +478,17 @@ export function ClimbingProfile({
             const label = BAR_LABEL[area]
             const a = estimate?.areas.find((x) => x.area === area)
             const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
-            const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0
+            const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0.04
             return (
               <li key={area}>
                 <Link className="area-bar-row" to={`/account/${area}`}>
                   <span className="area-bar-top">
                     <span className="area-bar-label">{label}</span>
                     {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
-                    <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : scoreWait && entered ? '' : entered ? 'Entered' : 'Not tested'}</span>
-                    <span className="area-chev row-chev" aria-hidden />
+                    <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : entered && !scoreWait ? 'Entered' : ''}</span>
                   </span>
                   <span className="area-bar-track" aria-hidden>
-                    <span className="area-bar-fill" style={{ width: `${Math.round(fill * 100)}%` }} />
+                    <span className={'area-bar-fill' + (a ? '' : ' untested')} style={{ width: `${Math.round(fill * 100)}%` }} />
                   </span>
                 </Link>
               </li>
@@ -496,6 +496,9 @@ export function ClimbingProfile({
           })}
         </ul>
         <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
+        <Link className="btn ghost area-edit-cta" to={`/account/${editArea}`}>
+          Edit strength
+        </Link>
       </section>
 
           <nav className="card profile-index" aria-label="Profile sections">

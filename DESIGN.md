@@ -1394,14 +1394,17 @@ v1.64 (same day): the backend adds the same fields under new names. `kind` (= `w
 ## Homepage polish (2026-12-18)
 - No "Get the app" under the hero video. The hero is headline + video only; the one CTA row is at the page bottom, plus the buttons in the header.
 - "Log in" is always visible, in the header (`TopbarAuth`) and in the bottom CTA (`GetAppCta`). Phone or tablet in a browser tab: Log in (ghost) + primary "Get the app". Desktop: Log in + QR "Get the app". Installed app: Log in. Targets are 44 px or more. The bottom block (heading and button row) is centered. Log in is never disabled or dimmed: it is not turned off when sign-in is not set up (a tap shows the error) and not while it opens Google (a second tap is ignored).
-- Header: a SOLID `var(--bg)` fill on the dark homepage (no blur, no divider line), so logo and buttons stay readable when content scrolls under it. The feed keeps its own header rule.
+- Header: a SOLID `var(--home-slate)` fill on the dark homepage, the same blue as the top of the page gradient so header and hero are continuous (no blur, no divider line), so logo and buttons stay readable when content scrolls under it. The feed keeps its own header rule.
 - Scroll-snap: `:root[data-home="dark"]:has(.home-app)` has `scroll-snap-type: y proximity` (the page scrolls on the document). `.home-hero` and `.home-snap` (the carousel wrapper) snap with `scroll-snap-align: start`; `scroll-padding-top: 72px + safe area` keeps a snapped section out from under the header. `proximity` never traps the scroll. Only with `prefers-reduced-motion: no-preference`. The carousel's own horizontal snap is unchanged.
 
 ### Profile and Plan polish (2026-12-18)
 - Profile: "Estimated boulder grade" shows a big "?" (`.grade-est-hidden`) until every area is tested, then the grade. Below it,
-  `.area-bars`: one row per area (label, grade or "Not tested", bar, chevron to `/account/<area>`); the weakest tested area
-  carries a "Your limiter" tag. The separate Strength section is gone; one line says the benchmarks come from 50K+ climbers.
-- About you: units are a segmented toggle (`.seg` / `.seg-btn.on`) above height and weight. The "Saved" mark sits below the
+  `.area-bars` is ONE card: a row per area (label, V-grade on the right when tested, no "Not tested" text, no chevron; the row
+  still links to `/account/<area>`), the 50K+ climbers note, and an "Edit strength" button (`.area-edit-cta`, 44 px, goes to the
+  first untested area, else the limiter, else Pulling). Every row has a bar: an outlined track (`--edge`) across the full width;
+  the fill is the area's grade level (`(score+1)/8`, min 4%). Untested: a gray stub (`.area-bar-fill.untested`) at the start.
+  The weakest tested area carries a "Your limiter" tag. The "?" is centered in its icon area (`min-width: 2.2ch`, centered).
+- About you: field order is Sex, Height + Weight, then the units toggle (`.seg` / `.seg-btn.on`) last. The "Saved" mark sits below the
   lowest field. Focus moves use `scrollIntoView({block:'nearest'})` so the page does not jump.
 - Plan: the start date is a plain date field (`.plan-start-input`, 16px, 44px tall, saves on a valid change; bounds today-63..+28,
   snaps to Monday). Week types are coloured stripes (`.block-phase.ph-*`: Train success, Deload warning, Breakthrough

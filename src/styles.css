@@ -1039,8 +1039,8 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 :root[data-home="dark"] .app.home-app .topbar {
-  /* Solid fill (2026-12-18): content scrolls under the bar, so no see-through and no blur. Token only; no divider line. */
-  background: var(--bg);
+  /* Solid fill: content scrolls under the bar, so no see-through and no blur. Token only; no divider line. */
+  background: var(--home-slate); /* = top of the page gradient, so header and hero read as one; opaque */
 }
 :root[data-home="dark"] .feed-item:not(.feed-end) { background: transparent; }
 :root[data-home="dark"] .feed-shell > .feed-head { gap: 8px; }
@@ -1788,7 +1788,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 
 /* Profile redesign (2026-12-17): hero grade, one status line, About you, Strength as four collapsible areas. */
 .profile-hero { display: flex; align-items: center; gap: 14px; }
-.profile-hero .grade-est-value { font-size: 34px; line-height: 38px; }
+.profile-hero .grade-est-value { font-size: 34px; line-height: 38px; min-width: 2.2ch; padding-left: 4px; text-align: center; }
 .areas { display: flex; flex-direction: column; }
 .area { border-top: 1px solid var(--border); }
 .area-head {
@@ -2101,8 +2101,10 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .area-bar-grade { margin-left: auto; font: 400 14px/18px var(--font-ui); color: var(--text-muted); }
 .area-bar-grade.rated { font-weight: 600; color: var(--accent); }
 .area-bar-top .row-chev { margin-left: 0; }
-.area-bar-track { display: block; height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
+.area-bar-track { display: block; height: 12px; border-radius: var(--r-pill); background: transparent; box-shadow: inset 0 0 0 1.5px var(--edge); padding: 2px; box-sizing: border-box; overflow: hidden; }
 .area-bar-fill { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+.area-bar-fill.untested { background: var(--text-muted); opacity: 0.5; } /* no result yet: gray stub at the start */
+.area-edit-cta { align-self: stretch; min-height: 44px; margin-top: 8px; text-decoration: none; text-align: center; }
 .seg { display: flex; gap: 0; padding: 3px; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
 .seg-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-muted); font: 600 14px/18px var(--font-ui); cursor: pointer; }
 .seg-btn.on { background: var(--primary); color: var(--on-primary); }
