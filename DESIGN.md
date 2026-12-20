@@ -1468,3 +1468,8 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 
 - Order of emphasis in a Profile/Start strength row: exercise title (`.field-label`, 16/24 600) > value/input > how-to line (14/20 muted) > live "% of body weight" (`.strength-pct`, 12/16 400 muted). The goal line below the input stays 14/20 with the accent action.
 - The goal line will name the edge/rung size once the backend returns it (FE formats only, no benchmark tables).
+
+## Plan block chart (2026-12-20)
+
+- Each week's percent (`.block-delta`) sits directly above its own bar, inside `.block-bar-slot`. Plain text, no pill. Colour by direction only: up `--accent`, flat/none `--text-muted`, down `--delta-down` (slate, new token, light #4A5F6E / dark #B4C3CE). Never red or green: a lighter (deload) week is not bad. The full meaning stays in the column's `aria-label`.
+- Removed: the coloured phase bars above the percents, the phase items in the legend (the legend is session-type dots, or area dots on an older plan), the "percent above each bar" caption, "Starts <date>", "Back to this week" (the current week keeps its dot), the "Lighter week" note and "Started <date>. Weeks run Monday to Sunday." under Start date. The Breakthrough note stays.

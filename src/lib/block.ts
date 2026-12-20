@@ -47,11 +47,9 @@ const isBreakthrough = (w: WeekLike): boolean => weekKind(w) === 'breakthrough' 
 /** A deload or retest week is a lighter week: same days, fewer sets. (Breakthrough has its own note.) */
 export const isLighter = (w: WeekLike): boolean =>
   !isBreakthrough(w) && (weekKind(w) === 'deload' || w.phase === 'deload' || w.phase === 'retest')
-export const LIGHTER_NOTE = 'Lighter week: same days, fewer sets'
 export const BREAKTHROUGH_NOTE = 'Breakthrough week: fewer sessions, full effort on your attempts'
-/** The one-line note under a week's heading: lighter week, breakthrough week, or null. */
-export const weekNote = (w: WeekLike): string | null =>
-  isBreakthrough(w) ? BREAKTHROUGH_NOTE : isLighter(w) ? LIGHTER_NOTE : null
+/** The one-line note under a week's heading: breakthrough week, or null (a lighter week has no note). */
+export const weekNote = (w: WeekLike): string | null => (isBreakthrough(w) ? BREAKTHROUGH_NOTE : null)
 
 /** Consecutive weeks of one phase, for the bar's labels: Train W1–3, Deload W4, Train W5–7, Deload W8, Breakthrough W9 (by phase). */
 export function phaseSpans(weeks: Pick<PlanWeek, 'week' | 'phase'>[]): { phase: PlanWeek['phase']; from: number; to: number }[] {
@@ -224,16 +222,8 @@ export function loadVsPeak(weeks: Pick<PlanWeek, 'load'>[]): (number | null)[] {
 }
 /** "+12%", "−40%", "0%". */
 export const changeText = (pct: number): string => (pct > 0 ? `+${pct}%` : pct < 0 ? `−${Math.abs(pct)}%` : '0%')
-/** Green when the load is at most 10% above the earlier peak (or lower), pink above. */
-export const changeIsHigh = (pct: number): boolean => pct > 10
-/** "Dec 14": the Monday of week `n` of a block that started on `startedOn` (YYYY-MM-DD); null without a usable date. */
-export function weekStartLabel(startedOn: string | undefined, n: number, locale?: string): string | null {
-  const m = startedOn ? /^(\d{4})-(\d{2})-(\d{2})/.exec(startedOn) : null
-  if (!m) return null
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 7 * (n - 1))
-  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
-}
-
+/** Direction of the change, for a neutral colour (never red or green: a lighter week is not bad). */
+export const changeDir = (pct: number): 'up' | 'flat' | 'down' => (pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat')
 // ── Retest: before vs after ─────────────────────────────────────────────────────────────────────────────────────
 
 const KG_PER_LB = 0.45359237

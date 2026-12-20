@@ -17,6 +17,7 @@
   --primary: #06283A;
   --primary-press: #0A3E58;
   --on-primary: #FFFFFF;
+  --delta-down: #4A5F6E;  /* slate: a lower week's percent (5.6:1 on the ice fill); never red */
   --accent: #086A8C;      /* Glacier 800: links, focus (5.3:1 on the ice cards) */
   --edge: #5F90A6;        /* outline of controls: inputs, chips, ghost buttons (3:1 on the ice fills) */
   --card-edge: #6E9DB2;   /* 1 px edge of a card (2.6:1 on the page) */
@@ -132,6 +133,7 @@
     --primary-press: #5FD3F7;
     --on-primary: #06131C;
     --accent: #8EE3FF;
+    --delta-down: #B4C3CE;
     --edge: #3F6E88;
     --card-edge: #2A4A60;
     --success-strong: #4CAF50;
@@ -165,6 +167,7 @@
   --primary-press: #5FD3F7;
   --on-primary: #06131C;
   --accent: #8EE3FF;
+  --delta-down: #B4C3CE;
   --edge: #3F6E88;
   --card-edge: #2A4A60;
   --success-strong: #4CAF50;

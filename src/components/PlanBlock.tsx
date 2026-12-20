@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
-  changeIsHigh,
+  changeDir,
   changeText,
   LOAD_AREAS,
   loadVsPeak,
@@ -11,43 +11,31 @@ import {
   testValueText,
   weekLoad,
   weekNote,
-  weekStartLabel,
 } from '../lib/block'
 import type { PlanWeek } from '../lib/plan'
 import { useScrollFade } from '../lib/useScrollFade'
 import { TESTS } from '../lib/profile'
 
-const phaseSlug = (n: string) => n.toLowerCase().replace(/[^a-z]+/g, '-')
+/** Height in px of the tallest bar; the percent label sits right above each bar. */
+const BAR_MAX_PX = 112
 
 /**
  * The block on the Plan page (a 9-week cycle since v1.63) as ONE card: "Week 3 of 9 · Train", a stacked bar chart (one bar per
  * week, height = the week's planned load, colours = the share of each area), the legend and a caption; and the retest card.
  * Pure view code; the page owns the data.
  */
-export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { weeks: PlanWeek[]; startedOn?: string; current: number; selected: number; onSelect: (w: number) => void }) {
+export function BlockChart({ weeks, current, selected, onSelect }: { weeks: PlanWeek[]; current: number; selected: number; onSelect: (w: number) => void }) {
   const sel = weeks.find((w) => w.week === selected) ?? weeks[0]
   const loads = weeks.map(weekLoad)
   const changes = loadVsPeak(weeks)
   const max = Math.max(0.0001, ...loads.map((l) => l.total))
   const chartRef = useScrollFade<HTMLDivElement>(current) // 9 columns of 44 px do not fit a phone: scroll, with the current week centred
-  const phaseSet = Array.from(new Set(weeks.map(phaseName)))
   const types = typeLegend(weeks) // v1.65: by session type; empty on an older API: stack by area as before
-  const startLabel = weekStartLabel(startedOn, sel.week)
   return (
     <section className="card block-card" aria-label={`Your ${weeks.length}-week block`}>
-      <div className="block-head">
-        <div>
-          <h2 className="block-title">
-            Week {sel.week} of {weeks.length} · {phaseName(sel)}
-          </h2>
-          {startLabel && <p className="muted small block-when">Starts {startLabel}</p>}
-        </div>
-        {sel.week !== current && (
-          <button type="button" className="link-btn" onClick={() => onSelect(current)}>
-            Back to this week
-          </button>
-        )}
-      </div>
+      <h2 className="block-title">
+        Week {sel.week} of {weeks.length} · {phaseName(sel)}
+      </h2>
       {weekNote(sel) && <p className="block-lighter">{weekNote(sel)}</p>}
       <div ref={chartRef} className="block-chart scroll-fade" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(44px, 1fr))` }} role="group" aria-label="Weeks, tap one to see it">
         {weeks.map((w, i) => {
@@ -65,10 +53,9 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
               aria-label={`Week ${w.week}, ${phaseName(w)}${pct === null ? '' : `, load ${changeText(pct)} on your highest earlier week`}${w.week === current ? ', this week' : ''}`}
               onClick={() => onSelect(w.week)}
             >
-              <span className={`block-phase ph-${phaseSlug(phaseName(w))}`} aria-hidden="true" />
-              <span className={'block-delta' + (pct === null ? ' none' : changeIsHigh(pct) ? ' high' : ' ok')}>{pct === null ? '–' : changeText(pct)}</span>
               <span className="block-bar-slot">
-                <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * 100))}%` }}>
+                <span className={'block-delta ' + (pct === null ? 'none' : changeDir(pct))} aria-hidden="true">{pct === null ? '–' : changeText(pct)}</span>
+                <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * BAR_MAX_PX))}px` }}>
                   {bt
                     ? types.map((t) => (bt[t.key] > 0 ? <span key={t.key} className={`bseg bseg-${t.key}`} style={{ flexGrow: bt[t.key] }} /> : null))
                     : l.areas
@@ -82,12 +69,6 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
         })}
       </div>
       <ul className="block-legend" aria-label="Legend">
-        {phaseSet.map((n) => (
-          <li key={n}>
-            <span className={`lg-bar ph-${phaseSlug(n)}`} aria-hidden="true" />
-            {n}
-          </li>
-        ))}
         {(types.length ? types : LOAD_AREAS).map((a) => (
           <li key={a.key}>
             <span className={`lg-dot bseg-${a.key}`} aria-hidden="true" />
@@ -95,7 +76,6 @@ export function BlockChart({ weeks, startedOn, current, selected, onSelect }: { 
           </li>
         ))}
       </ul>
-      <p className="muted small block-explain">The percent above each bar is that week&apos;s load against your highest earlier week.</p>
     </section>
   )
 }

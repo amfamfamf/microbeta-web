@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeIsHigh, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, LIGHTER_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, weekStartLabel, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeDir, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 9, cycle_weeks: 9, started_on: '2026-12-14' } // a Monday, 9-week cycle (v1.63)
@@ -53,12 +53,12 @@ test('phases: spans, names and the lighter weeks', () => {
   assert.equal(isLighter({ phase: 'retest', week_type: 'deload' }), true) // week 8 retest is a deload
   assert.equal(isLighter({ phase: 'breakthrough', week_type: 'breakthrough' }), false)
   assert.equal(weekNote({ phase: 'breakthrough', week_type: 'breakthrough' }), BREAKTHROUGH_NOTE)
-  assert.equal(weekNote({ phase: 'deload', week_type: 'deload' }), LIGHTER_NOTE)
+  assert.equal(weekNote({ phase: 'deload', week_type: 'deload' }), null)
   assert.equal(weekNote({ phase: 'build', week_type: 'train' }), null)
   // v1.64: `kind` is read first; it wins over week_type; blockLength prefers cycle_length
   assert.equal(phaseName({ phase: 'base', kind: 'train' }), 'Train')
   assert.equal(phaseName({ phase: 'deload', kind: 'breakthrough', week_type: 'deload' }), 'Breakthrough')
-  assert.equal(weekNote({ phase: 'retest', kind: 'deload' }), LIGHTER_NOTE)
+  assert.equal(weekNote({ phase: 'retest', kind: 'deload' }), null)
   assert.equal(blockLength({ weeks: 9, cycle_length: 9, cycle_number: 2, started_on: '2026-12-14' }), 9)
   assert.deepEqual(
     phaseSpans([{ week: 8, phase: 'retest' }, { week: 9, phase: 'breakthrough' }]),
@@ -90,22 +90,14 @@ test('load change vs the previous week; green up to +10%, pink above; week 1 has
   assert.equal(changeText(12), '+12%')
   assert.equal(changeText(-45), '−45%')
   assert.equal(changeText(0), '0%')
-  assert.equal(changeIsHigh(10), false)
-  assert.equal(changeIsHigh(11), true)
-  assert.equal(changeIsHigh(-30), false)
+  assert.equal(changeDir(12), 'up')
+  assert.equal(changeDir(0), 'flat')
+  assert.equal(changeDir(-30), 'down')
 })
 
 test('loadVsPeak: each week against the highest EARLIER week', () => {
   assert.deepEqual(loadVsPeak([{ load: 10 }, { load: 12 }, { load: 6 }, { load: 12 }, { load: 15 }]), [null, 20, -50, 0, 25])
   assert.deepEqual(loadVsPeak([{ load: 0 }, { load: 5 }]), [null, null])
-})
-
-test('weekStartLabel: the Monday of each week, from block.started_on', () => {
-  assert.equal(weekStartLabel('2026-12-14', 1, 'en-US'), 'Dec 14')
-  assert.equal(weekStartLabel('2026-12-14', 3, 'en-US'), 'Dec 28')
-  assert.equal(weekStartLabel('2026-12-14', 4, 'en-US'), 'Jan 4')
-  assert.equal(weekStartLabel(undefined, 1), null)
-  assert.equal(weekStartLabel('nope', 1), null)
 })
 
 test('retest: value text, rows and done', () => {

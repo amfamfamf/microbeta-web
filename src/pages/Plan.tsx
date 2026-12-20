@@ -256,7 +256,6 @@ export function Plan() {
               if (v && v >= bounds.min && v <= bounds.max && v !== currentStart) void saveStart(v)
             }}
           />
-          <p className="muted small">{started}. Weeks run Monday to Sunday.</p>
         </div>
       )}
 
@@ -294,7 +293,7 @@ export function Plan() {
               {nextBlock === 'error' && <p className="muted small">We could not build it. Try again in a moment.</p>}
             </section>
           )}
-          <BlockChart weeks={weeks} startedOn={startedOn} current={cur.over ? weeks.length : cur.week} selected={weekNo} onSelect={(w) => setWeekSel(w)} />
+          <BlockChart weeks={weeks} current={cur.over ? weeks.length : cur.week} selected={weekNo} onSelect={(w) => setWeekSel(w)} />
           <section className="plan-week" aria-label={`Week ${weekNo} sessions`}>
             {weekSessions.some((x) => x.kind !== 'rest') ? (
               (() => {
