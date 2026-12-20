@@ -1463,3 +1463,8 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 - Fakes: `src/dev/fakeBackend.ts` (in-memory Supabase, fixtures for `/strength/score` and `/plans`). Analytics writes are off while it is active.
 - Flags: `?as=returning`, `?injury=1`. End screen: `#/dev/start/done`.
 - Everything is behind `import.meta.env.DEV`. After a prod build, check that `dist/` has no `dev/start`, `devFake` or `dev-fake` strings.
+
+## Strength row emphasis (2026-12-19)
+
+- Order of emphasis in a Profile/Start strength row: exercise title (`.field-label`, 16/24 600) > value/input > how-to line (14/20 muted) > live "% of body weight" (`.strength-pct`, 12/16 400 muted). The goal line below the input stays 14/20 with the accent action.
+- The goal line will name the edge/rung size once the backend returns it (FE formats only, no benchmark tables).
