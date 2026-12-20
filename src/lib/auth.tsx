@@ -9,7 +9,7 @@ import { recoveryDraft } from './recoveryDraft'
 import { WAITLIST_ON } from './flags'
 import { inviteFor, type InviteState } from './inviteGate'
 
-interface AuthValue {
+export interface AuthValue {
   ready: boolean
   session: Session | null
   invite: InviteState
@@ -23,7 +23,8 @@ interface AuthValue {
   clearSignedOut: () => void
 }
 
-const AuthContext = createContext<AuthValue | null>(null)
+// eslint-disable-next-line react-refresh/only-export-components
+export const AuthContext = createContext<AuthValue | null>(null)
 
 /** Remove `?code=` / `?error=` left by the OAuth redirect, keep the hash route. */
 function cleanAuthParams() {

@@ -1456,3 +1456,10 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 - Profile: one section-title style (`.flow-area`, grade card title, row title: 16/24 600) and one muted caption style (14/20, no margin; 12px section gap). About you: one-line intro plus a "Why we ask" `.rec-details` disclosure.
 - Drill sheets: 3 steps + key cue first; a "More" disclosure holds step 4 and the common mistake.
 - Start: helper text trimmed to one line.
+
+## Dev onboarding test mode (2026-12-19)
+
+- `#/dev/start` (localhost + dev server only) runs the real `Start` page under a fake auth and onboarding context (`src/dev/DevStart.tsx`). A `--warning` banner says "DEV fake mode" and holds a Reset button.
+- Fakes: `src/dev/fakeBackend.ts` (in-memory Supabase, fixtures for `/strength/score` and `/plans`). Analytics writes are off while it is active.
+- Flags: `?as=returning`, `?injury=1`. End screen: `#/dev/start/done`.
+- Everything is behind `import.meta.env.DEV`. After a prod build, check that `dist/` has no `dev/start`, `devFake` or `dev-fake` strings.

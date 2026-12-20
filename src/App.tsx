@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Plan } from './pages/Plan'
 import { Account } from './pages/Account'
@@ -19,6 +20,11 @@ import { UploadsProvider } from './components/UploadsProvider'
 import { OnboardingFlowProvider } from './components/OnboardingFlowProvider'
 import { RequireFlow } from './components/RequireFlow'
 import { Start } from './pages/Start'
+
+// DEV only (localhost): fake-session onboarding test. Dead code in production builds.
+const DevStart = import.meta.env.DEV ? lazy(() => import('./dev/DevStart')) : null
+const DevDone = import.meta.env.DEV ? lazy(() => import('./dev/DevStart').then((m) => ({ default: m.DevDone }))) : null
+const devOn = import.meta.env.DEV && DevStart !== null && DevDone !== null && location.hostname === 'localhost'
 
 export default function App() {
   return (
@@ -51,6 +57,12 @@ export default function App() {
             <Route path="/recovery" element={<RequireInvite><RequireFlow><Recovery /></RequireFlow></RequireInvite>} />
             <Route path="/plan" element={<RequireInvite><RequireFlow><Plan /></RequireFlow></RequireInvite>} />
             <Route path="/jobs/:id" element={<RequireInvite><RequireFlow><ClimbsRoute /></RequireFlow></RequireInvite>} />
+            {devOn && DevStart && DevDone && (
+              <>
+                <Route path="/dev/start" element={<Suspense fallback={null}><DevStart /></Suspense>} />
+                <Route path="/dev/start/done" element={<Suspense fallback={null}><DevDone /></Suspense>} />
+              </>
+            )}
             <Route path="*" element={<NotFound />} />
           </Routes>
           </ErrorBoundary>

@@ -4,6 +4,7 @@ import { ClimbingProfile } from '../components/ClimbingProfile'
 import { logEvent } from '../lib/analytics'
 import { makePlan, scoreStrength } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { devFakeActive } from '../lib/devFake'
 import { canGoBack, canSkip, landing, stepIndex, STEPS, strengthsSkipped, type StepId } from '../lib/onboardingFlow'
 import { useOnboardingFlow } from '../lib/onboardingFlowContext'
 
@@ -77,7 +78,8 @@ export function Start() {
   const profileMode = step === 'about' ? 'about' : step === 'strengths' ? 'strengths' : step === 'payoff' ? 'payoff' : step === 'learn-strength' ? 'hidden' : null
   const finish = (injured: boolean) => {
     answer(injured)
-    nav(landing(injured), { replace: true })
+    if (import.meta.env.DEV && devFakeActive()) nav(`/dev/start/done?injured=${injured ? 1 : 0}`, { replace: true })
+    else nav(landing(injured), { replace: true })
   }
 
   let body: ReactNode = null

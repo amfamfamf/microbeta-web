@@ -8,6 +8,7 @@
  *
  * Dev builds do not write (like track.ts) unless `VITE_TRACK=1`; they log instead.
  */
+import { devFakeActive } from './devFake'
 import { useEffect } from 'react'
 import { cleanProps, safeUrl, type Props } from './analyticsProps'
 import type { ResultJson } from './types'
@@ -48,7 +49,7 @@ function flush() {
   timer = 0
   const rows = queue
   queue = []
-  if (!rows.length || !WRITE || !supabase) return
+  if (!rows.length || !WRITE || devFakeActive() || !supabase) return
   const sb = supabase
   void signedIn().then((ok) => {
     if (!ok) return
@@ -66,7 +67,7 @@ export function logEvent(name: EventName, props?: Record<string, unknown>): void
   if (!NAME.test(name)) return
   const row = { name, props: cleanProps(props) }
   if (import.meta.env.DEV) console.debug('[analytics]', row.name, row.props, WRITE ? '(queued)' : '(not sent in dev)')
-  if (!WRITE) return
+  if (!WRITE || devFakeActive()) return
   queue.push(row)
   if (queue.length >= BATCH_MAX) flush()
   else if (!timer) timer = window.setTimeout(flush, FLUSH_MS)
@@ -83,7 +84,7 @@ export function reportError(err: unknown, props?: Record<string, unknown>): void
   seenErrors.add(message)
   errorsSent++
   if (import.meta.env.DEV) console.debug('[client_error]', message, WRITE ? '(sent)' : '(not sent in dev)')
-  if (!WRITE || !supabase) return
+  if (!WRITE || devFakeActive() || !supabase) return
   const sb = supabase
   const row = {
     message,

@@ -8,7 +8,14 @@ export const supabase: SupabaseClient | null = isConfigured
     })
   : null
 
+// DEV only: /dev/start installs an in-memory fake here. `import.meta.env.DEV` is false in production builds.
+let devClient: SupabaseClient | null = null
+export function setDevSupabase(c: SupabaseClient | null): void {
+  if (import.meta.env.DEV) devClient = c
+}
+
 export function requireSupabase(): SupabaseClient {
+  if (import.meta.env.DEV && devClient) return devClient
   if (!supabase) throw new Error('The app is not set up yet (missing Supabase settings).')
   return supabase
 }

@@ -58,3 +58,11 @@ Open `http://localhost:5173/#/demo` (or `/?demo=1`) to see the result view on th
 | `#/jobs`, `#/jobs/:id` | Jobs list and status/result (live via Realtime) |
 | `#/s/:token` | Public read-only share page |
 | `#/demo` (`?empty=1`) | Fixture result view |
+
+## Dev onboarding test mode (localhost only)
+
+Open `http://localhost:5173/#/dev/start` while `npm run dev` runs. It shows the `/start` flow with a fake signed-in
+user. No login. Nothing is saved or sent: the Supabase client and the `/strength/score` and `/plans` calls are
+in-memory fakes, and analytics writes are off. The last step goes to `/dev/start/done`. Use the **Reset** button to
+restart. Flags: `?as=returning` (resume at the strengths step with a saved profile), `?injury=1` (start with one
+injury). The code is gated on `import.meta.env.DEV` and the `localhost` hostname, so it is not in the production build.
