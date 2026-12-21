@@ -180,11 +180,12 @@ export function weekLoad(w: Pick<PlanWeek, 'load'>): WeekLoad {
 }
 /** v1.65: the session types of the chart, in the contract's fixed order. Labels are the web's own (plain words). */
 export const SESSION_TYPES: { key: SessionTypeKey; label: string }[] = [
+  // The ramp order (--c1 strongest .. --c6): ranked by priority; keep fixed (DESIGN.md "Bar chart ramp").
   { key: 'projecting', label: 'Projecting' },
   { key: 'board', label: 'Board climbing' },
   { key: 'hangboard', label: 'Hangboard' },
-  { key: 'drills', label: 'Drills' },
   { key: 'strength', label: 'Strength' },
+  { key: 'drills', label: 'Drills' },
   { key: 'endurance', label: 'Endurance' },
   { key: 'other', label: 'Other' },
 ]

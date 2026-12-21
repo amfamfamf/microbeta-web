@@ -6,33 +6,30 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces and text (light) */
-  --bg: #F0FBFF;          /* Ice 50: page */
-  --surface: #FFFFFF;
-  --surface-2: #DDF4FD;   /* Ice 100: fills, cards */
-  --surface-hover: #CDEDFA; /* hover fill for toggle buttons and disclosure rows */
-  --border: #C3E4F1;
-  --text: #06283A;        /* Deep 900 */
-  --text-muted: #3F6577;
-  --primary: #06283A;
-  --primary-press: #0A3E58;
-  --on-primary: #FFFFFF;
-  --delta-down: #4A5F6E;  /* slate: a lower week's percent (5.6:1 on the ice fill); never red */
-  --accent: #086A8C;      /* Glacier 800: links, focus (5.3:1 on the ice cards) */
-  --edge: #5F90A6;        /* outline of controls: inputs, chips, ghost buttons (3:1 on the ice fills) */
-  --card-edge: #6E9DB2;   /* 1 px edge of a card (2.6:1 on the page) */
+  /* Surfaces and text (light): neutral greys and one hue (glacier blue). 60 = --bg + --surface, 30 = --surface-2 + --text, 10 = --accent. */
+  --bg: #F6F6F7;          /* page */
+  --surface: #FFFFFF;     /* inputs, sheets */
+  --surface-2: #EDEDEF;   /* cards */
+  --surface-hover: #E3E3E6; /* hover fill for toggle buttons and disclosure rows */
+  --border: #DADADD;      /* card edge and hairlines */
+  --text: #111113;        /* ink */
+  --text-muted: #5B5B61;
+  --edge: #7E7E84;        /* outline of controls: inputs, ghost buttons */
+  --accent: #086A8C;      /* action, links, focus, today, progress (5.9:1 with white) */
+  --on-accent: #FFFFFF;
+  --accent-press: #065A76;
+  --primary: var(--accent);       /* the primary button is filled with the accent */
+  --primary-press: var(--accent-press);
+  --on-primary: var(--on-accent);
+  --delta-down: #4A5560;  /* a lower week's percent: slate, never red */
+  /* Bar chart ramp, ranked by priority (most used = strongest). Marks only: stacked bars, 4 px day bar, 10 px legend dot. */
+  --c1: #064A62; --c2: #086A8C; --c3: #4AA3C2; --c4: #9FD0E2; --c5: #8A8A90; --c6: #C4C4C8;
   --success-strong: #1E6B28; /* green text on a light tint (5:1) */
   --success: #2E7D32;
-  /* Healing bar: the colour of the phase an injury is in (0 = just hurt .. 3 = nearly healed: red, orange, amber, green); healed uses --success. 3:1+ on a card. */
-  --heal-0: #C62828;
-  --heal-1: #D9640A;
-  --heal-2: #9A7200;
-  --heal-3: #5A8F00; /* nearly healed: a yellower green than --success (full healed); 3.4:1+ on the card */
   --warning: #8A5A00;
   --scrim: rgb(6 19 28 / 0.6);  /* behind modals */
   --danger: #A4161A;      /* errors only, always with an icon */
-  --cog: #8EE3FF;         /* Ice 300: the one brand color */
-  --ice-500: #3CC4F0;     /* highlights */
+  --cog: #8EE3FF;         /* the sensei art and the video overlay only */
   --frost: rgba(255, 255, 255, 0.72);
   --frost-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95);
 
@@ -127,30 +124,25 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #06131C;
-    --surface: #0B1F2B;
-    --surface-2: #12293A;
-    --surface-hover: #183449;
-    --border: #1E3A4E;
-    --text: #EAF8FF;
-    --text-muted: #9FC7D9;
-    --primary: #8EE3FF;
-    --primary-press: #5FD3F7;
-    --on-primary: #06131C;
+    --bg: #0B0B0C;
+    --surface: #141416;
+    --surface-2: #1E1E21;
+    --surface-hover: #26262A;
+    --border: #2C2C30;
+    --text: #F2F2F3;
+    --text-muted: #A0A0A7;
+    --edge: #6A6A72;
     --accent: #8EE3FF;
-    --delta-down: #B4C3CE;
-    --edge: #3F6E88;
-    --card-edge: #2A4A60;
+    --on-accent: #06222E;
+    --accent-press: #5FD3F7;
+    --delta-down: #B4BCC4;
+    --c1: #8EE3FF; --c2: #5BB9D8; --c3: #3A8DAD; --c4: #28617A; --c5: #8A8A90; --c6: #55555B;
     --success-strong: #4CAF50;
     --success: #4CAF50;
-  --heal-0: #FF8A80;
-  --heal-1: #F5A04A;
-  --heal-2: #E8C547;
-  --heal-3: #9CCC65;
     --warning: #E0A526;
     --danger: #FF8A80;
-    --frost: rgba(11, 31, 43, 0.72);
-    --frost-edge: inset 0 1px 0 rgba(142, 227, 255, 0.18);
+    --frost: rgba(20, 20, 22, 0.72);
+    --frost-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     --ss-dust: #9FC7D9;
     --ss-line: #EAF8FF;
     --ss-figure-line: #06283A;
@@ -161,26 +153,25 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #06131C;
-  --surface: #0B1F2B;
-  --surface-2: #12293A;
-  --surface-hover: #183449;
-  --border: #1E3A4E;
-  --text: #EAF8FF;
-  --text-muted: #9FC7D9;
-  --primary: #8EE3FF;
-  --primary-press: #5FD3F7;
-  --on-primary: #06131C;
+  --bg: #0B0B0C;
+  --surface: #141416;
+  --surface-2: #1E1E21;
+  --surface-hover: #26262A;
+  --border: #2C2C30;
+  --text: #F2F2F3;
+  --text-muted: #A0A0A7;
+  --edge: #6A6A72;
   --accent: #8EE3FF;
-  --delta-down: #B4C3CE;
-  --edge: #3F6E88;
-  --card-edge: #2A4A60;
+  --on-accent: #06222E;
+  --accent-press: #5FD3F7;
+  --delta-down: #B4BCC4;
+  --c1: #8EE3FF; --c2: #5BB9D8; --c3: #3A8DAD; --c4: #28617A; --c5: #8A8A90; --c6: #55555B;
   --success-strong: #4CAF50;
   --success: #4CAF50;
   --warning: #E0A526;
   --danger: #FF8A80;
-  --frost: rgba(11, 31, 43, 0.72);
-  --frost-edge: inset 0 1px 0 rgba(142, 227, 255, 0.18);
+  --frost: rgba(20, 20, 22, 0.72);
+  --frost-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --ss-dust: #9FC7D9;
   --ss-line: #EAF8FF;
   --ss-figure-line: #06283A;
@@ -191,9 +182,9 @@
 
 /* Homepage "Night ice" (signed-out homepage, always dark; see homeTheme.ts). */
 :root {
-  --home-ink: #06131C;      /* = dark --bg: bottom of the page gradient */
-  --home-slate: #1A3344;    /* top of the slate → ink gradient */
-  --home-ice: #8EE3FF;      /* Ice 300: the eyebrow */
+  --home-ink: #0B0B0C;      /* = dark --bg: bottom of the page gradient */
+  --home-slate: #26262A;    /* top of the slate → ink gradient */
+  --home-ice: #8EE3FF;      /* the accent in dark: the eyebrow */
 }
 
 @media (min-width: 640px) { :root { --gutter: 24px; } }

@@ -4,6 +4,7 @@ import {
   changeText,
   legendTypes,
   SESSION_TYPES,
+  weekTypeLoad,
   loadVsPeak,
   phaseName,
   retestRows,
@@ -41,6 +42,7 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
         {weeks.map((w, i) => {
           const pct = changes[i]
           const l = loads[i]
+          const bt = types.length ? weekTypeLoad(w) : null
           return (
             <button
               key={w.week}
@@ -54,7 +56,13 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
             >
               <span className="block-bar-slot">
                 <span className={'block-delta ' + (pct === null ? 'none' : changeDir(pct))} aria-hidden="true">{pct === null ? '–' : changeText(pct)}</span>
-                <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * BAR_MAX_PX))}px` }} />
+                <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * BAR_MAX_PX))}px` }}>
+                  {bt ? (
+                    SESSION_TYPES.map((t) => (bt[t.key] > 0 ? <span key={t.key} className={`bseg bseg-${t.key}`} style={{ flexGrow: bt[t.key] }} /> : null))
+                  ) : (
+                    <span className="bseg bseg-total" style={{ flexGrow: 1 }} />
+                  )}
+                </span>
               </span>
               <span className="block-wk">W{w.week}</span>
             </button>

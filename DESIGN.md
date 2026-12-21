@@ -1507,3 +1507,28 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 - Passive values (grades, rated states, slider value, goal action, plan notes, strength titles) are `--text` weight 600, not `--accent`. Progress bars (area bars, healing bars, upload bars, carousel dot) are `--primary`; the healing bar no longer changes hue by phase (width says how healed). The bottom-nav current tab is `--text` with a `--primary` mark on a `--surface-2` fill.
 - Changed in this pass: Plan chart (solid primary bars, round legend dots, legend lists the session types the day bars use), Profile (grade value, area bars and states), Recovery (healing bars), nav, carousel dots, upload bars, the Beta tag (plain muted text, no accent outline).
 - Left for later: success/danger use in Organize and the video result, the home marketing page (not signed-in view), hold-colour swatches (they are data, not UI colour).
+
+## Neutral palette, ramp, selected vs progress (2026-12-21; matches the spec page)
+
+Greys, white and black carry the layout; one hue (glacier blue) carries action and progress. Status colours are for status only.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | #F6F6F7 | #0B0B0C | page (60) |
+| `--surface` | #FFFFFF | #141416 | inputs, sheets (60) |
+| `--surface-2` | #EDEDEF | #1E1E21 | cards (30) |
+| `--border` | #DADADD | #2C2C30 | card edge (1 px), hairlines, health track |
+| `--text` | #111113 | #F2F2F3 | text, selected pills (30) |
+| `--text-muted` | #5B5B61 | #A0A0A7 | secondary text |
+| `--edge` | #7E7E84 | #6A6A72 | control outlines, rest-day bar |
+| `--accent` | #086A8C | #8EE3FF | primary button fill, links, focus, today, progress fill (10) |
+| `--on-accent` | #FFFFFF | #06222E | text on the accent |
+| `--delta-down` | #4A5560 | #B4BCC4 | a lower week's percent |
+
+- `--primary` is an alias of `--accent` (and `--on-primary` of `--on-accent`): the primary button is FILLED with the accent. Retired: the ice tints, `--ice-500`, `--card-edge`, `--heal-0..3`, `--hold-orange/green/blue` in chrome. `--cog` stays for the sensei art and the video overlay only. Hold swatches are data.
+- Contrast (checked 2026-12-21): text, muted, accent, delta-down and warning/danger are 4.5:1 or better on `--bg`, `--surface` and `--surface-2` in both themes, `--on-accent` on `--accent` 6.1 (light) / 11.4 (dark), selected chip 17:1. `--success` as text on `--surface-2` in light is 4.4 (use `--success-strong`, 5.6, for success text on cards). `--edge` is 3.1 or better on every surface.
+- Selected vs progress: a selected pill, chip, tab or day chip is INK (`--text` fill, `--bg` text). Progress (health bar, area bars, upload bars, carousel dot) is `--accent` on a `--border` track, 6 px for the health bar, rounded. They never share a colour. A switch that is on, and the primary button, use the accent.
+- Bar chart ramp, ranked by priority (`--c1` strongest): Projecting `--c1`, Board climbing `--c2`, Hangboard `--c3`, Strength `--c4`, Drills `--c5`, Endurance `--c6`. Light #064A62 #086A8C #4AA3C2 #9FD0E2 #8A8A90 #C4C4C8; dark #8EE3FF #5BB9D8 #3A8DAD #28617A #8A8A90 #55555B. The order is fixed in `SESSION_TYPES` (`lib/block.ts`). Bars stack the types of each week bottom to top in that order, 2 px apart (the card shows through), the top segment rounded. Warm-up and other (`--border`) is in the bar but not in the legend. The legend dot (10 px, round) and the day bar use the same colour. A plan with no type data draws one `--c2` segment. Percents above bars are text: accent up, muted flat, `--delta-down` down.
+- Day bar: 4 px wide, inset 8 px from the left edge and 12 px from the top and bottom, 2 px radius, colour = the day's main type (`sessionTypeOf`); a rest day is `--edge`. It never touches the card edge.
+- This supersedes the earlier "Chart bars use --primary only" line above (the ramp stacks the mix).
+- Open: the ramp ranking vs the plan builder (see the report: by effort-minutes the order is Projecting, Endurance, Drills, Strength, Hangboard, Board). Light-theme `--c4` and `--c6` are under 3:1 on cards; the legend and day title carry the name in text.
