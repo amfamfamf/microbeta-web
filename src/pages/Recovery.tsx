@@ -29,7 +29,6 @@ import {
   stepLabel,
   healLabel,
   healProgress,
-  healStep,
   steps,
   TEXT_MAX,
   TITLE_MAX,
@@ -938,16 +937,15 @@ function PhaseView({
   )
 }
 
-/** A tab's content: the injury's name over a small healing bar (width = how healed; colour = the phase it is in; no number). */
+/** A tab's content: the injury's name over a small healing bar (width = how healed, one colour; no number). */
 function HealBar({ injury, plan }: { injury: Injury; plan: RecoveryPlanRow | undefined }) {
   const p = healProgress(injury, plan)
-  const step = healStep(injury, plan)
   return (
     <span className="heal-tab">
       <span className="heal-name">{injury.title}</span>
       {p !== null && (
         <span className="heal-track" aria-hidden>
-          <span className="heal-fill" style={{ width: `${Math.max(4, Math.round(p * 100))}%`, background: step === 4 ? 'var(--success)' : `var(--heal-${step})` }} />
+          <span className="heal-fill" style={{ width: `${Math.max(4, Math.round(p * 100))}%` }} />
         </span>
       )}
     </span>

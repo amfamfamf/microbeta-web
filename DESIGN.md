@@ -1,6 +1,6 @@
 # Sendsei design system: Mono ice
 
-**Source of truth:** [Sendsei design system (artifact; its title still says microbeta)](https://claude.ai/artifact/STyFzHX4CzP71sGVpnSg5D)
+**Source of truth:** [Sendsei design spec (artifact)](https://claude.ai/artifact/QnhpayiatkGb1XRDAp5Jey)
 — spec sheet with live previews, phone and desktop frames. In that page, the system is
 `data-system="mono" data-brand="ice"`: black-and-white technical structure with one ice-blue brand color.
 
@@ -81,7 +81,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
   Pressed = darker + `scale(.98)`. Disabled = 40% opacity. Focus = 2 px `--accent` ring.
 - Side padding (`--gutter`): 16 px mobile, 24 px ≥ 640, 32 px ≥ 1024.
 - Stack gap (`--space-stack`): 16 px between stacked elements (`.stack`); also the on-video tip's gap to the controls.
-- Cards: filled `--surface-2`, no outline, no shadow. Alerts: same fill plus a 3 px colored left edge.
+- Cards: filled `--surface-2`, a 1 px `--border` edge (the page and card fills are only about 1.1:1 apart, so the edge helps), no shadow. Alerts: same fill plus a 3 px colored left edge.
 - Top bar: frosted (`--frost`, blur 14 px).
 - Motion: fast 120 ms, base 200 ms. Respect `prefers-reduced-motion`.
 - Logo: the sensei head (`SenseiHead`, 26 px tall, about 32 wide) left of the SENDSEI wordmark, same 10 px gap. The
@@ -1303,7 +1303,7 @@ Every cue is also text below the video. Follow light/dark and reduce-motion sett
 - Every tap target is at least 44 × 44 px (`--btn-sm` and `--btn-md` are both 44). A smaller visual may sit inside a 44 px hit area (the "?" circle is 28 px drawn with `::before` inside a 44 px button). Checkbox rows count by their label.
 - Text is at least 12 px. The scale is 12 / 14 / 16 (no 11, 13 or 15).
 - Accent text is `--accent` `#086A8C` (5.3:1 on cards, 5.8:1 on the page). Success text on tints uses `--success-strong`.
-- Cards have a visible edge: `--card-edge` (about 2.7:1). Controls (inputs, pills, steppers, selects) use `--edge` (about 3:1). `--border` is only for hairline dividers.
+- Cards have a 1 px `--border` edge (`.card`; 2026-12-21: was `--card-edge`, which read as a heavy outline; `--card-edge` stays for the two home preview frames). Controls (inputs, pills, steppers, selects) use `--edge` (about 3:1). `--border` is also the hairline between rows.
 - A row that scrolls sideways (`.scroll-fade`, hook `useScrollFade`) snaps, centres the active item on load and fades the edge that has more. The Plan chart, the Recovery injury pills and the Recovery phase stepper use it.
 - Button verbs: "Back", "Done, next phase", "Edit …", "Add …", "Give feedback", "Sign out".
 
@@ -1499,3 +1499,11 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 - Colour: `--accent` is for links, focus and today; it is not a badge fill. State tags are plain muted text (`.missing-tag`), not filled pills. One icon style per screen.
 - Motion: `--ease-spring` (damped, no overshoot), settle `--motion-settle` 260 ms for expand, chevrons, switches; `--motion-fast` 120 ms for press. Press = `scale(var(--press-scale))` 0.97 on touch-down, spring back on release, on buttons, chips, tappable cards and rows. Expand/collapse is a CSS grid-row transition (`.day-body`), so a second tap reverses it mid-way; no timers. `prefers-reduced-motion: reduce` sets `--press-scale` 1 and `--motion-settle` 1 ms.
 - Audit scope so far: Plan, Recovery, Profile, shared tokens. Left for later: the BETA pill on Video analysis, the uppercase `.eyebrow` / `.compare-hint-tag` / `.stuck-tips h4` in the video result, nested boxes in the result view and Organize, the home page tags.
+
+### Colour balance: 60 / 30 / 10 (2026-12-21; matches the design spec page)
+- Measured by screen area, not by token count. 60 = the page `--bg` and white `--surface` (inputs, sheets, chips). 30 = cards `--surface-2` and body text `--text`: structure, not emphasis. 10 = `--accent` and `--primary`: the one primary button, links, the focus ring, today's date, the brand dot. Nothing else.
+- Session-type colours (orange, green, blue, the ice tints) are marks only: the 4 px day bar and the 10 px round legend dot. Never a fill, never a badge. Chart bars use `--primary` only (one colour, height = the week's load).
+- Status colours (success, warning, danger) share the 10. At most one status colour per screen, always with an icon or a word.
+- Passive values (grades, rated states, slider value, goal action, plan notes, strength titles) are `--text` weight 600, not `--accent`. Progress bars (area bars, healing bars, upload bars, carousel dot) are `--primary`; the healing bar no longer changes hue by phase (width says how healed). The bottom-nav current tab is `--text` with a `--primary` mark on a `--surface-2` fill.
+- Changed in this pass: Plan chart (solid primary bars, round legend dots, legend lists the session types the day bars use), Profile (grade value, area bars and states), Recovery (healing bars), nav, carousel dots, upload bars, the Beta tag (plain muted text, no accent outline).
+- Left for later: success/danger use in Organize and the video result, the home marketing page (not signed-in view), hold-colour swatches (they are data, not UI colour).

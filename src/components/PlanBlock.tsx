@@ -3,12 +3,11 @@ import {
   changeDir,
   changeText,
   legendTypes,
-  LOAD_AREAS,
+  SESSION_TYPES,
   loadVsPeak,
   phaseName,
   retestRows,
   typeLegend,
-  weekTypeLoad,
   testValueText,
   weekLoad,
   weekNote,
@@ -42,7 +41,6 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
         {weeks.map((w, i) => {
           const pct = changes[i]
           const l = loads[i]
-          const bt = types.length ? weekTypeLoad(w) : null
           return (
             <button
               key={w.week}
@@ -56,13 +54,7 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
             >
               <span className="block-bar-slot">
                 <span className={'block-delta ' + (pct === null ? 'none' : changeDir(pct))} aria-hidden="true">{pct === null ? '–' : changeText(pct)}</span>
-                <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * BAR_MAX_PX))}px` }}>
-                  {bt
-                    ? types.map((t) => (bt[t.key] > 0 ? <span key={t.key} className={`bseg bseg-${t.key}`} style={{ flexGrow: bt[t.key] }} /> : null))
-                    : l.areas
-                      ? LOAD_AREAS.map((a) => (l.areas![a.key] > 0 ? <span key={a.key} className={`bseg bseg-${a.key}`} style={{ flexGrow: l.areas![a.key] }} /> : null))
-                      : <span className="bseg bseg-technique" style={{ flexGrow: 1 }} />}
-                </span>
+                <span className="block-bar" style={{ height: `${Math.max(4, Math.round((l.total / max) * BAR_MAX_PX))}px` }} />
               </span>
               <span className="block-wk">W{w.week}</span>
             </button>
@@ -70,7 +62,7 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
         })}
       </div>
       <ul className="block-legend" aria-label="Legend">
-        {(types.length ? legendTypes(types) : LOAD_AREAS).map((a) => (
+        {legendTypes(types.length ? types : SESSION_TYPES).map((a) => (
           <li key={a.key}>
             <span className={`lg-dot bseg-${a.key}`} aria-hidden="true" />
             {a.label}
