@@ -1710,8 +1710,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-phase h3 { margin: 0; font: var(--type-label) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
 .rec-phase > p { margin: 0; }
 .rec-cols { display: grid; gap: 16px; }
+.rec-cols + .rec-cols { margin-top: var(--sp-2); } /* 16 px phase gap + 8 = 24 px section break above "Before moving to next phase" */
 /* The three phase sections (avoids, exercises, checks) share one style: a label, then body-size rows; no inner cards. */
-.rec-col h4 { margin: var(--sp-4) 0 var(--sp-3); font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
+.rec-col h4 { margin: 0 0 var(--sp-3); font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
 .rec-col + .rec-col { margin-top: var(--sp-5); }
 .rec-col ul { margin: 0; padding-left: var(--sp-4); list-style: disc; display: flex; flex-direction: column; gap: var(--sp-2); font: var(--type-body) var(--font-ui); }
 .rec-col li::marker { color: var(--text-muted); }
