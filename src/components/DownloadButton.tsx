@@ -26,7 +26,7 @@ export function TopbarAuth() {
   const browserTab = mode !== 'login'
   return (
     <>
-      <GoogleButton className="small" />
+      <GoogleButton className="small quiet" />
       {browserTab ? <DownloadButton className="ghost" /> : showDesktopQr(readInstallEnv()) && <DesktopGetApp className="small ghost" />}
     </>
   )

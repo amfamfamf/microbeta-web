@@ -162,6 +162,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
   background: transparent; color: var(--text); border-color: var(--text);
 }
 .btn.ghost:hover { background: var(--surface-2); }
+.btn.ghost.quiet { border-color: transparent; min-height: 44px; } /* "Log in" in the header: text only, a 44 px target, so "Get the app" is the only outlined button */
 .btn.small { min-height: var(--btn-sm); padding: 0 16px; font-size: 14px; }
 .btn.wide { width: 100%; min-height: var(--btn-lg); }
 .btn.google { background: #FFFFFF; color: #1F1F1F; border-color: var(--border); }
@@ -2118,7 +2119,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .home-final { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-stack); }
 .home-final-title { margin: 0; font: 700 24px/28px var(--font-ui); color: var(--text); }
 
-.home-carousel { display: flex; flex-direction: column; gap: 12px; margin: 0 calc(var(--gutter) * -1); }
+.home-carousel { display: flex; flex-direction: column; gap: 12px; margin: 0 calc(var(--gutter) * -1); padding-top: var(--sp-5); } /* the phones sit fully below the sticky header, also when the snap scrolls the section to the top */
 .hc-track {
   display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
   /* The first and the last phone can sit in the middle: padding = half of the free width. */
