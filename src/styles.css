@@ -2192,16 +2192,15 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-main { display: flex; flex-direction: column; gap: var(--sp-3); }
 .rec-sticky {
   --glass-mix: 88%;
-  position: sticky; top: calc(var(--appbar-bottom, max(var(--sp-3), env(safe-area-inset-top))) + var(--sp-2)); z-index: 12;
+  position: sticky; top: calc(max(var(--sp-3), env(safe-area-inset-top)) + var(--sp-2)); z-index: 12;
   display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-card);
 }
 .rec-sticky .rec-pills { margin: 0 calc(-1 * var(--sp-3)); padding-inline: var(--sp-3); }
 .rec-frozen { display: flex; flex-direction: column; gap: var(--sp-2); }
 .rec-frozen:empty { display: none; }
 .rec-frozen .rec-steps { margin: 0; }
-html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + var(--sp-2) + var(--rec-sticky-h, 220px) + var(--sp-5));
-}
-html:has(.app.has-appbar .rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + 48px + var(--sp-2) + var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
+html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + var(--sp-2) + var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
+
 /* Compact (phones, up to 900 px tall): with the top bar and the nav, the frozen block must not eat the screen. The phase cards
    shrink to one line (number + name; the weeks stay in the accessible name), tighter padding, shorter buttons. */
 @media (max-height: 900px) {
@@ -2226,21 +2225,22 @@ html:has(.app.has-appbar .rec-sticky) { scroll-padding-top: calc(max(var(--sp-3)
   .vc-center, .vc-icon, .video-viewer-close, .video-viewer-nav { background-image: none; background-color: rgb(6 19 28 / 0.9); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-/* Signed-in page title: a compact floating glass bar (the page's own <h1> is visually hidden). Content starts right under it;
-   it sticks, so content slides under the glass. --appbar-bottom is where its lower edge sits (sticky blocks below offset from it). */
-.app.has-appbar { --appbar-bottom: calc(max(var(--sp-3), env(safe-area-inset-top)) + 48px); }
-.appbar {
-  position: sticky; top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 15;
-  display: flex; align-items: center; gap: var(--sp-2); height: 48px;
-  margin: max(var(--sp-3), env(safe-area-inset-top)) auto 0; width: calc(100% - 2 * var(--sp-3)); max-width: 616px;
-  padding: 0 var(--sp-4); border-radius: var(--r-card);
+/* Sub-pages: a floating 44 px circular glass Back button (fixed, top left), no bar. The title is a normal heading in the content,
+   starting 56 px from the left edge, level with the button. A tab page has neither (the nav label names it). */
+.back-fab {
+  position: fixed; z-index: 15; top: max(var(--sp-3), env(safe-area-inset-top)); left: max(var(--sp-3), env(safe-area-inset-left));
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  color: var(--text); cursor: pointer; transition: transform var(--motion-fast) var(--ease-spring);
 }
-.appbar-title { flex: 0 1 auto; min-width: 0; margin: 0; font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.appbar .back-btn { margin-left: calc(-1 * var(--sp-3)); }
-.app.has-appbar.has-nav .page { padding-top: var(--sp-3); }
-.app.has-nav:not(.has-appbar) .page { padding-top: calc(env(safe-area-inset-top) + var(--sp-4)); } /* a tab page has no bar: content starts under the top safe area */
+.back-fab:active { transform: scale(var(--press-scale)); }
+.back-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.back-fab .back-arrow { transform: translateX(2px) rotate(45deg); }
+.page-heading { margin: 0; font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); min-height: 44px; display: flex; align-items: center; }
+.page-heading.with-back { margin-left: calc(60px - var(--gutter)); } /* the button ends at 56 px; 4 px of air */
+.app.has-appbar.has-nav .page { padding-top: max(var(--sp-3), env(safe-area-inset-top)); }
+.app.has-nav:not(.has-appbar) .page { padding-top: calc(env(safe-area-inset-top) + var(--sp-4)); } /* a tab page: content starts under the top safe area */
 @media (min-width: 1024px) {
-  .app.has-nav .appbar { margin-left: calc(var(--rail-w) + max(0px, (100vw - var(--rail-w) - 640px) / 2) + var(--gutter)); margin-right: 0; width: auto; max-width: calc(640px - 2 * var(--gutter)); }
+  .back-fab { left: calc(var(--rail-w, 232px) + max(0px, (100vw - var(--rail-w, 232px) - 640px) / 2) + var(--gutter) - var(--sp-3)); }
 }
 .jobs-actions { justify-content: space-between; }
 
@@ -2259,3 +2259,41 @@ html:has(.app.has-appbar .rec-sticky) { scroll-padding-top: calc(max(var(--sp-3)
 .rec-clear-cta { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); }
 .rec-clear-sheet .btn.destructive { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); }
 .recovery-page .plan-feedback { display: flex; flex-direction: column; gap: var(--sp-2); }
+
+/* Strength row as an XP bar: grade labels at the ends, a 6 px track, a spring-animated accent fill, ONE caption line. */
+.xp { display: flex; flex-direction: column; gap: 4px; }
+.xp-row { display: flex; align-items: center; gap: var(--sp-2); }
+.xp-end { flex: none; min-width: 2.2em; font: var(--type-meta) var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.xp-end:last-child { text-align: right; }
+.xp-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.xp-fill { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 700ms var(--ease-spring); }
+.xp-caption { margin: 0; font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .xp-fill, .ring-fill { transition: none; } }
+
+/* Area card header: the name left, a 44 px progress ring right (grade inside, progress = accent on --border). */
+.strength-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; }
+.area-ring { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.ring-track { stroke: var(--border); }
+.ring-fill { stroke: var(--accent); transition: stroke-dashoffset 700ms var(--ease-spring); }
+.ring-text { position: absolute; font: 600 12px/16px var(--font-ui); color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Rank up!: full screen over the blurred page. A dark scrim, a 200 px ring, the grade rolling up. No confetti, no sparkles. */
+.rankup {
+  position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom)); text-align: center; cursor: pointer;
+  background: rgb(6 8 10 / 0.72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: var(--text);
+  animation: rankup-in 220ms ease-out;
+}
+@keyframes rankup-in { from { opacity: 0; } to { opacity: 1; } }
+.rankup-area { margin: 0; font: var(--type-label) var(--font-ui); color: var(--text-muted); }
+.rankup-ring { position: relative; width: 200px; height: 200px; display: grid; place-items: center; border-radius: 50%; box-shadow: 0 0 64px 4px color-mix(in srgb, var(--accent) 28%, transparent); }
+.rankup-ring .ring-track { stroke: color-mix(in srgb, var(--text) 18%, transparent); }
+.rankup-ring .ring-fill { transition: none; }
+.rankup-grade { position: absolute; height: 56px; overflow: hidden; font: 600 48px/56px var(--font-ui); color: var(--text); font-variant-numeric: tabular-nums; }
+.rankup-roll { display: flex; flex-direction: column; }
+.rankup-roll > span { height: 56px; }
+.rankup-title { margin: var(--sp-3) 0 0; font: 400 32px/40px var(--font-glyph); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
+.rankup-line { margin: 0; font: var(--type-body) var(--font-ui); color: var(--text-muted); }
+.rankup-btn { margin-top: var(--sp-4); min-width: 200px; }
+.rankup.instant .rankup-ring, .rankup.instant .rankup-title, .rankup.instant .rankup-line { animation: rankup-in 260ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .rankup { animation: rankup-in 200ms ease-out; } }

@@ -351,13 +351,6 @@ export function Plan() {
         </section>
       )}
 
-      {(healSwitch || healNote) && (
-        <div className="plan-heal">
-          {healSwitch}
-          {healNote}
-        </div>
-      )}
-
       {why.length > 0 && (
         <section className={'card plan-section plan-why' + (whyOpen ? ' open' : '')} aria-labelledby="pl-why">
           <button type="button" className="area-head plan-why-head" aria-expanded={whyOpen} aria-controls="pl-why-body" onClick={() => setWhyOpen(!whyOpen)}>
@@ -410,8 +403,6 @@ export function Plan() {
                   )
                 )}
                 <div className="plan-actions plan-why-actions">
-                  {healSwitch}
-                  {healNote}
                   <Link className="btn small ghost" to="/recovery?edit=1">
                     Edit injuries
                   </Link>
@@ -439,6 +430,13 @@ export function Plan() {
           </div>
           )}
         </section>
+      )}
+
+      {(healSwitch || healNote) && (
+        <div className="plan-heal">
+          {healSwitch}
+          {healNote}
+        </div>
       )}
 
       {startError && (

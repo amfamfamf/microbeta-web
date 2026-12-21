@@ -65,3 +65,56 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
       return { action: `Hit ${whole(need)} reps`, result }
   }
 }
+
+/** What the XP bar under a strength input shows. */
+export interface Xp {
+  /** Left end: the current grade ("V6", "Below V3"). */
+  from: string
+  /** Right end: the next grade, or null at the top. */
+  to: string | null
+  /** 0..1. */
+  fill: number
+  /** ONE caption line: "36% BW · +71 lb to go", "+2 reps to go", "Top grade". */
+  caption: string
+  top: boolean
+}
+
+const clamp01 = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0)
+const gl = (g: string) => (g.startsWith('below') ? 'Below ' + g.slice(6) : g)
+
+/**
+ * The XP bar for one scored test. The API sends the CURRENT grade and the NEXT band's threshold, but no floor for the current
+ * band, so the fill is measured from the bottom of the scale, not from the band floor: a 1RM from 0 added to the needed
+ * added weight, the others from 0 to `next_target`. (If the backend adds a band floor, use it here:
+ * `(value - floor) / (next_target - floor)`.) `pct` is the "36% BW" part for a weighted test (from `pctOfBodyweight`).
+ */
+export function xpFor(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units, pct: string | null = null): Xp | null {
+  if (!s || s.next_grade === undefined) return null
+  const from = gl(s.grade)
+  if (s.next_grade === null) return { from, to: null, fill: 1, caption: 'Top grade', top: true }
+  const goal = goalFor(s, weightKg, units)
+  if (!goal) return null
+  const to = s.next_grade
+  let fill = 0
+  let toGo: string
+  const next = s.next_target
+  if (s.next_test) {
+    // The next thing to try (less assistance, a smaller edge): no number to divide by, so the bar shows the grade's position by value.
+    fill = typeof next === 'number' && next > 1 ? clamp01((s.value - 1) / (next - 1)) : 0
+    toGo = goal.action.replace(/^Next: /, '')
+  } else if (typeof next === 'number' && WEIGHTED.includes(s.test)) {
+    fill = next > 1 ? clamp01((s.value - 1) / (next - 1)) : 0 // value and target are (body + added) / body: the added part is the progress
+    toGo = `${goal.action.replace(/^Hit /, '')} to go`
+  } else if (s.test === 'campus_level') {
+    const idx = typeof next === 'string' ? CAMPUS_LEVELS.indexOf(next.split(' or ')[0]) : typeof next === 'number' ? Math.round(next) : -1
+    fill = idx > 0 ? clamp01(s.value / idx) : 0
+    toGo = `${goal.action.replace(/^Reach /, '').split(',')[0].replace(/ rungs$/, '')} to go`
+  } else if (typeof next === 'number') {
+    fill = next > 0 ? clamp01(s.value / next) : 0
+    const d = Math.max(1, Math.ceil(next - s.value))
+    toGo = s.test === 'four_by_four_grade' ? `${goal.action.replace(/^Finish a /, '')} to go` : `+${d} ${s.test === 'pullups_max' && d === 1 ? 'rep' : 'reps'} to go`
+  } else {
+    toGo = `${goal.action} to go`
+  }
+  return { from, to, fill, caption: [pct, toGo].filter(Boolean).join(' · '), top: false }
+}

@@ -1,0 +1,57 @@
+/**
+ * "Rank up!": an area's grade went UP between the grades before editing the strength data and after saving. Pure and
+ * node-tested. Grades are the backend's strings: "below V3", "V3".."V10", "V10+". Nothing sensitive is stored.
+ */
+export const gradeRank = (g: string): number | null => {
+  if (g.startsWith('below')) return 2
+  const m = /^V(\d+)(\+?)$/.exec(g)
+  return m ? Number(m[1]) + (m[2] ? 0.5 : 0) : null
+}
+
+export interface RankUp {
+  area: string
+  from: string
+  to: string
+}
+
+/**
+ * The areas whose grade INCREASED. Skipped: a decrease, no change, a first-ever entry (the area had no grade before), and
+ * a grade it cannot read. Order = the order of `next`.
+ */
+export function rankUps(prev: Record<string, string> | null | undefined, next: Record<string, string> | null | undefined): RankUp[] {
+  if (!prev || !next) return []
+  const out: RankUp[] = []
+  for (const [area, to] of Object.entries(next)) {
+    const from = prev[area]
+    if (from === undefined) continue // first entry: nothing to rank up from
+    const a = gradeRank(from)
+    const b = gradeRank(to)
+    if (a !== null && b !== null && b > a) out.push({ area, from, to })
+  }
+  return out
+}
+
+/** The area grades of a score response, by area key. */
+export const areaGrades = (e: { areas: { area: string; grade: string }[] } | null | undefined): Record<string, string> =>
+  Object.fromEntries((e?.areas ?? []).map((a) => [a.area, a.grade]))
+
+// The queue the overlay shows (one store for the whole app; set when the user leaves the strength data).
+let queue: RankUp[] = []
+const subs = new Set<() => void>()
+export const rankStore = {
+  get: () => queue,
+  subscribe(f: () => void) {
+    subs.add(f)
+    return () => void subs.delete(f)
+  },
+  push(ups: RankUp[]) {
+    if (ups.length === 0) return
+    queue = ups
+    subs.forEach((f) => f())
+  },
+  clear() {
+    if (queue.length === 0) return
+    queue = []
+    subs.forEach((f) => f())
+  },
+}

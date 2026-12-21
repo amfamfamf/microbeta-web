@@ -65,3 +65,30 @@ test('v1.70 finger: the added weight names the edge', () => {
   assert.deepEqual(goalFor(f, 70, 'metric'), { action: 'Hit +7 kg', result: 'to get V5 strength' }) // no edge field: today's text
   assert.deepEqual(goalFor({ ...f, next_grade: 'V11+' }, 70, 'metric'), { action: 'Hit +7 kg', result: 'to get V11+ strength' })
 })
+
+import { xpFor } from './strengthGoal.ts'
+
+test('xpFor: weighted test fills by added weight, caption has % BW and what is left', () => {
+  const s = { test: 'finger_1rm_added_kg', value: 1.2, grade: 'V6', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V7', next_target: 1.4 }
+  const x = xpFor(s as never, 70, 'imperial', '36% BW')!
+  assert.equal(x.from, 'V6')
+  assert.equal(x.to, 'V7')
+  assert.equal(Math.round(x.fill * 100), 50)
+  assert.match(x.caption, /^36% BW · \+\d+ lb to go$/)
+})
+
+test('xpFor: reps, campus, top grade and missing data', () => {
+  const reps = { test: 'repeaters_reps', value: 3, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: 5 }
+  const r = xpFor(reps as never, null, 'metric')!
+  assert.equal(r.caption, '+2 reps to go')
+  assert.equal(Math.round(r.fill * 100), 60)
+  const campus = { test: 'campus_level', value: 1, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: '1-2-3-4', next_rung_mm: 20 }
+  assert.equal(xpFor(campus as never, null, 'metric')!.caption, '1-2-3-4 on 20 mm to go')
+  const top = { test: 'pullups_max', value: 30, grade: 'V10+', percentile: 99, gap: false, target_for_your_grade: null, next_grade: null, next_target: null }
+  assert.deepEqual(xpFor(top as never, null, 'metric'), { from: 'V10+', to: null, fill: 1, caption: 'Top grade', top: true })
+  assert.equal(xpFor(undefined, null, 'metric'), null)
+  assert.equal(xpFor({ ...reps, next_grade: undefined } as never, null, 'metric'), null)
+  const below = xpFor({ ...reps, grade: 'below V3', value: 0 } as never, null, 'metric')!
+  assert.equal(below.from, 'Below V3')
+  assert.equal(below.fill, 0)
+})

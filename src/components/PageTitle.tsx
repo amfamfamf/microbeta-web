@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
 import { usePageHeader, type PageHeader } from '../lib/pageHeader'
 
-/** Keeps the page title for screen readers (hidden <h1>, document.title); with a back button it also fills the floating top bar. Keeps a visually hidden <h1> so screen readers still get the heading. */
-/** The bar shows only where it carries something (a back button). A tab page's name is already in the nav, so no bar there. */
-export function PageTitle({ title, ...opts }: PageHeader) {
+/**
+ * The page's <h1> and `document.title`. A sub-page (with `onBack`) also gets the floating glass Back button, and its title is
+ * a visible heading in the content, starting 56 px from the left edge so it sits next to the button. A tab page's h1 is
+ * visually hidden (the nav label names it). `heading` shows the title in the content even without a Back button.
+ */
+export function PageTitle({ title, heading, ...opts }: PageHeader & { heading?: boolean }) {
   usePageHeader(title, opts, !!opts.onBack)
   useEffect(() => {
     document.title = `${title} · Sendsei`
@@ -11,5 +14,6 @@ export function PageTitle({ title, ...opts }: PageHeader) {
       document.title = 'Sendsei'
     }
   }, [title])
-  return <h1 className="sr-only">{title}</h1>
+  const visible = !!opts.onBack || heading
+  return <h1 className={visible ? 'page-heading' + (opts.onBack ? ' with-back' : '') : 'sr-only'}>{title}</h1>
 }

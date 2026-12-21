@@ -642,8 +642,10 @@ export function GroupUpload() {
     step === 'organize' ? { to: 'pick' as const, name: 'Add' } : step === 'details' ? { to: 'organize' as const, name: 'Organize' } : null
 
   const backFn = back ? () => go(back.to) : undefined
+  const stepTitle = step === 'pick' ? 'Add your climbs' : step === 'organize' ? 'Organize videos' : step === 'details' ? 'Route details' : null
   return (
     <div className="stack narrow upload-flow group-flow">
+      {stepTitle && <PageTitle title={stepTitle} heading onBack={backFn} backLabel={back ? `Back to ${back.name}` : undefined} />}
       {/* One row: Back (steps 2 and 3) left; "Step N of 4" and the dots right, on every step. */}
       <div className="step-head">
         <span className="step-where">
@@ -660,8 +662,7 @@ export function GroupUpload() {
 
       {step === 'pick' && (
         <>
-          <PageTitle title="Add your climbs" />
-          <HelperLine id="upload-pick">Pick every video of your session at once, up to 3 minutes each.</HelperLine>
+                    <HelperLine id="upload-pick">Pick every video of your session at once, up to 3 minutes each.</HelperLine>
           <div className="card stack-tight">
             {picker('Add videos', false)}
             {rejected.length > 0 && <RejectedList list={rejected} />}
@@ -671,8 +672,7 @@ export function GroupUpload() {
 
       {step === 'organize' && (
         <>
-          <PageTitle title="Organize videos" onBack={backFn} backLabel={back ? `Back to ${back.name}` : undefined} />
-          <HelperLine id="upload-organize">Group your videos by route and mark your sends.</HelperLine>
+                    <HelperLine id="upload-organize">Group your videos by route and mark your sends.</HelperLine>
           {rejected.length > 0 && <RejectedList list={rejected} />}
           <DndContext
             sensors={sensors}
@@ -776,8 +776,7 @@ export function GroupUpload() {
 
       {step === 'details' && (
         <>
-          <PageTitle title="Route details" onBack={backFn} backLabel={back ? `Back to ${back.name}` : undefined} />
-          {live.map((g) => (
+                    {live.map((g) => (
             <section key={g.key} className="card details-card" aria-labelledby={`rd-${g.key}`}>
               {/* Two columns from the card's top: left the name (wraps, never cut) over the route's first video (big
                   enough to see the hold color; "+N" when there are more, and a tap plays them all, from the first);

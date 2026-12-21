@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
 import { AppBar } from './AppBar'
+import { RankUpLayer } from './RankUp'
 import { BottomNav } from './BottomNav'
 import { usePageHeaderValue } from '../lib/pageHeader'
 import { InstallPrompt } from './InstallPrompt'
@@ -58,6 +59,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </p>
       )}
       {nav && <BottomNav />}
+      <RankUpLayer />
       {session && isConfigured && <ReadyNotice userId={session.user.id} />}
     </div>
   )

@@ -7,7 +7,10 @@ import { createAutosave } from '../lib/autosave'
 import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
-import { goalFor } from '../lib/strengthGoal'
+import { goalFor, xpFor } from '../lib/strengthGoal'
+import { areaGrades, rankStore, rankUps } from '../lib/rankUp'
+import { AreaRing } from './AreaRing'
+import { XpBar } from './XpBar'
 import { EDGE_ON, EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
 import { createProfileSave } from '../lib/profileSave'
@@ -94,11 +97,17 @@ export function ClimbingProfile({
   const rebuildRef = useRef(onRebuild)
   const scoreRef = useRef(onScore)
   // Keep the latest callbacks for the savers (written after each render, never during it).
+  const checkRankRef = useRef<() => void>(() => undefined)
   useEffect(() => {
     rebuildRef.current = onRebuild
     scoreRef.current = onScore
   })
   const scoreSeq = useRef(0)
+  // Rank up: the area grades when this page opened (the first fresh score). Leaving the strength pages compares them with the
+  // grades after the save and queues the overlay for any area that went UP (lib/rankUp).
+  const baseGrades = useRef<Record<string, string> | null>(null)
+  const inStrength = section === 'strength' || TEST_AREAS.some((x) => x.area === section)
+  const inStrengthRef = useRef(false)
   const alive = useRef(true)
   // Latest wins: a slower, older answer never replaces a newer one. A failure (offline, 409 no_profile) keeps what is shown.
   const runScore = useCallback(() => {
@@ -107,6 +116,7 @@ export function ClimbingProfile({
       (r) => {
         if (alive.current && mine === scoreSeq.current) {
           setScore(r)
+          if (baseGrades.current === null) baseGrades.current = areaGrades(r.grade_estimate)
           setScoreWait(false)
           writeScoreCache(uid, r)
         }
@@ -119,6 +129,27 @@ export function ClimbingProfile({
   // The two controllers are made once, after mount (an effect: refs are not touched while rendering). They read everything
   // through refs, so they never see stale state.
   const saver = useRef<ReturnType<typeof createAutosave> | null>(null)
+  const checkRank = async () => {
+    try {
+      await saver.current?.flush() // the save lands first, then the grades are read from the saved profile
+      const r = await scoreRef.current?.()
+      if (!r) return
+      const next = areaGrades(r.grade_estimate)
+      const ups = rankUps(baseGrades.current, next)
+      baseGrades.current = next // shown once: the next comparison starts from here
+      rankStore.push(ups)
+    } catch {
+      // No answer: no overlay.
+    }
+  }
+  useEffect(() => {
+    checkRankRef.current = () => void checkRank()
+  })
+  useEffect(() => {
+    const was = inStrengthRef.current
+    inStrengthRef.current = inStrength
+    if (was && !inStrength && !flow) checkRankRef.current()
+  }, [inStrength, flow])
   const builder = useRef<ReturnType<typeof createAutosave> | null>(null)
   useEffect(() => {
     builder.current = createAutosave({
@@ -210,6 +241,7 @@ export function ClimbingProfile({
       window.removeEventListener('pagehide', leave)
       alive.current = false
       leave()
+      if (inStrengthRef.current) checkRankRef.current()
     }
   }, [])
 
@@ -393,7 +425,13 @@ export function ClimbingProfile({
   /** Every strength input, grouped by area: the onboarding step and the Strength data page. */
   const strengthSections = TEST_AREAS.map((a) => (
     <section key={a.area} className="card profile-section" aria-label={a.label}>
-      <h2 className="flow-area">{a.label}</h2>
+      <div className="strength-head">
+        <h2 className="flow-area">{a.label}</h2>
+        {(() => {
+          const r = estimate?.areas.find((x) => x.area === a.area)
+          return r ? <AreaRing grade={r.grade} fill={Math.max(0.04, Math.min(1, (r.score + 1) / 8))} label={a.label} /> : null
+        })()}
+      </div>
       <ul className="strength-list area-body">
         {TESTS.filter((t) => t.area === a.area).map((t) => (
           <li key={t.field} className="strength-row">
@@ -563,6 +601,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
   const value = form.tests[t.field]
   const goal = value.trim() !== '' ? goalFor(scored, weightKg, form.units) : null
   const pct = weighted ? pctOfBodyweight(form, t.field) : null
+  const xp = value.trim() !== '' ? xpFor(scored, weightKg, form.units, pct ? pct.replace(' of body weight', ' BW') : null) : null
   return (
     <div className="field-stack">
       <div className="test-label">
@@ -576,6 +615,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
       {howOpen && (
         <p className="muted small" id={`${id}-how`}>
           {t.how}
+          {goal && ` ${goal.action} ${goal.result}.`}
         </p>
       )}
       {EDGE_ON && t.field === 'hang1rm' && <SizeChips label="Edge size" sizes={EDGES} value={form.fingerEdge} onChange={onEdge} />}
@@ -592,17 +632,13 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
           </select>
         </span>
       ) : weighted ? (
-        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} pct={pct} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
+        <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} pct={null} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
       ) : (
         <span className="unit-input strength-count">
           <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
         </span>
       )}
-      {goal && (
-        <p className="goal">
-          <strong>{goal.action}</strong> {goal.result}
-        </p>
-      )}
+      {xp && <XpBar xp={xp} />}
     </div>
   )
 }
