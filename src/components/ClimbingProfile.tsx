@@ -9,6 +9,7 @@ import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, day
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
+import { areaProgress, areaProgresses } from '../lib/ringProgress'
 import { areaGrades, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
 import { EDGE_ON, EQUIPMENT_ON, REPEATERS_EDGE_ON, TRAIN_DAYS_ON } from '../lib/flags'
@@ -106,6 +107,7 @@ export function ClimbingProfile({
   // Rank up: the area grades when this page opened (the first fresh score). Leaving the strength pages compares them with the
   // grades after the save and queues the overlay for any area that went UP (lib/rankUp).
   const baseGrades = useRef<Record<string, string> | null>(null)
+  const baseFills = useRef<Record<string, number> | null>(null)
   const inStrength = section === 'strength' || TEST_AREAS.some((x) => x.area === section)
   const inStrengthRef = useRef(false)
   const alive = useRef(true)
@@ -116,7 +118,10 @@ export function ClimbingProfile({
       (r) => {
         if (alive.current && mine === scoreSeq.current) {
           setScore(r)
-          if (baseGrades.current === null) baseGrades.current = areaGrades(r.grade_estimate)
+          if (baseGrades.current === null) {
+            baseGrades.current = areaGrades(r.grade_estimate)
+            baseFills.current = areaProgresses(r.grade_estimate, r.strength)
+          }
           setScoreWait(false)
           writeScoreCache(uid, r)
         }
@@ -135,8 +140,10 @@ export function ClimbingProfile({
       const r = await scoreRef.current?.()
       if (!r) return
       const next = areaGrades(r.grade_estimate)
-      const ups = rankUps(baseGrades.current, next, areaPercentiles(r.grade_estimate))
-      baseGrades.current = next // shown once: the next comparison starts from here
+      const fills = areaProgresses(r.grade_estimate, r.strength)
+      const ups = rankUps(baseGrades.current, next, areaPercentiles(r.grade_estimate), { before: baseFills.current, after: fills })
+      baseGrades.current = next
+      baseFills.current = fills // shown once: the next comparison starts from here
       rankStore.push(ups)
     } catch {
       // No answer: no overlay.
@@ -430,7 +437,7 @@ export function ClimbingProfile({
         <h2 className="flow-area">{a.label}</h2>
         {(() => {
           const r = estimate?.areas.find((x) => x.area === a.area)
-          return r ? <AreaRing grade={r.grade} fill={Math.max(0.04, Math.min(1, (r.score + 1) / 8))} label={a.label} /> : null
+          return r ? <AreaRing grade={r.grade} fill={Math.max(0.04, areaProgress(r, score?.strength) ?? 0)} label={a.label} /> : null
         })()}
       </div>
       <ul className="strength-list area-body">

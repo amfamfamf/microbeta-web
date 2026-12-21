@@ -14,13 +14,16 @@ export interface RankUp {
   to: string
   /** 0-100 (share of climbers the user is stronger than) when the backend sent one for the new grade; else absent. */
   percentile?: number
+  /** Ring fill (0-1) before and after, when known: the sweep starts at `fromFill`, and after the roll the ring restarts at `toFill`. */
+  fromFill?: number
+  toFill?: number
 }
 
 /**
  * The areas whose grade INCREASED. Skipped: a decrease, no change, a first-ever entry (the area had no grade before), and
  * a grade it cannot read. Order = the order of `next`.
  */
-export function rankUps(prev: Record<string, string> | null | undefined, next: Record<string, string> | null | undefined, percentiles?: Record<string, number> | null): RankUp[] {
+export function rankUps(prev: Record<string, string> | null | undefined, next: Record<string, string> | null | undefined, percentiles?: Record<string, number> | null, fills?: { before?: Record<string, number> | null; after?: Record<string, number> | null }): RankUp[] {
   if (!prev || !next) return []
   const out: RankUp[] = []
   for (const [area, to] of Object.entries(next)) {
@@ -28,7 +31,7 @@ export function rankUps(prev: Record<string, string> | null | undefined, next: R
     if (from === undefined) continue // first entry: nothing to rank up from
     const a = gradeRank(from)
     const b = gradeRank(to)
-    if (a !== null && b !== null && b > a) out.push({ area, from, to, ...(validPct(percentiles?.[area]) ? { percentile: percentiles![area] } : {}) })
+    if (a !== null && b !== null && b > a) out.push({ area, from, to, ...(validPct(percentiles?.[area]) ? { percentile: percentiles![area] } : {}), ...(fills?.before?.[area] !== undefined ? { fromFill: fills.before[area] } : {}), ...(fills?.after?.[area] !== undefined ? { toFill: fills.after[area] } : {}) })
   }
   return out
 }

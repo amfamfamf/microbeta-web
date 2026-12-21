@@ -881,6 +881,29 @@ function InjuryCard({
     const t = window.setTimeout(() => setLeaveDone(true), 280)
     return () => window.clearTimeout(t)
   }, [leaveDone, track.shown])
+  // The exercises and checks card is its own scroll area (see `.rec-scroll`): back to the top on a phase change (smooth, instant under
+  // reduced motion), and a bottom fade while more content is below.
+  const scrollRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  }, [shownNow])
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const set = () => el.toggleAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 4)
+    set()
+    el.addEventListener('scroll', set, { passive: true })
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    return () => {
+      el.removeEventListener('scroll', set)
+      ro.disconnect()
+    }
+  }, [shownNow, plan])
   // The phase highlight: ONE ring that slides to the current card (spring, with a small squash). `pa` remembers where it came from.
   const [pa, setPa] = useState({ from: phaseIndex ?? 0, to: phaseIndex ?? 0, n: 0 })
   if (phaseIndex !== undefined && phaseIndex !== pa.to) setPa({ from: pa.to, to: phaseIndex, n: pa.n + 1 })
@@ -987,7 +1010,7 @@ function InjuryCard({
   }
 
   return (
-    <article className="card rec-card" id={`injury-${injury.id}`} aria-labelledby={headId}>
+    <article className="card rec-card rec-scroll" id={`injury-${injury.id}`} aria-labelledby={headId} ref={scrollRef} tabIndex={0} role="region" aria-label="Recovery exercises and checks">
       <h2 id={headId} className="sr-only" tabIndex={-1}>
         {injury.title}
       </h2>

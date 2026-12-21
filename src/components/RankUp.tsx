@@ -7,6 +7,7 @@ const C = 2 * Math.PI * R
 const label = (g: string) => (g.startsWith('below') ? 'Below ' + g.slice(6) : g)
 /** Where a grade sits on the ring, the same scale as the area bars: V3 = 1/8 .. V10 = 8/8. */
 const fillOf = (g: string) => Math.max(0.04, Math.min(1, ((gradeRank(g) ?? 2) - 2) / 8))
+const ring = (f: number) => Math.max(0.04, Math.min(1, f))
 const SWEEP_MS = 900
 const ROLL_DELAY_MS = 850
 const ROLL_MS = 500
@@ -45,19 +46,23 @@ export function RankUpLayer() {
   return <RankUpCard key={`${up.area}:${i}`} up={up} last={last} onNext={() => (last ? rankStore.clear() : setI(i + 1))} />
 }
 
-function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to: string; percentile?: number }; last: boolean; onNext: () => void }) {
+function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to: string; percentile?: number; fromFill?: number; toFill?: number }; last: boolean; onNext: () => void }) {
   const instant = reduced()
   // 0 = start state, 1 = animating, 2 = end state (skipped or finished).
   const [stage, setStage] = useState<0 | 1 | 2>(instant ? 2 : 0)
   const timer = useRef<number | undefined>(undefined)
+  // After the roll the ring restarts at the new grade's progress (the sweep went to full for the old grade).
+  const [settled, setSettled] = useState(instant)
   useEffect(() => {
     if (instant) return
     const raf = requestAnimationFrame(() => setStage(1))
     const buzz = window.setTimeout(() => navigator.vibrate?.(10), ROLL_DELAY_MS)
     timer.current = window.setTimeout(() => setStage(2), TOTAL_MS)
+    const settle = window.setTimeout(() => setSettled(true), ROLL_DELAY_MS + ROLL_MS + 50)
     return () => {
       cancelAnimationFrame(raf)
       window.clearTimeout(buzz)
+      window.clearTimeout(settle)
       window.clearTimeout(timer.current)
     }
   }, [instant])
@@ -91,9 +96,9 @@ function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to
             strokeLinecap="round"
             className="ring-fill"
             strokeDasharray={C}
-            strokeDashoffset={C * (1 - (full ? 1 : fillOf(up.from)))}
+            strokeDashoffset={C * (1 - (settled || done ? ring(up.toFill ?? 0) : full ? 1 : up.fromFill !== undefined ? ring(up.fromFill) : fillOf(up.from)))}
             transform="rotate(-90 100 100)"
-            style={{ transition: done || instant ? 'none' : `stroke-dashoffset ${SWEEP_MS}ms var(--ease-spring)` }}
+            style={{ transition: done || instant ? 'none' : `stroke-dashoffset ${settled ? 450 : SWEEP_MS}ms var(--ease-spring)` }}
           />
         </svg>
         <span className="rankup-grade" aria-hidden="true">
