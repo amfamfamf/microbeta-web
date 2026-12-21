@@ -1547,3 +1547,12 @@ Greys, white and black carry the layout; one hue (glacier blue) carries action a
 - Fallbacks: `prefers-reduced-transparency: reduce` and no `backdrop-filter` support give a solid `--surface`.
 - Shape: the bottom nav is a floating pill inset 12 px from the sides and bottom (plus safe areas); from 1024 px it is a floating rail. The top bar is a 16 px-radius bar inset 12 px (the signed-out home page keeps its flat head). `--nav-h` = 68 px + the bottom safe inset; pages, toasts, the upload line and sticky bars use it. Nav icons are `--text` (not muted); the current tab is a 12% `--text` pill. On press a sheen sweeps across a nav item (not under reduced motion).
 - Contrast on glass, worst case (computed, 4.5:1 text / 3:1 icons): dark nav over a solid bright-cyan bar: `--text` 4.8; over a card 9.8. Light nav over a navy bar: `--text` 7.3; over a card 17.5. Sheets 88%: light 15.8 / muted 5.7, dark 10.3 / 4.4. Muted text is not used on the nav; hints in menus and toasts sit on 88%.
+
+## Nav bubble (2026-12-21)
+
+- ONE bubble element (`.nav-bubble`, aria-hidden) sits inside the nav under the items; there is no per-item background. It is a glass pill: `linear-gradient(-75deg, white .10, .22, .10)` over `color-mix(--text 8%, transparent)`, inset highlights `0 1px 1px white .45`, `0 -1px 1px white .12`, drop `0 2px 8px black .18`, `--r-pill`, 4 px inset on all sides.
+- Position: width = (nav width - 8 px) / tab count; `transform: translateX(calc(var(--i) * 100%))`, where `--i` is the active tab's index from the ROUTE (`tabIndex(pathname)` in `lib/nav.ts`), so taps, deep links and Back all move it. Transition 380 ms `--ease-spring` (damped, no overshoot); it is a transform transition, so a second tap mid-move redirects it. A page outside the four tabs fades the bubble out.
+- Squash: the inner pill runs `nav-squash` (scale 1,1 -> 1.14,.9 at 35% -> 1,1) over 380 ms on every tab change. The inner element is re-keyed per change so the animation restarts; none on first paint.
+- Icons are `--text` on every tab, active or not. `--text-muted` was rejected: worst case (a bright bar under the glass) it is 2.1:1 in dark and 2.6:1 in light, below 3:1. The bubble, `aria-current="page"` and the focus ring (2 px accent, inside the tab) are the cues. Tabs stay 56 px (rail: 44 px) tall; nothing shifts.
+- Reduced motion: no slide, no squash (the bubble jumps). From 1024 px the rail uses the same bubble with `translateY(var(--i) * 48px)` (44 px tabs, 4 px gap).
+- Glass opacity is unchanged: 42% light, 70% dark, 88% sheets, menus and toasts.

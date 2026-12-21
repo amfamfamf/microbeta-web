@@ -20,3 +20,9 @@ export function activeTab(pathname: string): TabId | null {
   for (const t of TABS) if (pathname === t.to || pathname.startsWith(t.to + '/') || t.also?.test(pathname)) return t.id
   return null
 }
+
+/** The position of the active tab in `TABS` (the bubble's slot), or -1 when the page is outside the four. Derived from the route, so a deep link or Back moves it too. */
+export function tabIndex(pathname: string): number {
+  const id = activeTab(pathname)
+  return id === null ? -1 : TABS.findIndex((t) => t.id === id)
+}

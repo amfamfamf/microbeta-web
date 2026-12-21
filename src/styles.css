@@ -75,27 +75,40 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 .bottom-nav {
   position: fixed; z-index: 20; left: max(var(--sp-3), env(safe-area-inset-left)); right: max(var(--sp-3), env(safe-area-inset-right));
   bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
-  display: flex; justify-content: center; padding: 0 var(--sp-2);
+  display: flex; justify-content: center; padding: 0 4px; max-width: 440px; margin-inline: auto;
   border-radius: var(--r-pill); /* a floating pill; the glass look is .glass */
 }
 .bottom-nav-tab {
-  position: relative; flex: 1 1 0; max-width: 200px; min-width: 0; min-height: 56px;
+  position: relative; z-index: 1; flex: 1 1 0; min-width: 0; min-height: 56px;
   display: flex; align-items: center; justify-content: center; padding: 6px 4px;
-  color: var(--text); text-decoration: none; /* --text, not muted: icons stay readable over any content under the glass */
+  color: var(--text); text-decoration: none; /* --text on every icon: muted fails 3:1 over a bright bar under the glass; the bubble marks the active tab */
   -webkit-tap-highlight-color: transparent;
   border-radius: var(--r-pill);
-  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%) no-repeat;
-  background-size: 250% 100%; background-position: 130% 0;
 }
-.bottom-nav-tab[aria-current='page'] { background-color: color-mix(in srgb, var(--text) 12%, transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  .bottom-nav-tab { transition: background-position var(--motion-settle) var(--ease-spring); }
-  .bottom-nav-tab:active { background-position: -30% 0; } /* a specular sheen sweeps across on press */
+/* ONE bubble slides under the items to the active tab (--i of --n). Width = (nav - 8 px) / n, 4 px inset. */
+.nav-bubble {
+  position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n, 4));
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 380ms var(--ease-spring), opacity var(--motion-fast) ease; pointer-events: none;
 }
+.nav-bubble.off { opacity: 0; }
+.nav-bubble-in {
+  display: block; width: 100%; height: 100%; border-radius: var(--r-pill);
+  background:
+    linear-gradient(-75deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.10)),
+    color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.45), inset 0 -1px 1px rgb(255 255 255 / 0.12), 0 2px 8px rgb(0 0 0 / 0.18);
+}
+.nav-bubble-in.moving { animation: nav-squash 380ms var(--ease-spring); }
+@keyframes nav-squash { 0% { transform: scale(1, 1); } 35% { transform: scale(1.14, 0.9); } 100% { transform: scale(1, 1); } }
+@media (prefers-reduced-motion: reduce) {
+  .nav-bubble { transition: none; }
+  .nav-bubble-in.moving { animation: none; }
+}
+.bottom-nav-tab:hover { color: var(--text); }
 /* The nav covers the safe area, so sticky bars above it need no inset of their own. */
-/* The nav is a floating pill, so --nav-h includes its inset and the safe area. */
 .app.has-nav .org-footer { padding-bottom: 12px; }
-.bottom-nav-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-inner); }
+.bottom-nav-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-pill); }
 .nav-label { display: none; }
 /* From 1024 px (lib/nav RAIL_MIN): a left rail with icons and labels instead of the bottom nav. The page moves right
    by the rail's width; sticky bottom bars no longer sit on a nav. */
@@ -106,13 +119,14 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
   .app.has-nav .upload-line { left: var(--rail-w); }
   .bottom-nav {
     top: var(--sp-3); bottom: var(--sp-3); left: var(--sp-3); right: auto; width: calc(var(--rail-w) - var(--sp-5)); flex-direction: column; justify-content: flex-start; gap: 4px;
-    padding: var(--sp-5) var(--sp-3); border-radius: var(--r-card);
+    padding: var(--sp-5) var(--sp-3); border-radius: var(--r-card); max-width: none; margin-inline: 0;
   }
+  /* The same bubble, vertical: tabs are 44 px with a 4 px gap. */
+  .nav-bubble { top: var(--sp-5); bottom: auto; left: var(--sp-3); right: var(--sp-3); width: auto; height: 44px; transform: translateY(calc(var(--i, 0) * 48px)); }
   .bottom-nav-tab {
     flex: none; max-width: none; min-height: 44px; justify-content: flex-start; gap: 12px; padding: 10px 12px;
     border-radius: var(--r-pill);
   }
-  .bottom-nav-tab:hover { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
   .nav-label { display: inline; font: 600 16px/20px var(--font-ui); }
 }
 .stack { display: flex; flex-direction: column; gap: var(--space-stack); }

@@ -1,7 +1,8 @@
+import { useState, type CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { activeTab, TABS, type TabId } from '../lib/nav'
+import { activeTab, tabIndex, TABS, type TabId } from '../lib/nav'
 
-/** Line icons, 24 px, currentColor (the active tab takes the accent color from CSS). */
+/** Line icons, 24 px, currentColor (colour from CSS). */
 const ICON = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 const ICONS: Record<TabId, () => React.JSX.Element> = {
@@ -42,8 +43,20 @@ const ICONS: Record<TabId, () => React.JSX.Element> = {
 export function BottomNav() {
   const { pathname } = useLocation()
   const on = activeTab(pathname)
+  const idx = tabIndex(pathname)
+  // The bubble slides to the active tab (a transform transition, so a second change mid-move redirects it). Its inner pill
+  // squashes on every change of tab (route change, tap, Back): `bump` re-keys it so the animation restarts; none on first paint.
+  const [prev, setPrev] = useState(idx)
+  const [bump, setBump] = useState(0)
+  if (prev !== idx) {
+    setPrev(idx)
+    setBump((b) => b + 1)
+  }
   return (
-    <nav className="bottom-nav glass" aria-label="Main">
+    <nav className="bottom-nav glass" aria-label="Main" style={{ '--n': TABS.length, '--i': Math.max(idx, 0) } as CSSProperties}>
+      <span className={'nav-bubble' + (idx < 0 ? ' off' : '')} aria-hidden="true">
+        <span key={bump} className={'nav-bubble-in' + (bump > 0 ? ' moving' : '')} />
+      </span>
       {TABS.map(({ id, to, label }) => {
         const Icon = ICONS[id]
         return (
