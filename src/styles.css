@@ -2135,8 +2135,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 /* Plan chart: week types (2026-12-18). Distinct from the area colours above. */
 
 /* Plan polish: plain start-date field, heal switch row, per-injury list */
-.plan-started { gap: 6px; }
-.plan-started .plan-start-input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: var(--btn-md); font-size: 16px; }
+.plan-started { flex-direction: row; align-items: center; gap: 12px; }
+.plan-started .field-label { margin: 0; white-space: nowrap; }
+.plan-started .plan-start-input { flex: 1; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: var(--btn-md); font-size: 16px; }
 .plan-started p { margin: 0; }
 .plan-heal { display: flex; flex-direction: column; gap: 4px; }
 .plan-by-injury { display: flex; flex-direction: column; gap: 6px; }
@@ -2149,3 +2150,15 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .about-why > p { margin: 0; padding-bottom: 8px; }
 .drill-more { display: flex; flex-direction: column; gap: 8px; }
 .drill-more[open] > summary { margin-bottom: 8px; }
+
+/* A day's colour: a slim 4 px bar on the card's left edge, the same colours as the chart legend (.bseg-*). The title says the type in words. */
+.day-card { position: relative; }
+.day-card[class*="dt-"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 var(--r-pill) var(--r-pill) 0; background: var(--border); }
+.day-card.dt-projecting::before { background: var(--primary); }
+.day-card.dt-board::before { background: var(--ice-500); }
+.day-card.dt-hangboard::before { background: var(--hold-orange); }
+.day-card.dt-drills::before { background: var(--hold-green); }
+.day-card.dt-strength::before { background: var(--hold-blue); }
+.day-card.dt-endurance::before { background: var(--cog); }
+.plan-why-text { display: flex; flex-direction: column; gap: 2px; }
+.plan-why-actions { margin-top: 8px; }

@@ -215,6 +215,23 @@ export function sessionPill(s: Pick<PlanSession, 'title' | 'kind'>): string {
   return s.title
 }
 
+/**
+ * The main session type of a day, for its colour bar (the same colours as the chart legend). Read from the title and kind;
+ * a rest day or a title we do not know is null (neutral). Mixed days use the first match (their main type).
+ */
+export function sessionTypeOf(s: Pick<PlanSession, 'title' | 'kind'>): SessionTypeKey | null {
+  if (s.kind === 'rest') return null
+  const t = s.title.toLowerCase()
+  if (s.kind === 'strength' || t.startsWith('strength')) return 'strength'
+  if (t.startsWith('project')) return 'projecting'
+  if (t.startsWith('board')) return 'board'
+  if (t.includes('hang')) return 'hangboard'
+  if (t.includes('drill') || t.startsWith('flash')) return 'drills'
+  if (t.startsWith('4x4') || t.includes('endurance') || t.includes('sub-max') || t.includes('volume')) return 'endurance'
+  if (t.startsWith('core')) return 'strength'
+  return null
+}
+
 /** One kind of session and how many times a week to do it. */
 export interface SessionGroup {
   key: string

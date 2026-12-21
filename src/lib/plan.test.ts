@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockText, excludedBullets, excludedByInjury, equipmentBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, timesLabel, gradeLabel, limiterOf, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
+import { blockText, excludedBullets, excludedByInjury, equipmentBullets, gapText, hasHealedView, planView, scrollBehavior, pillLabel, tabLabel, planError, restDaysLabel, ruleNotes, sessionGroups, sessionLength, sessionTypeOf, timesLabel, gradeLabel, limiterOf, strengthChip, strengthTarget, trainingDays, whyPlan, type Plan, type PlanSession } from './plan.ts'
 
 test('plan words', () => {
   assert.equal(gapText({ test: 'pullups_max', value: 6, target: 10, grade: 'V4' }), 'Pull-ups in a row: 6 (target 10 for V4)')
@@ -261,4 +261,17 @@ test('excludedByInjury: exercise names grouped under each injury; equipment swap
     { title: 'Left elbow', exercises: ['Pull-ups', 'Campus'] },
   ])
   assert.deepEqual(excludedByInjury([]), [])
+})
+
+test('sessionTypeOf: the main type of a day, rest and unknown are neutral', () => {
+  assert.equal(sessionTypeOf({ title: 'Strength + core', kind: 'strength' }), 'strength')
+  assert.equal(sessionTypeOf({ title: 'Projecting', kind: 'climb' }), 'projecting')
+  assert.equal(sessionTypeOf({ title: 'Board climbing + footwork drills', kind: 'climb' }), 'board')
+  assert.equal(sessionTypeOf({ title: '4x4s', kind: 'climb' }), 'endurance')
+  assert.equal(sessionTypeOf({ title: 'Climbing + reach drills', kind: 'climb' }), 'drills')
+  assert.equal(sessionTypeOf({ title: 'Flash and volume', kind: 'climb' }), 'drills')
+  assert.equal(sessionTypeOf({ title: 'Sub-max problems', kind: 'climb' }), 'endurance')
+  assert.equal(sessionTypeOf({ title: 'Core', kind: 'climb' }), 'strength')
+  assert.equal(sessionTypeOf({ title: 'Rest', kind: 'rest' }), null)
+  assert.equal(sessionTypeOf({ title: 'Something new', kind: 'climb' }), null)
 })

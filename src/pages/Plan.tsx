@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { planTabStore } from '../lib/recoveryView'
-import { StrengthBadge } from '../components/ClimbingProfile'
 import { startUnits } from '../lib/units'
 import { BlockChart, RetestCard } from '../components/PlanBlock'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
@@ -11,7 +10,7 @@ import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
 import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, recoveryGroups, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
-import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, excludedByInjury, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
+import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, sessionTypeOf, timesLabel, whyPlan, excludedByInjury, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 import type { Drill } from '../lib/drills'
 
@@ -208,7 +207,6 @@ export function Plan() {
       setStartBusy(false)
     }
   }
-  const strength = plan.strength ?? null
   const why = whyPlan(plan, row.inputs)
   const byInjury = excludedByInjury(plan.excluded)
   const active = groups.find((g) => g.key === tabDay) ?? groups[0] ?? null
@@ -236,35 +234,6 @@ export function Plan() {
 
       <p className="plan-personal">Personalized based on video analysis, recovery plan, and strength</p>
 
-
-      {started && (
-        <div className="plan-started">
-          <label className="field-label" htmlFor="pl-start">
-            Start date
-          </label>
-          <input
-            id="pl-start"
-            type="date"
-            className="profile-input plan-start-input"
-            min={bounds.min}
-            max={bounds.max}
-            value={shownStart}
-            disabled={startBusy}
-            onChange={(e) => {
-              const v = e.target.value
-              setStartDate(v)
-              if (v && v >= bounds.min && v <= bounds.max && v !== currentStart) void saveStart(v)
-            }}
-          />
-        </div>
-      )}
-
-      {(healSwitch || healNote) && (
-        <div className="plan-heal">
-          {healSwitch}
-          {healNote}
-        </div>
-      )}
 
       {blockOn && weekData && cur && (
         <>
@@ -294,6 +263,27 @@ export function Plan() {
             </section>
           )}
           <BlockChart weeks={weeks} current={cur.over ? weeks.length : cur.week} selected={weekNo} onSelect={(w) => setWeekSel(w)} />
+          {started && (
+            <div className="plan-started">
+              <label className="field-label" htmlFor="pl-start">
+                Start date
+              </label>
+              <input
+                id="pl-start"
+                type="date"
+                className="profile-input plan-start-input"
+                min={bounds.min}
+                max={bounds.max}
+                value={shownStart}
+                disabled={startBusy}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setStartDate(v)
+                  if (v && v >= bounds.min && v <= bounds.max && v !== currentStart) void saveStart(v)
+                }}
+              />
+            </div>
+          )}
           <section className="plan-week" aria-label={`Week ${weekNo} sessions`}>
             {weekSessions.some((x) => x.kind !== 'rest') ? (
               (() => {
@@ -392,6 +382,13 @@ export function Plan() {
         </section>
       )}
 
+      {(healSwitch || healNote) && (
+        <div className="plan-heal">
+          {healSwitch}
+          {healNote}
+        </div>
+      )}
+
       {why.length > 0 && (
         <section className={'card plan-section plan-why' + (whyOpen ? ' open' : '')} aria-labelledby="pl-why">
           <button type="button" className="area-head plan-why-head" aria-expanded={whyOpen} aria-controls="pl-why-body" onClick={() => setWhyOpen(!whyOpen)}>
@@ -404,26 +401,25 @@ export function Plan() {
           {whyOpen && (
           <div id="pl-why-body">
           <ul className="plan-list">
-            {why.filter((w) => w.key === 'attempts').map((w) => (
-              <li key={w.key}>
-                <strong>{w.title}</strong>
-                <span>{w.text}</span>
-              </li>
-            ))}
+            <li key="attempts">
+              {why.filter((w) => w.key === 'attempts').map((w) => (
+                <span key={w.key} className="plan-why-text">
+                  <strong>{w.title}</strong>
+                  <span>{w.text}</span>
+                </span>
+              ))}
+              <Link className="btn small ghost plan-why-cta" to="/groups/new">
+                Add attempts
+              </Link>
+            </li>
             <li key="profile">
               <strong>Your climbing profile</strong>
               {why.filter((w) => w.key === 'grade' || w.key === 'strength').map((w) => (
                 <span key={w.key}>{w.text}</span>
               ))}
-              {strength && strength.length > 0 && (
-                <ul className="plan-strength-row">
-                  {strength.map((g) => (
-                    <li key={g.test}>
-                      <StrengthBadge g={g} compact />
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <Link className="btn small ghost plan-why-cta" to="/account/about">
+                Edit climbing profile
+              </Link>
             </li>
             {why.filter((w) => w.key === 'injuries').map((w) => (
               <li key={w.key}>
@@ -447,6 +443,13 @@ export function Plan() {
                     </ul>
                   )
                 )}
+                <div className="plan-actions plan-why-actions">
+                  {healSwitch}
+                  {healNote}
+                  <Link className="btn small ghost" to="/recovery?edit=1">
+                    Edit injuries
+                  </Link>
+                </div>
               </li>
             ))}
             {why.filter((w) => w.key === 'equipment').map((w) => (
@@ -466,18 +469,6 @@ export function Plan() {
               </li>
             ))}
           </ul>
-          <nav className="plan-actions" aria-label="Change what the plan is built from">
-            <Link className="btn small ghost" to="/groups/new">
-              Add attempts
-            </Link>
-            <Link className="btn small ghost" to="/account/about">
-              Edit climbing profile
-            </Link>
-            <Link className="btn small ghost" to="/recovery?edit=1">
-              Edit injuries
-            </Link>
-            {healSwitch}
-          </nav>
           <p className="muted small plan-updated">Last updated {updated}</p>
           </div>
           )}
@@ -610,7 +601,7 @@ function DayCard({ s: raw, today, open0, before, label, drills, onDrill }: { s: 
   )
   const body = legacyOpen && s.blocks.length === 0 ? <p className="plan-block-meta">{LEGACY_OPEN_LINE}</p> : s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />
   return (
-    <div className={'card plan-day day-card' + (today ? ' is-today' : ' is-row') + (before ? ' is-before' : '')}>
+    <div className={'card plan-day day-card' + (today ? ' is-today' : ' is-row') + (before ? ' is-before' : '') + (sessionTypeOf(s) ? ` dt-${sessionTypeOf(s)}` : '')}>
       {today ? (
         <div className="day-head">{head}</div>
       ) : (

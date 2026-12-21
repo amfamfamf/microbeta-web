@@ -179,7 +179,7 @@ export function weekLoad(w: Pick<PlanWeek, 'load'>): WeekLoad {
 export const SESSION_TYPES: { key: SessionTypeKey; label: string }[] = [
   { key: 'projecting', label: 'Projecting' },
   { key: 'board', label: 'Board climbing' },
-  { key: 'hangboard', label: 'Finger training' },
+  { key: 'hangboard', label: 'Hangboard' },
   { key: 'drills', label: 'Drills' },
   { key: 'strength', label: 'Strength' },
   { key: 'endurance', label: 'Endurance' },
@@ -198,18 +198,21 @@ export function weekTypeLoad(w: Pick<PlanWeek, 'load'>): Record<SessionTypeKey, 
   }
   return sum > 0 ? out : null
 }
-/** The type legend for a chart: types with load in any shown week, in the fixed order; label from the API's `session_types` when it has one. Empty without by_type. */
-export function typeLegend(weeks: Pick<PlanWeek, 'load' | 'session_types'>[]): { key: SessionTypeKey; label: string }[] {
+/**
+ * The types of a chart's bars: types with load in any shown week, in the fixed order. Empty without by_type. The labels are the
+ * web's own plain words (the API's longer labels, "Finger training (hangboard)", "Strength and core", are not used).
+ */
+export function typeLegend(weeks: Pick<PlanWeek, 'load'>[]): { key: SessionTypeKey; label: string }[] {
   const used = new Set<SessionTypeKey>()
-  const labels = new Map<string, string>()
   for (const w of weeks) {
     const t = weekTypeLoad(w)
     if (!t) continue
     for (const s of SESSION_TYPES) if (t[s.key] > 0) used.add(s.key)
-    for (const st of w.session_types ?? []) if (st && typeof st.label === 'string' && st.label) labels.set(st.type, st.label)
   }
-  return SESSION_TYPES.filter((s) => used.has(s.key)).map((s) => ({ key: s.key, label: labels.get(s.key) ?? s.label }))
+  return SESSION_TYPES.filter((s) => used.has(s.key))
 }
+/** What the legend lists: the bar types without "Other" (warm-up and the rest). Their load stays in the bars. */
+export const legendTypes = (types: { key: SessionTypeKey; label: string }[]) => types.filter((t) => t.key !== 'other')
 /**
  * Load change of each week against the previous one, in whole percent: the backend's `load_change_pct` when it sends one
  * (null in week 1); otherwise computed from the totals (null for week 1 or when the previous load is 0).

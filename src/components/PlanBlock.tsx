@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   changeDir,
   changeText,
+  legendTypes,
   LOAD_AREAS,
   loadVsPeak,
   phaseName,
@@ -69,7 +70,7 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
         })}
       </div>
       <ul className="block-legend" aria-label="Legend">
-        {(types.length ? types : LOAD_AREAS).map((a) => (
+        {(types.length ? legendTypes(types) : LOAD_AREAS).map((a) => (
           <li key={a.key}>
             <span className={`lg-dot bseg-${a.key}`} aria-hidden="true" />
             {a.label}
