@@ -1473,3 +1473,8 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 
 - Each week's percent (`.block-delta`) sits directly above its own bar, inside `.block-bar-slot`. Plain text, no pill. Colour by direction only: up `--accent`, flat/none `--text-muted`, down `--delta-down` (slate, new token, light #4A5F6E / dark #B4C3CE). Never red or green: a lighter (deload) week is not bad. The full meaning stays in the column's `aria-label`.
 - Removed: the coloured phase bars above the percents, the phase items in the legend (the legend is session-type dots, or area dots on an older plan), the "percent above each bar" caption, "Starts <date>", "Back to this week" (the current week keeps its dot), the "Lighter week" note and "Started <date>. Weeks run Monday to Sunday." under Start date. The Breakthrough note stays.
+
+## Strength goal names the size; rest days show recovery (2026-12-21)
+
+- Goal line (`goalFor`, formatting only, no tables): campus "Reach 1-2-3-4 on 20 mm rungs, feet on to get V4 strength" (`next_target` is now the move text; `next_rung_mm`, `next_feet`); max hang "Hit +7 kg on a 20 mm edge to get V5 strength" (ratio turned into added weight as before; `next_edge_mm`). Any missing field falls back to the older text. Grade labels such as "V11+" are plain strings.
+- Rest day with recovery (v1.71, `recovery` on a rest session): `RestCard` on the Plan week, "Rest day" head, a small muted "Recovery" label, then per injury and phase ("Left ring finger · Protect") a bullet list in the Recovery tab's `.rec-col` style. No injury = no card (the "Rest: Tue, Thu" line as before). Load, minutes and the chart are untouched.

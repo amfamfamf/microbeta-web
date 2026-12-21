@@ -13,6 +13,16 @@ export interface PlanBlock {
   /** v1.43: the detail moved out of the name ("Problems 2-3 grades below your max"). Null or missing on older plans. */
   note?: string | null
 }
+/** v1.71: one active injury's recovery exercises for a rest day (one plain line per exercise). */
+export interface RestRecovery {
+  injury_id?: string
+  title?: string | null
+  area?: string
+  side?: 'left' | 'right' | 'both' | null
+  phase?: number
+  phase_name?: string | null
+  exercises: string[]
+}
 export interface PlanSession {
   day: number
   /** v1.56 adds `open` (replaced by a real light session in v1.58; stored plans may still have it) and `test` (the week 8 retest). */
@@ -23,6 +33,8 @@ export interface PlanSession {
   minutes: number
   blocks: PlanBlock[]
   note: string
+  /** v1.71: on a rest session, the current-phase recovery exercises of each active injury. Absent = no active injury. */
+  recovery?: RestRecovery[]
   /** v1.61: the calendar date of the session, YYYY-MM-DD (rest rows too). Missing on older plans: computed from `block.started_on`. */
   date?: string
   /** v1.39: the fixed safety lines only (48 h hangboard, warm-up per past injury, physio). [] on rest days. */
@@ -39,8 +51,14 @@ export interface StrengthGrade {
   target_for_your_grade: number | null
   /** v1.55: the band above `grade` ("V3".."V10"), null at "V10+"; missing on stored plans. */
   next_grade?: string | null
-  /** v1.55: its threshold. A 1RM test: the ratio (body + added) ÷ body; the others: the raw number. null at the top. */
-  next_target?: number | null
+  /** v1.55: its threshold. A 1RM test: the ratio (body + added) ÷ body; the others: the raw number. null at the top.
+   * v1.70: on the campus row it is the MOVE TEXT ("1-2-3-4", "1-5-9 or a controlled double dyno"). */
+  next_target?: number | string | null
+  /** v1.70: the size the next target is on: the rung (campus row, 20 | 30) or the edge (finger row, 20); null at the top. */
+  next_rung_mm?: number | null
+  next_edge_mm?: number | null
+  /** v1.70, campus row: "on" | "off" where the benchmark says so. */
+  next_feet?: 'on' | 'off' | null
   /** v1.60: the edge (finger row) or rung (campus row) the value was tested on, mm; missing = 20. `value` is the converted (20 mm scale) value, `raw_value` as tested. */
   edge_mm?: number | null
   rung_mm?: number | null

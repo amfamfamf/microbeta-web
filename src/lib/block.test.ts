@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeDir, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, phaseSpans, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeDir, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, phaseSpans, recoveryGroups, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 9, cycle_weeks: 9, started_on: '2026-12-14' } // a Monday, 9-week cycle (v1.63)
@@ -177,4 +177,19 @@ test('typeLegend: fixed order, only used types, API labels win, empty without by
   assert.deepEqual(l.map((x) => x.key), ['projecting', 'board', 'drills'])
   assert.equal(l[1].label, 'Board sessions')
   assert.equal(l[0].label, 'Projecting')
+})
+
+test('recoveryGroups: one group per injury and phase, no recovery = nothing', () => {
+  assert.deepEqual(recoveryGroups(undefined), [])
+  assert.deepEqual(recoveryGroups([]), [])
+  const g = recoveryGroups([
+    { title: 'Left ring finger', area: 'finger', side: 'left', phase: 0, phase_name: 'Protect', exercises: ['Tendon glides: 2 x 10', 'Easy squeezes: 2 x 20 s'] },
+    { title: 'Left ring finger', area: 'finger', phase: 0, phase_name: 'Protect', exercises: ['Tendon glides: 2 x 10', 'Wrist circles: 1 x 20'] },
+    { title: null, area: 'shoulder', side: 'right', phase_name: null, exercises: ['Band pull-aparts: 2 x 15'] },
+    { title: 'Empty', area: 'elbow', exercises: [] },
+  ])
+  assert.deepEqual(g, [
+    { heading: 'Left ring finger · Protect', exercises: ['Tendon glides: 2 x 10', 'Easy squeezes: 2 x 20 s', 'Wrist circles: 1 x 20'] },
+    { heading: 'Right shoulder', exercises: ['Band pull-aparts: 2 x 15'] },
+  ])
 })

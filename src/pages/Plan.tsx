@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
-import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
+import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, recoveryGroups, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, timesLabel, whyPlan, excludedByInjury, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
@@ -308,9 +308,15 @@ export function Plan() {
                   todayIso,
                 )
                 const picked = plan.block?.picked_on
+                // v1.71: a rest day of an injured user carries that day's recovery exercises.
+                const restRec = weekSessions
+                  .filter((x) => x.kind === 'rest' && recoveryGroups(x.recovery).length > 0)
+                  .map((x) => ({ x, date: sessionDateOf(x, startedOn, weekNo) }))
+                  .sort((a, b) => (a.date && b.date ? a.date.getTime() - b.date.getTime() : a.x.day - b.x.day))
+                const todayRec = restToday ? restRec.find((r) => r.date && isoDate(r.date) === todayIso) : undefined
                 return (
                   <>
-                    {restToday && <p className="card day-rest-today">{dayLabel(todayD, (todayD.getDay() + 6) % 7, todayD)} · Rest day</p>}
+                    {restToday && (todayRec ? <RestCard s={todayRec.x} label={dayLabel(todayD, (todayD.getDay() + 6) % 7, todayD)} /> : <p className="card day-rest-today">{dayLabel(todayD, (todayD.getDay() + 6) % 7, todayD)} · Rest day</p>)}
                     {order.map((day) => {
                       const d = dated.find((y) => y.x.day === day)!
                       const iso = d.date ? isoDate(d.date) : ''
@@ -327,6 +333,11 @@ export function Plan() {
                         />
                       )
                     })}
+                    {restRec
+                      .filter((r) => r !== todayRec)
+                      .map((r) => (
+                        <RestCard key={`rest-${r.x.day}`} s={r.x} label={dayLabel(r.date, r.x.day - 1, todayD)} />
+                      ))}
                   </>
                 )
               })()
@@ -552,6 +563,29 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
       </div>
       <p className="plan-day-times">{timesLabel(times)}</p>
       <SessionBlocks s={s} drills={drills} onDrill={onDrill} />
+    </div>
+  )
+}
+
+/** v1.71: a rest day with recovery: a small "Recovery" heading, then per injury (and phase) its exercises, one line each. Same list style as the Recovery tab. */
+function RestCard({ s, label }: { s: PlanSession; label: string }) {
+  return (
+    <div className="card plan-day day-card rest-card">
+      <div className="day-head">
+        <span className="day-name">{label}</span>
+        <span className="day-title">Rest day</span>
+      </div>
+      <h3 className="rest-rec-title">Recovery</h3>
+      {recoveryGroups(s.recovery).map((g) => (
+        <section key={g.heading} className="rec-col">
+          <h4>{g.heading}</h4>
+          <ul>
+            {g.exercises.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   )
 }

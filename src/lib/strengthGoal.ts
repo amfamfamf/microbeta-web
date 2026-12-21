@@ -40,17 +40,25 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
     return { action: `Next: ${load}${s.next_test.edge_mm ? ` on a ${s.next_test.edge_mm} mm edge` : ''}`, result: s.next_grade ? `toward ${s.next_grade} strength` : '' }
   }
   if (s.next_grade === null || s.next_target == null) return { action: "You're at the top", result: 'of our benchmarks' }
-  const need = s.next_target
   const result = `to get ${s.next_grade} strength`
+  // v1.70: the campus target is the move text; name the rung and the feet when the backend does.
+  if (s.test === 'campus_level' && typeof s.next_target === 'string') {
+    const rung = s.next_rung_mm ? ` on ${s.next_rung_mm} mm rungs` : ''
+    const feet = s.next_feet ? `, feet ${s.next_feet}` : ''
+    return { action: `Reach ${s.next_target}${rung}${feet}`, result }
+  }
+  if (typeof s.next_target !== 'number') return null
+  const need = s.next_target
   if (WEIGHTED.includes(s.test)) {
     if (typeof weightKg !== 'number' || weightKg <= 0) return null
-    return { action: `Hit +${addedFromRatio(need, weightKg, units)} ${units === 'imperial' ? 'lb' : 'kg'}`, result }
+    const edge = s.test === 'finger_1rm_added_kg' && s.next_edge_mm ? ` on a ${s.next_edge_mm} mm edge` : ''
+    return { action: `Hit +${addedFromRatio(need, weightKg, units)} ${units === 'imperial' ? 'lb' : 'kg'}${edge}`, result }
   }
   switch (s.test) {
     case 'pullups_max':
       return { action: `Hit ${whole(need)} in a row`, result }
     case 'campus_level':
-      return { action: `Reach ${CAMPUS_LEVELS[Math.round(need)]}`, result }
+      return { action: `Reach ${CAMPUS_LEVELS[Math.round(need)] ?? whole(need)}`, result }
     case 'four_by_four_grade':
       return { action: `Finish a V${whole(need)} 4x4`, result }
     default:

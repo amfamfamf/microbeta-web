@@ -137,6 +137,21 @@ export function restDays(sessions: PlanSession[]): string {
   return sessions.filter((s) => s.kind === 'rest').sort((a, b) => a.day - b.day).map(weekdayOf).join(', ')
 }
 
+/** v1.71: a rest day's recovery, one group per injury title and phase ("Left ring finger · Protect"), exercises de-duplicated. [] when none. */
+export function recoveryGroups(rec: PlanSession['recovery']): { heading: string; exercises: string[] }[] {
+  const out: { heading: string; exercises: string[] }[] = []
+  for (const r of rec ?? []) {
+    const exercises = (r.exercises ?? []).filter((e) => typeof e === 'string' && e.trim() !== '')
+    if (exercises.length === 0) continue
+    const name = r.title?.trim() || [r.side && r.side !== 'both' ? r.side[0].toUpperCase() + r.side.slice(1) : '', r.area ?? 'Injury'].filter(Boolean).join(' ')
+    const heading = r.phase_name ? `${name} · ${r.phase_name}` : name
+    const g = out.find((x) => x.heading === heading)
+    if (g) g.exercises.push(...exercises.filter((e) => !g.exercises.includes(e)))
+    else out.push({ heading, exercises: [...new Set(exercises)] })
+  }
+  return out
+}
+
 // ── Planned load by area (the block chart) ─────────────────────────────────────────────────────────────────────
 
 export type LoadArea = 'finger' | 'pulling' | 'power' | 'endurance' | 'technique'

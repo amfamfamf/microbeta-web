@@ -47,3 +47,21 @@ test('v1.60 next_test: less help, or the next smaller edge, on the user\'s own e
   assert.deepEqual(goalFor({ ...base, test: 'pullup_1rm_added_kg', next_test: { added_kg: 0 } }, 70, 'metric'), { action: 'Next: body weight only', result: 'toward V5 strength' })
   assert.deepEqual(goalFor({ ...base, next_test: null }, 70, 'metric'), { action: 'Hit +21 kg', result: 'to get V5 strength' })
 })
+
+test('v1.70 campus: the move text, the rung and the feet', () => {
+  const c = { test: 'campus_level', value: 2, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: '1-2-3-4' as string | number | null }
+  assert.deepEqual(goalFor({ ...c, next_rung_mm: 20 }, 70, 'metric'), { action: 'Reach 1-2-3-4 on 20 mm rungs', result: 'to get V4 strength' })
+  assert.deepEqual(goalFor({ ...c, next_rung_mm: 30, next_feet: 'on' }, 70, 'metric'), { action: 'Reach 1-2-3-4 on 30 mm rungs, feet on', result: 'to get V4 strength' })
+  assert.deepEqual(goalFor({ ...c, next_target: '1-5-9 or a controlled double dyno', next_rung_mm: 20, next_feet: 'off', next_grade: 'V11+' }, 70, 'metric'), { action: 'Reach 1-5-9 or a controlled double dyno on 20 mm rungs, feet off', result: 'to get V11+ strength' })
+  assert.deepEqual(goalFor(c, 70, 'metric'), { action: 'Reach 1-2-3-4', result: 'to get V4 strength' }) // no rung: no size
+  assert.deepEqual(goalFor({ ...c, next_target: 3 }, 70, 'metric'), { action: 'Reach 1-3-5', result: 'to get V4 strength' }) // older number
+  assert.deepEqual(goalFor({ ...c, next_target: 42 }, 70, 'metric'), { action: 'Reach 42', result: 'to get V4 strength' }) // out of the ladder: no crash
+})
+
+test('v1.70 finger: the added weight names the edge', () => {
+  const f = { test: 'finger_1rm_added_kg', value: 1, grade: 'V4', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V5', next_target: 1.1 as string | number | null }
+  assert.deepEqual(goalFor({ ...f, next_edge_mm: 20 }, 70, 'metric'), { action: 'Hit +7 kg on a 20 mm edge', result: 'to get V5 strength' })
+  assert.deepEqual(goalFor({ ...f, next_edge_mm: 20 }, 70, 'imperial'), { action: 'Hit +16 lb on a 20 mm edge', result: 'to get V5 strength' })
+  assert.deepEqual(goalFor(f, 70, 'metric'), { action: 'Hit +7 kg', result: 'to get V5 strength' }) // no edge field: today's text
+  assert.deepEqual(goalFor({ ...f, next_grade: 'V11+' }, 70, 'metric'), { action: 'Hit +7 kg', result: 'to get V11+ strength' })
+})
