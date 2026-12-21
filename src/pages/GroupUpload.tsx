@@ -1,3 +1,5 @@
+import { HelperLine } from '../components/HelperLine'
+import { PageTitle } from '../components/PageTitle'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -639,15 +641,11 @@ export function GroupUpload() {
   const back =
     step === 'organize' ? { to: 'pick' as const, name: 'Add' } : step === 'details' ? { to: 'organize' as const, name: 'Organize' } : null
 
+  const backFn = back ? () => go(back.to) : undefined
   return (
     <div className="stack narrow upload-flow group-flow">
       {/* One row: Back (steps 2 and 3) left; "Step N of 4" and the dots right, on every step. */}
       <div className="step-head">
-        {back && (
-          <button type="button" className="link-btn step-back" aria-label={`Back to ${back.name}`} onClick={() => go(back.to)}>
-            ‹ Back
-          </button>
-        )}
         <span className="step-where">
           <span className="eyebrow">
             Step {stepNo} of {STEPS.length}
@@ -662,11 +660,8 @@ export function GroupUpload() {
 
       {step === 'pick' && (
         <>
-          <h1>Add your climbs</h1>
-          <p className="muted">
-            Pick every video of your session at once: your attempts, your send, and other climbers on the same route.
-            Up to 3 minutes each.
-          </p>
+          <PageTitle title="Add your climbs" />
+          <HelperLine id="upload-pick">Pick every video of your session at once, up to 3 minutes each.</HelperLine>
           <div className="card stack-tight">
             {picker('Add videos', false)}
             {rejected.length > 0 && <RejectedList list={rejected} />}
@@ -676,8 +671,8 @@ export function GroupUpload() {
 
       {step === 'organize' && (
         <>
-          <h1>Organize videos</h1>
-          <p className="muted">Group your videos by route and mark your sends.</p>
+          <PageTitle title="Organize videos" onBack={backFn} backLabel={back ? `Back to ${back.name}` : undefined} />
+          <HelperLine id="upload-organize">Group your videos by route and mark your sends.</HelperLine>
           {rejected.length > 0 && <RejectedList list={rejected} />}
           <DndContext
             sensors={sensors}
@@ -781,8 +776,7 @@ export function GroupUpload() {
 
       {step === 'details' && (
         <>
-          <h1>Route details</h1>
-          <p className="muted">Sendsei uses this for more personalized tips</p>
+          <PageTitle title="Route details" onBack={backFn} backLabel={back ? `Back to ${back.name}` : undefined} />
           {live.map((g) => (
             <section key={g.key} className="card details-card" aria-labelledby={`rd-${g.key}`}>
               {/* Two columns from the card's top: left the name (wraps, never cut) over the route's first video (big

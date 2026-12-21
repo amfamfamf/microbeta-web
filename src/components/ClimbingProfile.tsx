@@ -1,3 +1,4 @@
+import { PageTitle } from './PageTitle'
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from './Layout'
@@ -451,15 +452,9 @@ export function ClimbingProfile({
     <div className={'stack profile-page' + (sect ? ' is-section' : '')} onBlur={onBlur} onFocusCapture={onFocusField}>
       {sect ? (
         <>
-          <header className="section-head">
-            <button type="button" className="back-btn" aria-label="Back" onClick={goBack}>
-              <span className="back-arrow" aria-hidden />
-            </button>
-            <h1 className="section-title">{sect === 'about' ? 'About you' : sect === 'strength' ? 'Strength data' : areaLabel}</h1>
-          </header>
+          <PageTitle title={sect === 'about' ? 'About you' : sect === 'strength' ? 'Strength data' : areaLabel ?? ''} onBack={goBack} />
           {sect === 'about' ? (
             <section className="card profile-section about" aria-label="About you">
-      <p className="muted small about-intro">Used to personalize your grade estimate and plan.</p>
       <details className="rec-details about-why">
         <summary>Why we ask<span className="area-chev rec-details-chev" aria-hidden /></summary>
         <p className="muted small">Our finger and pull-up targets drop about 1% for every 5 cm above 175 cm (men) or 163 cm (women), up to 4%. Women have their own targets.</p>

@@ -156,6 +156,16 @@ export function readExtract(text: string, x: Extracted): ReadExtract {
 }
 
 /** The words are the same as the ones the plans were made from (a resave would do nothing). */
+/**
+ * What "Update my plan" does with the field. Nothing typed and injuries on file = clear them (no LLM call, no loading
+ * screen); nothing typed and none on file = nothing to do; words = read them (extract) as before.
+ */
+export type SaveAction = 'clear' | 'extract' | 'none'
+export function saveAction(text: string, hasInjuries: boolean): SaveAction {
+  if (text.trim() !== '') return 'extract'
+  return hasInjuries ? 'clear' : 'none'
+}
+
 export const sameWords = (a: string, b: string) => a.trim() !== '' && a.trim() === b.trim()
 
 /** What the confirm step still needs before "Make my recovery plan" (in screen order); empty = ready. */

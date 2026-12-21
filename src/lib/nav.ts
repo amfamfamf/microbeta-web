@@ -4,12 +4,12 @@
  */
 export type TabId = 'climbs' | 'plan' | 'recovery' | 'account'
 
-export const TABS: { id: TabId; to: string; label: string; also?: RegExp }[] = [
+export const TABS: { id: TabId; to: string; label: string; /** The active tab's visible name in the nav (short, so it fits one slot at 13 px). */ short: string; also?: RegExp }[] = [
   // Upload (/groups/new) starts from Video analysis, so that tab stays active there.
-  { id: 'climbs', to: '/jobs', label: 'Video analysis', also: /^\/groups\// },
-  { id: 'plan', to: '/plan', label: 'Training plan' },
-  { id: 'recovery', to: '/recovery', label: 'Recovery plan' },
-  { id: 'account', to: '/account', label: 'Profile' },
+  { id: 'climbs', to: '/jobs', label: 'Video analysis', short: 'Videos', also: /^\/groups\// },
+  { id: 'plan', to: '/plan', label: 'Training plan', short: 'Plan' },
+  { id: 'recovery', to: '/recovery', label: 'Recovery plan', short: 'Recovery' },
+  { id: 'account', to: '/account', label: 'Profile', short: 'Profile' },
 ]
 
 /** Width from which the nav is a left rail with labels (CSS uses the same number). */

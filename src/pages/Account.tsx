@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ClimbingProfile } from '../components/ClimbingProfile'
@@ -29,7 +30,7 @@ export function Account() {
   }, [])
   return (
     <div className="stack account-page">
-      {!section && <h1>Profile</h1>}
+      {!section && <PageTitle title="Profile" />}
       <ClimbingProfile
         uid={uid}
         section={section}

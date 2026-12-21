@@ -2187,18 +2187,22 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-main { display: flex; flex-direction: column; gap: var(--sp-3); }
 .rec-sticky {
   --glass-mix: 88%;
-  position: sticky; top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 12;
+  position: sticky; top: calc(var(--appbar-bottom, max(var(--sp-3), env(safe-area-inset-top))) + var(--sp-2)); z-index: 12;
   display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-card);
 }
 .rec-sticky .rec-pills { margin: 0 calc(-1 * var(--sp-3)); padding-inline: var(--sp-3); }
 .rec-frozen { display: flex; flex-direction: column; gap: var(--sp-2); }
 .rec-frozen:empty { display: none; }
 .rec-frozen .rec-steps { margin: 0; }
-html:has(.rec-sticky) { scroll-padding-top: calc(var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
-/* A short screen: the phase cards shrink to one line (number + name) so the block stays small; a very short one does not stick. */
-@media (max-height: 700px) {
+html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + 48px + var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
+/* Compact (phones, up to 900 px tall): with the top bar and the nav, the frozen block must not eat the screen. The phase cards
+   shrink to one line (number + name; the weeks stay in the accessible name), tighter padding, shorter buttons. */
+@media (max-height: 900px) {
+  .rec-sticky { padding: var(--sp-2) var(--sp-3); gap: 6px; }
   .rec-sticky .rec-step-weeks { display: none; }
-  .rec-sticky .rec-steps > li { flex-basis: 96px; }
+  .rec-sticky .rec-step { padding: 8px; align-items: center; }
+  .rec-sticky .rec-steps { padding-bottom: 2px; }
+  .rec-sticky .rec-phase-nav .btn { min-height: 40px; padding-block: 6px; }
 }
 @media (max-height: 480px) {
   .rec-sticky { position: static; }
@@ -2214,3 +2218,37 @@ html:has(.rec-sticky) { scroll-padding-top: calc(var(--rec-sticky-h, 220px) + va
 @media (prefers-reduced-transparency: reduce) {
   .vc-center, .vc-icon, .video-viewer-close, .video-viewer-nav { background-image: none; background-color: rgb(6 19 28 / 0.9); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Signed-in page title: a compact floating glass bar (the page's own <h1> is visually hidden). Content starts right under it;
+   it sticks, so content slides under the glass. --appbar-bottom is where its lower edge sits (sticky blocks below offset from it). */
+.app.has-appbar { --appbar-bottom: calc(max(var(--sp-3), env(safe-area-inset-top)) + 48px); }
+.appbar {
+  position: sticky; top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 15;
+  display: flex; align-items: center; gap: var(--sp-2); height: 48px;
+  margin: max(var(--sp-3), env(safe-area-inset-top)) auto 0; width: calc(100% - 2 * var(--sp-3)); max-width: 616px;
+  padding: 0 var(--sp-4); border-radius: var(--r-card);
+}
+.appbar-title { flex: 0 1 auto; min-width: 0; margin: 0; font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar .back-btn { margin-left: calc(-1 * var(--sp-3)); }
+.app.has-appbar.has-nav .page { padding-top: var(--sp-3); }
+@media (min-width: 1024px) {
+  .app.has-nav .appbar { margin-left: calc(var(--rail-w) + max(0px, (100vw - var(--rail-w) - 640px) / 2) + var(--gutter)); margin-right: 0; width: auto; max-width: calc(640px - 2 * var(--gutter)); }
+}
+.jobs-actions { justify-content: flex-end; }
+
+/* Nav: the ACTIVE tab shows its name under the icon (13 px, 600). Inactive tabs stay icon-only (aria-label keeps their name). */
+.bottom-nav-tab { flex-direction: column; gap: 1px; }
+.bottom-nav-tab[aria-current='page'] .nav-label { display: block; font: 600 13px/16px var(--font-ui); }
+@media (min-width: 1024px) { .bottom-nav-tab { flex-direction: row; gap: 12px; } }
+
+/* One short helper line (an instruction that used to be a subtitle): first 3 visits, or until dismissed. */
+.helper-line { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
+.helper-line > span { flex: 1; min-width: 0; }
+.helper-x { flex: none; width: 44px; height: 44px; margin: -12px -12px -12px 0; border: 0; background: none; color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.helper-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.rec-pick-note { margin: 0; font-size: 13px; line-height: 18px; }
+
+/* Clear injuries: a ghost button with a trash icon and the word, never the primary one. */
+.rec-clear-cta { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.rec-clear-sheet .btn.destructive { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.recovery-page .plan-feedback { display: flex; flex-direction: column; gap: var(--sp-2); }

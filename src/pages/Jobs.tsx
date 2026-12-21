@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
@@ -16,6 +17,8 @@ import { groupPending } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
 
 /** Video analysis: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
+const betaBadge = <BetaBadge />
+
 export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
@@ -47,13 +50,12 @@ export function Jobs() {
 
   return (
     <div className="stack">
-      <div className="row between">
-        <div className="title-with-badge">
-          <h1>Video analysis</h1>
-          <BetaBadge />
+      <PageTitle title="Video analysis" badge={betaBadge} />
+      {(error || (jobs && !empty)) && (
+        <div className="row jobs-actions">
+          <AddVideo size="small" />
         </div>
-        {(error || (jobs && !empty)) && <AddVideo size="small" />}
-      </div>
+      )}
       {error && <ErrorBox message={error} onRetry={retry} />}
       <PendingUploads server={server} local={local} />
       {!jobs && !error && <Spinner />}

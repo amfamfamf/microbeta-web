@@ -57,13 +57,13 @@ export function BottomNav() {
       <span className={'nav-bubble' + (idx < 0 ? ' off' : '')} aria-hidden="true">
         <span key={bump} className={'nav-bubble-in' + (bump > 0 ? ' moving' : '')} />
       </span>
-      {TABS.map(({ id, to, label }) => {
+      {TABS.map(({ id, to, label, short }) => {
         const Icon = ICONS[id]
         return (
           <Link key={id} to={to} className="bottom-nav-tab" aria-label={label} title={label} aria-current={on === id ? 'page' : undefined}>
             <Icon />
             <span className="nav-label" aria-hidden>
-              {label}
+              {short}
             </span>
           </Link>
         )

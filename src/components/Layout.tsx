@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { isConfigured } from '../lib/env'
+import { AppBar } from './AppBar'
 import { BottomNav } from './BottomNav'
+import { usePageHeaderValue } from '../lib/pageHeader'
 import { InstallPrompt } from './InstallPrompt'
 import { SenseiHead } from './sensei/SenseiHead'
 import { SenseiClimb } from './sensei/SenseiClimb'
@@ -27,9 +29,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const feed = DEMO_CLIP.test(pathname)
   const nav = !!session && invite === 'invited' && !float && !NO_NAV.test(pathname)
   const { state: up, snap } = useUploads()
+  const header = usePageHeaderValue()
+  const hasBar = nav && header !== null
   const sending = nav ? sendingCount(up.routes, snap) : 0
   return (
-    <div className={'app' + (feed ? ' feed-app' : '') + (home ? ' home-app' : '') + (nav ? ' has-nav' : '') + (sending ? ' has-upload-line' : '')}>
+    <div className={'app' + (feed ? ' feed-app' : '') + (home ? ' home-app' : '') + (nav ? ' has-nav' : '') + (hasBar ? ' has-appbar' : '') + (sending ? ' has-upload-line' : '')}>
       {!float && !session && (
       <header className="topbar glass">
         <Link to="/" className="brand" aria-label="Sendsei, home">
@@ -43,6 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       </header>
       )}
+      {nav && <AppBar />}
       <main className={'page' + (feed ? ' feed-page' : home ? ' home-page' : float ? ' has-float' : '')}>
         {nav && <InstallPrompt />}
         {children}

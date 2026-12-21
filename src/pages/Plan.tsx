@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { planTabStore } from '../lib/recoveryView'
@@ -147,7 +148,7 @@ export function Plan() {
   if (!row)
     return (
       <div className="stack plan-page">
-        <h1>Training plan</h1>
+        <PageTitle title="Training plan" />
         <div className="card center-text empty-card">
           <h2>Your training plan starts here</h2>
           <p className="muted">Tell us your grade and how often you climb. We’ll build a week of sessions around you.</p>
@@ -218,13 +219,7 @@ export function Plan() {
 
   return (
     <div className="stack plan-page">
-      <div className="plan-head">
-        <div>
-          <h1>Training plan</h1>
-        </div>
-      </div>
-
-      <p className="plan-personal">Personalized based on video analysis, recovery plan, and strength</p>
+      <PageTitle title="Training plan" />
 
 
       {blockOn && weekData && cur && (

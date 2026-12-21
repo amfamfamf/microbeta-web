@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   carryPhase,
   phaseMemos,
+  saveAction,
   readExtract,
   canAdvance,
   canGoBack,
@@ -217,4 +218,13 @@ test('phaseMemos skips phase 0, red flag and missing plans', () => {
   const plan = (phase_index: number, red_flag = false) => ({ phase_index, red_flag, plan: { phases: [{}, {}, {}] } }) as never
   const m = phaseMemos(inj, { '1': plan(0), '2': plan(2, true), '3': plan(2) })
   assert.deepEqual(m.map((x) => x.title), ['T3'])
+})
+
+test('saveAction: an empty field with injuries clears them (no LLM); nothing on file does nothing; words are read', () => {
+  assert.equal(saveAction('', true), 'clear')
+  assert.equal(saveAction('   \n', true), 'clear')
+  assert.equal(saveAction('', false), 'none')
+  assert.equal(saveAction('  ', false), 'none')
+  assert.equal(saveAction('sprained ankle', true), 'extract')
+  assert.equal(saveAction('sprained ankle', false), 'extract')
 })
