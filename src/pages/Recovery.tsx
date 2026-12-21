@@ -930,15 +930,9 @@ function PhaseView({
         <List title="Daily recovery exercises" items={p.prevention} />
       </div>
       {p.checks.length > 0 && (
-        <details className="rec-details" open={!readOnly}>
-          <summary>
-            Details
-            <span className="area-chev rec-details-chev" aria-hidden />
-          </summary>
-          <div className="rec-cols">
-            <List title="Before moving to next phase" items={p.checks} />
-          </div>
-        </details>
+        <div className="rec-cols">
+          <List title="Before moving to next phase" items={p.checks} />
+        </div>
       )}
     </div>
   )

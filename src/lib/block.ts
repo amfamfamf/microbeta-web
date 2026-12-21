@@ -111,18 +111,21 @@ export function startBounds(today: Date): { min: string; max: string } {
 }
 
 /**
- * The order of a week's training days. Current week with a session today: today first. Current week, today has none (a rest
- * day): `restToday` (a one-line row is drawn first), then the NEXT upcoming session (`openDay`, expanded), the later ones,
- * then the days already past. Any other week: day order, nothing open.
+ * The order of a week's days, rest days included: by date (then weekday). In the current week today's day is open (`openDay`);
+ * when today has no row (before the block starts) the next upcoming day opens. Any other week: nothing open.
  */
-export function orderDays(items: { day: number; iso: string }[], isCurrentWeek: boolean, todayIso: string): { order: number[]; openDay: number | null; restToday: boolean } {
+export function orderDays(items: { day: number; iso: string }[], isCurrentWeek: boolean, todayIso: string): { order: number[]; openDay: number | null } {
   const byDate = [...items].sort((a, b) => a.iso.localeCompare(b.iso) || a.day - b.day)
-  if (!isCurrentWeek) return { order: byDate.map((i) => i.day), openDay: null, restToday: false }
-  const today = byDate.find((i) => i.iso === todayIso)
-  if (today) return { order: [today.day, ...byDate.filter((i) => i !== today).map((i) => i.day)], openDay: today.day, restToday: false }
-  const upcoming = byDate.filter((i) => i.iso > todayIso)
-  const past = byDate.filter((i) => i.iso < todayIso)
-  return { order: [...upcoming, ...past].map((i) => i.day), openDay: upcoming[0]?.day ?? null, restToday: true }
+  const order = byDate.map((i) => i.day)
+  if (!isCurrentWeek) return { order, openDay: null }
+  const open = byDate.find((i) => i.iso === todayIso) ?? byDate.find((i) => i.iso > todayIso)
+  return { order, openDay: open?.day ?? null }
+}
+
+/** One recovery exercise line "Name: cue, 3 x 12, tempo, daily" as a row: the name, then the rest as the detail line. */
+export function splitExercise(line: string): { name: string; detail: string } {
+  const i = line.indexOf(':')
+  return i > 0 ? { name: line.slice(0, i).trim(), detail: line.slice(i + 1).trim() } : { name: line.trim(), detail: '' }
 }
 
 /** "Dec 14, Monday"; today: "Today, Dec 18, Thursday". Without a date: the short weekday ("Mon"), as before. */

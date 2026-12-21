@@ -8,7 +8,7 @@ import { Sheet } from '../components/Sheet'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
-import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, recoveryGroups, restDays, retestDone, sessionDateOf, startBounds, startLabel } from '../lib/block'
+import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, recoveryGroups, retestDone, splitExercise, sessionDateOf, startBounds, startLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
 import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, sessionTypeOf, timesLabel, whyPlan, excludedByInjury, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
@@ -23,14 +23,6 @@ import type { Drill } from '../lib/drills'
  * - Top: one line saying the plan is personalized; then one pill per kind of session (Project, Kilter, Footwork drills,
  *   Strength…), each opening to its breakdown with "2× a week"; last, "Why this plan fits you". No warnings here: Recovery owns them.
  */
-const WHY_WORDS: Record<string, string> = { attempts: 'recent attempts', grade: 'grade', strength: 'strength', injuries: 'injuries', equipment: 'equipment' }
-/** One line under the collapsed title: what the plan was built from ("Built from your grade, strength and injuries."). */
-function whySummary(why: { key: string }[]): string {
-  const words = [...new Set(why.map((w) => WHY_WORDS[w.key]).filter(Boolean))]
-  if (words.length === 0) return 'How we built it.'
-  return `Built from your ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]}.`
-}
-
 export function Plan() {
   const { session } = useAuth()
   const uid = session!.user.id
@@ -285,56 +277,38 @@ export function Plan() {
             </div>
           )}
           <section className="plan-week" aria-label={`Week ${weekNo} sessions`}>
-            {weekSessions.some((x) => x.kind !== 'rest') ? (
+            {weekSessions.length > 0 ? (
               (() => {
                 const todayD = new Date()
                 const todayIso = isoDate(todayD)
-                const training = weekSessions.filter((x) => x.kind !== 'rest')
-                const dated = training.map((x) => ({ x, date: sessionDateOf(x, startedOn, weekNo) }))
+                const dated = weekSessions.map((x) => ({ x, date: sessionDateOf(x, startedOn, weekNo) }))
                 const isCurrent = !cur.over && weekNo === cur.week && !(startedOn && todayIso < startedOn)
-                const { order, openDay, restToday } = orderDays(
+                const { order, openDay } = orderDays(
                   dated.map((d) => ({ day: d.x.day, iso: d.date ? isoDate(d.date) : '' })),
                   isCurrent,
                   todayIso,
                 )
                 const picked = plan.block?.picked_on
-                // v1.71: a rest day of an injured user carries that day's recovery exercises.
-                const restRec = weekSessions
-                  .filter((x) => x.kind === 'rest' && recoveryGroups(x.recovery).length > 0)
-                  .map((x) => ({ x, date: sessionDateOf(x, startedOn, weekNo) }))
-                  .sort((a, b) => (a.date && b.date ? a.date.getTime() - b.date.getTime() : a.x.day - b.x.day))
-                const todayRec = restToday ? restRec.find((r) => r.date && isoDate(r.date) === todayIso) : undefined
-                return (
-                  <>
-                    {restToday && (todayRec ? <RestCard s={todayRec.x} label={dayLabel(todayD, (todayD.getDay() + 6) % 7, todayD)} /> : <p className="card day-rest-today">{dayLabel(todayD, (todayD.getDay() + 6) % 7, todayD)} · Rest day</p>)}
-                    {order.map((day) => {
-                      const d = dated.find((y) => y.x.day === day)!
-                      const iso = d.date ? isoDate(d.date) : ''
-                      return (
-                        <DayCard
-                          key={day}
-                          s={d.x}
-                          today={iso === todayIso}
-                          open0={day === openDay}
-                          before={weekNo === 1 && !!picked && iso !== '' && iso < picked}
-                          label={dayLabel(d.date, day - 1, todayD)}
-                          drills={drills}
-                          onDrill={setOpenDrill}
-                        />
-                      )
-                    })}
-                    {restRec
-                      .filter((r) => r !== todayRec)
-                      .map((r) => (
-                        <RestCard key={`rest-${r.x.day}`} s={r.x} label={dayLabel(r.date, r.x.day - 1, todayD)} />
-                      ))}
-                  </>
-                )
+                return order.map((day) => {
+                  const d = dated.find((y) => y.x.day === day)!
+                  const iso = d.date ? isoDate(d.date) : ''
+                  return (
+                    <DayCard
+                      key={day}
+                      s={d.x}
+                      today={iso === todayIso}
+                      open0={day === openDay}
+                      before={weekNo === 1 && !!picked && iso !== '' && iso < picked}
+                      label={dayLabel(d.date, day - 1, todayD)}
+                      drills={drills}
+                      onDrill={setOpenDrill}
+                    />
+                  )
+                })
               })()
             ) : (
-              <p className="muted">No training days this week.</p>
+              <p className="muted">No days this week.</p>
             )}
-            {restDays(weekSessions) && <p className="muted small plan-rest">Rest: {restDays(weekSessions)}</p>}
           </section>
           {retestWeek?.retest && (
             <RetestCard
@@ -392,10 +366,7 @@ export function Plan() {
       {why.length > 0 && (
         <section className={'card plan-section plan-why' + (whyOpen ? ' open' : '')} aria-labelledby="pl-why">
           <button type="button" className="area-head plan-why-head" aria-expanded={whyOpen} aria-controls="pl-why-body" onClick={() => setWhyOpen(!whyOpen)}>
-            <span className="about-title">
-              <h2 id="pl-why">Why this plan fits you</h2>
-              <span className="muted small about-summary">{whySummary(why)}</span>
-            </span>
+            <h2 id="pl-why">Why this plan fits you</h2>
             <span className="area-chev" aria-hidden />
           </button>
           {whyOpen && (
@@ -558,59 +529,77 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
   )
 }
 
-/** v1.71: a rest day with recovery: a small "Recovery" heading, then per injury (and phase) its exercises, one line each. Same list style as the Recovery tab. */
-function RestCard({ s, label }: { s: PlanSession; label: string }) {
-  return (
-    <div className="card plan-day day-card rest-card">
-      <div className="day-head">
-        <span className="day-name">{label}</span>
-        <span className="day-title">Rest day</span>
-      </div>
-      <h3 className="rest-rec-title">Recovery</h3>
-      {recoveryGroups(s.recovery).map((g) => (
-        <section key={g.heading} className="rec-col">
-          <h4>{g.heading}</h4>
-          <ul>
-            {g.exercises.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  )
-}
-
 /** One day of a block week (v1.56). Today's session is a full card; every other day is a one-line row that opens on tap. */
 function DayCard({ s: raw, today, open0, before, label, drills, onDrill }: { s: PlanSession; today: boolean; open0: boolean; before: boolean; label: string; drills: Map<string, Drill>; onDrill: (d: { drill: Drill; note: string }) => void }) {
   const [open, setOpen] = useState(open0)
   const legacyOpen = raw.kind === 'open' // a stored plan from before v1.58: a light session with a prescription
   const s = displaySession(raw)
-  const shown = today || open
+  const rest = raw.kind === 'rest'
+  const rec = rest ? recoveryGroups(raw.recovery) : [] // v1.71: an injured user's rest day carries recovery exercises
+  const title = rest ? (rec.length > 0 ? 'Recovery' : 'Rest day') : s.title
+  const expandable = rest ? rec.length > 0 : true
+  const shown = expandable && (today || open)
+  const type = sessionTypeOf(raw)
   const head = (
     <>
-      <span className="day-name">
-        {label}
-      </span>
-      <span className="day-title">{s.title}</span>
+      <span className="day-name">{label}</span>
+      <span className="day-title">{title}</span>
       <span className="day-meta">
         <span className="muted small">{sessionLength(s)}</span>
-        {!today && <span className={'area-chev day-chev' + (open ? ' open' : '')} aria-hidden />}
+        {expandable && !today && <span className={'area-chev day-chev' + (open ? ' open' : '')} aria-hidden />}
       </span>
     </>
   )
-  const body = legacyOpen && s.blocks.length === 0 ? <p className="plan-block-meta">{LEGACY_OPEN_LINE}</p> : s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />
+  const body = rest ? (
+    <RestRows groups={rec} />
+  ) : legacyOpen && s.blocks.length === 0 ? (
+    <p className="plan-block-meta">{LEGACY_OPEN_LINE}</p>
+  ) : (
+    s.blocks.length > 0 && <SessionBlocks s={s} drills={drills} onDrill={onDrill} />
+  )
   return (
-    <div className={'card plan-day day-card' + (today ? ' is-today' : ' is-row') + (before ? ' is-before' : '') + (sessionTypeOf(s) ? ` dt-${sessionTypeOf(s)}` : '')}>
-      {today ? (
+    <div className={'card plan-day day-card' + (today ? ' is-today' : ' is-row') + (before ? ' is-before' : '') + (rest ? ' dt-rest' : type ? ` dt-${type}` : '')}>
+      {today || !expandable ? (
         <div className="day-head">{head}</div>
       ) : (
         <button type="button" className="day-head day-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {head}
         </button>
       )}
-      {shown && body}
+      {expandable && (
+        <div className={'day-body' + (shown ? ' open' : '')} inert={!shown}>
+          <div className="day-body-in">{body}</div>
+        </div>
+      )}
     </div>
+  )
+}
+
+/** A rest day's recovery (v1.71): per injury and phase a small heading, then one row per exercise like a training row (name, detail line). */
+function RestRows({ groups }: { groups: { heading: string; exercises: string[] }[] }) {
+  return (
+    <>
+      {groups.map((g) => (
+        <div key={g.heading} className="rest-group">
+          <p className="rest-group-title">{g.heading}</p>
+          <ul className="plan-blocks">
+            {g.exercises.map((t) => {
+              const { name, detail } = splitExercise(t)
+              return (
+                <li key={t}>
+                  <div className="plan-block">
+                    <span className="plan-block-text">
+                      <span className="plan-block-name">{name}</span>
+                      {detail && <span className="plan-block-meta">{detail}</span>}
+                    </span>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </>
   )
 }
 

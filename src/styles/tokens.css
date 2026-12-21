@@ -104,6 +104,11 @@
   --motion-fast: 120ms;
   --motion-base: 200ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1); /* heavily damped: no overshoot, settles by --motion-settle */
+  --motion-settle: 260ms;                        /* expand/collapse, chevrons, switches */
+  --press-scale: 0.97;                           /* touch-down on buttons and tappable cards; springs back on release */
+  /* Spacing steps: use these, nothing in between */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
 
   /* Sendsei scenes (SenseiFall, SenseiClimb): no wall panel, the scene is transparent. Decor holds follow --text at low
      opacity (both themes). --ss-line: hold and pad outlines (they draw on the page). --ss-figure-line: the sensei's
@@ -193,3 +198,4 @@
 
 @media (min-width: 640px) { :root { --gutter: 24px; } }
 @media (min-width: 1024px) { :root { --gutter: 32px; } }
+@media (prefers-reduced-motion: reduce) { :root { --press-scale: 1; --motion-settle: 1ms; } }

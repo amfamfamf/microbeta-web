@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orderDays, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeDir, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, legendTypes, phaseSpans, recoveryGroups, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, splitExercise, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeDir, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, legendTypes, phaseSpans, recoveryGroups, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 9, cycle_weeks: 9, started_on: '2026-12-14' } // a Monday, 9-week cycle (v1.63)
@@ -155,12 +155,17 @@ test('block start: label (started / starts), bounds, per-session date wins over 
   assert.equal(sessionDateOf({ day: 3 }, '2026-12-14', 1)!.getDate(), 16)
 })
 
-test('day order: today first; on a rest day the next session opens, the rest follow, past days last', () => {
-  const items = [{ day: 1, iso: '2026-12-14' }, { day: 2, iso: '2026-12-15' }, { day: 4, iso: '2026-12-17' }, { day: 6, iso: '2026-12-19' }, { day: 7, iso: '2026-12-20' }]
-  assert.deepEqual(orderDays(items, true, '2026-12-17'), { order: [4, 1, 2, 6, 7], openDay: 4, restToday: false })
-  assert.deepEqual(orderDays(items, true, '2026-12-18'), { order: [6, 7, 1, 2, 4], openDay: 6, restToday: true })
-  assert.deepEqual(orderDays(items.slice(0, 3), true, '2026-12-19'), { order: [1, 2, 4], openDay: null, restToday: true }) // nothing left this week
-  assert.deepEqual(orderDays(items, false, '2026-12-18'), { order: [1, 2, 4, 6, 7], openDay: null, restToday: false })
+test('day order: every day by date, today open; rest days sit in date order', () => {
+  const items = [{ day: 7, iso: '2026-12-20' }, { day: 1, iso: '2026-12-14' }, { day: 5, iso: '2026-12-18' }, { day: 2, iso: '2026-12-15' }]
+  assert.deepEqual(orderDays(items, true, '2026-12-18'), { order: [1, 2, 5, 7], openDay: 5 })
+  assert.deepEqual(orderDays(items, true, '2026-12-16'), { order: [1, 2, 5, 7], openDay: 5 }) // no row today: the next day opens
+  assert.deepEqual(orderDays(items, true, '2026-12-25'), { order: [1, 2, 5, 7], openDay: null }) // nothing left
+  assert.deepEqual(orderDays(items, false, '2026-12-18'), { order: [1, 2, 5, 7], openDay: null })
+})
+
+test('splitExercise: name before the first colon, the rest is the detail', () => {
+  assert.deepEqual(splitExercise('Tendon glides: slow fist, 2 x 10, daily'), { name: 'Tendon glides', detail: 'slow fist, 2 x 10, daily' })
+  assert.deepEqual(splitExercise('Rest and ice'), { name: 'Rest and ice', detail: '' })
 })
 
 test('weekTypeLoad: null without by_type or with all zeros; else all 7 keys', () => {
