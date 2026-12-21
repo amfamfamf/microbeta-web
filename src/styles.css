@@ -1696,7 +1696,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-sep { flex: none; align-self: center; width: 16px; text-align: center; font: 400 16px/16px var(--font-ui); color: var(--text-muted); list-style: none; }
 .rec-step.done { color: var(--text-muted); }
 .rec-step.done .rec-step-dot { background: transparent; border-color: var(--text-muted); color: var(--text-muted); }
-.rec-step.current { border: 2px solid var(--text); padding: 9px; color: var(--text); }
+.rec-step.current { color: var(--text); } /* the ink ring is the sliding .rec-sel */
 .rec-step.current .rec-step-dot { border-color: var(--text); border-width: 2px; color: var(--text); }
 .rec-step.future { color: var(--text-muted); opacity: 0.75; }
 .rec-step.future .rec-step-dot { color: var(--text-muted); border-color: var(--border); }
@@ -1744,14 +1744,45 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 /* In the sheet the form is bare (the sheet is the one frame); inline it is a card. Scrolls when the keyboard shrinks the viewport. */
 .rec-edit-sheet .sheet-panel { max-height: 90svh; overflow-y: auto; }
 .rec-edit-sheet .rec-text { min-height: 128px; }
-/* Phase change slides sideways (2026-12-19): next = in from the right, back = in from the left. None under reduced motion. */
+/* Phase change (2026-12-21): the content under the phase cards slides 16 px and cross-fades in a grid stack (the leaving layer sits on
+   the arriving one, so nothing jumps). Next: old goes left, new comes from the right; back mirrors it. Reduced motion: a cross-fade only. */
+.rec-stack { display: grid; }
+.rec-stack > .rec-slide { grid-area: 1 / 1; min-width: 0; }
 .rec-slide { display: flex; flex-direction: column; gap: 16px; }
+.rec-slide.out { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .rec-slide.next { animation: rec-in-next var(--motion-base) var(--ease-standard); }
-  .rec-slide.prev { animation: rec-in-prev var(--motion-base) var(--ease-standard); }
+  .rec-slide.in.next { animation: rec-in-next 260ms var(--ease-spring); }
+  .rec-slide.in.prev { animation: rec-in-prev 260ms var(--ease-spring); }
+  .rec-slide.out.next { animation: rec-out-next 260ms var(--ease-spring) forwards; }
+  .rec-slide.out.prev { animation: rec-out-prev 260ms var(--ease-spring) forwards; }
 }
-@keyframes rec-in-next { from { opacity: 0; transform: translateX(24px); } }
-@keyframes rec-in-prev { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes rec-in-next { from { opacity: 0; transform: translateX(16px); } }
+@keyframes rec-in-prev { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes rec-out-next { to { opacity: 0; transform: translateX(-16px); } }
+@keyframes rec-out-prev { to { opacity: 0; transform: translateX(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rec-slide.in.next, .rec-slide.in.prev { animation: rec-fade 200ms ease-out; }
+  .rec-slide.out.next, .rec-slide.out.prev { animation: rec-fade-out 200ms ease-out forwards; }
+}
+@keyframes rec-fade { from { opacity: 0; } }
+@keyframes rec-fade-out { to { opacity: 0; } }
+/* The phase highlight: ONE ink ring that slides to the current card (spring) and squashes a little while it moves. */
+.rec-sel { position: absolute; z-index: 2; left: 0; top: 0; pointer-events: none; transition: transform 380ms var(--ease-spring), width 380ms var(--ease-spring), height 380ms var(--ease-spring); }
+.rec-sel-in { display: block; width: 100%; height: 100%; border: 2px solid var(--text); border-radius: var(--r-inner); }
+.rec-sel-in.moving { animation: rec-squash 380ms var(--ease-spring); }
+@keyframes rec-squash { 0% { transform: scale(1, 1); } 35% { transform: scale(1.06, 0.94); } 100% { transform: scale(1, 1); } }
+@media (prefers-reduced-motion: reduce) { .rec-sel { transition: none; } .rec-sel-in.moving { animation: none; } }
+/* The check draws itself when a phase is done and un-draws when going back; the arrow before a done phase fills. */
+.chk path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.chk.draw path { animation: chk-draw 300ms ease-out both; }
+.chk.undraw { position: absolute; }
+.chk.undraw path { animation: chk-undraw 300ms ease-in both; }
+@keyframes chk-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes chk-undraw { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
+.rec-step-dot { position: relative; }
+.rec-sep { transition: color 300ms ease; }
+.rec-sep.done { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .chk.draw path, .chk.undraw path { animation: none; } .rec-sep { transition: none; } }
 .rec-details > summary {
   list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
   min-height: 44px; font: 600 14px/18px var(--font-ui); color: var(--text-muted);
@@ -2001,7 +2032,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .heal-tab { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; min-width: 56px; }
 .heal-name { font: 500 14px/16px var(--font-ui); }
 .heal-track { display: block; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
-.heal-fill { display: block; height: 100%; border-radius: 3px; background: var(--accent); } /* progress = accent on a --border track; selected = ink (they never share a colour) */
+.heal-fill { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 380ms var(--ease-spring); } /* progress = accent on a --border track; selected = ink (they never share a colour) */
 
 /* Strength tests (v1.60): edge / rung size chips, and the +/− sign toggle for assisted weights (a number pad has no minus key). */
 .size-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2023,7 +2054,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .skeleton-lines { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .skeleton.line { height: 14px; width: 100%; }
 .skeleton.line.short { width: 55%; }
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; background: var(--surface-2); } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; background: var(--surface-2); } .heal-fill { transition: none; } }
 .skeleton-sticky { display: flex; flex-direction: column; gap: 6px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--border); }
 .fade-in, .plan-page, .recovery-page, .profile-page { animation: fade-in 180ms ease-out; } /* content replaces its skeleton in place: a fade, no height change */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }

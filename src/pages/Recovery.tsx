@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { RecoverySkeleton } from '../components/Skeleton'
@@ -446,6 +446,11 @@ export function Recovery() {
       {!empty && <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>}
       <div className="plan-feedback">
         {!empty && (
+          <button type="button" className="btn ghost wide rec-clear-cta" aria-haspopup="dialog" onClick={() => setEditOpen(true)}>
+            <PencilIcon /> Edit injuries
+          </button>
+        )}
+        {!empty && (
           <button type="button" className="btn ghost wide rec-clear-cta" aria-haspopup="dialog" onClick={() => setConfirmClear(true)}>
             <TrashIcon /> Clear injuries
           </button>
@@ -456,6 +461,14 @@ export function Recovery() {
       </div>
       {feedback && <FeatureRequestSheet kind="recovery" onClose={() => setFeedback(false)} />}
     </div>
+  )
+}
+
+function PencilIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z M14.5 7.5l3 3" />
+    </svg>
   )
 }
 
@@ -745,9 +758,10 @@ function RedFlag() {
   )
 }
 
-const CheckIcon = () => (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M3.5 8.5l3 3 6-7" />
+/** `draw`: the check draws itself (a phase was just done); `undraw`: it un-draws over the number (going back). */
+const CheckIcon = ({ mode }: { mode?: 'draw' | 'undraw' }) => (
+  <svg className={'chk' + (mode ? ` ${mode}` : '')} viewBox="0 0 16 16" width="14" height="14" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3.5 8.5l3 3 6-7" pathLength="1" />
   </svg>
 )
 
@@ -841,6 +855,7 @@ function InjuryCard({
     setError(null)
     setRetryTo(to) // what Retry repeats if this save fails
     setPicked(null)
+    navigator.vibrate?.(8)
     onPlan({ ...plan, phase_index: to })
     void sync.phase(to, plan)
   }
@@ -854,10 +869,28 @@ function InjuryCard({
   // Slide direction: which way the shown phase moved since the last render (null until the first change, so no slide on load).
   const viewNow = plan ? viewOf(plan, picked) : null
   const shownNow = plan && viewNow && viewNow.kind !== 'red_flag' ? (viewNow.kind === 'done' ? plan.plan.phases.length : viewNow.index) : null
-  const [track, setTrack] = useState<{ shown: number | null; dir: 'next' | 'prev' | null }>({ shown: shownNow, dir: null })
+  const [track, setTrack] = useState<{ shown: number | null; dir: 'next' | 'prev' | null; prev: number | null }>({ shown: shownNow, dir: null, prev: null })
+  // The phase content that is leaving stays for the length of the slide (a grid stack, so no height jump); a new move replaces it.
+  const [leaveDone, setLeaveDone] = useState(true)
   if (shownNow !== track.shown) {
-    setTrack({ shown: shownNow, dir: shownNow !== null && track.shown !== null ? (shownNow > track.shown ? 'next' : 'prev') : null })
+    setTrack({ shown: shownNow, dir: shownNow !== null && track.shown !== null ? (shownNow > track.shown ? 'next' : 'prev') : null, prev: track.shown })
+    setLeaveDone(false)
   }
+  useEffect(() => {
+    if (leaveDone) return
+    const t = window.setTimeout(() => setLeaveDone(true), 280)
+    return () => window.clearTimeout(t)
+  }, [leaveDone, track.shown])
+  // The phase highlight: ONE ring that slides to the current card (spring, with a small squash). `pa` remembers where it came from.
+  const [pa, setPa] = useState({ from: phaseIndex ?? 0, to: phaseIndex ?? 0, n: 0 })
+  if (phaseIndex !== undefined && phaseIndex !== pa.to) setPa({ from: pa.to, to: phaseIndex, n: pa.n + 1 })
+  const [selBox, setSelBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  useLayoutEffect(() => {
+    const ol = stepsRef.current
+    const el = ol?.querySelector<HTMLElement>('[data-active="true"]')
+    if (!ol || !el) return
+    setSelBox((b) => (b && b.x === el.offsetLeft && b.y === el.offsetTop && b.w === el.offsetWidth && b.h === el.offsetHeight ? b : { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }))
+  }, [phaseIndex, slot, stepsRef])
 
   let body: ReactNode
   if (!plan) {
@@ -884,9 +917,14 @@ function InjuryCard({
             createPortal(
               <>
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
+            {selBox && (
+              <span className="rec-sel" aria-hidden="true" style={{ width: selBox.w, height: selBox.h, transform: `translate(${selBox.x}px, ${selBox.y}px)` }}>
+                <span key={pa.n} className={'rec-sel-in' + (pa.n > 0 ? ' moving' : '')} />
+              </span>
+            )}
             {all.map((s, i) => (
               <Fragment key={i}>
-              {i > 0 && <li className="rec-sep" role="presentation" aria-hidden="true">›</li>}
+              {i > 0 && <li className={'rec-sep' + (i <= plan.phase_index ? ' done' : '')} role="presentation" aria-hidden="true">›</li>}
               <li>
                 <button
                   type="button"
@@ -898,7 +936,8 @@ function InjuryCard({
                   onClick={() => jump(i)}
                 >
                   <span className="rec-step-dot" aria-hidden>
-                    {s.state === 'done' ? <CheckIcon /> : i < plan.plan.phases.length ? i + 1 : <CheckIcon />}
+                    {s.state === 'done' ? <CheckIcon mode={pa.n > 0 && pa.to > pa.from && i >= pa.from && i < pa.to ? 'draw' : undefined} /> : i < plan.plan.phases.length ? i + 1 : <CheckIcon />}
+                    {pa.n > 0 && pa.to < pa.from && i >= pa.to && i < pa.from && s.state !== 'done' && <CheckIcon key={pa.n} mode="undraw" />}
                   </span>
                   <span className="rec-step-text" aria-hidden>
                     <span className="rec-step-name">{sentenceCase(s.name)}</span>
@@ -922,7 +961,13 @@ function InjuryCard({
               slot,
             )}
           {view.kind !== 'done' && view.index === plan.phase_index && nextPhaseText(daysToNextPhase(plan)) && <p className="muted small rec-eta">{nextPhaseText(daysToNextPhase(plan))}</p>}
-          <div key={shown} className={'rec-slide' + (track.dir ? ` ${track.dir}` : '')}>
+          <div className="rec-stack">
+          {!leaveDone && track.prev !== null && track.prev < plan.plan.phases.length && track.dir && (
+            <div key={`out${track.prev}`} className={`rec-slide out ${track.dir}`} aria-hidden="true" inert>
+              <PhaseView plan={plan} index={track.prev} readOnly />
+            </div>
+          )}
+          <div key={shown} className={'rec-slide in' + (track.dir ? ` ${track.dir}` : '')}>
           {view.kind === 'done' ? (
             <div className="rec-phase">
               <h3>Recovered</h3>
@@ -934,6 +979,7 @@ function InjuryCard({
           ) : (
             <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} />
           )}
+          </div>
           </div>
         </>
       )
