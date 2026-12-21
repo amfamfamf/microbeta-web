@@ -131,7 +131,7 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 .err::before { content: '⚠ '; }
 
 /* One card style: filled, no outline. */
-.card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-card); padding: 16px; }
+.card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--sp-4); }
 
 /* Buttons: every button is a pill; icon buttons are circles. */
 .btn {
@@ -775,7 +775,8 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 .tile-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--surface); overflow: hidden; }
 .tile-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.4s var(--ease-standard); }
 .tile-bar.indeterminate > span { width: 30%; animation: progress-slide 1.4s var(--ease-standard) infinite; }
-.tile-warn { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--warning); vertical-align: 1px; }
+.tile-warn { display: inline-block; margin-right: 4px; color: var(--vc-alert); } /* a warning icon, not a bare dot */
+.tile-warn::before { content: '⚠'; }
 @media (prefers-reduced-motion: reduce) {
   .tile-bar > span { transition: none; }
   .tile-bar.indeterminate > span { animation: none; width: 100%; opacity: 0.35; }
@@ -1180,7 +1181,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   cursor: grab; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
 }
 .drag-handle:hover { color: var(--text); background: var(--surface-hover); }
-.drag-handle[aria-pressed='true'] { color: var(--on-primary); background: var(--accent); }
+.drag-handle[aria-pressed='true'] { color: var(--bg); background: var(--text); }
 /* The dragged row's own place: content hidden, a 3 px --accent line = where it will drop. */
 .org-row.placeholder > * { visibility: hidden; }
 .org-row.placeholder::after {
@@ -1213,11 +1214,11 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 /* Organize: each route is a soft card; its videos are separated by space, not rules. */
 .org-row { flex-direction: row; align-items: center; gap: 12px; padding: 0; border-radius: 0; background: none; }
 .route-sec .route-head { margin: 0; }
-/* Send: a 3 px --success edge in the gutter just left of the row, so the row's content stays aligned. */
+/* Send: a 3 px ink edge in the gutter just left of the row (the Send word is in the row's toggle; green is for status only). */
 .org-row { position: relative; }
 .org-row.send::before {
   content: ''; position: absolute; left: -8px; top: 0; bottom: 0; width: 3px;
-  border-radius: 2px; background: var(--success);
+  border-radius: 2px; background: var(--text);
 }
 .org-row .clip-thumb { width: 64px; height: 80px; }
 .org-row .clip-info { gap: 6px; }
@@ -1261,7 +1262,7 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 }
 .outcome-opt:hover { color: var(--text); }
 .outcome-opt.attempt.on { background: var(--text); color: var(--bg); }
-.outcome-opt.send.on { background: var(--surface); color: var(--success-strong); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--success); }
+.outcome-opt.send.on { background: var(--text); color: var(--bg); font-weight: 600; } /* selected = ink */
 /* Sticky footer: count + Add more videos, then Continue. Full-bleed on phones, flush with the page bottom. */
 .org-footer {
   position: sticky; bottom: var(--nav-h, 0px); z-index: 5; display: flex; flex-direction: column; gap: 6px;
@@ -1417,7 +1418,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .plan-why strong { font: var(--type-label) var(--font-ui); }
 .plan-strength { display: flex; flex-direction: column; gap: 10px; }
 .plan-strength-row { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.plan-section { display: flex; flex-direction: column; gap: 10px; }
+.plan-section { display: flex; flex-direction: column; gap: var(--sp-3); }
 .plan-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .plan-list li { display: flex; flex-direction: column; gap: 2px; }
 .plan-week { display: flex; flex-direction: column; gap: 10px; }
@@ -1691,13 +1692,15 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-phase > p { margin: 0; }
 .rec-cols { display: grid; gap: 16px; }
 /* The three phase sections (avoids, exercises, checks) share one style: a label, then body-size rows; no inner cards. */
-.rec-col h4 { margin: 0 0 6px; font: var(--type-label) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
-.rec-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0; font: var(--type-body) var(--font-ui); }
-.rec-col li { padding-block: var(--sp-2); } /* plain rows with a hairline between, as in the Plan */
-.rec-col li + li { border-top: 1px solid var(--border); }
+.rec-col h4 { margin: var(--sp-4) 0 var(--sp-3); font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
+.rec-col + .rec-col { margin-top: var(--sp-5); }
+.rec-col ul { margin: 0; padding-left: var(--sp-4); list-style: disc; display: flex; flex-direction: column; gap: var(--sp-2); font: var(--type-body) var(--font-ui); }
+.rec-col li::marker { color: var(--text-muted); }
+.rec-ex-name { display: block; font: 600 16px/24px var(--font-ui); color: var(--text); } /* the exercise name: body size, 600 */
+.rec-ex-detail { display: block; font: var(--type-meta) var(--font-ui); color: var(--text-muted); } /* how to: meta, muted */
 .rec-checks { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
 .rec-checks legend { padding: 0; margin-bottom: 4px; font: var(--type-label) var(--font-ui); }
-.rec-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.rec-check { display: flex; align-items: flex-start; gap: var(--sp-3); min-height: 44px; padding: var(--sp-3) 0; cursor: pointer; }
 .rec-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--primary); }
 .rec-phase.read-only .rec-check { cursor: default; color: var(--text-muted); }
 
@@ -1877,7 +1880,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .block-title { margin: 0; font: var(--type-title) var(--font-ui); }
 .block-lighter { margin: 0; font: 600 14px/20px var(--font-ui); color: var(--text); }
 .plan-week { display: flex; flex-direction: column; gap: 12px; }
-.day-card { gap: 0; }
+.day-card { gap: 0; padding-left: var(--sp-6); } /* the bar is inset 8 px and 4 px wide: text starts 20 px after its right edge */
 .day-head {
   display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name meta" "title meta"; align-items: center; column-gap: 12px;
   width: 100%; padding: 0; color: inherit; text-align: left; font: inherit;

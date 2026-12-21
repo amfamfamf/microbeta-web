@@ -1532,3 +1532,9 @@ Greys, white and black carry the layout; one hue (glacier blue) carries action a
 - Day bar: 4 px wide, inset 8 px from the left edge and 12 px from the top and bottom, 2 px radius, colour = the day's main type (`sessionTypeOf`); a rest day is `--edge`. It never touches the card edge.
 - This supersedes the earlier "Chart bars use --primary only" line above (the ramp stacks the mix).
 - Light-theme `--c4` and `--c6` are under 3:1 on cards: accepted, the legend and day title carry the name in text. Success TEXT uses `--success-strong` (the plain `--success` stays for fills and borders).
+
+## Spacing, Recovery lists, status audit (2026-12-21)
+
+- Day card: padding-left `--sp-6` (32 px), so the text starts 20 px after the inset bar's right edge (bar: 8 px in, 4 px wide). Card padding is `--sp-4`; section gaps `--sp-3`; the odd 10 px gaps in `.plan-section` and `.rec-check` are now `--sp-3`.
+- Recovery lists are real bullet lists (marker `--text-muted`, 8 px between items, no dividers). "Daily recovery exercises": the name (text before the first colon) is 16/24 600 `--text`, the how-to is `--type-meta` `--text-muted` on the next line; no colon = the whole line as plain 400 text. The list heading is `--type-title` 18/24 600 with 16 px above, so names never outrank it. "Before moving to next phase": plain 400 bullets.
+- Status colours (green/red/amber) mean status only and always come with an icon or a word. A user's choice is not a status: Send/Attempt toggles and the drag handle are ink when on, the Send row edge in Organize is ink (was green). The failed tile mark is a ⚠ icon (was a bare amber dot). Errors keep "⚠ reason". The signed-out home page shows no status colours; its only accent fills are the primary button and the carousel dot. Left: the uppercase "Free AI Coach" eyebrow on the home hero (marketing copy, one use).

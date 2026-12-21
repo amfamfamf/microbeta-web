@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { splitExercise } from '../lib/block'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
@@ -675,15 +676,24 @@ const CheckIcon = () => (
   </svg>
 )
 
-function List({ title, items }: { title: string; items: string[] }) {
+function List({ title, items, exercises }: { title: string; items: string[]; exercises?: boolean }) {
   if (!items?.length) return null
   return (
     <section className="rec-col">
       <h4>{title}</h4>
       <ul>
-        {items.map((t) => (
-          <li key={t}>{t}</li>
-        ))}
+        {items.map((t) => {
+          // An exercise line is "Name: how to"; split on the first colon. No colon: the whole line as plain text.
+          const { name, detail } = exercises ? splitExercise(t) : { name: '', detail: '' }
+          return detail ? (
+            <li key={t}>
+              <span className="rec-ex-name">{name}</span>
+              <span className="rec-ex-detail">{detail}</span>
+            </li>
+          ) : (
+            <li key={t}>{t}</li>
+          )
+        })}
       </ul>
     </section>
   )
@@ -830,7 +840,7 @@ function InjuryCard({
               <h3>Recovered</h3>
               <p>You finished every phase. Keep the prevention work going so it stays healthy.</p>
               {plan.plan.phases.length > 0 && (
-                <List title="Daily recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} />
+                <List title="Daily recovery exercises" items={plan.plan.phases[plan.plan.phases.length - 1].prevention} exercises />
               )}
             </div>
           ) : (
@@ -926,7 +936,7 @@ function PhaseView({
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
       {actions}
       <div className="rec-cols">
-        <List title="Daily recovery exercises" items={p.prevention} />
+        <List title="Daily recovery exercises" items={p.prevention} exercises />
       </div>
       {p.checks.length > 0 && (
         <div className="rec-cols">
