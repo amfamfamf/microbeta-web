@@ -175,6 +175,7 @@ export function ClimbingProfile({
       trainDaysOn: TRAIN_DAYS_ON,
       equipmentOn: EQUIPMENT_ON,
       edgeOn: EDGE_ON,
+      repeatersEdgeOn: REPEATERS_EDGE_ON,
       upsert: async (payload) => {
         const { error } = await requireSupabase().from('profiles').upsert(payload, { onConflict: 'user_id' })
         if (error) throw new Error('save failed')

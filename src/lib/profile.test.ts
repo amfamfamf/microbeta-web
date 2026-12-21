@@ -199,6 +199,10 @@ test('edge and rung: sent only when not 20 and only with their test; stripped un
   assert.deepEqual([row.strength_tests!.finger_edge_mm, row.strength_tests!.campus_rung_mm], [30, 30])
   assert.equal(profileUpsert(row, true, true, false).strength_tests!.finger_edge_mm, undefined)
   assert.equal(profileUpsert(row, true, true, true).strength_tests!.finger_edge_mm, 30)
+  const rep = toRow({ ...f, repeatersEdge: 30, tests: { ...f.tests, repeaters: '8' } }).row!
+  assert.equal(profileUpsert(rep, true, true, true, false).strength_tests!.repeaters_edge_mm, undefined)
+  assert.equal(profileUpsert(rep, true, true, true, true).strength_tests!.repeaters_edge_mm, 30)
+  assert.equal(formFromRow({ ...row, strength_tests: { ...row.strength_tests, repeaters_edge_mm: 35 } }, 'metric').repeatersEdge, 35)
   assert.equal(toRow({ ...wide, tests: { ...wide.tests, hang1rm: '' } }, '2026-12-17').row!.strength_tests!.finger_edge_mm, undefined) // no hang, no edge
   assert.notEqual(planInputsKey(row), planInputsKey(toRow(f, '2026-12-17').row!))
   assert.equal(formFromRow(row, 'metric').fingerEdge, 30)

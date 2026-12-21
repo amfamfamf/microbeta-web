@@ -12,6 +12,7 @@ export function createProfileSave({
   trainDaysOn,
   equipmentOn,
   edgeOn = false,
+  repeatersEdgeOn = false,
   onSaving,
   onSaved,
 }: {
@@ -22,13 +23,15 @@ export function createProfileSave({
   equipmentOn: boolean
   /** v1.60: send `finger_edge_mm` / `campus_rung_mm` (EDGE_ON). */
   edgeOn?: boolean
+  /** v1.77: send `repeaters_edge_mm` (REPEATERS_EDGE_ON). */
+  repeatersEdgeOn?: boolean
   onSaving?: () => void
   onSaved?: (row: ProfileRow, planChanged: boolean) => void
 }) {
   let savedTests: StrengthTests | null = null
   let lastPayload: string | null = null
   let latest: ProfileRow | null = null
-  const payloadOf = (row: ProfileRow) => ({ user_id: uid, ...profileUpsert(row, trainDaysOn, equipmentOn, edgeOn) })
+  const payloadOf = (row: ProfileRow) => ({ user_id: uid, ...profileUpsert(row, trainDaysOn, equipmentOn, edgeOn, repeatersEdgeOn) })
   return {
     /** What is stored now (the form was just loaded from it): the baseline "nothing changed" is measured against. */
     seed(stored: ProfileRow | null, form: ProfileForm) {

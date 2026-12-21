@@ -35,6 +35,8 @@ export interface StrengthTests {
   finger_edge_mm?: number | null
   /** v1.60: the rung size of the campus test, 20 | 30 mm (null/missing = 20). */
   campus_rung_mm?: number | null
+  /** v1.77: the repeaters edge (20, 25, 30, 35; missing = 20). Needs the DB migration (`REPEATERS_EDGE_ON`). */
+  repeaters_edge_mm?: number | null
   /** v1.53: the V grade you can finish 4x4s at, 0–12. */
   four_by_four_grade?: number | null
   /** v1.53: repeaters (7 s on, 3 s off, 20 mm) reps to failure. */
@@ -304,7 +306,7 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
     tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
     fingerEdge: EDGES.includes(s.finger_edge_mm ?? 20) ? (s.finger_edge_mm ?? 20) : 20,
-    repeatersEdge: 20,
+    repeatersEdge: EDGES.includes(s.repeaters_edge_mm ?? 20) ? (s.repeaters_edge_mm ?? 20) : 20,
     campusRung: RUNGS.includes(s.campus_rung_mm ?? 20) ? (s.campus_rung_mm ?? 20) : 20,
   }
 }
@@ -376,7 +378,8 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   // v1.60: the edge and rung are sent only when they differ from the default (null = 20) and their test has a value.
   if (tests.finger_1rm_added_kg != null && f.fingerEdge !== 20) tests.finger_edge_mm = f.fingerEdge
   if (tests.campus_level != null && f.campusRung !== 20) tests.campus_rung_mm = f.campusRung
-  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20)
+  if (tests.repeaters_reps != null && f.repeatersEdge !== 20) tests.repeaters_edge_mm = f.repeatersEdge
+  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20)
   const hasAny = Object.keys(tests).length > 0
   if (hasAny) tests.tested_at = changed || !prev?.tested_at ? today : prev.tested_at
 
@@ -542,14 +545,14 @@ export function isSettled(f: ProfileForm): boolean {
  */
 export function planInputsKey(row: ProfileRow): string {
   const t = row.strength_tests ?? {}
-  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20])
+  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20, t.repeaters_edge_mm ?? 20])
 }
 
 /**
  * The columns the web writes to `profiles` (2026-12-01): everything but `injuries`. Injuries live in Recovery (the
  * backend's injuries table feeds the plan rules), so a profile save never touches profiles.injuries.
  */
-export function profileUpsert(row: ProfileRow, trainDaysOn = false, equipmentOn = false, edgeOn = false): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
+export function profileUpsert(row: ProfileRow, trainDaysOn = false, equipmentOn = false, edgeOn = false, repeatersEdgeOn = false): Omit<ProfileRow, 'injuries' | 'wingspan_cm'> {
   // Injuries live in Recovery (never sent). Height is saved again since 2026-12-17 (the plan targets scale with it);
   // wingspan is still not asked, so its column stays untouched. strength_tests is one jsonb value: an upsert replaces
   // it, so keys left out here (the legacy tests) are gone from it after the user's next save.
@@ -570,6 +573,8 @@ export function profileUpsert(row: ProfileRow, trainDaysOn = false, equipmentOn 
       delete t.finger_edge_mm
       delete t.campus_rung_mm
     }
+    // v1.77: `repeaters_edge_mm` goes out only once the DB migration is live (`REPEATERS_EDGE_ON`).
+    if (!repeatersEdgeOn) delete t.repeaters_edge_mm
     rest.strength_tests = Object.keys(t).some((k) => k !== 'tested_at') ? t : null
   }
   return rest

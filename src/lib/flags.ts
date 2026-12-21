@@ -32,7 +32,8 @@ export const EQUIPMENT_ON = true
 export const EDGE_ON = true
 
 /**
- * REPEATERS_EDGE_ON = false (BE v1.77, not deployed): the edge-size chips above the repeaters input. The UI is built; the value is
- * not sent until the backend names the field (`edge_mm` on the repeaters input). Off = the chips are hidden.
+ * REPEATERS_EDGE_ON = false (BE v1.77, committed, NOT deployed; needs a DB migration): the edge-size chips above the repeaters input,
+ * saved as `strength_tests.repeaters_edge_mm` (20, 25, 30, 35). Until the migration is pushed a save with the key fails the DB check.
+ * Off = the chips are hidden and the key is never sent. Flip to true once BE says the migration is live.
  */
 export const REPEATERS_EDGE_ON = false
