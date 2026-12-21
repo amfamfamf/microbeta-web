@@ -98,19 +98,22 @@ export function xpFor(s: StrengthGrade | undefined, weightKg: number | null | un
   let fill = 0
   let toGo: string
   const next = s.next_target
+  const floor = typeof s.grade_floor === 'number' ? s.grade_floor : null // v1.73: the bottom of the current band
+  const within = (target: number, base: number) => (target > base ? clamp01((s.value - base) / (target - base)) : 0)
   if (s.next_test) {
     // The next thing to try (less assistance, a smaller edge): no number to divide by, so the bar shows the grade's position by value.
-    fill = typeof next === 'number' && next > 1 ? clamp01((s.value - 1) / (next - 1)) : 0
+    fill = typeof next === 'number' ? within(next, floor ?? 1) : 0
     toGo = goal.action.replace(/^Next: /, '')
   } else if (typeof next === 'number' && WEIGHTED.includes(s.test)) {
-    fill = next > 1 ? clamp01((s.value - 1) / (next - 1)) : 0 // value and target are (body + added) / body: the added part is the progress
+    fill = within(next, floor ?? 1) // value and target are (body + added) / body; from the band floor, else from 0 added
     toGo = `${goal.action.replace(/^Hit /, '')} to go`
   } else if (s.test === 'campus_level') {
+    // A campus level is a whole band: with a floor the bar is a step (empty until the next band), without one it is value / level.
     const idx = typeof next === 'string' ? CAMPUS_LEVELS.indexOf(next.split(' or ')[0]) : typeof next === 'number' ? Math.round(next) : -1
-    fill = idx > 0 ? clamp01(s.value / idx) : 0
+    fill = floor !== null ? 0 : idx > 0 ? clamp01(s.value / idx) : 0
     toGo = `${goal.action.replace(/^Reach /, '').split(',')[0].replace(/ rungs$/, '')} to go`
   } else if (typeof next === 'number') {
-    fill = next > 0 ? clamp01(s.value / next) : 0
+    fill = floor !== null ? within(next, floor) : next > 0 ? clamp01(s.value / next) : 0
     const d = Math.max(1, Math.ceil(next - s.value))
     toGo = s.test === 'four_by_four_grade' ? `${goal.action.replace(/^Finish a /, '')} to go` : `+${d} ${s.test === 'pullups_max' && d === 1 ? 'rep' : 'reps'} to go`
   } else {

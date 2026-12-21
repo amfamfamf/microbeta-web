@@ -92,3 +92,13 @@ test('xpFor: reps, campus, top grade and missing data', () => {
   assert.equal(below.from, 'Below V3')
   assert.equal(below.fill, 0)
 })
+
+test('xpFor with grade_floor (v1.73): fill is measured inside the current band', () => {
+  const reps = { test: 'pullups_max', value: 8, grade: 'V4', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V5', next_target: 12, grade_floor: 6 }
+  assert.equal(Math.round(xpFor(reps as never, null, 'metric')!.fill * 100), 33) // (8-6)/(12-6)
+  const rm = { test: 'pullup_1rm_added_kg', value: 1.3, grade: 'V6', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V7', next_target: 1.5, grade_floor: 1.2 }
+  assert.equal(Math.round(xpFor(rm as never, 70, 'metric')!.fill * 100), 33) // (1.3-1.2)/(1.5-1.2)
+  const campus = { test: 'campus_level', value: 2, grade: 'V4', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V5', next_target: '1-3-5', grade_floor: 2 }
+  assert.equal(xpFor(campus as never, null, 'metric')!.fill, 0) // a whole band: a step
+  assert.equal(xpFor({ ...reps, grade_floor: 20 } as never, null, 'metric')!.fill, 0) // never below 0
+})

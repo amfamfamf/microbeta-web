@@ -65,6 +65,8 @@ export interface StrengthGrade {
   raw_value?: number | null
   /** v1.60: the next thing to try (finger and pull-up rows): assisted → less help; added >= 0 on a wide edge → the next smaller edge. null = use `next_target`. */
   next_test?: { added_kg: number; edge_mm?: number } | null
+  /** v1.73: the least `value` that earns the CURRENT grade (same unit as `value`; 0 below V3). Absent at the top band. Campus: the band number. */
+  grade_floor?: number
 }
 /** v1.53 `plan.grade_estimate`: the boulder grade the rated areas point to. null/missing = no area could be rated. */
 export interface GradeEstimate {
