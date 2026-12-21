@@ -186,7 +186,7 @@ test('both weighted tests allow assistance, never below minus body weight', () =
   const n = normalizeForm(base)
   assert.deepEqual([n.tests.hang1rm, n.tests.pullup1rm], ['-40', '-10']) // 40 kg climber: floor -40 on the hang
   assert.equal(toRow(base, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -40)
-  assert.equal(clampNote(base), 'Max hang, 7 s: set to 40 kg min.'.replace('40 kg', '-40 kg'))
+  assert.equal(clampNote(base), 'Max hang: set to 40 kg min.'.replace('40 kg', '-40 kg'))
   const heavy = { ...base, weight: '80', tests: { ...base.tests, hang1rm: '-60' } }
   assert.equal(toRow(heavy, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -50) // the -50 floor
 })

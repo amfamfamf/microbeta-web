@@ -85,8 +85,8 @@ export const TESTS: TestDef[] = [
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: 'Weighted pull-up, 1 rep max',
-    how: 'One strict pull-up with the most weight you can add. Enter the weight you added. If you used assistance, switch to − (minus) and enter how much.',
+    label: 'Weighted pull-up',
+    how: '1 rep max: one strict pull-up with the most weight you can add. Enter the weight you added. If you used assistance, switch to − (minus) and enter how much.',
   },
   {
     field: 'pullupsMax',
@@ -95,8 +95,8 @@ export const TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 60,
-    label: 'Max pull-ups, body weight only',
-    how: 'The most strict pull-ups you can do in a row.',
+    label: 'Max pull-ups',
+    how: 'Body weight only. The most strict pull-ups you can do in a row.',
   },
   {
     field: 'hang1rm',
@@ -105,8 +105,8 @@ export const TESTS: TestDef[] = [
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: 'Max hang, 7 s',
-    how: 'Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
+    label: 'Max hang',
+    how: '7 s hang. Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
   },
   {
     field: 'campus',
@@ -115,8 +115,8 @@ export const TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 8,
-    label: 'Campus board max reach',
-    how: 'The hardest ladder you can reach on the campus board. Pick the rung size you used.',
+    label: 'Campus board',
+    how: 'Max reach: the hardest ladder you can reach on the campus board. Pick the rung size you used.',
     options: [['', 'Not tested'], ...CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string])],
   },
   {
@@ -126,8 +126,8 @@ export const TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 12,
-    label: '4x4: the V grade you can finish',
-    how: 'Four problems, four times, with little rest. Enter the number of the V grade (7 for V7).',
+    label: '4x4',
+    how: 'The V grade you can finish. Four problems, four times, with little rest. Enter the number of the V grade (7 for V7).',
   },
   {
     field: 'repeaters',
@@ -136,8 +136,8 @@ export const TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 60,
-    label: 'Repeaters, body weight: reps to failure',
-    how: 'Hang a 20 mm edge for 7 s, rest 3 s, and repeat. Enter how many hangs you finish.',
+    label: 'Bodyweight repeaters',
+    how: 'Reps to failure, body weight only. Hang an edge for 7 s, rest 3 s, and repeat (20 mm unless you pick another edge). Enter how many hangs you finish.',
   },
 ]
 /** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
@@ -191,6 +191,8 @@ export interface ProfileForm {
   tests: Record<TestField, string>
   /** v1.60: the edge of the max hang (20, 25, 30, 35 mm) and the campus rung (20, 30 mm). 20 = the default. */
   fingerEdge: number
+  /** Repeaters edge (20 default). UI only until the backend takes it (`REPEATERS_EDGE_ON`). */
+  repeatersEdge: number
   campusRung: number
 }
 
@@ -279,7 +281,7 @@ export function clampMaxDays(days: string, trainDays: number[]): string {
 }
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, campusRung: 20 }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, repeatersEdge: 20, campusRung: 20 }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -302,6 +304,7 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
     tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
     fingerEdge: EDGES.includes(s.finger_edge_mm ?? 20) ? (s.finger_edge_mm ?? 20) : 20,
+    repeatersEdge: 20,
     campusRung: RUNGS.includes(s.campus_rung_mm ?? 20) ? (s.campus_rung_mm ?? 20) : 20,
   }
 }

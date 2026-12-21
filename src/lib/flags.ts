@@ -30,3 +30,9 @@ export const EQUIPMENT_ON = true
  * +/− sign for assisted weights does not depend on it.)
  */
 export const EDGE_ON = true
+
+/**
+ * REPEATERS_EDGE_ON = false (BE v1.77, not deployed): the edge-size chips above the repeaters input. The UI is built; the value is
+ * not sent until the backend names the field (`edge_mm` on the repeaters input). Off = the chips are hidden.
+ */
+export const REPEATERS_EDGE_ON = false

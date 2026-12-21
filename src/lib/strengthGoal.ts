@@ -66,58 +66,33 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
   }
 }
 
-/** What the XP bar under a strength input shows. */
-export interface Xp {
-  /** Left end: the current grade ("V6", "Below V3"). */
-  from: string
-  /** Right end: the next grade, or null at the top. */
-  to: string | null
-  /** 0..1. */
-  fill: number
-  /** ONE caption line: "36% BW · +71 lb to go", "+2 reps to go", "Top grade". */
-  caption: string
-  top: boolean
-}
-
-const clamp01 = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0)
-const gl = (g: string) => (g.startsWith('below') ? 'Below ' + g.slice(6) : g)
-
 /**
- * The XP bar for one scored test. The API sends the CURRENT grade and the NEXT band's threshold, but no floor for the current
- * band, so the fill is measured from the bottom of the scale, not from the band floor: a 1RM from 0 added to the needed
- * added weight, the others from 0 to `next_target`. (If the backend adds a band floor, use it here:
- * `(value - floor) / (next_target - floor)`.) `pct` is the "36% BW" part for a weighted test (from `pctOfBodyweight`).
+ * The ONE caption line under a strength input: "Next grade: 111 lb", "17 reps", "0 lb on 20 mm", "1-2-3-4 on 30 mm, feet on",
+ * "V5", "12 reps on 20 mm"; "Top grade" at the top band. It names the TARGET VALUE for the next grade, not the amount left
+ * (the area ring already shows progress). Null when there is nothing to say (no scored row, no weight for a weighted test).
  */
-export function xpFor(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units, pct: string | null = null): Xp | null {
+export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): string | null {
   if (!s || s.next_grade === undefined) return null
-  const from = gl(s.grade)
-  if (s.next_grade === null) return { from, to: null, fill: 1, caption: 'Top grade', top: true }
-  const goal = goalFor(s, weightKg, units)
-  if (!goal) return null
-  const to = s.next_grade
-  let fill = 0
-  let toGo: string
-  const next = s.next_target
-  const floor = typeof s.grade_floor === 'number' ? s.grade_floor : null // v1.73: the bottom of the current band
-  const within = (target: number, base: number) => (target > base ? clamp01((s.value - base) / (target - base)) : 0)
+  if (s.next_grade === null) return 'Top grade'
+  const unit = units === 'imperial' ? 'lb' : 'kg'
+  const mm = (n: number | null | undefined) => (n ? ` on ${n} mm` : '')
+  const reps = (n: number) => `${whole(n)} ${Math.round(n) === 1 ? 'rep' : 'reps'}`
+  const out = (t: string) => `Next grade: ${t}`
   if (s.next_test) {
-    // The next thing to try (less assistance, a smaller edge): no number to divide by, so the bar shows the grade's position by value.
-    fill = typeof next === 'number' ? within(next, floor ?? 1) : 0
-    toGo = goal.action.replace(/^Next: /, '')
-  } else if (typeof next === 'number' && WEIGHTED.includes(s.test)) {
-    fill = within(next, floor ?? 1) // value and target are (body + added) / body; from the band floor, else from 0 added
-    toGo = `${goal.action.replace(/^Hit /, '')} to go`
-  } else if (s.test === 'campus_level') {
-    // A campus level is a whole band: with a floor the bar is a step (empty until the next band), without one it is value / level.
-    const idx = typeof next === 'string' ? CAMPUS_LEVELS.indexOf(next.split(' or ')[0]) : typeof next === 'number' ? Math.round(next) : -1
-    fill = floor !== null ? 0 : idx > 0 ? clamp01(s.value / idx) : 0
-    toGo = `${goal.action.replace(/^Reach /, '').split(',')[0].replace(/ rungs$/, '')} to go`
-  } else if (typeof next === 'number') {
-    fill = floor !== null ? within(next, floor) : next > 0 ? clamp01(s.value / next) : 0
-    const d = Math.max(1, Math.ceil(next - s.value))
-    toGo = s.test === 'four_by_four_grade' ? `${goal.action.replace(/^Finish a /, '')} to go` : `+${d} ${s.test === 'pullups_max' && d === 1 ? 'rep' : 'reps'} to go`
-  } else {
-    toGo = `${goal.action} to go`
+    const v = Math.round(units === 'imperial' ? s.next_test.added_kg / KG_PER_LB : s.next_test.added_kg)
+    return out(`${v < 0 ? '−' : ''}${Math.abs(v)} ${unit}${mm(s.next_test.edge_mm)}`)
   }
-  return { from, to, fill, caption: [pct, toGo].filter(Boolean).join(' · '), top: false }
+  const next = s.next_target
+  if (next == null) return null
+  if (s.test === 'campus_level') {
+    const move = typeof next === 'string' ? next : (CAMPUS_LEVELS[Math.round(next)] ?? whole(next))
+    return out(`${move}${mm(s.next_rung_mm)}${s.next_feet ? `, feet ${s.next_feet}` : ''}`)
+  }
+  if (typeof next !== 'number') return null
+  if (WEIGHTED.includes(s.test)) {
+    if (typeof weightKg !== 'number' || weightKg <= 0) return null
+    return out(`${addedFromRatio(next, weightKg, units)} ${unit}${s.test === 'finger_1rm_added_kg' ? mm(s.next_edge_mm) : ''}`)
+  }
+  if (s.test === 'four_by_four_grade') return out(`V${whole(next)}`)
+  return out(`${reps(next)}${s.test === 'repeaters_reps' ? mm(s.next_edge_mm) : ''}`)
 }

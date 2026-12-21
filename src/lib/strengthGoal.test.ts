@@ -66,39 +66,33 @@ test('v1.70 finger: the added weight names the edge', () => {
   assert.deepEqual(goalFor({ ...f, next_grade: 'V11+' }, 70, 'metric'), { action: 'Hit +7 kg', result: 'to get V11+ strength' })
 })
 
-import { xpFor } from './strengthGoal.ts'
+import { nextGradeCaption } from './strengthGoal.ts'
 
-test('xpFor: weighted test fills by added weight, caption has % BW and what is left', () => {
-  const s = { test: 'finger_1rm_added_kg', value: 1.2, grade: 'V6', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V7', next_target: 1.4 }
-  const x = xpFor(s as never, 70, 'imperial', '36% BW')!
-  assert.equal(x.from, 'V6')
-  assert.equal(x.to, 'V7')
-  assert.equal(Math.round(x.fill * 100), 50)
-  assert.match(x.caption, /^36% BW · \+\d+ lb to go$/)
+const sg = (o: object) => ({ test: 'pullups_max', value: 3, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: 17, ...o }) as never
+
+test('nextGradeCaption: target value per test type', () => {
+  assert.equal(nextGradeCaption(sg({}), null, 'metric'), 'Next grade: 17 reps')
+  assert.equal(nextGradeCaption(sg({ next_target: 1 }), null, 'metric'), 'Next grade: 1 rep')
+  assert.equal(nextGradeCaption(sg({ test: 'repeaters_reps', next_target: 12, next_edge_mm: 20 }), null, 'metric'), 'Next grade: 12 reps on 20 mm')
+  assert.equal(nextGradeCaption(sg({ test: 'repeaters_reps', next_target: 12 }), null, 'metric'), 'Next grade: 12 reps')
+  assert.equal(nextGradeCaption(sg({ test: 'four_by_four_grade', next_target: 5 }), null, 'metric'), 'Next grade: V5')
+  assert.equal(nextGradeCaption(sg({ test: 'campus_level', next_target: '1-2-3-4', next_rung_mm: 30, next_feet: 'on' }), null, 'metric'), 'Next grade: 1-2-3-4 on 30 mm, feet on')
+  assert.equal(nextGradeCaption(sg({ test: 'campus_level', next_target: '1-2-3-4' }), null, 'metric'), 'Next grade: 1-2-3-4')
 })
 
-test('xpFor: reps, campus, top grade and missing data', () => {
-  const reps = { test: 'repeaters_reps', value: 3, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: 5 }
-  const r = xpFor(reps as never, null, 'metric')!
-  assert.equal(r.caption, '+2 reps to go')
-  assert.equal(Math.round(r.fill * 100), 60)
-  const campus = { test: 'campus_level', value: 1, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: '1-2-3-4', next_rung_mm: 20 }
-  assert.equal(xpFor(campus as never, null, 'metric')!.caption, '1-2-3-4 on 20 mm to go')
-  const top = { test: 'pullups_max', value: 30, grade: 'V10+', percentile: 99, gap: false, target_for_your_grade: null, next_grade: null, next_target: null }
-  assert.deepEqual(xpFor(top as never, null, 'metric'), { from: 'V10+', to: null, fill: 1, caption: 'Top grade', top: true })
-  assert.equal(xpFor(undefined, null, 'metric'), null)
-  assert.equal(xpFor({ ...reps, next_grade: undefined } as never, null, 'metric'), null)
-  const below = xpFor({ ...reps, grade: 'below V3', value: 0 } as never, null, 'metric')!
-  assert.equal(below.from, 'Below V3')
-  assert.equal(below.fill, 0)
+test('nextGradeCaption: weighted tests use added weight in the user unit', () => {
+  const w = sg({ test: 'pullup_1rm_added_kg', next_target: 1.7 })
+  assert.equal(nextGradeCaption(w, 70, 'metric'), 'Next grade: 49 kg')
+  assert.match(nextGradeCaption(w, 70, 'imperial')!, /^Next grade: \d+ lb$/)
+  assert.equal(nextGradeCaption(w, null, 'metric'), null)
+  assert.equal(nextGradeCaption(sg({ test: 'finger_1rm_added_kg', next_target: 1, next_edge_mm: 20 }), 70, 'metric'), 'Next grade: 0 kg on 20 mm')
+  const assist = sg({ test: 'finger_1rm_added_kg', next_test: { added_kg: -9.07, edge_mm: 20 } })
+  assert.equal(nextGradeCaption(assist, 70, 'imperial'), 'Next grade: −20 lb on 20 mm')
 })
 
-test('xpFor with grade_floor (v1.73): fill is measured inside the current band', () => {
-  const reps = { test: 'pullups_max', value: 8, grade: 'V4', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V5', next_target: 12, grade_floor: 6 }
-  assert.equal(Math.round(xpFor(reps as never, null, 'metric')!.fill * 100), 33) // (8-6)/(12-6)
-  const rm = { test: 'pullup_1rm_added_kg', value: 1.3, grade: 'V6', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V7', next_target: 1.5, grade_floor: 1.2 }
-  assert.equal(Math.round(xpFor(rm as never, 70, 'metric')!.fill * 100), 33) // (1.3-1.2)/(1.5-1.2)
-  const campus = { test: 'campus_level', value: 2, grade: 'V4', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V5', next_target: '1-3-5', grade_floor: 2 }
-  assert.equal(xpFor(campus as never, null, 'metric')!.fill, 0) // a whole band: a step
-  assert.equal(xpFor({ ...reps, grade_floor: 20 } as never, null, 'metric')!.fill, 0) // never below 0
+test('nextGradeCaption: top grade and missing data', () => {
+  assert.equal(nextGradeCaption(sg({ next_grade: null, next_target: null }), null, 'metric'), 'Top grade')
+  assert.equal(nextGradeCaption(undefined, null, 'metric'), null)
+  assert.equal(nextGradeCaption(sg({ next_grade: undefined }), null, 'metric'), null)
+  assert.equal(nextGradeCaption(sg({ next_target: null }), null, 'metric'), null)
 })

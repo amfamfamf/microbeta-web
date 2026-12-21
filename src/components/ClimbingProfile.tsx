@@ -8,11 +8,10 @@ import { createAutosave } from '../lib/autosave'
 import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
-import { goalFor, xpFor } from '../lib/strengthGoal'
+import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaGrades, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
-import { XpBar } from './XpBar'
-import { EDGE_ON, EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
+import { EDGE_ON, EQUIPMENT_ON, REPEATERS_EDGE_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
 import { createProfileSave } from '../lib/profileSave'
 import { readScoreCache, writeScoreCache } from '../lib/scoreCache'
@@ -436,7 +435,7 @@ export function ClimbingProfile({
       <ul className="strength-list area-body">
         {TESTS.filter((t) => t.area === a.area).map((t) => (
           <li key={t.field} className="strength-row">
-            <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit({ fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
+            <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
           </li>
         ))}
       </ul>
@@ -507,7 +506,7 @@ export function ClimbingProfile({
               <ul className="strength-list area-body">
                 {TESTS.filter((t) => t.area === sect).map((t) => (
                   <li key={t.field} className="strength-row">
-                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit({ fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
+                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
                   </li>
                 ))}
               </ul>
@@ -602,7 +601,8 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
   const value = form.tests[t.field]
   const goal = value.trim() !== '' ? goalFor(scored, weightKg, form.units) : null
   const pct = weighted ? pctOfBodyweight(form, t.field) : null
-  const xp = value.trim() !== '' ? xpFor(scored, weightKg, form.units, pct ? pct.replace(' of body weight', ' BW') : null) : null
+  const caption = value.trim() !== '' ? nextGradeCaption(scored, weightKg, form.units) : null
+  const unit = t.field === 'repeaters' || t.field === 'pullupsMax' ? (value.trim() === '1' ? 'rep' : 'reps') : null
   return (
     <div className="field-stack">
       <div className="test-label">
@@ -619,6 +619,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
           {goal && ` ${goal.action} ${goal.result}.`}
         </p>
       )}
+      {REPEATERS_EDGE_ON && t.field === 'repeaters' && <SizeChips label="Edge size" sizes={EDGES} value={form.repeatersEdge} onChange={onEdge} />}
       {EDGE_ON && t.field === 'hang1rm' && <SizeChips label="Edge size" sizes={EDGES} value={form.fingerEdge} onChange={onEdge} />}
       {EDGE_ON && t.field === 'campus' && <SizeChips label="Rung size" sizes={RUNGS} value={form.campusRung} onChange={onRung} />}
       {t.options ? (
@@ -636,10 +637,12 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
         <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} pct={null} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
       ) : (
         <span className="unit-input strength-count">
+          {t.field === 'fourByFour' && value !== '' && <span className="unit-prefix" aria-hidden>V</span>}
           <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
+          {unit && <span className="unit">{unit}</span>}
         </span>
       )}
-      {xp && <XpBar xp={xp} />}
+      {caption && <p className="next-grade">{caption}</p>}
     </div>
   )
 }

@@ -1404,6 +1404,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 /* Emphasis in a strength row: title (16/24 600) > value/input > how-to (meta, muted) > "% of body weight" (12/16, muted). */
 .strength-row .field-label { font: 600 16px/24px var(--font-ui); }
 .strength-row .field-stack > p.muted { font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
+.next-grade { margin: 0; font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
+.unit-prefix { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text); font: 400 16px/24px var(--font-ui); pointer-events: none; }
+.unit-input:has(.unit-prefix) .profile-input { padding-left: 22px; }
 .strength-pct { font: 400 12px/16px var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* Injuries: compact cards; ✕ top right; the note only when asked for. */
 .injury-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -2311,14 +2314,7 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .recovery-page .plan-feedback { display: flex; flex-direction: column; gap: var(--sp-2); }
 
 /* Strength row as an XP bar: grade labels at the ends, a 6 px track, a spring-animated accent fill, ONE caption line. */
-.xp { display: flex; flex-direction: column; gap: 4px; }
-.xp-row { display: flex; align-items: center; gap: var(--sp-2); }
-.xp-end { flex: none; min-width: 2.2em; font: var(--type-meta) var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.xp-end:last-child { text-align: right; }
-.xp-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
-.xp-fill { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 700ms var(--ease-spring); }
-.xp-caption { margin: 0; font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
-@media (prefers-reduced-motion: reduce) { .xp-fill, .ring-fill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ring-fill { transition: none; } }
 
 /* Area card header: the name left, a 44 px progress ring right (grade inside, progress = accent on --border). */
 .strength-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; }
