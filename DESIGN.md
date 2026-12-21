@@ -1556,3 +1556,14 @@ Greys, white and black carry the layout; one hue (glacier blue) carries action a
 - Icons are `--text` on every tab, active or not. `--text-muted` was rejected: worst case (a bright bar under the glass) it is 2.1:1 in dark and 2.6:1 in light, below 3:1. The bubble, `aria-current="page"` and the focus ring (2 px accent, inside the tab) are the cues. Tabs stay 56 px (rail: 44 px) tall; nothing shifts.
 - Reduced motion: no slide, no squash (the bubble jumps). From 1024 px the rail uses the same bubble with `translateY(var(--i) * 48px)` (44 px tabs, 4 px gap).
 - Glass opacity is unchanged: 42% light, 70% dark, 88% sheets, menus and toasts.
+
+## Glass on floating controls, and the Recovery sticky block
+
+**Rule: a control is glass only if something scrolls or plays behind it.** On a flat page it is not glass.
+
+- **Video controls** (play/pause circle, corner icons, full-screen close and prev/next): the glass recipe at a media mix, `--vc-btn` = dark 58%, with blur 14 px, a light sheen and inset highlights. Same in both themes. White icons measure 4.6:1 over a white wall (3.7:1 under the sheen) and more over dark. Targets stay 44 px, the `--vc-focus` ring and the scrubber are unchanged.
+- **Sticky action bars over scrolling content** (`.org-footer` on Upload, the upload status line): the BAR is a floating `.glass` container at the 88% sheet mix. It is inset 12 px from the screen edges and sits above the nav (`--nav-h` + 8 px), so they never overlap. The button inside stays SOLID accent, never glass.
+- **Pinned pill or filter groups**: one glass group, not glass chips. The Recovery pills live in the sticky block below.
+- **Not glass**: a primary CTA on a flat page, selected pills on a flat page, phase cards, fields, rows.
+
+**Recovery page.** Frozen on the normal page scroll (a sticky block, no inner scroller): injury pills, phase cards, Back / Mark healed / Next phase. It is one `.glass` layer (88%), so the exercises slide under it. Only "Daily recovery exercises" and "Before moving to next phase" scroll beneath. The block sits inside `.rec-main`, so it lets go at the end of the checks and the page goes on down to the disclaimer and feedback. Measured at 375x812: the block is 216 px, 27% of the screen, under the 35% limit. On screens under 700 px tall the phase cards drop the weeks line; under 480 px tall the block does not stick. `scroll-padding-top` follows the block height (`--rec-sticky-h`, set by a ResizeObserver), so keyboard focus never lands under it.

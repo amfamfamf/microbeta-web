@@ -106,8 +106,6 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
   .nav-bubble-in.moving { animation: none; }
 }
 .bottom-nav-tab:hover { color: var(--text); }
-/* The nav covers the safe area, so sticky bars above it need no inset of their own. */
-.app.has-nav .org-footer { padding-bottom: 12px; }
 .bottom-nav-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-pill); }
 .nav-label { display: none; }
 /* From 1024 px (lib/nav RAIL_MIN): a left rail with icons and labels instead of the bottom nav. The page moves right
@@ -413,7 +411,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
   transition: background var(--motion-fast) ease, transform var(--motion-fast) var(--ease-spring);
 }
 .vc-center svg { width: 32px; height: 32px; }
-.vc-center:hover { background: var(--vc-btn-press); }
+.vc-center:hover { background-color: var(--vc-btn-press); }
 .vc-center:active { transform: translate(-50%, -50%) scale(var(--press-scale)); }
 .vc-bar {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -531,13 +529,13 @@ dialog.sheet::backdrop { background: var(--scrim); }
 /* 40 px circle, 44 px hit area. */
 .vc-icon::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; }
 a.vc-icon { text-decoration: none; }
-.vc-icon:hover { background: var(--vc-btn-press); }
+.vc-icon:hover { background-color: var(--vc-btn-press); }
 .vc-icon:active { transform: scale(var(--press-scale)); }
 .vc-icon[aria-pressed='false'] { color: rgb(255 255 255 / 0.75); }
 .vc-icon[aria-expanded='true'] { box-shadow: inset 0 0 0 1.5px var(--cog); }
 /* Disabled while the overlay is off: stays in place, greyed out. */
 .vc-icon[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
-.vc-icon[aria-disabled='true']:hover { background: var(--vc-btn); }
+.vc-icon[aria-disabled='true']:hover { background-color: var(--vc-btn); }
 .vc-icon[aria-disabled='true']:active { transform: none; }
 .vc-icon:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 
@@ -752,11 +750,12 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 /* "Uploading N videos · keep this tab open": signed-in pages with the bottom nav, just above it, while the upload
    manager runs. Frosted like the nav; the page gets its height as extra bottom padding. */
 .upload-line {
-  position: fixed; z-index: 19; left: 0; right: 0; bottom: var(--nav-h);
-  padding: 6px var(--gutter); text-align: center; font: 500 14px/18px var(--font-ui); color: var(--text);
-  background: var(--frost); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+  --glass-mix: 88%;
+  position: fixed; z-index: 19; left: var(--sp-3); right: var(--sp-3); bottom: calc(var(--nav-h) + var(--sp-2));
+  max-width: 416px; margin-inline: auto; padding: 6px var(--sp-3); border-radius: var(--r-pill);
+  text-align: center; font: 500 14px/18px var(--font-ui); color: var(--text);
 }
-.app.has-upload-line { --line-h: 31px; }
+.app.has-upload-line { --line-h: 43px; }
 .app.has-nav.has-upload-line .page { padding-bottom: calc(48px + var(--nav-h) + var(--line-h)); }
 
 /* ---------------------------------------------------------------- Video analysis grid (3 across, like a profile grid) */
@@ -1275,13 +1274,13 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 .outcome-opt:hover { color: var(--text); }
 .outcome-opt.attempt.on { background: var(--text); color: var(--bg); }
 .outcome-opt.send.on { background: var(--text); color: var(--bg); font-weight: 600; } /* selected = ink */
-/* Sticky footer: count + Add more videos, then Continue. Full-bleed on phones, flush with the page bottom. */
+/* Sticky footer: count + Add more videos, then Continue. A floating glass bar (rows scroll under it), inset 12 px from the screen edges,
+   clear of the nav (no overlap). It stays in the flow, so the last row is never hidden. The button inside stays solid accent. */
 .org-footer {
-  position: sticky; bottom: var(--nav-h, 0px); z-index: 5; display: flex; flex-direction: column; gap: 6px;
-  /* Top: cancel the stack gap after "Add more videos"; the footer padding and the fade separate them. */
-  margin: calc(-1 * var(--space-stack)) calc(-1 * var(--gutter)) calc(-48px - env(safe-area-inset-bottom));
-  padding: 8px var(--gutter) calc(12px + env(safe-area-inset-bottom));
-  background: var(--bg);
+  --glass-mix: 88%;
+  position: sticky; bottom: calc(var(--nav-h, 0px) + var(--sp-2)); z-index: 5; display: flex; flex-direction: column; gap: 6px;
+  margin: var(--sp-2) calc(var(--sp-3) - var(--gutter)) 0;
+  padding: var(--sp-3); border-radius: var(--r-card);
 }
 .org-footer > p { margin: 0; }
 /* Footer lines share the left edge (the tip has its lightbulb; the others line up with its text). */
@@ -1294,12 +1293,6 @@ dialog.waitlist-sheet { max-height: 100dvh; }
 }
 .btn.add-more:hover { background: var(--surface-2); border-color: var(--text-muted); }
 .add-more-limit { margin: 0; text-align: center; }
-/* Scroll cue: while rows are under the footer, a soft fade above its top edge (the page color, so no new color). */
-.org-footer::before {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--bg)); opacity: 0; transition: opacity var(--motion-fast) ease;
-}
-.org-footer.under::before { opacity: 1; }
 /* No-send tip, in the scrolling content under "Add more videos": the lightbulb, muted text. */
 .org-hint { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--text-muted); }
 .org-hint svg { flex: none; margin-top: 1px; color: var(--accent); }
@@ -1325,7 +1318,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
   position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px;
   border: 0; border-radius: var(--r-pill); background: var(--vc-btn); color: var(--vc-fg); font-size: 1.1rem; cursor: pointer;
 }
-.video-viewer-close:hover { background: var(--vc-btn-press); }
+.video-viewer-close:hover { background-color: var(--vc-btn-press); }
 .video-viewer-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 .video-viewer-count {
   position: absolute; top: calc(66px + env(safe-area-inset-top)); right: 12px; width: 44px; margin: 0; text-align: center;
@@ -1338,7 +1331,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 }
 .video-viewer-nav.prev { left: 12px; }
 .video-viewer-nav.next { right: 12px; }
-.video-viewer-nav:hover { background: var(--vc-btn-press); }
+.video-viewer-nav:hover { background-color: var(--vc-btn-press); }
 .video-viewer-nav:disabled { opacity: 0.3; cursor: default; }
 .video-viewer-nav:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
 
@@ -2188,3 +2181,36 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .chip, .day-toggle, .area-head, .plan-block-tap, .block-col, .day-chip { transition: transform var(--motion-fast) var(--ease-spring); }
 .chip:active, .day-toggle:active, .area-head:active, .plan-block-tap:active, .block-col:active, .day-chip:active { transform: scale(var(--press-scale)); }
 @media (prefers-reduced-motion: reduce) { .day-body { transition: none; } }
+
+/* Recovery: the injury pills, the phase cards and the phase buttons are ONE sticky glass block on the normal page scroll (no inner
+   scroller, so no scroll trap). It lives inside .rec-main, so it lets go at the end of the exercises and checks. */
+.rec-main { display: flex; flex-direction: column; gap: var(--sp-3); }
+.rec-sticky {
+  --glass-mix: 88%;
+  position: sticky; top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 12;
+  display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-card);
+}
+.rec-sticky .rec-pills { margin: 0 calc(-1 * var(--sp-3)); padding-inline: var(--sp-3); }
+.rec-frozen { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rec-frozen:empty { display: none; }
+.rec-frozen .rec-steps { margin: 0; }
+html:has(.rec-sticky) { scroll-padding-top: calc(var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
+/* A short screen: the phase cards shrink to one line (number + name) so the block stays small; a very short one does not stick. */
+@media (max-height: 700px) {
+  .rec-sticky .rec-step-weeks { display: none; }
+  .rec-sticky .rec-steps > li { flex-basis: 96px; }
+}
+@media (max-height: 480px) {
+  .rec-sticky { position: static; }
+}
+
+/* Glass on the video controls: they float over playing media, so they get the glass recipe at a media-friendly mix (--vc-btn, 58% dark).
+   Same in both themes. The white icon keeps 3:1 over a white wall (4.6:1 plain, 3.7:1 under the sheen). Targets, focus ring and scrubber are unchanged. */
+.vc-center, .vc-icon, .video-viewer-close, .video-viewer-nav {
+  background-image: linear-gradient(145deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 55%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
+}
+.vc-icon, .video-viewer-close, .video-viewer-nav { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+@media (prefers-reduced-transparency: reduce) {
+  .vc-center, .vc-icon, .video-viewer-close, .video-viewer-nav { background-image: none; background-color: rgb(6 19 28 / 0.9); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

@@ -62,8 +62,8 @@
   --vc-fg-muted: #C9E4F0;               /* quiet line on the tip card (about 6:1 over the card on a white wall) */
   --vc-card: rgb(6 19 28 / 0.74);      /* tip card on the video (white text stays AA over a white wall) */
   --vc-sheet-pop: rgb(6 19 28 / 0.9);  /* the pill's text popover (covers the video) */
-  --vc-btn: rgb(6 19 28 / 0.62);        /* Deep, see-through: play/pause circles */
-  --vc-btn-press: rgb(6 19 28 / 0.82);
+  --vc-btn: rgb(6 19 28 / 0.58);        /* Glass on media: dark mix about 58%. White icon stays 4.6:1 over a white wall (3.7:1 under the sheen), more over dark. */
+  --vc-btn-press: rgb(6 19 28 / 0.78);
   --vc-rail: rgb(255 255 255 / 0.4);
   --vc-focus: #8EE3FF;                  /* focus ring on the video (Ice 300 reads on dark video) */
   --vc-alert: #E0A526;                  /* dot on Details when the clip has a safety note (amber, reads on dark video) */

@@ -763,7 +763,7 @@ export function GroupUpload() {
           {/* Marks the end of the list: while it is below the footer's top edge, rows are under the footer (fade on). */}
           <div ref={endRef} aria-hidden />
           {/* Pinned to the bottom of the screen; in the flow, so the last row is never hidden under it. */}
-          <div className={'org-footer' + (underFooter ? ' under' : '')} ref={footerRef}>
+          <div className={'org-footer glass' + (underFooter ? ' under' : '')} ref={footerRef}>
             {undecided > 0 && <p className="muted small org-need">Decide on the videos you already uploaded.</p>}
             {/* Undecided duplicates: still tappable (aria-disabled), and a tap takes the user to the first one. */}
             <button
@@ -812,7 +812,7 @@ export function GroupUpload() {
               ))}
             </div>
           )}
-          <div className="org-footer">
+          <div className="org-footer glass">
             {uploading > 0 && (
               <p className="muted small org-need" aria-live="polite">
                 {uploading} uploading

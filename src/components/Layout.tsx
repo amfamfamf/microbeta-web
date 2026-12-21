@@ -48,7 +48,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       {sending > 0 && (
-        <p className="upload-line" role="status">
+        <p className="upload-line glass" role="status">
           Uploading {sending === 1 ? '1 video' : `${sending} videos`} · keep this tab open
         </p>
       )}

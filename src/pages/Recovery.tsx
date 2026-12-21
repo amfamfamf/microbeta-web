@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { splitExercise } from '../lib/block'
@@ -63,6 +64,22 @@ const errDetail = (e: unknown) => (e as { detail?: string } | null)?.detail
  * every write goes through the API. No analytics events (none exist for this yet, and the text is never sent).
  */
 export function Recovery() {
+  // The sticky block's slot (see the layout note below) and its measured height (for scroll-padding).
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const stickyRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = stickyRef.current
+    if (!slot || !el) return
+    const root = document.documentElement
+    const set = () => root.style.setProperty('--rec-sticky-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      root.style.removeProperty('--rec-sticky-h')
+    }
+  }, [slot])
   const { session } = useAuth()
   const token = session!.access_token
   const [injuries, setInjuries] = useState<Injury[] | null>(null)
@@ -292,21 +309,11 @@ export function Recovery() {
     document.getElementById(`rec-tab-${next}`)?.focus()
   }
 
-  return (
-    <div className="stack recovery-page">
-      <div className="rec-title-row">
-        <h1>Recovery plan</h1>
-      </div>
-      {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
-      {empty && (
-        <Describe has={false} text={text} unchanged={false} busy={reading} error={flowError} onText={(t) => recoveryDraft.setText(uid, t)} onContinue={onContinue} />
-      )}
-      {activePlan && !activePlan.red_flag && activePlan.phase_index < activePlan.plan.phases.length && (
-        <p className="muted small rec-pick-note">
-          Pick the phase that matches how your injury feels now. Your training plan adjusts to it, so it is only accurate if the phase is right.
-        </p>
-      )}
-      {!empty && (
+  // v1.72 layout: the injury pills, the phase cards and the phase buttons are ONE sticky glass block on the normal page scroll (no inner
+  // scroller). Only the exercises and checks scroll under it; the block lets go at the end of the panel.
+  const frozenOn = !empty && active != null && !retryable
+  const pillsNode = (
+
         <div className="pill-tabs rec-pills scroll-fade" ref={pillsRef}>
           <div role="tablist" aria-label="Injuries">
             {injuries.map((i) => (
@@ -333,7 +340,23 @@ export function Recovery() {
             Edit injuries
           </button>
         </div>
+  )
+
+  return (
+    <div className="stack recovery-page">
+      <div className="rec-title-row">
+        <h1>Recovery plan</h1>
+      </div>
+      {empty && <p className="muted">Hurt something? Tell us what and how it happened, and Sendsei writes a recovery plan, phase by phase.</p>}
+      {empty && (
+        <Describe has={false} text={text} unchanged={false} busy={reading} error={flowError} onText={(t) => recoveryDraft.setText(uid, t)} onContinue={onContinue} />
       )}
+      {activePlan && !activePlan.red_flag && activePlan.phase_index < activePlan.plan.phases.length && (
+        <p className="muted small rec-pick-note">
+          Pick the phase that matches how your injury feels now. Your training plan adjusts to it, so it is only accurate if the phase is right.
+        </p>
+      )}
+      {!empty && !frozenOn && pillsNode}
       {sheetOpen && (
         // Keyed by the flow step: a reading error (back to "describe") opens the sheet again even after Escape.
         <Sheet key={kept.flow?.step ?? 'edit'} title="Edit injuries" className="rec-edit-sheet" noClose onClose={closeSheet}>
@@ -371,8 +394,14 @@ export function Recovery() {
         </div>
       )}
       {active && !retryable && (
+        <div className="rec-main">
+          <div className="rec-sticky glass" ref={stickyRef}>
+            {pillsNode}
+            <div className="rec-frozen" ref={setSlot} />
+          </div>
         <div id="rec-panel" role="tabpanel" aria-labelledby={`rec-tab-${active.id}`}>
           <InjuryCard
+            slot={slot}
             key={active.id}
             injury={active}
             plan={plans[active.id] ?? null}
@@ -384,6 +413,7 @@ export function Recovery() {
             onReload={reload}
             onMakePlan={() => writePlan(active)}
           />
+        </div>
         </div>
       )}
       {!empty && <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>}
@@ -701,6 +731,7 @@ function List({ title, items, exercises }: { title: string; items: string[]; exe
 
 /** One injury: a short heading, then its plan (stepper + the phase shown), or the red-flag card, or a "make" button. */
 function InjuryCard({
+  slot,
   injury,
   plan,
   note,
@@ -711,6 +742,8 @@ function InjuryCard({
   savedPhase,
   onPhaseView,
 }: {
+  /** The sticky block's slot (the page renders it): the phase cards and the phase buttons go there. */
+  slot: HTMLElement | null
   injury: Injury
   plan: RecoveryPlanRow | null
   note: string | null
@@ -802,7 +835,9 @@ function InjuryCard({
           {view.kind !== 'done' && (
             <p className="sr-only rec-count" role="status" aria-live="polite">{`Phase ${view.index + 1} of ${plan.plan.phases.length}`}</p>
           )}
-          {view.kind !== 'done' && view.index === plan.phase_index && nextPhaseText(daysToNextPhase(plan)) && <p className="muted small rec-eta">{nextPhaseText(daysToNextPhase(plan))}</p>}
+          {slot &&
+            createPortal(
+              <>
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
             {all.map((s, i) => (
               <li key={i}>
@@ -834,6 +869,11 @@ function InjuryCard({
               </button>
             </p>
           )}
+                {!view.readOnly && view.kind !== 'done' && <PhaseActions plan={plan} index={view.index} onMove={move} onHeal={() => setConfirmHeal(true)} />}
+              </>,
+              slot,
+            )}
+          {view.kind !== 'done' && view.index === plan.phase_index && nextPhaseText(daysToNextPhase(plan)) && <p className="muted small rec-eta">{nextPhaseText(daysToNextPhase(plan))}</p>}
           <div key={shown} className={'rec-slide' + (track.dir ? ` ${track.dir}` : '')}>
           {view.kind === 'done' ? (
             <div className="rec-phase">
@@ -844,7 +884,7 @@ function InjuryCard({
               )}
             </div>
           ) : (
-            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} onMove={move} onHeal={() => setConfirmHeal(true)} />
+            <PhaseView plan={plan} index={view.index} readOnly={view.readOnly} />
           )}
           </div>
         </>
@@ -899,22 +939,26 @@ function InjuryCard({
 }
 
 /** The phase shown: Daily recovery exercises (the old `do` and `avoid` lists are never shown), then its checks (editable only on the current phase). */
-function PhaseView({
-  plan,
-  index,
-  readOnly,
-  onMove,
-  onHeal,
-}: {
-  plan: RecoveryPlanRow
-  index: number
-  readOnly: boolean
-  onMove: (to: number) => void
-  onHeal: () => void
-}) {
+function PhaseView({ plan, index, readOnly }: { plan: RecoveryPlanRow; index: number; readOnly: boolean }) {
   const p = plan.plan.phases[index]
+  return (
+    <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
+      <div className="rec-cols">
+        <List title="Daily recovery exercises" items={p.prevention} exercises />
+      </div>
+      {p.checks.length > 0 && (
+        <div className="rec-cols">
+          <List title="Before moving to next phase" items={p.checks} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Back, and Next phase (Mark healed on the last phase): they live in the sticky block, so they are always in reach. */
+function PhaseActions({ plan, index, onMove, onHeal }: { plan: RecoveryPlanRow; index: number; onMove: (to: number) => void; onHeal: () => void }) {
   const last = index === plan.plan.phases.length - 1
-  const actions = !readOnly && (
+  return (
     <div className="rec-actions rec-phase-nav">
       {canGoBack(plan) && (
         <button type="button" className="btn ghost" onClick={() => onMove(plan.phase_index - 1)}>
@@ -929,19 +973,6 @@ function PhaseView({
         <button type="button" className="btn" onClick={() => onMove(plan.phase_index + 1)}>
           Next phase
         </button>
-      )}
-    </div>
-  )
-  return (
-    <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
-      {actions}
-      <div className="rec-cols">
-        <List title="Daily recovery exercises" items={p.prevention} exercises />
-      </div>
-      {p.checks.length > 0 && (
-        <div className="rec-cols">
-          <List title="Before moving to next phase" items={p.checks} />
-        </div>
       )}
     </div>
   )
