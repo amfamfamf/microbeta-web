@@ -1,3 +1,4 @@
+import { PlanSkeleton } from '../components/Skeleton'
 import { PageTitle } from '../components/PageTitle'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,7 +7,7 @@ import { startUnits } from '../lib/units'
 import { BlockChart, RetestCard } from '../components/PlanBlock'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
-import { ErrorBox, Spinner } from '../components/Layout'
+import { ErrorBox } from '../components/Layout'
 import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
 import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, recoveryGroups, retestDone, splitExercise, sessionDateOf, startBounds, startLabel } from '../lib/block'
@@ -142,19 +143,21 @@ export function Plan() {
         }}
       />
     )
-  if (row === undefined) return <Spinner label="Loading your plan…" />
+  if (row === undefined) return <PlanSkeleton />
 
   // First visit: a friendly start. The CTA opens the Profile page; saving it there builds the first plan.
   if (!row)
     return (
       <div className="stack plan-page">
         <PageTitle title="Training plan" />
+        <div className="fill-center">
         <div className="card center-text empty-card">
           <h2>Your training plan starts here</h2>
           <p className="muted">Tell us your grade and how often you climb. We’ll build a week of sessions around you.</p>
           <Link className="btn" to="/account">
             Fill in your climbing profile
           </Link>
+        </div>
         </div>
       </div>
     )

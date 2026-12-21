@@ -17,6 +17,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   render() {
     if (!this.state.failed) return this.props.children
     return (
+      <div className="fill-center">
       <div className="card center-text empty-card" role="alert">
         <LazyFallButton className="ss-page" />
         <h2>Something went wrong</h2>
@@ -24,6 +25,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
         <button type="button" className="btn" onClick={() => window.location.reload()}>
           Reload
         </button>
+      </div>
       </div>
     )
   }

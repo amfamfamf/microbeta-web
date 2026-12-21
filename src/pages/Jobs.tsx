@@ -1,10 +1,10 @@
+import { VideosSkeleton } from '../components/Skeleton'
 import { PageTitle } from '../components/PageTitle'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AddVideo } from '../components/AddVideo'
-import { BetaBadge } from '../components/BetaBadge'
 import { FALL_END, SenseiFall } from '../components/sensei/SenseiFall'
-import { ErrorBox, Spinner } from '../components/Layout'
+import { ErrorBox } from '../components/Layout'
 import { PendingUploads } from '../components/PendingUploads'
 import { useAuth } from '../lib/auth'
 import { useFallReplay } from '../lib/useFallReplay'
@@ -17,8 +17,6 @@ import { groupPending } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
 
 /** Video analysis: one tile per route (its name and its worst status), old single videos one tile each, named by date. */
-const betaBadge = <BetaBadge />
-
 export function Jobs() {
   const { session } = useAuth()
   const { jobs, error, retry } = useJobs(session!.user.id)
@@ -51,15 +49,17 @@ export function Jobs() {
   return (
     <div className="stack">
       <PageTitle title="Video analysis" />
-      <div className="row between jobs-actions">
-        {betaBadge}
-        {(error || (jobs && !empty)) && <AddVideo size="small" />}
-      </div>
+      {(error || (jobs && !empty)) && (
+        <div className="row jobs-actions">
+          <AddVideo size="small" />
+        </div>
+      )}
       {error && <ErrorBox message={error} onRetry={retry} />}
       <PendingUploads server={server} local={local} />
-      {!jobs && !error && <Spinner />}
+      {!jobs && !error && <VideosSkeleton />}
       {empty && (
         // The figure falls once when the card appears. Hovering (mouse), tapping or focusing the figure itself replays it.
+        <div className="fill-center">
         <div className="card center-text empty-card">
           <button
             type="button"
@@ -75,6 +75,7 @@ export function Jobs() {
           <p className="muted">Add videos for Sendsei to watch you climb and give tips</p>
           {/* Primary "Add videos"; "Record" shows on touch devices only (AddVideo's CSS). */}
           <AddVideo />
+        </div>
         </div>
       )}
       {items.length > 0 && (

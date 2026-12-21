@@ -72,6 +72,11 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 .app { --nav-h: 0px; }
 .app.has-nav { --nav-h: calc(68px + env(safe-area-inset-bottom)); } /* 56 px pill + 12 px inset below it + the safe area */
 .app.has-nav .page { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: calc(48px + var(--nav-h)); }
+/* The page's own top and bottom padding (safe area, gutter, the floating nav): what a loader or an empty state must subtract from the screen to centre in the rest. */
+.app { --chrome-h: calc(env(safe-area-inset-top) + var(--sp-4) + 48px + env(safe-area-inset-bottom)); }
+.app.has-nav { --chrome-h: calc(env(safe-area-inset-top) + var(--sp-4) + 48px + var(--nav-h)); }
+.fill-center { display: flex; align-items: center; justify-content: center; min-height: calc(100dvh - var(--chrome-h, 0px)); }
+.fill-center > * { flex: 1; }
 .bottom-nav {
   position: fixed; z-index: 20; left: max(var(--sp-3), env(safe-area-inset-left)); right: max(var(--sp-3), env(safe-area-inset-right));
   bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
@@ -223,7 +228,7 @@ input[type='email'], input[type='tel'], .waitlist-form input[type='text'], selec
 .banner.info { border-left-color: var(--accent); font-size: 14px; line-height: 20px; }
 
 /* Loader: the sensei climbing (Spinner in Layout.tsx, SenseiClimb), 112 px wide (viewBox 320:480, so 168 tall). */
-.center-block { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 0; }
+.center-block { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0; min-height: calc(100dvh - var(--chrome-h, 0px)); }
 .sensei-loader { display: block; width: 112px; aspect-ratio: 320 / 480; height: auto; }
 
 /* Sendsei scenes (SenseiFall, SenseiClimb): the beard sways, the eyes blink, the sparks twinkle. Motion only. */
@@ -1442,7 +1447,8 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .plan-block-name { font: var(--type-body) var(--font-ui); color: var(--text); overflow-wrap: anywhere; }
 .plan-block-meta { font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
 .plan-block-tap { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-inner); }
-.plan-block-hint { flex: none; font: var(--type-meta) var(--font-ui); color: var(--accent); }
+.plan-block-hint { flex: none; font: var(--type-meta) var(--font-ui); color: var(--text-muted); transition: color var(--motion-fast) ease; }
+.plan-block-tap:hover .plan-block-hint, .plan-block-tap:active .plan-block-hint { color: var(--text); }
 /* Drill how-to sheet. */
 .drill-sheet .sheet-panel { max-height: 85svh; overflow-y: auto; }
 .drill-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font: var(--type-body) var(--font-ui); }
@@ -1640,7 +1646,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-quote { font-style: italic; overflow-wrap: anywhere; }
 .rec-words .link-btn, .rec-note .link-btn, .rec-readonly .link-btn { align-self: flex-start; text-align: left; }
 .rec-redflag strong { font-weight: 600; }
-.rec-writing { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 12vh; }
+.rec-writing { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: calc(100dvh - var(--chrome-h, 0px)); }
 .rec-writing p { margin: 0; }
 .rec-writing-title { font: var(--type-title) var(--font-ui); margin-top: 8px !important; }
 
@@ -1665,9 +1671,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
   overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
 }
 .rec-steps::-webkit-scrollbar { display: none; }
-.rec-steps > li { flex: 1 0 128px; scroll-snap-align: start; }
+.rec-steps > li:not(.rec-sep) { flex: 1 0 112px; scroll-snap-align: start; }
 @media (min-width: 768px) {
-  .rec-steps > li { flex-basis: 96px; }
+  .rec-steps > li:not(.rec-sep) { flex-basis: 96px; }
   .rec-step { flex-direction: column; gap: 6px; }
 }
 .rec-step-weeks { white-space: nowrap; }
@@ -1685,10 +1691,15 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-step-text { display: flex; flex-direction: column; min-width: 0; }
 .rec-step-name { font: 600 14px/17px var(--font-ui); }
 .rec-step-weeks { font: 400 12px/16px var(--font-ui); }
-.rec-step.done { color: var(--text); }
-.rec-step.done .rec-step-dot { background: var(--success); border-color: var(--success); color: var(--on-primary); }
-.rec-step.current { border: 2px solid var(--accent); padding: 9px; color: var(--text); }
-.rec-step.current .rec-step-dot { border-color: var(--accent); color: var(--accent); }
+/* Sequence: phases happen in order. done = a check and a muted card; current = ink ring and ink outline (selected = ink, not accent);
+   upcoming = a dimmed number and muted text. A "›" between the cards says "then". Everything stays tappable. */
+.rec-sep { flex: none; align-self: center; width: 16px; text-align: center; font: 400 16px/16px var(--font-ui); color: var(--text-muted); list-style: none; }
+.rec-step.done { color: var(--text-muted); }
+.rec-step.done .rec-step-dot { background: transparent; border-color: var(--text-muted); color: var(--text-muted); }
+.rec-step.current { border: 2px solid var(--text); padding: 9px; color: var(--text); }
+.rec-step.current .rec-step-dot { border-color: var(--text); border-width: 2px; color: var(--text); }
+.rec-step.future { color: var(--text-muted); opacity: 0.75; }
+.rec-step.future .rec-step-dot { color: var(--text-muted); border-color: var(--border); }
 .rec-step.shown:not(.current) { box-shadow: inset 0 0 0 1px var(--text-muted); }
 .rec-readonly { margin: 0; }
 
@@ -1956,7 +1967,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .day-card.is-row .day-meta { flex-direction: row; align-items: center; gap: 10px; }
 .day-card.is-row .plan-blocks { padding-bottom: 8px; }
 .day-chev.open { transform: rotate(-135deg); margin-bottom: -3px; }
-.day-card.is-today { border-color: var(--accent); }
 .plan-why-head { min-height: 56px; }
 .plan-why.open .area-chev { transform: rotate(-135deg); margin-bottom: -3px; }
 .plan-why-body, #pl-why-body { padding-top: 8px; }
@@ -2002,14 +2012,22 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .added-input .profile-input::-webkit-outer-spin-button, .added-input .profile-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* Loading skeleton: the same size as the value it stands for, no text, so nothing reads as a wrong value. */
-.skeleton { display: block; border-radius: var(--r-inner); background: var(--surface-2); animation: skeleton-pulse 1.2s ease-in-out infinite; }
+.skeleton {
+  display: block; border-radius: var(--r-inner);
+  background: linear-gradient(90deg, var(--surface-2) 0%, color-mix(in srgb, var(--border), var(--text) 8%) 50%, var(--surface-2) 100%); background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .skeleton-hero { display: flex; align-items: center; gap: 14px; width: 100%; }
 .skeleton.grade-skel { flex: none; width: 56px; height: 38px; }
 .skeleton-lines { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .skeleton.line { height: 14px; width: 100%; }
 .skeleton.line.short { width: 55%; }
-@keyframes skeleton-pulse { 50% { opacity: 0.5; } }
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; background: var(--surface-2); } }
+.skeleton-sticky { display: flex; flex-direction: column; gap: 6px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--border); }
+.fade-in, .plan-page, .recovery-page, .profile-page { animation: fade-in 180ms ease-out; } /* content replaces its skeleton in place: a fade, no height change */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.rec-steps { gap: 2px; }
 
 /* Plan: "Started Dec 14 · Edit", rest-day row, days before the picked start. */
 .plan-started { display: flex; flex-direction: column; gap: 8px; }
@@ -2207,6 +2225,7 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
   .rec-sticky { padding: var(--sp-2) var(--sp-3); gap: 6px; }
   .rec-sticky .rec-step-weeks { display: none; }
   .rec-sticky .rec-step { padding: 8px; align-items: center; }
+  .rec-sticky .rec-step-name { font-size: 13px; line-height: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two lines at most: the block stays small */
   .rec-sticky .rec-steps { padding-bottom: 2px; }
   .rec-sticky .rec-phase-nav .btn { min-height: 40px; padding-block: 6px; }
 }
@@ -2242,7 +2261,7 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 @media (min-width: 1024px) {
   .back-fab { left: calc(var(--rail-w, 232px) + max(0px, (100vw - var(--rail-w, 232px) - 640px) / 2) + var(--gutter) - var(--sp-3)); }
 }
-.jobs-actions { justify-content: space-between; }
+.jobs-actions { justify-content: flex-end; }
 
 /* Nav: the ACTIVE tab shows its name under the icon (13 px, 600). Inactive tabs stay icon-only (aria-label keeps their name). */
 .bottom-nav-tab { flex-direction: column; gap: 1px; }
@@ -2297,3 +2316,9 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .rankup-btn { margin-top: var(--sp-4); min-width: 200px; }
 .rankup.instant .rankup-ring, .rankup.instant .rankup-title, .rankup.instant .rankup-line { animation: rankup-in 260ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .rankup { animation: rankup-in 200ms ease-out; } }
+
+/* Accent budget: the demo banner is one plain muted line (no accent bar); at most ONE accent link in it. */
+.banner.info.demo-banner { border-left: 0; background: var(--surface-2); color: var(--text-muted); }
+.demo-banner .demo-cta { font-weight: 400; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+.demo-banner a, .demo-banner .link-btn { color: var(--text-muted); text-decoration: underline; }
+.demo-banner .demo-cta a, .demo-banner > p:not(.login-link) > a { color: var(--accent); }

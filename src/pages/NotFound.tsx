@@ -4,6 +4,7 @@ import { LazyFallButton } from '../components/sensei/lazy'
 /** Unknown route: the sensei fall, "Page not found", and a way home. */
 export function NotFound() {
   return (
+    <div className="fill-center">
     <div className="card center-text empty-card">
       <LazyFallButton className="ss-page" />
       <h2>Page not found</h2>
@@ -11,6 +12,7 @@ export function NotFound() {
       <Link to="/" className="btn">
         Go home
       </Link>
+    </div>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { PageTitle } from './PageTitle'
+import { ProfileSkeleton } from './Skeleton'
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ErrorBox, Spinner } from './Layout'
+import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
 import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
@@ -260,7 +261,7 @@ export function ClimbingProfile({
         }}
       />
     )
-  if (!form) return <Spinner label="Loading your climbing profile…" />
+  if (!form) return <ProfileSkeleton section={section} />
 
   const commit = (next: ProfileForm) => {
     formRef.current = next

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
+import { RecoverySkeleton } from '../components/Skeleton'
 import { PageTitle } from '../components/PageTitle'
-import { ErrorBox, Spinner } from '../components/Layout'
+import { ErrorBox } from '../components/Layout'
 import { splitExercise } from '../lib/block'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
@@ -161,7 +162,7 @@ export function Recovery() {
         }}
       />
     )
-  if (!injuries) return <Spinner label="Loading your injuries…" />
+  if (!injuries) return <RecoverySkeleton />
 
   const reload = () => setNonce((n) => n + 1)
   const setPlan = (r: RecoveryPlanRow) => setPlans((m) => ({ ...m, [r.injury_id]: r }))
@@ -812,7 +813,7 @@ function InjuryCard({
 
   // Centre the current step in the scroller (phones), without moving the page; fade the edge that has more.
   const phaseIndex = plan?.phase_index
-  const stepsRef = useScrollFade<HTMLOListElement>(phaseIndex)
+  const stepsRef = useScrollFade<HTMLOListElement>(`${phaseIndex}:${slot ? 1 : 0}`) // the list lives in the sticky slot, which exists a render later
 
   // A phase move shows at once (stepper, card, progress bar) and is saved in the background, in order (see planSync.ts). Two quick
   // taps queue: the last one wins. A failure puts the page back on the last phase the server confirmed, with an error toast and Retry.
@@ -883,14 +884,16 @@ function InjuryCard({
               <>
           <ol className="rec-steps scroll-fade" ref={stepsRef} aria-label="Phases">
             {all.map((s, i) => (
-              <li key={i}>
+              <Fragment key={i}>
+              {i > 0 && <li className="rec-sep" role="presentation" aria-hidden="true">›</li>}
+              <li>
                 <button
                   type="button"
                   className={`rec-step ${s.state}` + (i === shown ? ' shown' : '')}
                   aria-current={s.state === 'current' ? 'step' : undefined}
                   data-active={s.state === 'current' ? 'true' : undefined}
                   aria-pressed={i === shown}
-                  aria-label={`${stepLabel(plan, i)}, ${s.weeks}${s.state === 'done' ? ', done' : s.state === 'current' ? ', current' : ''}`}
+                  aria-label={`${stepLabel(plan, i)}, ${s.weeks}${s.state === 'done' ? ', done' : s.state === 'current' ? ', current' : ', upcoming'}`}
                   onClick={() => jump(i)}
                 >
                   <span className="rec-step-dot" aria-hidden>
@@ -902,6 +905,7 @@ function InjuryCard({
                   </span>
                 </button>
               </li>
+              </Fragment>
             ))}
           </ol>
           {view.readOnly && (
