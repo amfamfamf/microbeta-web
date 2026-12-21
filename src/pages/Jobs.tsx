@@ -50,12 +50,11 @@ export function Jobs() {
 
   return (
     <div className="stack">
-      <PageTitle title="Video analysis" badge={betaBadge} />
-      {(error || (jobs && !empty)) && (
-        <div className="row jobs-actions">
-          <AddVideo size="small" />
-        </div>
-      )}
+      <PageTitle title="Video analysis" />
+      <div className="row between jobs-actions">
+        {betaBadge}
+        {(error || (jobs && !empty)) && <AddVideo size="small" />}
+      </div>
       {error && <ErrorBox message={error} onRetry={retry} />}
       <PendingUploads server={server} local={local} />
       {!jobs && !error && <Spinner />}

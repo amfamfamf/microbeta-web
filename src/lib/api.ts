@@ -1,3 +1,4 @@
+import { clearInjuriesWith } from './clearInjuries'
 import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
@@ -358,21 +359,9 @@ export const createInjury = (token: string, body: ReturnType<typeof injuryBody>)
 export const patchInjury = (token: string, id: string, body: object) =>
   recoveryCall<{ injury: Injury }>('PATCH', `/injuries/${encodeURIComponent(id)}`, token, body).then((r) => r.injury)
 export const deleteInjury = (token: string, id: string) => recoveryCall<void>('DELETE', `/injuries/${encodeURIComponent(id)}`, token)
-/**
- * v1.72: DELETE /injuries clears every injury and recovery plan and rebuilds the training plan, with no LLM call. An older
- * backend answers 404/405: then each injury goes by id (the server rebuilds the plan after those too).
- */
-export async function clearInjuries(token: string, ids: string[]): Promise<void> {
-  try {
-    await recoveryCall<unknown>('DELETE', '/injuries', token)
-  } catch (e) {
-    const status = (e as { status?: number }).status
-    if (status !== 404 && status !== 405) throw e
-    const results = await Promise.allSettled(ids.map((id) => deleteInjury(token, id)))
-    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
-    if (failed) throw failed.reason
-  }
-}
+/** v1.72 `DELETE /injuries`: every injury and recovery plan go and the training plan is rebuilt, no LLM call. The one backend call of "Clear injuries". */
+const deleteAllInjuries = (token: string) => recoveryCall<{ cleared: number; plan_id: string | null; plan: unknown }>('DELETE', '/injuries', token)
+export const clearInjuries = (token: string, ids: string[]) => clearInjuriesWith(() => deleteAllInjuries(token), (id) => deleteInjury(token, id), ids)
 export const makeRecoveryPlan = (token: string, injuryId: string) =>
   recoveryCall<{ recovery_plan: RecoveryPlanRow }>('POST', `/injuries/${encodeURIComponent(injuryId)}/recovery-plan`, token, {}).then((r) => r.recovery_plan)
 export const patchRecoveryPlan = (token: string, id: string, body: { checks_done?: number[][]; phase_index?: number }) =>

@@ -316,7 +316,6 @@ export function Recovery() {
     setTabId(id)
     viewStore.setTab(uid, id)
   }
-  const activePlan = activeId ? plans[activeId] : undefined
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!d || !activeId) return
@@ -423,9 +422,6 @@ export function Recovery() {
         <div className="rec-main">
           <div className="rec-sticky glass" ref={stickyRef}>
             {pillsNode}
-            {activePlan && !activePlan.red_flag && activePlan.phase_index < activePlan.plan.phases.length && (
-              <p className="muted small rec-pick-note">Pick the phase that matches how your injury feels now.</p>
-            )}
             <div className="rec-frozen" ref={setSlot} />
           </div>
         <div id="rec-panel" role="tabpanel" aria-labelledby={`rec-tab-${active.id}`}>
@@ -756,7 +752,7 @@ const CheckIcon = () => (
 function List({ title, items, exercises }: { title: string; items: string[]; exercises?: boolean }) {
   if (!items?.length) return null
   return (
-    <section className="rec-col">
+    <section className={'rec-col' + (exercises ? ' exercises' : '')}>
       <h4>{title}</h4>
       <ul>
         {items.map((t) => {

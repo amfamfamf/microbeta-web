@@ -1701,6 +1701,8 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-col + .rec-col { margin-top: var(--sp-5); }
 .rec-col ul { margin: 0; padding-left: var(--sp-4); list-style: disc; display: flex; flex-direction: column; gap: var(--sp-2); font: var(--type-body) var(--font-ui); }
 .rec-col li::marker { color: var(--text-muted); }
+/* Daily recovery exercises: no bullets and no extra indent; 16 px between exercises. "Before moving to next phase" keeps its bullets. */
+.rec-col.exercises ul { padding-left: 0; list-style: none; gap: var(--sp-4); }
 .rec-ex-name { display: block; font: 600 16px/24px var(--font-ui); color: var(--text); } /* the exercise name: body size, 600 */
 .rec-ex-detail { display: block; font: var(--type-meta) var(--font-ui); color: var(--text-muted); } /* how to: meta, muted */
 .rec-checks { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -1907,8 +1909,11 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 
 /* The combined block card: stacked bars, one per week (v1.56). Colours are the share of each area. */
 .block-card { display: flex; flex-direction: column; gap: 12px; }
-.block-chart { position: relative; display: grid; grid-template-columns: repeat(9, minmax(44px, 1fr)); gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
-.block-chart::-webkit-scrollbar { display: none; }
+.block-scroll { position: relative; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+.block-scroll::-webkit-scrollbar { display: none; }
+/* The bars and the legend share this width: at least the card, wider when the bars (44 px each) or the legend need it. */
+.block-scroll-in { display: flex; flex-direction: column; gap: 8px; width: max-content; min-width: 100%; }
+.block-chart { display: grid; grid-template-columns: repeat(9, minmax(44px, 1fr)); gap: 4px; }
 .block-chart > .block-col { scroll-snap-align: center; min-width: 44px; }
 /* A row that scrolls sideways fades the edge that has more (data-fade-* set by useScrollFade). */
 .scroll-fade[data-fade-l="1"][data-fade-r="1"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
@@ -1938,7 +1943,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .bseg-endurance { background: var(--c2); }
 .bseg-total { background: var(--c2); } /* an old plan with no types: one colour */
 .bseg-other { background: var(--border); } /* warm-up and the rest: in the bar, not in the legend */
-.block-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 400 12px/16px var(--font-ui); }
+.block-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 4px 12px; font: 400 12px/16px var(--font-ui); }
 .block-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .lg-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 
@@ -2194,7 +2199,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-frozen { display: flex; flex-direction: column; gap: var(--sp-2); }
 .rec-frozen:empty { display: none; }
 .rec-frozen .rec-steps { margin: 0; }
-html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + 48px + var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
+html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + var(--sp-2) + var(--rec-sticky-h, 220px) + var(--sp-5));
+}
+html:has(.app.has-appbar .rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + 48px + var(--sp-2) + var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
 /* Compact (phones, up to 900 px tall): with the top bar and the nav, the frozen block must not eat the screen. The phase cards
    shrink to one line (number + name; the weeks stay in the accessible name), tighter padding, shorter buttons. */
 @media (max-height: 900px) {
@@ -2231,10 +2238,11 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .appbar-title { flex: 0 1 auto; min-width: 0; margin: 0; font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar .back-btn { margin-left: calc(-1 * var(--sp-3)); }
 .app.has-appbar.has-nav .page { padding-top: var(--sp-3); }
+.app.has-nav:not(.has-appbar) .page { padding-top: calc(env(safe-area-inset-top) + var(--sp-4)); } /* a tab page has no bar: content starts under the top safe area */
 @media (min-width: 1024px) {
   .app.has-nav .appbar { margin-left: calc(var(--rail-w) + max(0px, (100vw - var(--rail-w) - 640px) / 2) + var(--gutter)); margin-right: 0; width: auto; max-width: calc(640px - 2 * var(--gutter)); }
 }
-.jobs-actions { justify-content: flex-end; }
+.jobs-actions { justify-content: space-between; }
 
 /* Nav: the ACTIVE tab shows its name under the icon (13 px, 600). Inactive tabs stay icon-only (aria-label keeps their name). */
 .bottom-nav-tab { flex-direction: column; gap: 1px; }
@@ -2246,7 +2254,6 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .helper-line > span { flex: 1; min-width: 0; }
 .helper-x { flex: none; width: 44px; height: 44px; margin: -12px -12px -12px 0; border: 0; background: none; color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 50%; }
 .helper-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
-.rec-pick-note { margin: 0; font-size: 13px; line-height: 18px; }
 
 /* Clear injuries: a ghost button with a trash icon and the word, never the primary one. */
 .rec-clear-cta { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); }

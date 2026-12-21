@@ -36,11 +36,12 @@ export const pageHeader = {
 export const usePageHeaderValue = () => useSyncExternalStore(pageHeader.subscribe, pageHeader.get)
 
 /** Register the page's header while it is mounted. */
-export function usePageHeader(title: string, opts: Omit<PageHeader, 'title'> = {}) {
+export function usePageHeader(title: string, opts: Omit<PageHeader, 'title'> = {}, show = true) {
   const { onBack, backLabel, badge } = opts
   useEffect(() => {
+    if (!show) return
     const h: PageHeader = { title, onBack, backLabel, badge }
     pageHeader.set(h)
     return () => pageHeader.clear(h)
-  }, [title, onBack, backLabel, badge])
+  }, [title, onBack, backLabel, badge, show])
 }

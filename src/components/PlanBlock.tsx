@@ -38,7 +38,10 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
         Week {sel.week} of {weeks.length} · {phaseName(sel)}
       </h2>
       {weekNote(sel) && <p className="block-lighter">{weekNote(sel)}</p>}
-      <div ref={chartRef} className="block-chart scroll-fade" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(44px, 1fr))` }} role="group" aria-label="Weeks, tap one to see it">
+      {/* ONE scroller holds the bars and the legend, so they move together (the legend sits directly under the bars). */}
+      <div ref={chartRef} className="block-scroll scroll-fade">
+      <div className="block-scroll-in">
+      <div className="block-chart" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(44px, 1fr))` }} role="group" aria-label="Weeks, tap one to see it">
         {weeks.map((w, i) => {
           const pct = changes[i]
           const l = loads[i]
@@ -77,6 +80,8 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
           </li>
         ))}
       </ul>
+      </div>
+      </div>
     </section>
   )
 }
