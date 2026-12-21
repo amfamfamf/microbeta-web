@@ -43,7 +43,7 @@ export function BottomNav() {
   const { pathname } = useLocation()
   const on = activeTab(pathname)
   return (
-    <nav className="bottom-nav" aria-label="Main">
+    <nav className="bottom-nav glass" aria-label="Main">
       {TABS.map(({ id, to, label }) => {
         const Icon = ICONS[id]
         return (

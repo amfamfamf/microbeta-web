@@ -31,7 +31,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className={'app' + (feed ? ' feed-app' : '') + (home ? ' home-app' : '') + (nav ? ' has-nav' : '') + (sending ? ' has-upload-line' : '')}>
       {!float && !session && (
-      <header className="topbar">
+      <header className="topbar glass">
         <Link to="/" className="brand" aria-label="Sendsei, home">
           <SenseiHead size={26} className="brand-head" /> Sendsei
         </Link>

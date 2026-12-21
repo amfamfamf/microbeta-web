@@ -188,7 +188,7 @@ export function ColorSelect({
             id={listId}
             role="listbox"
             aria-labelledby={labelledBy}
-            className="menu listbox"
+            className="menu listbox glass"
             style={{
               position: 'fixed',
               left: pos.left,

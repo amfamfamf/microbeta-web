@@ -101,7 +101,7 @@ export function MoreMenu({
         {icon}
       </button>
       {open && (
-        <div className="menu right" role="menu" id={id} ref={menuRef} aria-label={label} onKeyDown={onMenuKey}>
+        <div className="menu right glass" role="menu" id={id} ref={menuRef} aria-label={label} onKeyDown={onMenuKey}>
           {items.map((it) => (
             <button
               key={it.label}

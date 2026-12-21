@@ -33,12 +33,10 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
 /* App frame */
 .app { min-height: 100vh; }
 .topbar {
-  position: sticky; top: 0; z-index: 10;
+  position: sticky; top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px var(--gutter); padding-top: max(10px, env(safe-area-inset-top));
-  background: var(--frost); box-shadow: var(--frost-edge);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
-  border-bottom: 1px solid var(--border);
+  margin: max(var(--sp-3), env(safe-area-inset-top)) var(--sp-3) 0; padding: 10px var(--sp-4);
+  border-radius: var(--r-card); /* a floating bar inset 12 px; the glass look is .glass */
 }
 .brand {
   display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
@@ -72,51 +70,49 @@ code { font-size: 0.85em; background: var(--surface-2); padding: 0 4px; border-r
    label. Active tab: accent color and a 2 px accent line at the top. Pages under it get its height as extra padding,
    and sticky bottom bars (Save, upload footer) sit on top of it. */
 .app { --nav-h: 0px; }
-.app.has-nav { --nav-h: 56px; }
-.app.has-nav .page { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: calc(48px + var(--nav-h) + env(safe-area-inset-bottom)); }
+.app.has-nav { --nav-h: calc(68px + env(safe-area-inset-bottom)); } /* 56 px pill + 12 px inset below it + the safe area */
+.app.has-nav .page { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: calc(48px + var(--nav-h)); }
 .bottom-nav {
-  position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
-  display: flex; justify-content: center;
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: var(--frost); box-shadow: var(--frost-edge);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
-  border-top: 1px solid var(--border);
+  position: fixed; z-index: 20; left: max(var(--sp-3), env(safe-area-inset-left)); right: max(var(--sp-3), env(safe-area-inset-right));
+  bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
+  display: flex; justify-content: center; padding: 0 var(--sp-2);
+  border-radius: var(--r-pill); /* a floating pill; the glass look is .glass */
 }
 .bottom-nav-tab {
-  position: relative; flex: 1 1 0; max-width: 200px; min-width: 0; min-height: var(--nav-h);
+  position: relative; flex: 1 1 0; max-width: 200px; min-width: 0; min-height: 56px;
   display: flex; align-items: center; justify-content: center; padding: 6px 4px;
-  color: var(--text-muted); text-decoration: none;
+  color: var(--text); text-decoration: none; /* --text, not muted: icons stay readable over any content under the glass */
   -webkit-tap-highlight-color: transparent;
+  border-radius: var(--r-pill);
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%) no-repeat;
+  background-size: 250% 100%; background-position: 130% 0;
 }
-.bottom-nav-tab:hover { color: var(--text); }
-.bottom-nav-tab[aria-current='page'] { color: var(--text); }
-.bottom-nav-tab[aria-current='page']::before {
-  content: ''; position: absolute; top: -1px; left: 50%; width: 32px; height: 2px; margin-left: -16px;
-  border-radius: 0 0 2px 2px; background: var(--accent);
+.bottom-nav-tab[aria-current='page'] { background-color: color-mix(in srgb, var(--text) 12%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .bottom-nav-tab { transition: background-position var(--motion-settle) var(--ease-spring); }
+  .bottom-nav-tab:active { background-position: -30% 0; } /* a specular sheen sweeps across on press */
 }
 /* The nav covers the safe area, so sticky bars above it need no inset of their own. */
+/* The nav is a floating pill, so --nav-h includes its inset and the safe area. */
 .app.has-nav .org-footer { padding-bottom: 12px; }
 .bottom-nav-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-inner); }
 .nav-label { display: none; }
 /* From 1024 px (lib/nav RAIL_MIN): a left rail with icons and labels instead of the bottom nav. The page moves right
    by the rail's width; sticky bottom bars no longer sit on a nav. */
 @media (min-width: 1024px) {
-  .app.has-nav { --nav-h: 0px; --rail-w: 208px; }
+  .app.has-nav { --nav-h: 0px; --rail-w: 232px; }
   /* Centred in the space right of the rail. */
   .app.has-nav .page { margin-left: calc(var(--rail-w) + max(0px, (100vw - var(--rail-w) - 640px) / 2)); margin-right: 0; padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
   .app.has-nav .upload-line { left: var(--rail-w); }
   .bottom-nav {
-    top: 0; right: auto; width: var(--rail-w); flex-direction: column; justify-content: flex-start; gap: 4px;
-    padding: max(24px, env(safe-area-inset-top)) 12px 24px max(12px, env(safe-area-inset-left));
-    border-top: 0; border-right: 1px solid var(--border);
+    top: var(--sp-3); bottom: var(--sp-3); left: var(--sp-3); right: auto; width: calc(var(--rail-w) - var(--sp-5)); flex-direction: column; justify-content: flex-start; gap: 4px;
+    padding: var(--sp-5) var(--sp-3); border-radius: var(--r-card);
   }
   .bottom-nav-tab {
     flex: none; max-width: none; min-height: 44px; justify-content: flex-start; gap: 12px; padding: 10px 12px;
-    border-radius: var(--r-inner);
+    border-radius: var(--r-pill);
   }
-  .bottom-nav-tab:hover { background: var(--surface-2); }
-  .bottom-nav-tab[aria-current='page'] { background: var(--surface-2); }
-  .bottom-nav-tab[aria-current='page']::before { top: 10px; bottom: 10px; left: 0; width: 3px; height: auto; margin-left: 0; border-radius: 0 2px 2px 0; }
+  .bottom-nav-tab:hover { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
   .nav-label { display: inline; font: 600 16px/20px var(--font-ui); }
 }
 .stack { display: flex; flex-direction: column; gap: var(--space-stack); }
@@ -343,7 +339,8 @@ dialog.sheet {
 }
 dialog.sheet::backdrop { background: var(--scrim); }
 .sheet-panel {
-  background: var(--surface); border-radius: var(--r-card) var(--r-card) 0 0;
+  --glass-mix: 88%; /* a modal sits on a dark scrim: carry more surface so muted text keeps 4.5:1 */
+  border-radius: var(--r-card) var(--r-card) 0 0; /* the glass look is .glass */
   padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: 12px; animation: sheet-up var(--motion-base) var(--ease-standard);
 }
@@ -675,10 +672,10 @@ a.vc-icon { text-decoration: none; }
 
 /* Anchored menus (the ⋯ menu, the account menu) */
 .menu {
+  --glass-mix: 88%; /* small muted hints: more surface than the nav, so they keep 4.5:1 */
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 200px;
   display: flex; flex-direction: column; padding: 6px; gap: 2px;
-  background: var(--surface); border-radius: var(--r-card);
-  box-shadow: 0 0 0 1px var(--border), 0 12px 30px -12px rgba(6, 40, 58, 0.45);
+  border-radius: var(--r-card); /* the glass look is .glass */
 }
 .menu.right { left: auto; right: 0; }
 .menu-item {
@@ -741,12 +738,12 @@ button.menu-item:disabled { opacity: 0.4; cursor: not-allowed; background: none;
 /* "Uploading N videos · keep this tab open": signed-in pages with the bottom nav, just above it, while the upload
    manager runs. Frosted like the nav; the page gets its height as extra bottom padding. */
 .upload-line {
-  position: fixed; z-index: 19; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  position: fixed; z-index: 19; left: 0; right: 0; bottom: var(--nav-h);
   padding: 6px var(--gutter); text-align: center; font: 500 14px/18px var(--font-ui); color: var(--text);
   background: var(--frost); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
 }
 .app.has-upload-line { --line-h: 31px; }
-.app.has-nav.has-upload-line .page { padding-bottom: calc(48px + var(--nav-h) + var(--line-h) + env(safe-area-inset-bottom)); }
+.app.has-nav.has-upload-line .page { padding-bottom: calc(48px + var(--nav-h) + var(--line-h)); }
 
 /* ---------------------------------------------------------------- Video analysis grid (3 across, like a profile grid) */
 .video-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
@@ -846,11 +843,10 @@ dialog.modal h2 { margin: 0 0 8px; }
 
 /* Toast: short status at the bottom of the screen (e.g. after Share). Frosted like the top bar. */
 .toast {
+  --glass-mix: 88%;
   position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
-  bottom: calc(16px + var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px)); width: min(420px, calc(100vw - 32px));
+  bottom: calc(16px + var(--nav-h, 0px)); width: min(420px, calc(100vw - 32px));
   display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;
-  background: var(--frost); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: var(--frost-edge), 0 4px 16px rgb(6 19 28 / 0.18), inset 0 0 0 1px var(--edge);
   border-radius: var(--r-card); color: var(--text); font-size: 14px; line-height: 20px;
   animation: toast-in var(--motion-base) var(--ease-standard);
 }
@@ -1039,6 +1035,8 @@ dialog.waitlist-sheet { max-height: 100dvh; }
   background: transparent; box-shadow: none; border-bottom-color: transparent;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+:root[data-home="dark"] .app.feed-app .topbar, :root[data-home="dark"] .app.home-app .topbar { margin: 0; border-radius: 0; top: 0; padding-top: max(10px, env(safe-area-inset-top)); } /* the homepage head stays flat, no glass */
+:root[data-home="dark"] .app.feed-app .topbar::after, :root[data-home="dark"] .app.home-app .topbar::after { display: none; }
 :root[data-home="dark"] .app.home-app .topbar {
   /* Solid fill: content scrolls under the bar, so no see-through and no blur. Token only; no divider line. */
   background: var(--home-slate); /* = top of the page gradient, so header and hero read as one; opaque */

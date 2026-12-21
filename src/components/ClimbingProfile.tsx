@@ -436,7 +436,7 @@ export function ClimbingProfile({
         )}
         {flow !== 'payoff' && <SaveMark status={status} show />}
         {status.kind === 'error' && (
-          <div className="toast error" role="alert">
+          <div className="toast error glass" role="alert">
             <p>Could not save your changes.</p>
             <button type="button" className="link-btn" onClick={retry}>
               Retry
@@ -520,14 +520,14 @@ export function ClimbingProfile({
       )}
 
       {status.kind === 'error' ? (
-        <div className="toast error" role="alert">
+        <div className="toast error glass" role="alert">
           <p>Could not save your changes.</p>
           <button type="button" className="link-btn" onClick={retry}>
             Retry
           </button>
         </div>
       ) : note ? (
-        <div className="toast" role="status">
+        <div className="toast glass" role="status">
           <p>{note}</p>
         </div>
       ) : null}

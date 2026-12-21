@@ -447,7 +447,7 @@ export function Plan() {
       )}
 
       {startError && (
-        <div className="toast error" role="alert">
+        <div className="toast error glass" role="alert">
           <p>{startError}</p>
           <button type="button" className="link-btn" onClick={() => setStartError(null)}>
             Dismiss

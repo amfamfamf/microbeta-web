@@ -1185,7 +1185,7 @@ function DetailsSheet({ title, children, onClose }: { title: string; children: R
       // A tap on the backdrop (the dialog itself, outside the panel) closes it.
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
     >
-      <div className="sheet-panel">
+      <div className="sheet-panel glass">
         <div className="row between">
           <h2 id="details-title" className="sheet-title">
             {title}

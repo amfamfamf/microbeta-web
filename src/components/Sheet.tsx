@@ -42,7 +42,7 @@ export function Sheet({
       // A tap on the backdrop (the dialog itself, outside the panel) closes it.
       onClick={(e) => e.target === e.currentTarget && close()}
     >
-      <div className="sheet-panel">
+      <div className="sheet-panel glass">
         <div className="row between sheet-head">
           <h2 id={id} className="sheet-title">
             {title}

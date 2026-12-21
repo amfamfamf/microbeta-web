@@ -134,7 +134,7 @@ function WhySheet({
       onKeyDown={stop}
       onPointerDown={stop}
     >
-      <div className="sheet-panel">
+      <div className="sheet-panel glass">
         <h2 id="why-title" className="sheet-title">What was wrong?</h2>
         <div className="sheet-chips" role="group" aria-label="What was wrong?">
           <button

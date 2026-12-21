@@ -867,7 +867,7 @@ function InjuryCard({
       )}
       {body}
       {error && (
-        <div className="toast error" role="alert">
+        <div className="toast error glass" role="alert">
           <p>{error}</p>
           <div className="toast-actions">
             {retryTo !== null && (
