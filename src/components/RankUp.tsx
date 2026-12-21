@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { gradeRank, rankLine, rankStore } from '../lib/rankUp'
+import { rankLine, rankStore } from '../lib/rankUp'
 import { TEST_AREAS } from '../lib/profile'
 
 const R = 84
 const C = 2 * Math.PI * R
 const label = (g: string) => (g.startsWith('below') ? 'Below ' + g.slice(6) : g)
-/** Where a grade sits on the ring, the same scale as the area bars: V3 = 1/8 .. V10 = 8/8. */
-const fillOf = (g: string) => Math.max(0.04, Math.min(1, ((gradeRank(g) ?? 2) - 2) / 8))
 const ring = (f: number) => Math.max(0.04, Math.min(1, f))
 const SWEEP_MS = 900
 const ROLL_DELAY_MS = 850
@@ -96,7 +94,7 @@ function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to
             strokeLinecap="round"
             className="ring-fill"
             strokeDasharray={C}
-            strokeDashoffset={C * (1 - (settled || done ? ring(up.toFill ?? 0) : full ? 1 : up.fromFill !== undefined ? ring(up.fromFill) : fillOf(up.from)))}
+            strokeDashoffset={C * (1 - (settled || done ? ring(up.toFill ?? 0) : full ? 1 : ring(up.fromFill ?? 0)))}
             transform="rotate(-90 100 100)"
             style={{ transition: done || instant ? 'none' : `stroke-dashoffset ${settled ? 450 : SWEEP_MS}ms var(--ease-spring)` }}
           />

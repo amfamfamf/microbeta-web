@@ -51,3 +51,10 @@ test('percentile: only a real 0-100 number is carried; the line falls back to th
   assert.equal(rankLine('Pulling strength', 'V7', undefined), 'Pulling strength is now V7')
   assert.deepEqual(areaPercentiles({ areas: [{ area: 'general', percentile: 40 }, { area: 'max', percentile: null }, { area: 'power' }] }), { general: 40 })
 })
+
+test('grades past V10 (v1.79 bands up to V13+) rank in order', () => {
+  assert.equal(gradeRank('V12'), 12)
+  assert.equal(gradeRank('V13+'), 13.5)
+  assert.deepEqual(rankUps({ max: 'V12' }, { max: 'V13+' }), [{ area: 'max', from: 'V12', to: 'V13+' }])
+  assert.deepEqual(rankUps({ max: 'V13+' }, { max: 'V12' }), [])
+})

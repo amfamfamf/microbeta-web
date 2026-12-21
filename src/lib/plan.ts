@@ -44,12 +44,12 @@ export interface PlanSession {
 export interface StrengthGrade {
   test: string
   value: number
-  /** "V5" | "V10+" | "below V3" (then `percentile` is null). */
+  /** "V5" | "V12" | "V13+" | "below V3" (the top label depends on the test: V10+, V11+ or V13+) (then `percentile` is null). */
   grade: string
   percentile: number | null
   gap: boolean
   target_for_your_grade: number | null
-  /** v1.55: the band above `grade` ("V3".."V10"), null at "V10+"; missing on stored plans. */
+  /** v1.55: the band above `grade` ("V3".."V13"), null at the top band; missing on stored plans. */
   next_grade?: string | null
   /** v1.55: its threshold. A 1RM test: the ratio (body + added) ÷ body; the others: the raw number. null at the top.
    * v1.70: on the campus row it is the MOVE TEXT ("1-2-3-4", "1-5-9 or a controlled double dyno"). */

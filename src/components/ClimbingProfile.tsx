@@ -462,7 +462,7 @@ export function ClimbingProfile({
               <ul className="area-bar-list">
                 {TEST_AREAS.map(({ area }) => {
                   const a = estimate?.areas.find((x) => x.area === area)
-                  const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0.04
+                  const fill = a ? Math.max(0.04, areaProgress(a, score?.strength) ?? 0) : 0.04
                   return (
                     <li key={area} className="area-bar-row">
                       <span className="area-bar-top">
@@ -531,7 +531,7 @@ export function ClimbingProfile({
             const label = BAR_LABEL[area]
             const a = estimate?.areas.find((x) => x.area === area)
             const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
-            const fill = a ? Math.max(0.04, Math.min(1, (a.score + 1) / 8)) : 0.04
+            const fill = a ? Math.max(0.04, areaProgress(a, score?.strength) ?? 0) : 0.04
             return (
               <li key={area}>
                 <div className="area-bar-row">

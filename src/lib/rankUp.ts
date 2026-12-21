@@ -1,6 +1,6 @@
 /**
  * "Rank up!": an area's grade went UP between the grades before editing the strength data and after saving. Pure and
- * node-tested. Grades are the backend's strings: "below V3", "V3".."V10", "V10+". Nothing sensitive is stored.
+ * node-tested. Grades are the backend's strings: "below V3", "V3".."V12", then the top label of the longest band table ("V10+", "V11+", "V13+"). Nothing sensitive is stored.
  */
 export const gradeRank = (g: string): number | null => {
   if (g.startsWith('below')) return 2
