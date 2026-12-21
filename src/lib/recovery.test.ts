@@ -243,3 +243,16 @@ test('phaseLength: the length of a phase, not its week range', () => {
   assert.equal(steps(row(1, []))[0].weeks, '2 weeks') // the fixture phases are "Weeks 1–2"
   assert.equal(steps(row(1, [])).at(-1)!.weeks, 'Full climbing')
 })
+
+test('phaseLength: min_weeks / max_weeks (v1.80) win; the weeks text is the fallback', () => {
+  assert.equal(phaseLength('Weeks 4–6', { min_weeks: 2, max_weeks: 5 }), '2-5 weeks')
+  assert.equal(phaseLength('Weeks 4–6', { min_weeks: 3, max_weeks: 3 }), '3 weeks')
+  assert.equal(phaseLength('Weeks 4–6', { min_weeks: 1, max_weeks: 1 }), '1 week')
+  assert.equal(phaseLength('Weeks 4–6', { min_weeks: null, max_weeks: null }), '3 weeks')
+  assert.equal(phaseLength('Weeks 4–6', { min_weeks: 5, max_weeks: 2 }), '3 weeks') // unusable: fall back
+  assert.equal(phaseLength('Weeks 4–6', { min_weeks: 2 }), '3 weeks')
+  const r = row(1, [])
+  r.plan.phases[0] = { ...r.plan.phases[0], min_weeks: 2, max_weeks: 5 }
+  assert.equal(steps(r)[0].weeks, '2-5 weeks')
+  assert.equal(steps(r)[1].weeks, '2 weeks') // no range on this phase: from "Weeks 1–2"
+})

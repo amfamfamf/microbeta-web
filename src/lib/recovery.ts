@@ -46,6 +46,9 @@ export interface Phase {
   prevention: string[]
   checks: string[]
   /** v1.65: days parsed from `weeks` (week N = days 7(N-1)..7N); `max_days` null = open end ("Weeks 5–6+"). Both null/missing = unknown. */
+  /** v1.80: the shortest and longest this phase usually takes, whole weeks 1-12 (min <= max). New plans only; absent on stored plans. */
+  min_weeks?: number | null
+  max_weeks?: number | null
   min_days?: number | null
   max_days?: number | null
 }
@@ -237,10 +240,16 @@ export function nextPhaseText(d: DaysToNext | null): string | null {
 
 /**
  * The length of a phase for a card: the backend's `weeks` text ("Weeks 4–6", "Week 3", "Weeks 5–6+", "Weeks 10+") as a length
- * instead of a range: "3 weeks", "1 week", "2+ weeks", "10+ weeks". Start and end numbers give end - start + 1; an open
+ * instead of a range (or the backend's `min_weeks`-`max_weeks` range when it sends one): "3 weeks", "1 week", "2+ weeks", "10+ weeks". Start and end numbers give end - start + 1; an open
  * "10+" keeps its number. Text it cannot read is returned as it came.
  */
-export function phaseLength(weeks: string): string {
+export function phaseLength(weeks: string, range?: { min_weeks?: number | null; max_weeks?: number | null }): string {
+  // v1.80: the backend's own duration range wins: "2-5 weeks", "3 weeks" (same number), "1 week".
+  const lo = range?.min_weeks
+  const hi = range?.max_weeks
+  if (Number.isInteger(lo) && Number.isInteger(hi) && lo! >= 1 && hi! >= lo!) {
+    return lo === hi ? `${lo} ${lo === 1 ? 'week' : 'weeks'}` : `${lo}-${hi} weeks`
+  }
   const m = /^\s*weeks?\s+(\d+)(?:\s*[–—-]\s*(\d+))?\s*(\+)?\s*$/i.exec(weeks)
   if (!m) return weeks
   const from = Number(m[1])
@@ -252,7 +261,7 @@ export function phaseLength(weeks: string): string {
 
 /** One step per phase, then "Done". Steps before `phase_index` are done; the one at it is current. */
 export function steps(r: RecoveryPlanRow): { name: string; weeks: string; state: StepState }[] {
-  const list = r.plan.phases.map((p) => ({ name: p.name, weeks: phaseLength(p.weeks) }))
+  const list = r.plan.phases.map((p) => ({ name: p.name, weeks: phaseLength(p.weeks, p) }))
   list.push({ name: 'Done', weeks: 'Full climbing' })
   return list.map((s, i) => ({ ...s, state: i < r.phase_index ? 'done' : i === r.phase_index ? 'current' : 'future' }))
 }
