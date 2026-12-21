@@ -32,8 +32,8 @@ export const EQUIPMENT_ON = true
 export const EDGE_ON = true
 
 /**
- * REPEATERS_EDGE_ON = false (BE v1.77, committed, NOT deployed; needs a DB migration): the edge-size chips above the repeaters input,
- * saved as `strength_tests.repeaters_edge_mm` (20, 25, 30, 35). Until the migration is pushed a save with the key fails the DB check.
- * Off = the chips are hidden and the key is never sent. Flip to true once BE says the migration is live.
+ * REPEATERS_EDGE_ON = true (2026-12-21; BE v1.77 is live and the migration is applied): the edge-size chips above the repeaters input,
+ * saved as `strength_tests.repeaters_edge_mm` (20, 25, 30, 35). Was false until the migration was live: a save with the key failed the DB check.
+ * Off = the chips are hidden and the key is never sent.
  */
-export const REPEATERS_EDGE_ON = false
+export const REPEATERS_EDGE_ON = true
