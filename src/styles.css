@@ -1854,7 +1854,12 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 /* Public page "Get the app" button, its steps sheet and the desktop QR card (2026-12-18). */
 .download-btn { white-space: nowrap; }
 .qr-wrap { position: relative; display: inline-flex; }
-.qr-card { position: absolute; top: 100%; right: 0; margin-top: 8px; z-index: 30; width: 208px; padding: 16px 16px 14px; box-sizing: border-box; border-radius: 20px; background: var(--qr-bg); color: var(--qr-fg); box-shadow: 0 0 0 1px var(--edge), 0 12px 32px rgb(0 0 0 / 0.28); text-align: center; }
+.qr-card { position: absolute; top: 100%; right: 0; margin-top: 8px; z-index: 30; width: 208px; padding: 16px 16px 14px; box-sizing: border-box; border-radius: 20px; background: var(--qr-bg); color: var(--qr-fg); box-shadow: 0 0 0 1px var(--edge), 0 12px 32px rgb(0 0 0 / 0.28); text-align: center;
+  /* Closed: small, see-through, not hit-testable. It grows out of the button (transform-origin is set in JS from the button's centre). */
+  transform: scale(0.6); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform 160ms var(--ease-spring), opacity 160ms ease-out, visibility 0s linear 160ms; }
+.qr-card[data-open] { transform: scale(1); opacity: 1; visibility: visible; pointer-events: auto; transition: transform 260ms var(--ease-spring), opacity 200ms ease-out, visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .qr-card, .qr-card[data-open] { transform: none; transition: opacity 120ms linear, visibility 0s linear 120ms; } .qr-card[data-open] { transition: opacity 120ms linear, visibility 0s; } }
 .qr-card::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 9px; } /* bridges the gap so hover stays */
 .qr-svg { display: block; width: 100%; height: auto; fill: var(--qr-fg); }
 .qr-line { margin: 8px 0 0; font: 600 14px/20px var(--font-ui); color: var(--qr-fg); }
@@ -2116,23 +2121,22 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .home-carousel { display: flex; flex-direction: column; gap: 12px; margin: 0 calc(var(--gutter) * -1); }
 .hc-track {
   display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  padding: 0 var(--gutter); scroll-padding: 0 var(--gutter); overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  /* The first and the last phone can sit in the middle: padding = half of the free width. */
+  padding: 8px calc(50% - var(--phone-w) / 2); scroll-padding: 0 calc(50% - var(--phone-w) / 2);
+  overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); /* soft edge fade */
 }
 .hc-track::-webkit-scrollbar { display: none; }
 .hc-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-inner); }
-.hc-slide { flex: 0 0 calc(100% - 48px); scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.hc-title { margin: 0; font: 700 20px/24px var(--font-ui); color: var(--text); }
-.hc-sub { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 21px; }
+.home-carousel { --phone-w: min(256px, 66vw); }
+.hc-slide { flex: 0 0 var(--phone-w); scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.hc-title { margin: 0; font: 600 16px/22px var(--font-ui); color: var(--text); text-align: center; text-transform: none; letter-spacing: normal; }
+.hc-sub { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 21px; text-align: center; }
 
-.phone-frame {
-  position: relative; margin-top: 8px; height: 360px; overflow: hidden; border: 1px solid var(--border);
-  border-radius: 28px; background: var(--bg); padding: 12px;
-}
-.phone-frame::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--bg));
-}
-.phone-screen { display: flex; flex-direction: column; gap: 12px; pointer-events: none; user-select: none; }
+/* A generic phone: dark rounded body, thin bezel, a dynamic-island pill. No brand marks. The screenshot is 390 x 844 at 2x. */
+.phone { position: relative; width: 100%; box-sizing: border-box; padding: 6px; border-radius: 38px; background: #050506; box-shadow: 0 0 0 1px var(--edge), 0 16px 40px rgb(0 0 0 / 0.35); }
+.phone-img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; border-radius: 32px; background: var(--bg); user-select: none; -webkit-user-drag: none; }
+.phone-island { position: absolute; z-index: 1; top: 14px; left: 50%; width: 28%; height: 16px; border-radius: 999px; background: #000; transform: translateX(-50%); }
 
 .hc-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .hc-dots { display: flex; }
@@ -2146,7 +2150,11 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .hc-arrow:disabled { opacity: 0.35; cursor: default; }
 .hc-dot:focus-visible, .hc-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 @media (min-width: 768px) {
-  .hc-slide { flex-basis: calc(100% - 96px); }
+  .home-carousel { --phone-w: 216px; }
+  .hc-track { gap: 20px; }
+  /* Three in view; the one in the middle is full size, the others a little smaller and quieter. */
+  .hc-slide { transition: transform 260ms var(--ease-spring), opacity 260ms ease-out; transform: scale(0.86); opacity: 0.7; }
+  .hc-slide[data-active] { transform: scale(1.06); opacity: 1; }
 }
 /* Scroll-snap from the hero to the carousel (2026-12-18). The page scrolls on the document, so the snap type sits on
    :root while the dark homepage shows. `proximity` keeps free scrolling (no trap). The top bar is ~65 px tall plus the
@@ -2158,6 +2166,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .hc-track { scroll-behavior: auto; }
   .hc-dot span { transition: none; }
+  .hc-slide { transition: none; }
 }
 
 /* Onboarding flow (2026-12-18): /start, 7 steps. Back on the left, "n / 7" on the right, one primary button per screen. */

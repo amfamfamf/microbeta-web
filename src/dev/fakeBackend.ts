@@ -33,6 +33,14 @@ export function createFakeSupabase(tables: Tables): SupabaseClient {
       eq: (k: string, v: unknown) => (filters.push([k, v]), b),
       order: () => b,
       limit: () => b,
+      // Filters the demo screens use but the onboarding fake does not need: accepted, ignored (the tables are tiny).
+      in: () => b,
+      neq: () => b,
+      gte: () => b,
+      lte: () => b,
+      is: () => b,
+      not: () => b,
+      range: () => b,
       maybeSingle: () => ((one = true), b),
       single: () => ((one = true), b),
       upsert: (p: Row) => ((op = 'upsert'), (payload = p), b),
@@ -74,7 +82,7 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 /** Replace window.fetch: Modal API calls get fixtures, everything else goes to the real fetch. Returns the restore function. */
-export function installFakeApi(tables: Tables): () => void {
+export function installFakeApi(tables: Tables, fixed?: { strength: StrengthGrade[]; estimate: GradeEstimate }): () => void {
   const real = window.fetch
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
@@ -85,7 +93,7 @@ export function installFakeApi(tables: Tables): () => void {
     if (method === 'POST' && path === '/strength/score') {
       const t = (tables.profiles?.[0] as Partial<ProfileRow> | undefined)?.strength_tests
       const any = !!t && Object.values(t).some((v) => v != null)
-      return json(200, any ? { strength: GRADES, grade_estimate: ESTIMATE } : { strength: [], grade_estimate: null })
+      return json(200, any ? { strength: fixed?.strength ?? GRADES, grade_estimate: fixed?.estimate ?? ESTIMATE } : { strength: [], grade_estimate: null })
     }
     if (method === 'POST' && path === '/plans') return json(200, { plan_id: 'dev-fake-plan', plan: PLAN })
     return json(404, { detail: 'Not available in dev fake mode.' })

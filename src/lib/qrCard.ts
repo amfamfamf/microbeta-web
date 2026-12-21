@@ -29,3 +29,12 @@ export function qrCardReduce(s: QrCardState, e: QrCardEvent): QrCardState {
 }
 
 export const qrCardOpen = (s: QrCardState): boolean => (s.hover || s.focus) && !s.esc
+
+/**
+ * Where the QR card grows from: the centre of the "Get the app" button, in the card's own coordinates (px from the card's
+ * top-left). Both boxes are in the same frame (offsets inside the wrapper, which a scale transform does not change), so a
+ * right-aligned header button gives an origin near the card's top-right corner and the card grows out of the button.
+ */
+export function qrOrigin(button: { left: number; top: number; width: number; height: number }, card: { left: number; top: number }): { x: number; y: number } {
+  return { x: button.left + button.width / 2 - card.left, y: button.top + button.height / 2 - card.top }
+}

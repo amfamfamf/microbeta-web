@@ -1,0 +1,9 @@
+/** A generic phone frame (rounded body, thin bezel, dynamic-island pill; no brand marks) around a 390 x 844 screenshot at 2x. */
+export function PhoneShot({ src, alt, eager = false }: { src: string; alt: string; eager?: boolean }) {
+  return (
+    <div className="phone">
+      <span className="phone-island" aria-hidden="true" />
+      <img className="phone-img" src={src} alt={alt} width={780} height={1688} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+    </div>
+  )
+}

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { clampIndex, keyTarget, slideIndex } from '../lib/carousel'
 
-export type Slide = { id: string; title: string; sub: string; preview: ReactNode }
+export type Slide = { id: string; title: string; sub?: string; preview: ReactNode }
 
 /**
- * Swipeable value props (2026-12-18): CSS scroll-snap, one card per view with a peek of the next, dots, arrows on wide
+ * Swipeable value props (2026-12-18): CSS scroll-snap, one phone per view (centred) with a peek of its neighbours (three on wide screens, the middle one larger), dots, arrows on wide
  * screens, arrow keys. No autoplay. Smooth scrolling is off when the viewer asks for reduced motion.
  */
 export function HomeCarousel({ slides, label }: { slides: Slide[]; label: string }) {
@@ -21,7 +21,7 @@ export function HomeCarousel({ slides, label }: { slides: Slide[]; label: string
       const slide = el.children[n] as HTMLElement | undefined
       if (!slide) return
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      el.scrollTo({ left: slide.offsetLeft - el.offsetLeft - (parseFloat(getComputedStyle(el).paddingLeft) || 0), behavior: reduce ? 'auto' : 'smooth' })
+      el.scrollTo({ left: slide.offsetLeft - el.offsetLeft - (el.clientWidth - slide.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' })
       setAt(n)
     },
     [count],
@@ -58,12 +58,12 @@ export function HomeCarousel({ slides, label }: { slides: Slide[]; label: string
     <section className="home-carousel" role="region" aria-roledescription="carousel" aria-label={label}>
       <div className="hc-track" ref={track} tabIndex={0} onKeyDown={onKeyDown} aria-label={`${label}. Use the arrow keys to move.`}>
         {slides.map((s, i) => (
-          <div className="hc-slide" key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-labelledby={`${id}-${s.id}`}>
+          <div className="hc-slide" key={s.id} data-active={i === at ? '' : undefined} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-labelledby={`${id}-${s.id}`}>
+            {s.preview}
             <h3 className="hc-title" id={`${id}-${s.id}`}>
               {s.title}
             </h3>
-            <p className="hc-sub">{s.sub}</p>
-            {s.preview}
+            {s.sub && <p className="hc-sub">{s.sub}</p>}
           </div>
         ))}
       </div>

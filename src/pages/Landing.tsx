@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
 import { GetAppCta } from '../components/DownloadButton'
 import { HomeCarousel, type Slide } from '../components/HomeCarousel'
-import { PlanPreview, RecoveryPreview, StrengthPreview } from '../components/HomePreviews'
+import { PhoneShot } from '../components/PhoneShot'
 import { useAuth } from '../lib/auth'
 import { clipBase } from '../lib/demoClips'
 import { useDarkHome } from '../lib/homeTheme'
@@ -28,30 +28,18 @@ export function HomeHead() {
 /** The hero clip: an existing demo clip (public/demo/clips), muted, no autoplay. */
 const HERO_CLIP = 'blue-v6-vertcity_1'
 
+/** Real screenshots of the app (public/landing, made by scripts/landing-shots.mjs from invented demo data), in a plain phone frame. */
+const SHOT = (file: string, alt: string, first = false) => <PhoneShot src={`${import.meta.env.BASE_URL}landing/${file}.webp`} alt={alt} eager={first} />
 const SLIDES: Slide[] = [
-  {
-    id: 'weakness',
-    title: 'Find your physical weakness',
-    sub: 'Test your strength. See which area holds your grade back.',
-    preview: <StrengthPreview />,
-  },
-  {
-    id: 'recovery',
-    title: 'Recover faster with a recovery plan',
-    sub: 'Hurt a finger or a shoulder? Get a phase-by-phase plan to climb again.',
-    preview: <RecoveryPreview />,
-  },
-  {
-    id: 'plan',
-    title: 'A personalized plan to break through your grade',
-    sub: 'Nine weeks built around your injuries, strength and technique.',
-    preview: <PlanPreview />,
-  },
+  { id: 'plan', title: 'A plan built around you', preview: SHOT('plan', 'The Plan screen: a bar chart of nine training weeks with week 5 selected, and today\'s project session below it.', true) },
+  { id: 'video', title: 'See what to fix in your climb', preview: SHOT('video', 'A video analysis: a climber on a bouldering wall with a skeleton overlay and a tip about weighting the toe on the edge.') },
+  { id: 'recovery', title: 'Recover with a phase-by-phase plan', preview: SHOT('recovery', 'The Recovery screen: injury tabs, the phases of a recovery plan, and the daily recovery exercises.') },
+  { id: 'strength', title: 'Find the strength that holds you back', preview: SHOT('strength', 'The Strength data screen: progress rings for pulling and finger strength, with the next grade to aim for under each test.') },
+  { id: 'rankup', title: 'Rank up as you get stronger', preview: SHOT('rankup', 'The Rank up screen: a ring around a new V6 grade and the line "You\'re now mogging 52% of climbers".') },
 ]
 
 /**
- * The signed-out homepage (2026-12-18): one hero video, a swipeable carousel of three value props with sample
- * screens, and a final "Get the app". Short on purpose. The old demo feed and plan card are no longer on `/`.
+ * The signed-out homepage: one hero video, a swipeable carousel of app screenshots in phone frames, and a final "Get the app". Short on purpose. The old demo feed and plan card are no longer on `/`.
  */
 export function Landing() {
   const { session, invite, signedOut, clearSignedOut } = useAuth()
