@@ -75,7 +75,7 @@ export interface GradeEstimate {
   score: number
   areas_rated: number
   areas_total: number
-  areas: { area: 'general' | 'max' | 'power' | 'power_endurance'; weight: number; grade: string; score: number; tests: string[] }[]
+  areas: { area: 'general' | 'max' | 'power' | 'power_endurance'; weight: number; grade: string; score: number; tests: string[]; /** When the backend sends it: 0-100, the share of climbers the user is stronger than in this area. */ percentile?: number | null }[]
   /** v1.55: the lowest-scoring rated area; null unless 2+ areas are rated; missing on stored plans. */
   limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance'; grade: string; score: number; tests: string[] } | null
 }
@@ -102,6 +102,8 @@ export interface Plan {
   excluded: { exercise_id: string; name: string; reason?: string; injuries?: { title: string; phase: number | null; phases: number | null }[]; /** v1.56: one equipment id ("hangboard") on an equipment entry; absent on injury entries. `reason` says what stands in. */ equipment?: string[] | string | null }[]
   see_physio: { area: string; side: string; text: string }[]
   /** v1.49/1.50: the same week as if every injury had healed. Missing on older plans. */
+  /** BE v1.74 (when sent): the structured reasons behind the plan. Missing on older plans. */
+  why?: PlanWhy | null
   without_injuries?: { sessions: PlanSession[]; /** The weeks (9 since v1.63) with their load, for the healed view (when the backend sends them). */ weeks?: PlanWeek[] } | null
   /** v1.39: gone from new plans (older rows still have them; the page shows neither). */
   summary?: string
@@ -155,6 +157,12 @@ export interface PlanWeek {
   retest?: { session_index: number; tests: string[] } | null
 }
 /** `training_plans.inputs`: what the rebuild used (the profile, with its injuries, and the recent cue counts). */
+/** `plan.why`: the limiters, the injuries and what was swapped for them. */
+export interface PlanWhy {
+  limiters?: { area: string; label: string }[]
+  injuries?: { injury_id?: string; title: string }[]
+  swaps?: { from: string; to: string; injury_id?: string }[]
+}
 export interface PlanInputs {
   profile?: { max_grade?: string | null; injuries?: { area?: string; side?: string | null; status?: string; title?: string }[] | null }
   cue_counts?: Record<string, number>
@@ -393,10 +401,10 @@ export interface WhyItem {
   bullets?: string[]
 }
 
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+export const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
 /** "left wrist" from an injury row: its own title when it has one; nothing for the vague area "other". */
-function injuryName(i: { area?: string; side?: string | null; title?: string }): string | null {
+export function injuryName(i: { area?: string; side?: string | null; title?: string }): string | null {
   if (!i) return null
   if (typeof i.title === 'string' && i.title.trim()) return i.title.trim().toLowerCase()
   if (typeof i.area !== 'string' || !i.area || i.area === 'other') return null

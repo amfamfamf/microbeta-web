@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { areaGrades, gradeRank, rankStore, rankUps } from './rankUp.ts'
+import { areaGrades, areaPercentiles, gradeRank, rankLine, rankStore, rankUps, validPct } from './rankUp.ts'
 
 test('gradeRank orders below V3 < V3 < V9 < V10 < V10+', () => {
   assert.ok(gradeRank('below V3')! < gradeRank('V3')!)
@@ -39,4 +39,15 @@ test('areaGrades and the queue store', () => {
   assert.equal(rankStore.get().length, 0)
   assert.equal(n, 2)
   off()
+})
+
+test('percentile: only a real 0-100 number is carried; the line falls back to the grade', () => {
+  assert.equal(validPct(72.4), true)
+  for (const bad of [null, undefined, NaN, -1, 101, '72']) assert.equal(validPct(bad), false)
+  const ups = rankUps({ general: 'V6', max: 'V3' }, { general: 'V7', max: 'V4' }, { general: 72.4, max: 150 })
+  assert.equal(ups[0].percentile, 72.4)
+  assert.equal(ups[1].percentile, undefined)
+  assert.equal(rankLine('Pulling strength', 'V7', 72.4), "You're now mogging 72% of climbers.")
+  assert.equal(rankLine('Pulling strength', 'V7', undefined), 'Pulling strength is now V7')
+  assert.deepEqual(areaPercentiles({ areas: [{ area: 'general', percentile: 40 }, { area: 'max', percentile: null }, { area: 'power' }] }), { general: 40 })
 })

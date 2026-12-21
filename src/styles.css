@@ -2353,3 +2353,8 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .demo-banner .demo-cta { font-weight: 400; font-size: 14px; line-height: 20px; color: var(--text-muted); }
 .demo-banner a, .demo-banner .link-btn { color: var(--text-muted); text-decoration: underline; }
 .demo-banner .demo-cta a, .demo-banner > p:not(.login-link) > a { color: var(--accent); }
+
+/* "Why this plan fits you": each section = a label (--type-label), one short paragraph (--type-body), an optional ghost button. */
+.plan-why-list > li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.plan-why-label { margin: 0; font: var(--type-label) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
+.plan-why-para { margin: 0; font: var(--type-body) var(--font-ui); color: var(--text); }

@@ -9,7 +9,7 @@ import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, day
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
 import { goalFor, xpFor } from '../lib/strengthGoal'
-import { areaGrades, rankStore, rankUps } from '../lib/rankUp'
+import { areaGrades, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
 import { XpBar } from './XpBar'
 import { EDGE_ON, EQUIPMENT_ON, TRAIN_DAYS_ON } from '../lib/flags'
@@ -136,7 +136,7 @@ export function ClimbingProfile({
       const r = await scoreRef.current?.()
       if (!r) return
       const next = areaGrades(r.grade_estimate)
-      const ups = rankUps(baseGrades.current, next)
+      const ups = rankUps(baseGrades.current, next, areaPercentiles(r.grade_estimate))
       baseGrades.current = next // shown once: the next comparison starts from here
       rankStore.push(ups)
     } catch {

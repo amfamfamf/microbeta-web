@@ -12,13 +12,15 @@ export interface RankUp {
   area: string
   from: string
   to: string
+  /** 0-100 (share of climbers the user is stronger than) when the backend sent one for the new grade; else absent. */
+  percentile?: number
 }
 
 /**
  * The areas whose grade INCREASED. Skipped: a decrease, no change, a first-ever entry (the area had no grade before), and
  * a grade it cannot read. Order = the order of `next`.
  */
-export function rankUps(prev: Record<string, string> | null | undefined, next: Record<string, string> | null | undefined): RankUp[] {
+export function rankUps(prev: Record<string, string> | null | undefined, next: Record<string, string> | null | undefined, percentiles?: Record<string, number> | null): RankUp[] {
   if (!prev || !next) return []
   const out: RankUp[] = []
   for (const [area, to] of Object.entries(next)) {
@@ -26,10 +28,20 @@ export function rankUps(prev: Record<string, string> | null | undefined, next: R
     if (from === undefined) continue // first entry: nothing to rank up from
     const a = gradeRank(from)
     const b = gradeRank(to)
-    if (a !== null && b !== null && b > a) out.push({ area, from, to })
+    if (a !== null && b !== null && b > a) out.push({ area, from, to, ...(validPct(percentiles?.[area]) ? { percentile: percentiles![area] } : {}) })
   }
   return out
 }
+
+/** A usable percentile: a finite number from 0 to 100. Nothing else is ever shown. */
+export const validPct = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100
+
+/** The area percentiles of a score response, by area key (only valid numbers). */
+export const areaPercentiles = (e: { areas: { area: string; percentile?: number | null }[] } | null | undefined): Record<string, number> =>
+  Object.fromEntries((e?.areas ?? []).filter((a) => validPct(a.percentile)).map((a) => [a.area, a.percentile as number]))
+
+/** The rank-up headline line: the percentile line only with a real number, else the grade line. */
+export const rankLine = (areaLabel: string, grade: string, pct?: number | null): string => (validPct(pct) ? `You're now mogging ${Math.round(pct)}% of climbers.` : `${areaLabel} is now ${grade}`)
 
 /** The area grades of a score response, by area key. */
 export const areaGrades = (e: { areas: { area: string; grade: string }[] } | null | undefined): Record<string, string> =>

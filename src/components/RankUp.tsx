@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { gradeRank, rankStore } from '../lib/rankUp'
+import { gradeRank, rankLine, rankStore } from '../lib/rankUp'
 import { TEST_AREAS } from '../lib/profile'
 
 const R = 84
@@ -45,7 +45,7 @@ export function RankUpLayer() {
   return <RankUpCard key={`${up.area}:${i}`} up={up} last={last} onNext={() => (last ? rankStore.clear() : setI(i + 1))} />
 }
 
-function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to: string }; last: boolean; onNext: () => void }) {
+function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to: string; percentile?: number }; last: boolean; onNext: () => void }) {
   const instant = reduced()
   // 0 = start state, 1 = animating, 2 = end state (skipped or finished).
   const [stage, setStage] = useState<0 | 1 | 2>(instant ? 2 : 0)
@@ -107,7 +107,7 @@ function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to
         Rank up!
       </h2>
       <p className="rankup-line">
-        {area} is now {label(up.to)}
+        {rankLine(area, label(up.to), up.percentile)}
       </p>
       <button type="button" className="btn rankup-btn" autoFocus onClick={(e) => { e.stopPropagation(); onNext() }}>
         {last ? 'Continue' : 'Next'}

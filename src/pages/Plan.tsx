@@ -1,5 +1,6 @@
 import { PlanSkeleton } from '../components/Skeleton'
 import { sentenceCase as sc } from '../lib/sentence'
+import { whySections } from '../lib/why'
 import { PageTitle } from '../components/PageTitle'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -13,7 +14,7 @@ import { logEvent } from '../lib/analytics'
 import { loadDrills, makePlan, scoreStrength, setBlockStart } from '../lib/api'
 import { blockLength, currentWeek, dayLabel, displaySession, hasBlock, isoDate, LEGACY_OPEN_LINE, orderDays, recoveryGroups, retestDone, splitExercise, sessionDateOf, startBounds, startLabel } from '../lib/block'
 import { useAuth } from '../lib/auth'
-import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, sessionTypeOf, timesLabel, whyPlan, excludedByInjury, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
+import { blockText, hasHealedView, MAX_TABS, planView, scrollBehavior, pillLabel, tabLabel, sessionGroups, sessionLength, sessionTypeOf, timesLabel, type Plan as PlanData, type PlanRow, type PlanSession } from '../lib/plan'
 import { requireSupabase } from '../lib/supabase'
 import type { Drill } from '../lib/drills'
 
@@ -204,8 +205,8 @@ export function Plan() {
       setStartBusy(false)
     }
   }
-  const why = whyPlan(plan, row.inputs)
-  const byInjury = excludedByInjury(plan.excluded)
+  const whyList = whySections(plan, row.inputs)
+  const why = whyList
   const active = groups.find((g) => g.key === tabDay) ?? groups[0] ?? null
   const choose = (key: string) => {
     setTabDay(key)
@@ -363,60 +364,11 @@ export function Plan() {
           </button>
           {whyOpen && (
           <div id="pl-why-body">
-          <ul className="plan-list">
-            <li key="attempts">
-              {why.filter((w) => w.key === 'attempts').map((w) => (
-                <span key={w.key} className="plan-why-text">
-                  <strong>{sc(w.title)}</strong>
-                  <span>{sc(w.text)}</span>
-                </span>
-              ))}
-              <Link className="btn small ghost plan-why-cta" to="/groups/new">
-                Add attempts
-              </Link>
-            </li>
-            <li key="profile">
-              <strong>Your climbing profile</strong>
-              {why.filter((w) => w.key === 'grade' || w.key === 'strength').map((w) => (
-                <span key={w.key}>{sc(w.text)}</span>
-              ))}
-              <Link className="btn small ghost plan-why-cta" to="/account/about">
-                Edit climbing profile
-              </Link>
-            </li>
-            {why.filter((w) => w.key === 'injuries').map((w) => (
+          <ul className="plan-list plan-why-list">
+            {whyList.map((w) => (
               <li key={w.key}>
-                <strong>{sc(w.title)}</strong>
-                <span>{sc(w.text)}</span>
-                {byInjury.length > 0 ? (
-                  <ul className="plan-excluded plan-by-injury">
-                    {byInjury.map((g) => (
-                      <li key={g.title}>
-                        <strong>{sc(g.title)}</strong>
-                        <span className="muted small">Skipped: {g.exercises.join(', ')}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  w.bullets && w.bullets.length > 0 && (
-                    <ul className="plan-excluded">
-                      {w.bullets.map((b) => (
-                        <li key={b}>{sc(b)}</li>
-                      ))}
-                    </ul>
-                  )
-                )}
-                <div className="plan-actions plan-why-actions">
-                  <Link className="btn small ghost" to="/recovery?edit=1">
-                    Edit injuries
-                  </Link>
-                </div>
-              </li>
-            ))}
-            {why.filter((w) => w.key === 'equipment').map((w) => (
-              <li key={w.key}>
-                <strong>{sc(w.title)}</strong>
-                <span>{sc(w.text)}</span>
+                <h3 className="plan-why-label">{sc(w.title)}</h3>
+                <p className="plan-why-para">{sc(w.text)}</p>
                 {w.bullets && w.bullets.length > 0 && (
                   <ul className="plan-excluded">
                     {w.bullets.map((b) => (
@@ -424,9 +376,11 @@ export function Plan() {
                     ))}
                   </ul>
                 )}
-                <Link className="btn small ghost plan-why-cta" to="/account/about">
-                  Edit what you can use
-                </Link>
+                {w.cta && (
+                  <Link className="btn small ghost plan-why-cta" to={w.cta.to}>
+                    {w.cta.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
