@@ -1,3 +1,4 @@
+import { sentenceCase } from './sentence.ts'
 import type { Plan, PlanSession, PlanWeek, SessionTypeKey } from './plan.ts'
 
 /** The block: a 9-week cycle since contract v1.63 (8 weeks before): current week, phases, session sizes, the session log and the weekly load. Pure. */
@@ -125,7 +126,7 @@ export function orderDays(items: { day: number; iso: string }[], isCurrentWeek: 
 /** One recovery exercise line "Name: cue, 3 x 12, tempo, daily" as a row: the name, then the rest as the detail line. */
 export function splitExercise(line: string): { name: string; detail: string } {
   const i = line.indexOf(':')
-  return i > 0 ? { name: line.slice(0, i).trim(), detail: line.slice(i + 1).trim() } : { name: line.trim(), detail: '' }
+  return i > 0 ? { name: sentenceCase(line.slice(0, i).trim()), detail: sentenceCase(line.slice(i + 1).trim()) } : { name: sentenceCase(line.trim()), detail: '' }
 }
 
 /** "Dec 14, Monday"; today: "Today, Dec 18, Thursday". Without a date: the short weekday ("Mon"), as before. */

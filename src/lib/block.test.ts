@@ -164,7 +164,7 @@ test('day order: every day by date, today open; rest days sit in date order', ()
 })
 
 test('splitExercise: name before the first colon, the rest is the detail', () => {
-  assert.deepEqual(splitExercise('Tendon glides: slow fist, 2 x 10, daily'), { name: 'Tendon glides', detail: 'slow fist, 2 x 10, daily' })
+  assert.deepEqual(splitExercise('Tendon glides: slow fist, 2 x 10, daily'), { name: 'Tendon glides', detail: 'Slow fist, 2 x 10, daily' })
   assert.deepEqual(splitExercise('Rest and ice'), { name: 'Rest and ice', detail: '' })
 })
 

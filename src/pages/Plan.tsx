@@ -1,4 +1,5 @@
 import { PlanSkeleton } from '../components/Skeleton'
+import { sentenceCase as sc } from '../lib/sentence'
 import { PageTitle } from '../components/PageTitle'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -366,8 +367,8 @@ export function Plan() {
             <li key="attempts">
               {why.filter((w) => w.key === 'attempts').map((w) => (
                 <span key={w.key} className="plan-why-text">
-                  <strong>{w.title}</strong>
-                  <span>{w.text}</span>
+                  <strong>{sc(w.title)}</strong>
+                  <span>{sc(w.text)}</span>
                 </span>
               ))}
               <Link className="btn small ghost plan-why-cta" to="/groups/new">
@@ -377,7 +378,7 @@ export function Plan() {
             <li key="profile">
               <strong>Your climbing profile</strong>
               {why.filter((w) => w.key === 'grade' || w.key === 'strength').map((w) => (
-                <span key={w.key}>{w.text}</span>
+                <span key={w.key}>{sc(w.text)}</span>
               ))}
               <Link className="btn small ghost plan-why-cta" to="/account/about">
                 Edit climbing profile
@@ -385,13 +386,13 @@ export function Plan() {
             </li>
             {why.filter((w) => w.key === 'injuries').map((w) => (
               <li key={w.key}>
-                <strong>{w.title}</strong>
-                <span>{w.text}</span>
+                <strong>{sc(w.title)}</strong>
+                <span>{sc(w.text)}</span>
                 {byInjury.length > 0 ? (
                   <ul className="plan-excluded plan-by-injury">
                     {byInjury.map((g) => (
                       <li key={g.title}>
-                        <strong>{g.title}</strong>
+                        <strong>{sc(g.title)}</strong>
                         <span className="muted small">Skipped: {g.exercises.join(', ')}</span>
                       </li>
                     ))}
@@ -400,7 +401,7 @@ export function Plan() {
                   w.bullets && w.bullets.length > 0 && (
                     <ul className="plan-excluded">
                       {w.bullets.map((b) => (
-                        <li key={b}>{b}</li>
+                        <li key={b}>{sc(b)}</li>
                       ))}
                     </ul>
                   )
@@ -414,12 +415,12 @@ export function Plan() {
             ))}
             {why.filter((w) => w.key === 'equipment').map((w) => (
               <li key={w.key}>
-                <strong>{w.title}</strong>
-                <span>{w.text}</span>
+                <strong>{sc(w.title)}</strong>
+                <span>{sc(w.text)}</span>
                 {w.bullets && w.bullets.length > 0 && (
                   <ul className="plan-excluded">
                     {w.bullets.map((b) => (
-                      <li key={b}>{b}</li>
+                      <li key={b}>{sc(b)}</li>
                     ))}
                   </ul>
                 )}
@@ -480,10 +481,10 @@ function SessionBlocks({ s, drills, onDrill }: { s: PlanSession; drills: Map<str
           const note = b.note?.trim() ?? ''
           const text = (
             <>
-              <span className="plan-block-name">{b.name}</span>
-              <span className="plan-block-meta">{blockText(b)}</span>
+              <span className="plan-block-name">{sc(b.name)}</span>
+              <span className="plan-block-meta">{sc(blockText(b))}</span>
               {/* With a How to, the note lives in the sheet; without one it stays here so it is not lost. */}
-              {!drill && note && <span className="plan-block-meta">{note}</span>}
+              {!drill && note && <span className="plan-block-meta">{sc(note)}</span>}
             </>
           )
           return (
@@ -516,7 +517,7 @@ function Session({ s, times, drills, onDrill }: { s: PlanData['sessions'][number
   return (
     <div className="card plan-day">
       <div className="plan-day-head">
-        <h3 className="plan-day-title">{s.title}</h3>
+        <h3 className="plan-day-title">{sc(s.title)}</h3>
         <span className="muted small plan-day-len">{sessionLength(s)}</span>
       </div>
       <p className="plan-day-times">{timesLabel(times)}</p>
@@ -539,7 +540,7 @@ function DayCard({ s: raw, today, open0, before, label, drills, onDrill }: { s: 
   const head = (
     <>
       <span className="day-name">{label}</span>
-      <span className="day-title">{title}</span>
+      <span className="day-title">{sc(title)}</span>
       <span className="day-meta">
         <span className="muted small">{sessionLength(s)}</span>
         {expandable && !today && <span className={'area-chev day-chev' + (open ? ' open' : '')} aria-hidden />}
@@ -606,13 +607,13 @@ function DrillSheet({ drill, note, onClose }: { drill: Drill; note: string; onCl
       {note && <p className="drill-for-you">{note}</p>}
       <ol className="drill-steps">
         {drill.steps.slice(0, 3).map((t, i) => (
-          <li key={i}>{t}</li>
+          <li key={i}>{sc(t)}</li>
         ))}
       </ol>
       {drill.cue && (
         <p className="drill-note">
           <strong>Key cue</strong>
-          {drill.cue}
+          {sc(drill.cue)}
         </p>
       )}
       {(drill.mistake || drill.steps.length > 3) && (
@@ -621,7 +622,7 @@ function DrillSheet({ drill, note, onClose }: { drill: Drill; note: string; onCl
           {drill.steps.length > 3 && (
             <ol className="drill-steps" start={4}>
               {drill.steps.slice(3, 4).map((t, i) => (
-                <li key={i}>{t}</li>
+                <li key={i}>{sc(t)}</li>
               ))}
             </ol>
           )}

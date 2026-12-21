@@ -42,6 +42,7 @@ import {
   type RecoveryPlanRow,
 } from '../lib/recovery'
 import { saveAction } from '../lib/recovery'
+import { sentenceCase } from '../lib/sentence'
 import { recoveryDraft } from '../lib/recoveryDraft'
 import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
 import { createPlanSync } from '../lib/planSync'
@@ -765,7 +766,7 @@ function List({ title, items, exercises }: { title: string; items: string[]; exe
               <span className="rec-ex-detail">{detail}</span>
             </li>
           ) : (
-            <li key={t}>{t}</li>
+            <li key={t}>{sentenceCase(t)}</li>
           )
         })}
       </ul>
@@ -900,7 +901,7 @@ function InjuryCard({
                     {s.state === 'done' ? <CheckIcon /> : i < plan.plan.phases.length ? i + 1 : <CheckIcon />}
                   </span>
                   <span className="rec-step-text" aria-hidden>
-                    <span className="rec-step-name">{s.name}</span>
+                    <span className="rec-step-name">{sentenceCase(s.name)}</span>
                     <span className="rec-step-weeks">{s.weeks}</span>
                   </span>
                 </button>
