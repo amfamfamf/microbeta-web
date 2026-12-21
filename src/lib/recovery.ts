@@ -235,9 +235,24 @@ export function nextPhaseText(d: DaysToNext | null): string | null {
   return d.min === d.max ? `About ${days(d.min)} to next phase` : `About ${d.min}–${d.max} days to next phase`
 }
 
+/**
+ * The length of a phase for a card: the backend's `weeks` text ("Weeks 4–6", "Week 3", "Weeks 5–6+", "Weeks 10+") as a length
+ * instead of a range: "3 weeks", "1 week", "2+ weeks", "10+ weeks". Start and end numbers give end - start + 1; an open
+ * "10+" keeps its number. Text it cannot read is returned as it came.
+ */
+export function phaseLength(weeks: string): string {
+  const m = /^\s*weeks?\s+(\d+)(?:\s*[–—-]\s*(\d+))?\s*(\+)?\s*$/i.exec(weeks)
+  if (!m) return weeks
+  const from = Number(m[1])
+  const to = m[2] === undefined ? undefined : Number(m[2])
+  if (to !== undefined && to < from) return weeks
+  const n = to === undefined ? (m[3] ? from : 1) : to - from + 1
+  return `${n}${m[3] ? '+' : ''} ${n === 1 && !m[3] ? 'week' : 'weeks'}`
+}
+
 /** One step per phase, then "Done". Steps before `phase_index` are done; the one at it is current. */
 export function steps(r: RecoveryPlanRow): { name: string; weeks: string; state: StepState }[] {
-  const list = r.plan.phases.map((p) => ({ name: p.name, weeks: p.weeks }))
+  const list = r.plan.phases.map((p) => ({ name: p.name, weeks: phaseLength(p.weeks) }))
   list.push({ name: 'Done', weeks: 'Full climbing' })
   return list.map((s, i) => ({ ...s, state: i < r.phase_index ? 'done' : i === r.phase_index ? 'current' : 'future' }))
 }

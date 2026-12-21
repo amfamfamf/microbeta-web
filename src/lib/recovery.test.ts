@@ -20,6 +20,7 @@ import {
   tapTarget,
   stepLabel,
   steps,
+  phaseLength,
   healLabel,
   healProgress,
   healStep,
@@ -227,4 +228,18 @@ test('saveAction: an empty field with injuries clears them (no LLM); nothing on 
   assert.equal(saveAction('  ', false), 'none')
   assert.equal(saveAction('sprained ankle', true), 'extract')
   assert.equal(saveAction('sprained ankle', false), 'extract')
+})
+
+test('phaseLength: the length of a phase, not its week range', () => {
+  assert.equal(phaseLength('Weeks 4–6'), '3 weeks')
+  assert.equal(phaseLength('Weeks 1-2'), '2 weeks')
+  assert.equal(phaseLength('Weeks 2–2'), '1 week')
+  assert.equal(phaseLength('Week 3'), '1 week')
+  assert.equal(phaseLength('Weeks 5–6+'), '2+ weeks')
+  assert.equal(phaseLength('Weeks 10+'), '10+ weeks')
+  assert.equal(phaseLength('Weeks 7–9'), '3 weeks')
+  assert.equal(phaseLength('Full climbing'), 'Full climbing')
+  assert.equal(phaseLength('Weeks 6–4'), 'Weeks 6–4')
+  assert.equal(steps(row(1, []))[0].weeks, '2 weeks') // the fixture phases are "Weeks 1–2"
+  assert.equal(steps(row(1, [])).at(-1)!.weeks, 'Full climbing')
 })
