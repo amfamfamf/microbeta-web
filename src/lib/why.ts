@@ -17,10 +17,9 @@ export interface WhySection {
 const MAX_NAMES = 3
 const lower = (s: string) => s.trim().toLowerCase()
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))]
-const few = (xs: string[]) => list(xs.slice(0, MAX_NAMES))
+const MAX_ADDED = 4
+const few = (xs: string[], max = MAX_NAMES) => list(xs.slice(0, max))
 
-/** The area a limiter trains, in words ("pull-up", "hangboard"). */
-const WORK: Record<string, string> = { general: 'pull-up', max: 'hangboard', power: 'limit-move', power_endurance: 'power-endurance' }
 const AREA_WORDS: Record<string, string> = { general: 'pulling', max: 'finger strength', power: 'power', power_endurance: 'power endurance' }
 
 /** Exercise names of a week's sessions (training blocks only), lowercase. */
@@ -59,8 +58,8 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null): WhySection[
   const trained = rows.filter((g) => TRAINED_TESTS.includes(g.test))
   if (why?.limiters && why.limiters.length > 0) {
     const names = uniq(why.limiters.map((l) => lower(l.label || AREA_WORDS[l.area] || l.area)))
-    const work = uniq(why.limiters.map((l) => WORK[l.area]).filter((w): w is string => !!w))
-    out.push({ key: 'limiters', title: 'Your limiters', text: `Your physical limiters are ${list(names)}${work.length ? `, so we've added ${list(work)} work to the plan` : ', so the plan trains them'}.` })
+    const added = uniq(why.limiters.flatMap((l) => (l.added ?? []).map(lower)))
+    out.push({ key: 'limiters', title: 'Your limiters', text: `Your physical limiters are ${list(names)}${added.length ? `, so we've added ${few(added, MAX_ADDED)} to the plan` : ', so the plan trains them'}.` })
   } else if (trained.length > 0) {
     const gaps = trained.filter((g) => g.gap).length
     out.push({
@@ -81,7 +80,7 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null): WhySection[
   const injuryNames = why?.injuries && why.injuries.length > 0 ? uniq(why.injuries.map((i) => lower(i.title))) : uniq(current.map(injuryName).filter((x): x is string => !!x))
   const edit = { label: 'Edit injuries', to: '/recovery?edit=1' }
   if (injuryNames.length > 0 || current.length > 0) {
-    const swaps = why?.swaps && why.swaps.length > 0 ? { from: uniq(why.swaps.map((x) => lower(x.from))), to: uniq(why.swaps.map((x) => lower(x.to))) } : swapsFromDiff(plan)
+    const swaps = why?.swaps && why.swaps.length > 0 ? { from: uniq(why.swaps.map((x) => lower(x.from))), to: uniq(why.swaps.map((x) => (x.to ? lower(x.to) : ''))) } : swapsFromDiff(plan)
     const who = injuryNames.length ? list(injuryNames) : ''
     const due = who ? `Due to your ${who} injuries` : 'Due to your injuries'
     out.push({
@@ -90,7 +89,9 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null): WhySection[
       text:
         swaps.from.length > 0 && swaps.to.length > 0
           ? `${due}, we've replaced ${few(swaps.from)} exercises with ${few(swaps.to)}. Remember, the fastest way to progress is to not get reinjured!`
-          : `Your plan avoids some exercises and lowers the intensity so your ${who || 'injuries'} can heal.`,
+          : swaps.from.length > 0
+            ? `${due}, we've dropped ${few(swaps.from)} exercises. Remember, the fastest way to progress is to not get reinjured!`
+            : `Your plan avoids some exercises and lowers the intensity so your ${who || 'injuries'} can heal.`,
       cta: edit,
     })
   } else {

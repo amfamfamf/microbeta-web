@@ -21,8 +21,8 @@ test('no recent tips: the upload line and a ghost Upload video button', () => {
 })
 
 test('limiters: BE structured data wins; the fallback uses the gap rows', () => {
-  const s = whySections(plan({ why: { limiters: [{ area: 'general', label: 'Pulling' }, { area: 'max', label: 'Finger strength' }] } }), inputs)
-  assert.equal(by(s, 'limiters').text, "Your physical limiters are pulling and finger strength, so we've added pull-up and hangboard work to the plan.")
+  const s = whySections(plan({ why: { limiters: [{ area: 'general', label: 'pulling', added: ['Weighted pull-ups'] }, { area: 'max', label: 'finger strength', added: ['Hangboard'] }] } }), inputs)
+  assert.equal(by(s, 'limiters').text, "Your physical limiters are pulling and finger strength, so we've added weighted pull-ups and hangboard to the plan.")
   const gap = whySections(plan({ strength: [{ test: 'pullup_1rm_added_kg', gap: true }, { test: 'finger_1rm_added_kg', gap: false }] }), inputs)
   assert.match(by(gap, 'limiters').text, /^1 of your 2 tests is below the target for your grade/)
   const ok = whySections(plan({ strength: [{ test: 'pullup_1rm_added_kg', gap: false }] }), inputs)
@@ -48,4 +48,13 @@ test('climbing profile: grade and training days, with its button', () => {
   const p = by(whySections(plan(), inputs), 'profile')
   assert.equal(p.text, 'The plan is built for V6. This week has 2 training days.')
   assert.equal(p.cta?.label, 'Edit climbing profile')
+})
+
+test('BE v1.74 shapes: limiters without added, swaps whose to is null', () => {
+  const lim = whySections(plan({ why: { limiters: [{ area: 'max', label: 'finger strength' }] } }), inputs)
+  assert.equal(by(lim, 'limiters').text, 'Your physical limiters are finger strength, so the plan trains them.')
+  const drop = whySections(plan({ why: { injuries: [{ injury_id: 'a', title: 'Ankle' }], swaps: [{ from: 'Campusing', to: null, injury_id: 'a' }] } }), inputs)
+  assert.equal(by(drop, 'injuries').text, "Due to your ankle injuries, we've dropped campusing exercises. Remember, the fastest way to progress is to not get reinjured!")
+  const empty = whySections(plan({ why: {} }), inputs)
+  assert.match(by(empty, 'injuries').text, /^Your plan avoids some exercises/)
 })

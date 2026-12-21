@@ -159,9 +159,11 @@ export interface PlanWeek {
 /** `training_plans.inputs`: what the rebuild used (the profile, with its injuries, and the recent cue counts). */
 /** `plan.why`: the limiters, the injuries and what was swapped for them. */
 export interface PlanWhy {
-  limiters?: { area: string; label: string }[]
+  /** `added`: the plan's block names for that area (at most 4); left out when none. */
+  limiters?: { area: string; label: string; added?: string[] }[]
   injuries?: { injury_id?: string; title: string }[]
-  swaps?: { from: string; to: string; injury_id?: string }[]
+  /** `to` is null when the block was only dropped. */
+  swaps?: { from: string; to?: string | null; injury_id?: string }[]
 }
 export interface PlanInputs {
   profile?: { max_grade?: string | null; injuries?: { area?: string; side?: string | null; status?: string; title?: string }[] | null }
