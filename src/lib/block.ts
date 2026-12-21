@@ -180,13 +180,13 @@ export function weekLoad(w: Pick<PlanWeek, 'load'>): WeekLoad {
 }
 /** v1.65: the session types of the chart, in the contract's fixed order. Labels are the web's own (plain words). */
 export const SESSION_TYPES: { key: SessionTypeKey; label: string }[] = [
-  // The ramp order (--c1 strongest .. --c6): ranked by priority; keep fixed (DESIGN.md "Bar chart ramp").
+  // The ramp order (--c1 strongest .. --c6), ranked by effort-minutes in the plan builder's output; keep fixed (DESIGN.md "Bar chart ramp").
   { key: 'projecting', label: 'Projecting' },
-  { key: 'board', label: 'Board climbing' },
-  { key: 'hangboard', label: 'Hangboard' },
-  { key: 'strength', label: 'Strength' },
-  { key: 'drills', label: 'Drills' },
   { key: 'endurance', label: 'Endurance' },
+  { key: 'drills', label: 'Drills' },
+  { key: 'strength', label: 'Strength' },
+  { key: 'hangboard', label: 'Hangboard' },
+  { key: 'board', label: 'Board climbing' },
   { key: 'other', label: 'Other' },
 ]
 /** A week's load by session type (v1.65), or null when the API does not send it (or sends nothing above 0): keep the old colours. */

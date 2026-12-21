@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orderDays, splitExercise, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeDir, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, legendTypes, phaseSpans, recoveryGroups, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
+import { orderDays, splitExercise, startBounds, startLabel, sessionDateOf, dayLabel, sessionDate, displaySession, LEGACY_OPEN_LINE, changeDir, changeText, currentWeek, hasBlock, isLighter, blockLength, weekNote, BREAKTHROUGH_NOTE, loadChanges, loadVsPeak, phaseName, weekLoad, weekTypeLoad, typeLegend, legendTypes, SESSION_TYPES, phaseSpans, recoveryGroups, restDays, retestDone, retestRows, testValueText, todayIndex, weekdayOf } from './block.ts'
 import type { PlanSession } from './plan.ts'
 
 const block = { weeks: 9, cycle_weeks: 9, started_on: '2026-12-14' } // a Monday, 9-week cycle (v1.63)
@@ -179,12 +179,12 @@ test('typeLegend: fixed order, only used types, the web\'s own labels, empty wit
   const w = (by_type: object) => ({ load: { total: 1, by_type } as never })
   assert.deepEqual(typeLegend([{ load: null } as never]), [])
   const l = typeLegend([w({ drills: 5, projecting: 2 }), w({ board: 3 })])
-  assert.deepEqual(l.map((x) => x.key), ['projecting', 'board', 'drills'])
-  assert.equal(l[1].label, 'Board climbing')
+  assert.deepEqual(l.map((x) => x.key), ['projecting', 'drills', 'board'])
+  assert.equal(l[2].label, 'Board climbing')
   assert.equal(l[0].label, 'Projecting')
   const all = typeLegend([w({ hangboard: 1, strength: 1, other: 5 })])
-  assert.deepEqual(all.map((x) => x.label), ['Hangboard', 'Strength', 'Other']) // the bars keep "Other"
-  assert.deepEqual(legendTypes(all).map((x) => x.key), ['hangboard', 'strength']) // the legend does not list it
+  assert.deepEqual(all.map((x) => x.label), ['Strength', 'Hangboard', 'Other']) // the bars keep "Other"
+  assert.deepEqual(legendTypes(all).map((x) => x.key), ['strength', 'hangboard']) // the legend does not list it
 })
 
 test('recoveryGroups: one group per injury and phase, no recovery = nothing', () => {
@@ -200,4 +200,10 @@ test('recoveryGroups: one group per injury and phase, no recovery = nothing', ()
     { heading: 'Left ring finger · Protect', exercises: ['Tendon glides: 2 x 10', 'Easy squeezes: 2 x 20 s', 'Wrist circles: 1 x 20'] },
     { heading: 'Right shoulder', exercises: ['Band pull-aparts: 2 x 15'] },
   ])
+})
+
+test('SESSION_TYPES: the ramp order is fixed (by effort-minutes): c1..c6, then other', () => {
+  assert.deepEqual(SESSION_TYPES.map((t) => t.key), ['projecting', 'endurance', 'drills', 'strength', 'hangboard', 'board', 'other'])
+  const l = typeLegend([{ load: { total: 1, by_type: { board: 1, projecting: 1, drills: 1 } } as never }])
+  assert.deepEqual(l.map((x) => x.key), ['projecting', 'drills', 'board'])
 })
