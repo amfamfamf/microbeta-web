@@ -44,7 +44,7 @@ export const areaPercentiles = (e: { areas: { area: string; percentile?: number 
   Object.fromEntries((e?.areas ?? []).filter((a) => validPct(a.percentile)).map((a) => [a.area, a.percentile as number]))
 
 /** The rank-up headline line: the percentile line only with a real number, else the grade line. */
-export const rankLine = (areaLabel: string, grade: string, pct?: number | null): string => (validPct(pct) ? `You're now mogging ${Math.round(pct)}% of climbers.` : `${areaLabel} is now ${grade}`)
+export const rankLine = (areaLabel: string, grade: string, pct?: number | null): string => (validPct(pct) ? `You're mogging ${Math.round(pct)}% of climbers.` : `${areaLabel} is now ${grade}`)
 
 /** The area grades of a score response, by area key. */
 export const areaGrades = (e: { areas: { area: string; grade: string }[] } | null | undefined): Record<string, string> =>

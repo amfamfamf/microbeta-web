@@ -37,6 +37,8 @@ export function addedFromRatio(ratio: number, weightKg: number, units: Units): n
 export const campusTarget = (move: string, rungMm?: number | null, feet?: string | null): string =>
   `${/^[\d-]+$/.test(move) ? 'ladder ' : ''}${move}${rungMm ? ` on ${rungMm} mm rungs` : ''}${feet ? `, feet ${feet}` : ''}`
 
+const BOARD_TESTS = ['moon_board_v', 'kilter_board_v', 'board_other_v']
+
 export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): Goal | null {
   if (!s || s.next_grade === undefined) return null
   // v1.60: the backend names the next thing to try (less assistance, or the next smaller edge), on the user's own edge.
@@ -69,6 +71,10 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
       }
     case 'four_by_four_grade':
       return { action: `Finish a V${whole(need)} 4x4`, result }
+    case 'moon_board_v':
+    case 'kilter_board_v':
+    case 'board_other_v':
+      return { action: `Finish a V${whole(need)} benchmark`, result }
     default:
       return { action: `Hit ${whole(need)} reps`, result }
   }
@@ -102,6 +108,6 @@ export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number 
     if (typeof weightKg !== 'number' || weightKg <= 0) return null
     return out(`${addedFromRatio(next, weightKg, units)} ${unit}${s.test === 'finger_1rm_added_kg' ? mm(s.next_edge_mm) : ''}`)
   }
-  if (s.test === 'four_by_four_grade') return out(`V${whole(next)}`)
+  if (s.test === 'four_by_four_grade' || BOARD_TESTS.includes(s.test)) return out(`V${whole(next)}`)
   return out(`${reps(next)}${s.test === 'repeaters_reps' ? mm(s.next_edge_mm) : ''}`)
 }

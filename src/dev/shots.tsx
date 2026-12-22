@@ -26,11 +26,12 @@ const AUTH = {
   clearSignedOut: () => {},
 }
 
-function RankUpScreen() {
+function RankUpScreen({ queue = false }: { queue?: boolean }) {
   useEffect(() => {
-    rankStore.push([{ area: 'power_endurance', from: 'V5', to: 'V6', percentile: 52, fromFill: 0.92, toFill: 0.1 }, { area: 'max', from: 'V4', to: 'V5', fromFill: 0.9, toFill: 0.2 }, { area: 'overall', from: 'V5', to: 'V6' }])
+    const first = { area: 'power_endurance', from: 'V5', to: 'V6', percentile: 52, fromFill: 0.92, toFill: 0.1 }
+    rankStore.push(queue ? [first, { area: 'max', from: 'V4', to: 'V5', fromFill: 0.9, toFill: 0.2 }, { area: 'overall', from: 'V5', to: 'V6' }] : [first])
     return () => rankStore.clear()
-  }, [])
+  }, [queue])
   return null
 }
 
@@ -63,6 +64,7 @@ function Shell() {
               <Route path="/recovery" element={<Recovery />} />
               <Route path="/account/:section?" element={<Account />} />
               <Route path="/rankup" element={<RankUpScreen />} />
+              <Route path="/rankup-queue" element={<RankUpScreen queue />} />
             </Routes>
           </Layout>
         </HashRouter>

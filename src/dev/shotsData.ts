@@ -77,6 +77,7 @@ export const STRENGTH: StrengthGrade[] = [
   { test: 'finger_1rm_added_kg', value: 1.18, grade: 'V5', percentile: 44, gap: true, target_for_your_grade: 1.2, next_grade: 'V6', next_target: 1.3, next_edge_mm: 20, grade_floor: 1.1 },
   { test: 'campus_level', value: 3, grade: 'V4', percentile: 35, gap: false, target_for_your_grade: 2, next_grade: 'V5', next_target: '1-4-7', next_rung_mm: 30, next_feet: 'on', grade_floor: 3 },
   { test: 'four_by_four_grade', value: 4, grade: 'V5', percentile: 50, gap: false, target_for_your_grade: 4, next_grade: 'V6', next_target: 5, grade_floor: 4 },
+  { test: 'kilter_board_v', value: 4, grade: 'V4', percentile: 40, gap: false, target_for_your_grade: 4, next_grade: 'V5', next_target: 5, grade_floor: 4, max_grade: 'V13+', bands: 11 },
   { test: 'repeaters_reps', value: 8, grade: 'V6', percentile: 52, gap: false, target_for_your_grade: 8, next_grade: 'V7', next_target: 10, next_edge_mm: 20, edge_mm: 20, grade_floor: 8 },
 ]
 export const ESTIMATE: GradeEstimate = {
@@ -88,6 +89,7 @@ export const ESTIMATE: GradeEstimate = {
     { area: 'general', weight: 1, grade: 'V6', score: 60, tests: ['pullup_1rm_added_kg', 'pullups_max'], percentile: 61, progress: 0.35 },
     { area: 'max', weight: 1, grade: 'V5', score: 50, tests: ['finger_1rm_added_kg'], percentile: 44, progress: 0.4 },
     { area: 'power', weight: 1, grade: 'V4', score: 42, tests: ['campus_level'], percentile: 35, progress: 0.2 },
+    { area: 'tension', weight: 15, grade: 'V4', score: 42, tests: ['kilter_board_v'], percentile: 40, progress: 0.3, max_grade: 'V13+', bands: 11 },
     { area: 'power_endurance', weight: 1, grade: 'V6', score: 55, tests: ['four_by_four_grade', 'repeaters_reps'], percentile: 52, progress: 0.8 },
   ],
   limiter: { area: 'power', grade: 'V4', score: 42, tests: ['campus_level'] },
@@ -138,7 +140,7 @@ export function shotsTables(): Tables {
         train_days: [0, 1, 3, 4, 5],
         equipment: ['gym', 'hangboard', 'board', 'campus'],
         injuries: [],
-        strength_tests: { pullup_1rm_added_kg: 31, pullups_max: 14, finger_1rm_added_kg: 12, campus_level: 3, four_by_four_grade: 4, repeaters_reps: 8 },
+        strength_tests: { kilter_board_v: 4, pullup_1rm_added_kg: 31, pullups_max: 14, finger_1rm_added_kg: 12, campus_level: 3, four_by_four_grade: 4, repeaters_reps: 8 },
       },
     ],
     training_plans: [{ id: 'plan-demo', plan: demoPlan(), created_at: new Date().toISOString(), inputs: null }],

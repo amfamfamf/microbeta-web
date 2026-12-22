@@ -47,7 +47,7 @@ test('percentile: only a real 0-100 number is carried; the line falls back to th
   const ups = rankUps({ general: 'V6', max: 'V3' }, { general: 'V7', max: 'V4' }, { general: 72.4, max: 150 })
   assert.equal(ups[0].percentile, 72.4)
   assert.equal(ups[1].percentile, undefined)
-  assert.equal(rankLine('Pulling strength', 'V7', 72.4), "You're now mogging 72% of climbers.")
+  assert.equal(rankLine('Pulling strength', 'V7', 72.4), "You're mogging 72% of climbers.")
   assert.equal(rankLine('Pulling strength', 'V7', undefined), 'Pulling strength is now V7')
   assert.deepEqual(areaPercentiles({ areas: [{ area: 'general', percentile: 40 }, { area: 'max', percentile: null }, { area: 'power' }] }), { general: 40 })
 })

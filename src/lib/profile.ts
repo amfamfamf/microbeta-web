@@ -180,8 +180,8 @@ const ALL_TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 17,
-    label: 'Other board',
-    how: 'Any other board with benchmark problems (Tension, Decoy, a home board). Enter the V grade of the hardest one you can finish.',
+    label: 'Tension board',
+    how: 'Tension Board, or any other board with benchmark problems (Decoy, a home board). Enter the V grade of the hardest one you can finish.',
   },
 ]
 export const TESTS: TestDef[] = ALL_TESTS.filter((t) => t.area !== 'tension' || TENSION_ON)

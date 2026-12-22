@@ -344,5 +344,5 @@ test('strength options mirror the backend (v1.81)', () => {
   assert.equal(CAMPUS_LEVELS.length, moves.length)
   moves.forEach((m, i) => m && assert.equal(CAMPUS_LEVELS[i], m))
   const board = TESTS.filter((x) => x.area === 'tension')
-  assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Other board', 0, 17]])
+  assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Tension board', 0, 17]])
 })

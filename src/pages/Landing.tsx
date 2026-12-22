@@ -35,7 +35,7 @@ const SLIDES: Slide[] = [
   { id: 'video', title: 'See what to fix in your climb', preview: SHOT('video', 'A video analysis: a climber on a bouldering wall with a skeleton overlay and a tip about weighting the toe on the edge.') },
   { id: 'recovery', title: 'Recover with a phase-by-phase plan', preview: SHOT('recovery', 'The Recovery screen: injury tabs, the phases of a recovery plan, and the daily recovery exercises.') },
   { id: 'strength', title: 'Find the strength that holds you back', preview: SHOT('strength', 'The Strength data screen: progress rings for pulling and finger strength, with the next grade to aim for under each test.') },
-  { id: 'rankup', title: 'Rank up as you get stronger', preview: SHOT('rankup', 'The Rank up screen: a ring around a new V6 grade and the line "You\'re now mogging 52% of climbers".') },
+  { id: 'rankup', title: 'Rank up as you get stronger', preview: SHOT('rankup', 'The Rank up screen: a ring around a new V6 grade and the line "You\'re mogging 52% of climbers".') },
 ]
 
 /**

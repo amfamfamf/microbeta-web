@@ -33,7 +33,7 @@ export const REPEATERS_EDGE_ON = true
 
 /**
  * TENSION_ON = true (2026-12-21; BE v1.81 deployed): the "Tension" strength area (Moon board,
- * Kilter board, other board), saved as `strength_tests.moon_board_v`, `kilter_board_v`, `board_other_v` (V grade, whole 0-17).
+ * Kilter board, Tension board), saved as `strength_tests.moon_board_v`, `kilter_board_v`, `board_other_v` (V grade, whole 0-17).
  * Off = the area is hidden and the keys are never sent (a save with an unknown key fails the DB check).
  */
 export const TENSION_ON = true

@@ -663,7 +663,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
       ) : (
         <span className="unit-input strength-count">
           {(t.field === 'fourByFour' || t.area === 'tension') && value !== '' && <span className="unit-prefix" aria-hidden>V</span>}
-          <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
+          <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} placeholder={t.area === 'tension' ? 'V grade' : undefined} onChange={(e) => onChange(e.target.value)} />
           {unit && <span className="unit">{unit}</span>}
         </span>
       )}

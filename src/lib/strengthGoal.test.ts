@@ -106,3 +106,9 @@ test('campus caption prefers next_label (v1.81)', () => {
   const c = { test: 'campus_level', value: 2, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: '1-5-8', next_label: '1-5-8 on large rungs (30 mm), feet off' }
   assert.equal(nextGradeCaption(c, null, 'metric'), 'Next grade: 1-5-8 on large rungs (30 mm), feet off')
 })
+
+test('board tests (Tension): the next grade is a V grade, never reps', () => {
+  const b = { test: 'kilter_board_v', value: 4, grade: 'V4', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V5', next_target: 5 }
+  assert.equal(nextGradeCaption(b, null, 'metric'), 'Next grade: V5')
+  assert.deepEqual(goalFor(b, null, 'metric'), { action: 'Finish a V5 benchmark', result: 'to get V5 strength' })
+})
