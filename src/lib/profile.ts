@@ -1,4 +1,4 @@
-import { CAMPUS_FEET_ON, TENSION_ON } from './flags.ts'
+import { CAMPUS2_ON, CAMPUS_FEET_ON, TENSION_ON } from './flags.ts'
 /**
  * Climber profile (contract v1.29 §1, table `profiles`): the form in the user's units, its checks, and the row.
  * Every field is optional. The database refuses out-of-range values too; these checks say why first.
@@ -34,6 +34,9 @@ export interface StrengthTests {
   campus_level?: number | null
   /** v1.60: the edge the max hang was tested on, 20 | 25 | 30 | 35 mm (null/missing = 20). */
   finger_edge_mm?: number | null
+  /** v1.84 (`CAMPUS2_ON`): the furthest move done on the 20 mm and the 30 mm campus rungs, whole 0-11 (an index of `CAMPUS_MOVES`). */
+  campus_20_level?: number | null
+  campus_30_level?: number | null
   /** v1.60: the rung size of the campus test, 20 | 30 mm (null/missing = 20). */
   campus_rung_mm?: number | null
   /** v1.77: the repeaters edge (20, 25, 30, 35; missing = 20). Needs the DB migration (`REPEATERS_EDGE_ON`). */
@@ -51,7 +54,7 @@ export interface StrengthTests {
   tested_at?: string | null
 }
 
-export type TestField = 'pullup1rm' | 'pullupsMax' | 'hang1rm' | 'campus' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard'
+export type TestField = 'pullup1rm' | 'pullupsMax' | 'hang1rm' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard'
 /** The four areas the grade estimate uses (contract v1.53). Aerobic and rope tests are not asked. */
 export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension'
 export const TEST_AREAS: { area: TestArea; label: string }[] = [
@@ -68,6 +71,28 @@ export const EDGES = [35, 30, 25, 20]
 export const RUNGS = [20, 30]
 /** The lowest added weight a test may hold: its own floor, and never below minus body weight (a DB check on writes). */
 export const loadFloor = (t: { lo: number }, weightKg: number | null) => (weightKg != null && t.lo < 0 ? Math.max(t.lo, -weightKg) : t.lo)
+
+/**
+ * v1.84 campus moves (index = the stored level 0-11) with the strength grade each earns on the 20 mm and the 30 mm rungs.
+ * A move is the rung numbers counted from the bottom: 1-5-8 = start on rung 1, reach rung 5, then rung 8. Mirrors the backend (a test checks the list).
+ */
+export const CAMPUS_MOVES: { label: string; v20: string; v30: string }[] = [
+  { label: '1-2-3, feet on', v20: 'V2', v30: 'V1' },
+  { label: '1-2-3, feet off', v20: 'V3', v30: 'V2' },
+  { label: '1-2-3-4', v20: 'V4', v30: 'V3' },
+  { label: '1-3-5', v20: 'V5', v30: 'V4' },
+  { label: '1-3-5-7', v20: 'V6', v30: 'V5' },
+  { label: '1-4-6', v20: 'V7', v30: 'V6' },
+  { label: '1-4-7', v20: 'V8', v30: 'V7' },
+  { label: '1-5-7', v20: 'V9', v30: 'V8' },
+  { label: '1-5-8', v20: 'V10', v30: 'V9' },
+  { label: '1-6-9', v20: 'V11', v30: 'V10' },
+  { label: '1-6-10', v20: 'V12', v30: 'V11' },
+  { label: '1-5-9', v20: 'V13', v30: 'V12' },
+]
+const campusDropdown: [string, string][] = [['', 'Not tested'], ...CAMPUS_MOVES.map((m, i) => [String(i), m.label] as [string, string])]
+/** The keys of the campus tests (the old single one and the two of v1.84). */
+export const CAMPUS_KEYS = ['campus_level', 'campus_20_level', 'campus_30_level']
 
 /** Campus board ladder levels (v1.53); `campus_level` is the number. */
 export const CAMPUS_LEVELS = ['Not yet 1-2-3', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8', '1-6-9']
@@ -91,7 +116,7 @@ export interface TestDef {
  * is added kg (negative = assisted), scored against body weight: (weight + added) ÷ weight. The v1.31 keys the form no
  * longer asks (`LEGACY_TEST_KEYS`) are never written.
  */
-const ALL_TESTS: TestDef[] = [
+export const ALL_TESTS: TestDef[] = [
   {
     field: 'pullup1rm',
     key: 'pullup_1rm_added_kg',
@@ -132,6 +157,28 @@ const ALL_TESTS: TestDef[] = [
     label: 'Campus board',
     how: 'The furthest ladder you can finish. A ladder is the rungs you move your hands to, counted from the bottom: 1-5-8 means start on rung 1, reach to rung 5, then to rung 8. Pick the rung size you used.',
     options: [['', 'Not tested'], ...CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string])], // the page hides level 7 (`campusOptions`)
+  },
+  {
+    field: 'campus20',
+    key: 'campus_20_level',
+    area: 'power',
+    kind: 'count',
+    lo: 0,
+    hi: 11,
+    label: 'Campus board, 20 mm',
+    how: 'The furthest move you can finish on 20 mm rungs. A move is the rungs you reach to, counted from the bottom: 1-5-8 means start on rung 1, reach to rung 5, then to rung 8. Leave it empty if you have not tried.',
+    options: campusDropdown,
+  },
+  {
+    field: 'campus30',
+    key: 'campus_30_level',
+    area: 'power',
+    kind: 'count',
+    lo: 0,
+    hi: 11,
+    label: 'Campus board, 30 mm',
+    how: 'The furthest move you can finish on 30 mm rungs (bigger, easier rungs). A move is the rungs you reach to, counted from the bottom: 1-5-8 means start on rung 1, reach to rung 5, then to rung 8. Leave it empty if you have not tried.',
+    options: campusDropdown,
   },
   {
     field: 'fourByFour',
@@ -184,7 +231,7 @@ const ALL_TESTS: TestDef[] = [
     how: 'Tension Board, or any other board with benchmark problems (Decoy, a home board). Enter the V grade of the hardest one you can finish.',
   },
 ]
-export const TESTS: TestDef[] = ALL_TESTS.filter((t) => t.area !== 'tension' || TENSION_ON)
+export const TESTS: TestDef[] = ALL_TESTS.filter((t) => (t.area !== 'tension' || TENSION_ON) && (t.field === 'campus' ? !CAMPUS2_ON : t.field === 'campus20' || t.field === 'campus30' ? CAMPUS2_ON : true))
 /** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
 export const LEGACY_TEST_KEYS = ['bar_hang_s', 'lsit_s', 'finger_hang_s'] as const
 /** v1.32: sets the strength targets. null = not set. */

@@ -366,6 +366,8 @@ const STRENGTH_NAME: Record<string, string> = {
   lsit_s: 'L-sit',
   pullups_max: 'max pull-ups',
   campus_level: 'campus',
+  campus_20_level: 'campus (20 mm)',
+  campus_30_level: 'campus (30 mm)',
   four_by_four_grade: '4x4',
   repeaters_reps: 'repeaters',
   pullup_1rm_added_kg: '1RM pull-up',
@@ -381,7 +383,7 @@ export const addedPctFromRatio = (ratio: number): string => {
 
 /** A test's target in its own unit: "20 s", "10 in a row", "+20%" (added weight as % of body weight). */
 export function strengthTarget(test: string, target: number): string {
-  if (test === 'campus_level') return `campus level ${Math.round(target)}`
+  if (test === 'campus_level' || test === 'campus_20_level' || test === 'campus_30_level') return `campus level ${Math.round(target)}`
   if (test === 'four_by_four_grade') return `4x4 at V${Math.round(target)}`
   if (test === 'repeaters_reps') return `${Math.round(target)} reps`
   if (test.endsWith('_s')) return `${Math.round(target)} s`

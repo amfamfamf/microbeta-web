@@ -1,5 +1,5 @@
 import type { GradeEstimate, StrengthGrade } from './plan.ts'
-import { CAMPUS_LEVELS } from './profile.ts'
+import { CAMPUS_KEYS, CAMPUS_LEVELS } from './profile.ts'
 
 /**
  * Area ring progress: 0 at the floor of the current grade, 1 when the next grade is reached; full at the top grade.
@@ -15,7 +15,7 @@ export function bandProgress(s: StrengthGrade): number | null {
   if (s.next_grade === null) return 1
   const floor = typeof s.grade_floor === 'number' ? s.grade_floor : null
   const next = s.next_target
-  if (s.test === 'campus_level') {
+  if (CAMPUS_KEYS.includes(s.test)) {
     // A whole band is a step: empty until the next band when a floor is known, else value / level index.
     if (floor !== null) return 0
     const idx = typeof next === 'string' ? CAMPUS_LEVELS.indexOf(next.split(' or ')[0]) : typeof next === 'number' ? Math.round(next) : -1

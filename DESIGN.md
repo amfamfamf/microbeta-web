@@ -733,3 +733,9 @@ One set for ALL status (success, warning, error), in `src/styles/tokens.css`: da
 - **Second focus**: `grade_estimate.secondary_limiter` shows as a quiet "Also: <area>" line under the limiter in the estimate card; in "Why this plan fits you" it is its own section "Second focus" (smaller, muted heading) right under "Your limiters", which names only the primary.
 - **Week 8**: the retest card says "Test after two easy days, then enter your new numbers." (`retest.easy_days_before`). Week 8 may have fewer training days; rest days already render.
 - **Week 9**: `retest_data` shows a "Retest in" card: "New grade V7" when entered, else the prompt with a link to Edit strength data.
+
+## Campus redo (behind `CAMPUS2_ON`, 2026-12-22)
+- Under Power: two optional dropdowns, "Campus board, 20 mm" and "Campus board, 30 mm", each "Not tested" plus the 12 moves (`CAMPUS_MOVES` in `lib/profile.ts`: 1-2-3 feet on, 1-2-3 feet off, 1-2-3-4, 1-3-5, 1-3-5-7, 1-4-6, 1-4-7, 1-5-7, 1-5-8, 1-6-9, 1-6-10, 1-5-9). Stored as `strength_tests.campus_20_level` / `campus_30_level` (whole 0-11). No "Below the ladder" option, no "small rungs", no rung-size or Feet chips (feet is part of the first two moves). The power area scores the better of the two (backend).
+- How-to: a move is the rungs you reach to, counted from the bottom (1-5-8: start on rung 1, reach rung 5, then rung 8).
+- Caption: the backend's `next_label` ("Next grade: ..."); without it "ladder <move> on 20 mm rungs".
+- Off: the single campus field with the rung and Feet chips (v1.60/v1.81) stays; its old keys are kept until BE says the mapping is deployed.

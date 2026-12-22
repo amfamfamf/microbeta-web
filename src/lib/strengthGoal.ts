@@ -1,5 +1,9 @@
 import type { StrengthGrade } from './plan.ts'
-import { CAMPUS_LEVELS, type Units } from './profile.ts'
+import { CAMPUS_KEYS, CAMPUS_LEVELS, CAMPUS_MOVES, type Units } from './profile.ts'
+
+const isCampus = (test: string) => CAMPUS_KEYS.includes(test)
+/** The rung of a v1.84 campus row, from its key (20 / 30 mm); the old single test names it in `next_rung_mm`. */
+const rungOfKey = (test: string): number | null => (test === 'campus_20_level' ? 20 : test === 'campus_30_level' ? 30 : null)
 
 /**
  * "Hit X to get V8 strength": formatting only. The grades, bands and targets come from the backend (v1.55
@@ -51,8 +55,9 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
   if (s.next_grade === null || s.next_target == null) return { action: "You're at the top", result: 'of our benchmarks' }
   const result = `to get ${s.next_grade} strength`
   // v1.70: the campus target is the move text; name the rung and the feet when the backend does.
-  if (s.test === 'campus_level' && typeof s.next_target === 'string') {
-    return { action: `Reach ${campusTarget(s.next_target, s.next_rung_mm, s.next_feet)}`, result }
+  if (isCampus(s.test) && typeof s.next_label === 'string' && s.next_label) return { action: `Reach ${s.next_label}`, result } // v1.81/v1.84: the backend words it
+  if (isCampus(s.test) && typeof s.next_target === 'string') {
+    return { action: `Reach ${campusTarget(s.next_target, s.next_rung_mm ?? rungOfKey(s.test), s.next_feet)}`, result }
   }
   if (typeof s.next_target !== 'number') return null
   const need = s.next_target
@@ -64,6 +69,9 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
   switch (s.test) {
     case 'pullups_max':
       return { action: `Hit ${whole(need)} in a row`, result }
+    case 'campus_20_level':
+    case 'campus_30_level':
+      return { action: `Reach ${CAMPUS_MOVES[Math.round(need)]?.label ?? whole(need)}`, result }
     case 'campus_level':
       {
         const lvl = CAMPUS_LEVELS[Math.round(need)]
@@ -98,10 +106,10 @@ export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number 
   }
   const next = s.next_target
   if (next == null) return null
-  if (s.test === 'campus_level') {
+  if (isCampus(s.test)) {
     if (typeof s.next_label === 'string' && s.next_label) return out(s.next_label) // v1.81: the backend words it
-    const move = typeof next === 'string' ? next : (CAMPUS_LEVELS[Math.round(next)] ?? whole(next))
-    return out(campusTarget(move, s.next_rung_mm, s.next_feet))
+    const move = typeof next === 'string' ? next : ((s.test === 'campus_level' ? CAMPUS_LEVELS : CAMPUS_MOVES.map((m) => m.label))[Math.round(next)] ?? whole(next))
+    return out(campusTarget(String(move), s.next_rung_mm ?? rungOfKey(s.test), s.next_feet))
   }
   if (typeof next !== 'number') return null
   if (WEIGHTED.includes(s.test)) {
