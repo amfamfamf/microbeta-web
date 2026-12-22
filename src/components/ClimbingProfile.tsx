@@ -605,10 +605,12 @@ function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimat
               {gap && <span className="sr-only">, {gap.words}</span>}
             </span>
             <span className="area-bar-track" aria-hidden>
-              <span className={'area-bar-fill' + (a ? '' : ' untested') + (gap ? ' tone-' + gap.tone : '')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, areaProgress(a, strength), max) : 0) * 100))}%` }} />
-              {ticks.map((i) => (
-                <span key={i} className="area-bar-tick" style={{ left: `${(i / max) * 100}%` }} />
-              ))}
+              <span className="area-bar-inner">
+                <span className={'area-bar-fill' + (a ? '' : ' untested') + (gap ? ' tone-' + gap.tone : '')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, areaProgress(a, strength), max) : 0) * 1000) / 10)}%` }} />
+                {ticks.map((i) => (
+                  <span key={i} className="area-bar-tick" style={{ left: `${(i / max) * 100}%` }} />
+                ))}
+              </span>
             </span>
           </li>
           )

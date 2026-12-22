@@ -34,10 +34,10 @@ export function sharedMax(areas: { area?: string; max_grade?: string | null; tes
   return Math.max(3, given ?? DEFAULT_MAX_GRADE)
 }
 
-/** Where an area sits in grades: its grade plus its progress to the next grade ("below V3" sits between V1 and V2). */
+/** Where an area sits in grades: its grade plus its progress to the next grade ("below V3" counts as grade 2). */
 export function gradePosition(grade: string, progress: number | null): number | null {
   const p = Math.max(0, Math.min(1, progress ?? 0))
-  if (grade.startsWith('below')) return 1 + p
+  if (grade.startsWith('below')) return 2 + p
   const r = gradeRank(grade)
   return r === null ? null : Math.floor(r) + p
 }

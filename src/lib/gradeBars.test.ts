@@ -20,7 +20,7 @@ test('barFill: one section per grade, V1..VX', () => {
   assert.equal(barFill('V5', 0.5, 10), 0.55)
   assert.equal(barFill('V13', 0, 13), 1)
   assert.equal(barFill('V12', 0.5, 10), 1) // above the scale end: full
-  assert.equal(barFill('below V3', 0.5, 10), 0.15)
+  assert.equal(barFill('below V3', 0.5, 10), 0.25)
   assert.equal(barFill('??', 0, 10), 0)
   assert.equal(gradePosition('V10+', null), 10)
 })
@@ -60,4 +60,19 @@ test('gapTone: at or above the estimate = success, 1 below = warning, 2+ = dange
   assert.equal(gapTone('V10+', 'V10')?.tone, 'success')
   assert.equal(gapTone('V4', null), null)
   assert.equal(gapTone('??', 'V5'), null)
+})
+
+test('barFill on 13 sections: grade Vn fills exactly n sections plus progress of section n+1', () => {
+  const sections = (g: string, p: number) => barFill(g, p, 13) * 13
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`)
+  near(sections('V3', 0), 3)
+  near(sections('V3', 0.5), 3.5)
+  near(sections('V4', 0), 4)
+  near(sections('V4', 0.5), 4.5)
+  near(sections('V10', 0), 10)
+  near(sections('V10', 0.5), 10.5)
+  near(sections('V13+', 0), 13) // the top: full
+  near(sections('V13+', 0.5), 13)
+  near(sections('below V3', 0), 2) // "below V3" counts as grade 2
+  near(sections('below V3', 0.5), 2.5)
 })
