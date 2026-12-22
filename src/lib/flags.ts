@@ -65,9 +65,9 @@ export const SCORE_BODY_ON = true
 export const V182_ON = true
 
 /**
- * CAMPUS2_ON = false (2026-12-22; BE v1.84, not deployed): two campus fields under Power, "Campus board, 20 mm" and "Campus board,
- * 30 mm", each a dropdown of the 12 moves (feet on / off is part of the first two), saved as `strength_tests.campus_20_level` and
- * `campus_30_level` (whole 0-11). The rung-size and Feet chips and the old single campus field are gone while it is on. The power
+ * CAMPUS_V2_ON = false (2026-12-22; BE v1.84, not deployed): two campus fields under Power, "Campus board, 20 mm" and "Campus board,
+ * 30 mm", each a dropdown of the 11 moves (feet on / off is part of the first two), saved as `strength_tests.campus_20_level` and
+ * `campus_30_level` (whole 0-10). The rung-size and Feet chips and the old single campus field are gone while it is on. The power
  * area scores the better of the two (backend). Off = the single campus field with its chips (v1.60/v1.81).
  */
-export const CAMPUS2_ON = false
+export const CAMPUS_V2_ON = false

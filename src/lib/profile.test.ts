@@ -347,14 +347,16 @@ test('strength options mirror the backend (v1.81)', () => {
   assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Tension board', 0, 17]])
 })
 
-// v1.84 (CAMPUS2_ON, off until BE deploys): 12 moves, two fields under Power (mirrors the agreed list).
-test('v1.84 campus: 12 moves with the grades on 20 and 30 mm, two optional fields', () => {
+// v1.84 (CAMPUS_V2_ON, off until BE deploys): 11 moves, two fields under Power (the agreed list).
+test('v1.84 campus: 11 moves with the grades on 20 and 30 mm, two optional fields', () => {
   assert.deepEqual(CAMPUS_MOVES.map((m) => [m.label, m.v20, m.v30]), [
-    ['1-2-3, feet on', 'V2', 'V1'], ['1-2-3, feet off', 'V3', 'V2'], ['1-2-3-4', 'V4', 'V3'], ['1-3-5', 'V5', 'V4'], ['1-3-5-7', 'V6', 'V5'], ['1-4-6', 'V7', 'V6'],
-    ['1-4-7', 'V8', 'V7'], ['1-5-7', 'V9', 'V8'], ['1-5-8', 'V10', 'V9'], ['1-6-9', 'V11', 'V10'], ['1-6-10', 'V12', 'V11'], ['1-5-9', 'V13', 'V12'],
+    ['1-2-3, feet on', 'V3', 'V2'], ['1-2-3, feet off', 'V4', 'V3'], ['1-2-3-4', 'V5', 'V4'], ['1-3-5', 'V6', 'V5'], ['1-3-5-7', 'V7', 'V6'], ['1-4-7', 'V8', 'V7'],
+    ['1-5-7', 'V9', 'V8'], ['1-5-8', 'V10', 'V9'], ['1-6-9', 'V11', 'V10'], ['1-6-10', 'V12', 'V11'], ['1-5-9', 'V13', 'V12'],
   ])
   const two = ALL_TESTS.filter((x) => x.field === 'campus20' || x.field === 'campus30')
-  assert.deepEqual(two.map((x) => [x.key, x.label, x.area, x.lo, x.hi, x.options?.length]), [['campus_20_level', 'Campus board, 20 mm', 'power', 0, 11, 13], ['campus_30_level', 'Campus board, 30 mm', 'power', 0, 11, 13]])
+  assert.deepEqual(two.map((x) => [x.key, x.label, x.area, x.lo, x.hi, x.options?.length]), [['campus_20_level', 'Campus board, 20 mm', 'power', 0, 10, 12], ['campus_30_level', 'Campus board, 30 mm', 'power', 0, 10, 12]])
   assert.equal(two[0].options?.[0][1], 'Not tested') // optional
+  assert.equal(two[0].options?.[3][1], '1-2-3-4 · V5')
+  assert.equal(two[1].options?.[3][1], '1-2-3-4 · V4')
   assert.equal(two[0].options?.some(([, l]) => /below/i.test(l) || /small rungs/i.test(l)), false)
 })

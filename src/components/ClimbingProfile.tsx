@@ -10,7 +10,7 @@ import type { ScoreBody, StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
-import { CAMPUS2_ON, CAMPUS_FEET_ON, SCORE_BODY_ON, V182_ON } from '../lib/flags'
+import { CAMPUS_V2_ON, CAMPUS_FEET_ON, SCORE_BODY_ON, V182_ON } from '../lib/flags'
 import { gapTone, barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
 import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
@@ -645,8 +645,8 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
       )}
       {REPEATERS_EDGE_ON && t.field === 'repeaters' && <SizeChips label="Edge size" sizes={EDGES} value={form.repeatersEdge} onChange={onEdge} />}
       {EDGE_ON && t.field === 'hang1rm' && <SizeChips label="Edge size" sizes={EDGES} value={form.fingerEdge} onChange={onEdge} />}
-      {!CAMPUS2_ON && EDGE_ON && t.field === 'campus' && <SizeChips label="Rung size" sizes={RUNGS} value={form.campusRung} onChange={onRung} />}
-      {!CAMPUS2_ON && CAMPUS_FEET_ON && t.field === 'campus' && <FeetChips value={form.campusFeet} onChange={onFeet} />}
+      {!CAMPUS_V2_ON && EDGE_ON && t.field === 'campus' && <SizeChips label="Rung size" sizes={RUNGS} value={form.campusRung} onChange={onRung} />}
+      {!CAMPUS_V2_ON && CAMPUS_FEET_ON && t.field === 'campus' && <FeetChips value={form.campusFeet} onChange={onFeet} />}
       {t.options ? (
         <span className={'select-wrap' + (value ? '' : ' is-empty')}>
           <span className="select-text">{t.options.find(([v]) => v === value)?.[1] ?? ''}</span>
