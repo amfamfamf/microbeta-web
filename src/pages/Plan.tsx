@@ -315,7 +315,6 @@ export function Plan() {
           {retestWeek?.retest && (
             <RetestCard
               tests={retestWeek.retest.tests}
-              firstTest={retestWeek.retest.tests[0] ?? 'finger_1rm_added_kg'}
               before={retest?.before ?? plan.baseline?.strength_tests ?? null}
               after={retest?.after ?? null}
               gradeBefore={retest?.gradeBefore ?? plan.baseline?.grade_estimate?.grade ?? null}

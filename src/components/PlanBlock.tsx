@@ -86,8 +86,8 @@ export function BlockChart({ weeks, current, selected, onSelect }: { weeks: Plan
   )
 }
 
-/** The Profile page of the strength area that holds this test (back returns here). */
-const retestPath = (key: string) => `/account/${TESTS.find((t) => t.key === key)?.area ?? ''}`.replace(/\/$/, '')
+/** The retest opens the Edit strength data page (the same screen as the profile's "Edit strength data" button). */
+const RETEST_PATH = '/account/strength'
 /** The edge (max hang) or rung (campus) a stored test was done on, mm; undefined = the default. */
 const sizeOf = (key: string, tests: Record<string, number | string | null> | null | undefined): number | undefined => {
   const v = key === 'finger_1rm_added_kg' ? tests?.finger_edge_mm : key === 'campus_level' ? tests?.campus_rung_mm : undefined
@@ -95,10 +95,9 @@ const sizeOf = (key: string, tests: Record<string, number | string | null> | nul
 }
 const testLabel = (key: string) => TESTS.find((t) => t.key === key)?.label ?? key
 
-/** The retest week (week 8; read from `retest`): "Retest your strength" opens Profile → Strength; after saving, before vs after per test. */
+/** The retest week (week 8; read from `retest`): "Retest your strength" opens Edit strength data; after saving, before vs after per test. */
 export function RetestCard({
   tests,
-  firstTest,
   before,
   after,
   gradeBefore,
@@ -107,7 +106,6 @@ export function RetestCard({
   units,
 }: {
   tests: string[]
-  firstTest: string
   before: Record<string, number | string | null> | null
   after: Record<string, number | string | null> | null
   gradeBefore: string | null
@@ -124,7 +122,7 @@ export function RetestCard({
       {!done ? (
         <>
           <p>Do the retest session, then enter your new numbers. We will show how far you came.</p>
-          <Link className="btn wide" to={retestPath(firstTest)}>
+          <Link className="btn wide" to={RETEST_PATH}>
             Enter your new numbers
           </Link>
         </>
@@ -145,7 +143,7 @@ export function RetestCard({
               </li>
             ))}
           </ul>
-          <Link className="link-btn" to={retestPath(firstTest)}>
+          <Link className="link-btn" to={RETEST_PATH}>
             Edit your numbers
           </Link>
         </>
