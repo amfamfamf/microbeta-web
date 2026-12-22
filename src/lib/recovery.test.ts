@@ -23,7 +23,7 @@ import {
   phaseLength,
   healLabel,
   healProgress,
-  healStep,
+  healTone,
   toggleCheck,
   viewOf,
   type Injury,
@@ -137,7 +137,6 @@ test('heal progress: finished phases over all phases (no ticks); healed = 1', ()
   // The last phase, not healed, never fills the bar: (n-1)/n, and every tick on it is ignored.
   assert.ok(healProgress(cur, { ...four, phase_index: 3, checks_done: [[], [], [], [0, 1]] })! < 1)
   assert.equal(healProgress(cur, { ...four, phase_index: 3, checks_done: [[], [], [], [0, 1]] }), 0.75)
-  assert.equal(healStep(cur, { ...four, phase_index: 3 }), 3) // the nearly-healed green, not the healed one
   assert.equal(healProgress(cur, { ...four, phase_index: 4 }), 1)
   assert.equal(healProgress({ status: 'past' }, four), 1)
   assert.equal(healProgress(cur, undefined), null)
@@ -147,9 +146,6 @@ test('heal progress: finished phases over all phases (no ticks); healed = 1', ()
 test('heal step and label: colour by phase, healed last; the label says percent and phase', () => {
   const four = { ...row(0, [[]]), plan: { ...row(0, [[]]).plan, phases: [phase('a', 2), phase('b', 2), phase('c', 2), phase('d', 2)] } } as RecoveryPlanRow
   const cur = { status: 'current' as const, title: 'Right ankle' }
-  assert.deepEqual([0, 1, 2, 3].map((i) => healStep(cur, { ...four, phase_index: i })), [0, 1, 2, 3])
-  assert.equal(healStep(cur, { ...four, phase_index: 4 }), 4)
-  assert.equal(healStep({ status: 'past' }, four), 4)
   assert.equal(healLabel(cur, { ...four, phase_index: 2 }), 'Right ankle, 50% healed, phase 3 of 4')
   assert.equal(healLabel({ status: 'past', title: 'Right ankle' }, four), 'Right ankle, healed')
   assert.equal(healLabel(cur, undefined), 'Right ankle')
@@ -255,4 +251,17 @@ test('phaseLength: min_weeks / max_weeks (v1.80) win; the weeks text is the fall
   r.plan.phases[0] = { ...r.plan.phases[0], min_weeks: 2, max_weeks: 5 }
   assert.equal(steps(r)[0].weeks, '2-5 weeks')
   assert.equal(steps(r)[1].weeks, '2 weeks') // no range on this phase: from "Weeks 1–2"
+})
+
+test('healTone: phase 1 danger, last two success, between warning; short plans; healed', () => {
+  const plan = (n: number, i: number) => ({ plan: { phases: Array.from({ length: n }, () => ({})) }, phase_index: i, red_flag: false }) as never
+  const cur = { status: 'current' } as never
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => healTone(cur, plan(5, i))?.tone), ['danger', 'warning', 'warning', 'success', 'success'])
+  assert.deepEqual([0, 1].map((i) => healTone(cur, plan(2, i))?.tone), ['danger', 'success'])
+  assert.deepEqual([0, 1, 2].map((i) => healTone(cur, plan(3, i))?.tone), ['danger', 'success', 'success'])
+  assert.equal(healTone(cur, plan(1, 0))?.tone, 'danger')
+  assert.equal(healTone(cur, plan(5, 5))?.words, 'healed')
+  assert.equal(healTone({ status: 'past' } as never, undefined)?.tone, 'success')
+  assert.equal(healTone(cur, undefined), null)
+  assert.equal(healTone(cur, plan(5, 3))?.words, 'phase 4 of 5')
 })

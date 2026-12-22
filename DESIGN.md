@@ -1632,3 +1632,8 @@ Greys, white and black carry the layout; one hue (glacier blue) carries action a
 - **Tension area**: `moon_board_v`, `kilter_board_v`, `board_other_v` (V grade 0-17), behind `TENSION_ON` (false until BE v1.81 is deployed).
 - **Campus feet**: Feet off / Feet on chips (`campus_feet`, behind `CAMPUS_FEET_ON`); level 7 is hidden (it grades like level 6); the caption uses the backend's `next_label`.
 - Bar scale end X = `grade_estimate.scale_max_grade` when sent.
+
+## Status colours (2026-12-21)
+One set for ALL status (success, warning, error), in `src/styles/tokens.css`: dark `--success #5FD38D`, `--warning #F2B04A`, `--danger #F26D6D` (on `--surface #141416`); light keeps the AA-safe `#2E7D32`, `#8A5A00`, `#A4161A`. `--success-bg`, `--warning-bg`, `--danger-bg` are 14% tints for a track or a banner. Rules: only for status, never decoration; never the only cue (always a text label, plus sr-only status text); info stays neutral / accent (Glacier), not a status colour; a lower week's percent stays `--delta-down` grey, never red.
+- **Grade bars** (Profile): fill colour by the gap between the area grade and the estimated boulder grade: at or above = success ("on target"), 1 below = warning, 2 or more below = danger ("below V3" counts as grade 2). No estimated grade = accent. Rings stay accent (progress = accent).
+- **Injury chips** (Recovery): the healing bar colour by phase p of n: p = 1 danger; the last two phases success; between = warning; n <= 2: first danger, last success; healed = success. Screen readers get "phase p of n" / "healed".

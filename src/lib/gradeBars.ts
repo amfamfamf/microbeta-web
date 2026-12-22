@@ -47,3 +47,25 @@ export function sortByGrade<T>(items: T[], gradeOf: (t: T) => string | null | un
   }
   return items.map((t, i) => ({ t, i, k: key(t) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.t)
 }
+
+export type Tone = 'success' | 'warning' | 'danger'
+/** A grade as a whole number for comparing ("below V3" counts as 2, "V10+" as 10); null when unreadable. */
+const whole = (g: string | null | undefined): number | null => {
+  if (!g) return null
+  if (g.startsWith('below')) return 2
+  const r = gradeRank(g)
+  return r === null ? null : Math.floor(r)
+}
+/**
+ * Status colour of an area bar by its gap to the estimated boulder grade: at or above = success, one below = warning, two or
+ * more below = danger. null (the accent) when either grade is unknown. `words` is the screen-reader text.
+ */
+export function gapTone(areaGrade: string | null | undefined, overall: string | null | undefined): { tone: Tone; words: string } | null {
+  const a = whole(areaGrade)
+  const o = whole(overall)
+  if (a === null || o === null) return null
+  const gap = o - a
+  if (gap <= 0) return { tone: 'success', words: 'on target' }
+  if (gap === 1) return { tone: 'warning', words: '1 grade below' }
+  return { tone: 'danger', words: '2 or more grades below' }
+}

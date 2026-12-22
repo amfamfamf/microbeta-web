@@ -351,11 +351,21 @@ export function healProgress(injury: Pick<Injury, 'status'>, plan: RecoveryPlanR
   return plan.phase_index / n
 }
 
-/** The colour step of the bar: 0..3 = the phase the injury is in now (spread over the phases), 4 = healed. CSS: `--heal-0..3`, `--success`. */
-export function healStep(injury: Pick<Injury, 'status'>, plan: RecoveryPlanRow | undefined): number {
-  if (injury.status === 'past' || (plan && plan.phase_index >= plan.plan.phases.length && plan.plan.phases.length > 0)) return 4
-  const n = plan?.plan.phases.length ?? 0
-  return n === 0 ? 0 : Math.min(3, Math.floor(((plan?.phase_index ?? 0) * 4) / n))
+/**
+ * The status colour of the healing bar and its words. Phase p of n: p = 1 is danger; the last two phases are success; any
+ * phase between is warning (with 2 phases or fewer: the first is danger, the last success). Healed (status `past`, or every
+ * phase done) is success. null = no plan, so no bar.
+ */
+export function healTone(injury: Pick<Injury, 'status'>, plan: RecoveryPlanRow | undefined): { tone: 'success' | 'warning' | 'danger'; words: string } | null {
+  if (injury.status === 'past') return { tone: 'success', words: 'healed' }
+  if (!plan || plan.red_flag || plan.plan.phases.length === 0) return null
+  const n = plan.plan.phases.length
+  if (plan.phase_index >= n) return { tone: 'success', words: 'healed' }
+  const p = plan.phase_index + 1
+  const words = `phase ${p} of ${n}`
+  if (p === 1) return { tone: 'danger', words }
+  if (n <= 2 || p >= n - 1) return { tone: 'success', words }
+  return { tone: 'warning', words }
 }
 
 /** "Right ankle, 75% healed, phase 3 of 4" (healed: "Right ankle, healed"); just the title without a plan. */

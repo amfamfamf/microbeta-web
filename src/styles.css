@@ -2052,6 +2052,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .heal-tab { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; min-width: 56px; }
 .heal-name { font: 500 14px/16px var(--font-ui); }
 .heal-track { display: block; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.heal-fill.tone-success { background: var(--success); }
+.heal-fill.tone-warning { background: var(--warning); }
+.heal-fill.tone-danger { background: var(--danger); }
 .heal-fill { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 380ms var(--ease-spring); } /* progress = accent on a --border track; selected = ink (they never share a colour) */
 
 /* Strength tests (v1.60): edge / rung size chips, and the +/− sign toggle for assisted weights (a number pad has no minus key). */
@@ -2210,6 +2213,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .area-bar-scale { display: flex; justify-content: space-between; margin: 0 0 4px; }
 .area-bar-track { position: relative; display: block; height: 12px; border-radius: var(--r-pill); background: transparent; box-shadow: inset 0 0 0 1.5px var(--edge); padding: 2px; box-sizing: border-box; overflow: hidden; }
 .area-bar-fill { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+.area-bar-fill.tone-success { background: var(--success); }
+.area-bar-fill.tone-warning { background: var(--warning); }
+.area-bar-fill.tone-danger { background: var(--danger); }
 .area-bar-tick { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px; background: var(--bg); opacity: 0.9; pointer-events: none; }
 .area-bar-fill.untested { background: var(--text-muted); opacity: 0.5; } /* no result yet: gray stub at the start */
 .area-edit-cta { align-self: stretch; min-height: 44px; margin-top: 8px; text-decoration: none; text-align: center; }

@@ -11,7 +11,7 @@ import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
 import { CAMPUS_FEET_ON, SCORE_BODY_ON } from '../lib/flags'
-import { barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
+import { gapTone, barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
 import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
 import { EDGE_ON, EQUIPMENT_ON, REPEATERS_EDGE_ON, TRAIN_DAYS_ON } from '../lib/flags'
@@ -603,21 +603,25 @@ function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimat
         <span>V1 to V{max}</span>
       </p>
       <ul className="area-bar-list">
-        {rows.map(({ area, a }) => (
+        {rows.map(({ area, a }) => {
+          const gap = a ? gapTone(a.grade, estimate?.grade) : null
+          return (
           <li key={area} className="area-bar-row">
             <span className="area-bar-top">
               <span className="area-bar-label">{BAR_LABEL[area]}</span>
               {limiterArea === area && <span className="missing-tag">Your limiter</span>}
               <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : (enteredText?.(area) ?? '')}</span>
+              {gap && <span className="sr-only">, {gap.words}</span>}
             </span>
             <span className="area-bar-track" aria-hidden>
-              <span className={'area-bar-fill' + (a ? '' : ' untested')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, areaProgress(a, strength), max) : 0) * 100))}%` }} />
+              <span className={'area-bar-fill' + (a ? '' : ' untested') + (gap ? ' tone-' + gap.tone : '')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, areaProgress(a, strength), max) : 0) * 100))}%` }} />
               {ticks.map((i) => (
                 <span key={i} className="area-bar-tick" style={{ left: `${(i / (max - 1)) * 100}%` }} />
               ))}
             </span>
           </li>
-        ))}
+          )
+        })}
       </ul>
     </>
   )

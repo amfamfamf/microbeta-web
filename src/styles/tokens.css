@@ -29,6 +29,10 @@
   --warning: #8A5A00;
   --scrim: rgb(6 19 28 / 0.6);  /* behind modals */
   --danger: #A4161A;      /* errors only, always with an icon */
+  /* STATUS colours (success, warning, error): one set for all status, never decoration, never the only cue (keep a text label and sr-only text). Info is not a status: it stays neutral / accent. The -bg variants are 14% tints for a track or a banner. Dark: #5FD38D #F2B04A #F26D6D on --surface. */
+  --success-bg: color-mix(in srgb, var(--success) 14%, transparent);
+  --warning-bg: color-mix(in srgb, var(--warning) 14%, transparent);
+  --danger-bg: color-mix(in srgb, var(--danger) 14%, transparent);
   --cog: #8EE3FF;         /* the sensei art and the video overlay only */
   --glass-mix: 42%;       /* how much --surface the glass carries (more in dark, for contrast over bright bars) */
   --frost: rgba(255, 255, 255, 0.72);
@@ -66,7 +70,7 @@
   --vc-btn-press: rgb(6 19 28 / 0.78);
   --vc-rail: rgb(255 255 255 / 0.4);
   --vc-focus: #8EE3FF;                  /* focus ring on the video (Ice 300 reads on dark video) */
-  --vc-alert: #E0A526;                  /* dot on Details when the clip has a safety note (amber, reads on dark video) */
+  --vc-alert: #F2B04A;                  /* dot on Details when the clip has a safety note (amber, reads on dark video) */
   --vc-scrim: linear-gradient(to top, rgb(6 19 28 / 0.8), rgb(6 19 28 / 0.5) 65%, rgb(6 19 28 / 0));
   --vc-scrim-top: linear-gradient(to bottom, rgb(6 19 28 / 0.35), rgb(6 19 28 / 0));  /* light, under the corner icons */
   --vc-hint-scrim: rgb(6 19 28 / 0.55);  /* homepage first-visit swipe hint over the video */
@@ -139,10 +143,10 @@
     --accent-press: #5FD3F7;
     --delta-down: #B4BCC4;
     --c1: #8EE3FF; --c2: #5BB9D8; --c3: #3A8DAD; --c4: #28617A; --c5: #8A8A90; --c6: #55555B;
-    --success-strong: #4CAF50;
-    --success: #4CAF50;
-    --warning: #E0A526;
-    --danger: #FF8A80;
+    --success-strong: #5FD38D;
+    --success: #5FD38D;
+    --warning: #F2B04A;
+    --danger: #F26D6D;
     --glass-mix: 70%;
     --frost: rgba(20, 20, 22, 0.72);
     --frost-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -169,10 +173,10 @@
   --accent-press: #5FD3F7;
   --delta-down: #B4BCC4;
   --c1: #8EE3FF; --c2: #5BB9D8; --c3: #3A8DAD; --c4: #28617A; --c5: #8A8A90; --c6: #55555B;
-  --success-strong: #4CAF50;
-  --success: #4CAF50;
-  --warning: #E0A526;
-  --danger: #FF8A80;
+  --success-strong: #5FD38D;
+  --success: #5FD38D;
+  --warning: #F2B04A;
+  --danger: #F26D6D;
   --glass-mix: 70%;
   --frost: rgba(20, 20, 22, 0.72);
   --frost-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);

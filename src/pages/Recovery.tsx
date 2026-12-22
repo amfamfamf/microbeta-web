@@ -32,7 +32,7 @@ import {
   STATUSES,
   stepLabel,
   healLabel,
-  healProgress,
+  healProgress, healTone,
   steps,
   TEXT_MAX,
   TITLE_MAX,
@@ -1098,12 +1098,16 @@ function PhaseActions({ plan, index, onMove, onHeal }: { plan: RecoveryPlanRow; 
 /** A tab's content: the injury's name over a small healing bar (width = how healed, one colour; no number). */
 function HealBar({ injury, plan }: { injury: Injury; plan: RecoveryPlanRow | undefined }) {
   const p = healProgress(injury, plan)
+  const tone = healTone(injury, plan)
   return (
     <span className="heal-tab">
-      <span className="heal-name">{injury.title}</span>
+      <span className="heal-name">
+        {injury.title}
+        {tone && <span className="sr-only">, {tone.words}</span>}
+      </span>
       {p !== null && (
         <span className="heal-track" aria-hidden>
-          <span className="heal-fill" style={{ width: `${Math.max(4, Math.round(p * 100))}%` }} />
+          <span className={'heal-fill' + (tone ? ' tone-' + tone.tone : '')} style={{ width: `${Math.max(4, Math.round(p * 100))}%` }} />
         </span>
       )}
     </span>

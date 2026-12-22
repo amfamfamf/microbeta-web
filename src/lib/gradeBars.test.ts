@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { barFill, gradeNumber, gradePosition, sharedMax, sortByGrade } from './gradeBars.ts'
+import { gapTone, barFill, gradeNumber, gradePosition, sharedMax, sortByGrade } from './gradeBars.ts'
 
 test('sharedMax is the smallest top grade, default V10, at least V3', () => {
   assert.equal(sharedMax([{ max_grade: 'V13+' }, { max_grade: 'V11+' }, { max_grade: 'V10+' }]), 10)
@@ -31,4 +31,16 @@ test('sortByGrade: lowest first, unrated last, stable', () => {
 test('sharedMax prefers the backend scale_max_grade', () => {
   assert.equal(sharedMax([{ max_grade: 'V13+' }], 'V11+'), 11)
   assert.equal(sharedMax([{ max_grade: 'V13+' }], null), 13)
+})
+
+test('gapTone: at or above the estimate = success, 1 below = warning, 2+ = danger, unknown = null', () => {
+  assert.equal(gapTone('V6', 'V5')?.tone, 'success')
+  assert.equal(gapTone('V5', 'V5')?.words, 'on target')
+  assert.equal(gapTone('V4', 'V5')?.tone, 'warning')
+  assert.equal(gapTone('V3', 'V5')?.tone, 'danger')
+  assert.equal(gapTone('below V3', 'V3')?.tone, 'warning') // below V3 counts as 2
+  assert.equal(gapTone('below V3', 'V5')?.tone, 'danger')
+  assert.equal(gapTone('V10+', 'V10')?.tone, 'success')
+  assert.equal(gapTone('V4', null), null)
+  assert.equal(gapTone('??', 'V5'), null)
 })
