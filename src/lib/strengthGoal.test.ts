@@ -120,3 +120,9 @@ test('v1.84 campus rows: next_label first, else the move on the rung of the key'
   assert.deepEqual(goalFor({ ...c, next_label: '1-3-5-7 on 30 mm rungs' }, null, 'metric'), { action: 'Reach 1-3-5-7 on 30 mm rungs', result: 'to get V5 strength' })
   assert.equal(nextGradeCaption({ ...c, test: 'campus_20_level', next_target: 4 }, null, 'metric'), 'Next grade: ladder 1-3-5-7 on 20 mm rungs')
 })
+
+test('campus next_label from BE may start with "Next grade:" (no double prefix)', () => {
+  const c = { test: 'campus_20_level', value: 3, grade: 'V6', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V7', next_target: '1-3-5-7', next_label: 'Next grade: 1-3-5-7 on 20 mm' }
+  assert.equal(nextGradeCaption(c, null, 'metric'), 'Next grade: 1-3-5-7 on 20 mm')
+  assert.equal(goalFor(c, null, 'metric')?.action, 'Reach 1-3-5-7 on 20 mm')
+})

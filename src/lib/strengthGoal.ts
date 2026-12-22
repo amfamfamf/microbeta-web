@@ -1,6 +1,8 @@
 import type { StrengthGrade } from './plan.ts'
 import { CAMPUS_KEYS, CAMPUS_LEVELS, CAMPUS_MOVES, type Units } from './profile.ts'
 
+/** BE's `next_label` may already start with "Next grade: " (v1.84): the caption adds its own. */
+const labelText = (l: string) => l.replace(/^\s*next grade:\s*/i, '')
 const isCampus = (test: string) => CAMPUS_KEYS.includes(test)
 /** The rung of a v1.84 campus row, from its key (20 / 30 mm); the old single test names it in `next_rung_mm`. */
 const rungOfKey = (test: string): number | null => (test === 'campus_20_level' ? 20 : test === 'campus_30_level' ? 30 : null)
@@ -55,7 +57,7 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
   if (s.next_grade === null || s.next_target == null) return { action: "You're at the max grade", result: 'of our benchmarks' }
   const result = `to get ${s.next_grade} strength`
   // v1.70: the campus target is the move text; name the rung and the feet when the backend does.
-  if (isCampus(s.test) && typeof s.next_label === 'string' && s.next_label) return { action: `Reach ${s.next_label}`, result } // v1.81/v1.84: the backend words it
+  if (isCampus(s.test) && typeof s.next_label === 'string' && s.next_label) return { action: `Reach ${labelText(s.next_label)}`, result } // v1.81/v1.84: the backend words it
   if (isCampus(s.test) && typeof s.next_target === 'string') {
     return { action: `Reach ${campusTarget(s.next_target, s.next_rung_mm ?? rungOfKey(s.test), s.next_feet)}`, result }
   }
@@ -107,7 +109,7 @@ export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number 
   const next = s.next_target
   if (next == null) return null
   if (isCampus(s.test)) {
-    if (typeof s.next_label === 'string' && s.next_label) return out(s.next_label) // v1.81: the backend words it
+    if (typeof s.next_label === 'string' && s.next_label) return out(labelText(s.next_label)) // v1.81: the backend words it
     const move = typeof next === 'string' ? next : ((s.test === 'campus_level' ? CAMPUS_LEVELS : CAMPUS_MOVES.map((m) => m.label))[Math.round(next)] ?? whole(next))
     return out(campusTarget(String(move), s.next_rung_mm ?? rungOfKey(s.test), s.next_feet))
   }

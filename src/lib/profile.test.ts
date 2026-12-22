@@ -360,3 +360,10 @@ test('v1.84 campus: 11 moves with the grades on 20 and 30 mm, two optional field
   assert.equal(two[1].options?.[3][1], '1-2-3-4 · V4')
   assert.equal(two[0].options?.some(([, l]) => /below/i.test(l) || /small rungs/i.test(l)), false)
 })
+
+// With CAMPUS_V2_ON off (as in tests) the old keys are left alone; the clearing rule is checked on the flag-on path in the app.
+test('toRow keeps the old campus key while CAMPUS_V2_ON is off', () => {
+  const f = { ...emptyForm('metric'), tests: { ...emptyForm().tests, campus: '3' } }
+  const r = toRow(f, undefined, { campus_level: 3 }).row
+  assert.equal(r?.strength_tests?.campus_level, 3)
+})

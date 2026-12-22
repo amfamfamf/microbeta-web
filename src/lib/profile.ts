@@ -472,6 +472,12 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   if (tests.campus_level != null && f.campusRung !== 20) tests.campus_rung_mm = f.campusRung
   if (tests.repeaters_reps != null && f.repeatersEdge !== 20) tests.repeaters_edge_mm = f.repeatersEdge
   if (CAMPUS_FEET_ON && tests.campus_level != null && f.campusFeet) tests.campus_feet = 1
+  // v1.84: with the two new campus fields, clear the old single campus values once (BE keeps mapping a stored old key until the new one is set).
+  if (CAMPUS_V2_ON && prev) {
+    if (prev.campus_level != null) tests.campus_level = null
+    if (prev.campus_rung_mm != null) tests.campus_rung_mm = null
+    if (prev.campus_feet != null) tests.campus_feet = null
+  }
   const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20) || (tests.campus_feet ?? 0) !== (prev?.campus_feet ?? 0)
   const hasAny = Object.keys(tests).length > 0
   if (hasAny) tests.tested_at = changed || !prev?.tested_at ? today : prev.tested_at
