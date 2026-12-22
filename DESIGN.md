@@ -474,39 +474,8 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   uncomfortable · Learn, don't just top · Dislike a style? Work at it · Expect it to feel hard. Choosing climbs and
   training: Pick climbs that look hard for you, not by the grade · Mix it up · Train what holds you back.
 
-### Homepage (the demo), demo clips and the waitlist
-**Waitlist OFF (2026-12-17, `WAITLIST_ON = false` in `src/lib/flags.ts`).** Everyone can sign in with Google and use the app. With
-the flag off: no "Join waitlist" anywhere (`JoinWaitlistButton` renders nothing), no "Already invited? Log in" (`LoginLink`),
-/waitlisted redirects (signed in: /jobs, else /), and every signed-in user counts as invited (`inviteFor` in
-`lib/inviteGate.ts`; the `invites` table is never read). The one sign-up call to action is "Continue with Google"
-(`StartButton`: the filled button on the feed's last item and the plan card); the top bar shows a filled "Log in"; /login says
-"Use your Google account." with "Continue with Google". Nothing was deleted: set the flag to true and the rest of this
-section applies again. The backend gate (`is_invited`) must match the flag. The text below describes the flag-on state.
-
-Two doors: "Log in" (invited climbers, Google sign-in) and "Join waitlist" (everyone else: an email + phone sheet,
-no sign-in).
-- The homepage is the demo, already open, as a TikTok-style feed (`DemoFeed`); a new visitor never has to leave
-  it. The page never scrolls (`.app.feed-app`, 100svh, `overscroll-behavior: none`, no layout shift when a phone's
-  browser bars collapse): the app bar (logo, then `.topbar-auth`: compact "Log in" (`.btn.ghost.small`) and "Join waitlist"
-  (`.btn.small`, the only filled button)), the eyebrow, title and subhead stay put on every clip (see "Night ice"
-  below). Below them, `.feed` is a fixed frame (the rest of the screen, `touch-action: none`) with
-  the clips stacked vertically inside it. A vertical drag moves the current clip with the finger; on release it
-  slides out and the next one slides in from below (transform, 280 ms `--ease-standard`) when the drag went 20% of
-  the frame or was a flick (≥ 0.5 px/ms), else it snaps back. Down does the reverse. Past the first and last slot
-  the drag follows the finger at 30% (rubber band). Wheel/trackpad: one clip per gesture (`lib/wheelGate.ts`: later wheel
-  events are ignored until they pause for 220 ms, or until a new flick starts inside the last one's inertia tail:
-  deltas jump to 1.5× the recent ones, or reverse, at least 300 ms after the move; 2026-12-01); ↑/↓ and PageUp/PageDown: one clip. No wrap. The overlay, tip, chips and
-  scrubber belong to their clip and move with it. The direction locks in the first 10 px: sideways = tips.
-- Intro (2026-12-01; 2026-12-08: all timings 1.2x faster, `HomeIntro`, `lib/homeIntro.ts`): on every load of the homepage (refresh included), the feed
-  frame first shows ONE continuous scene on the page background, centred (78% of the frame, max 440 px):
-  `SenseiIntro` (in `SenseiFall.tsx`), the fall's own drawing with three extra rows of holds below. One sensei, one
-  wall, one size, one camera, no cut: 0–1.67 s he climbs two slow moves (lead hand reaches, body pulls up 40 px, other hand,
-  then feet; right, then left), 1.67–2.5 s the right hand slips ("!"), he swings off and lands on the pad with a squash
-  and a small bounce (the fall timeline t 1.1 to 2.52, a bit faster). Then the layer fades out slowly (750 ms, ease-in-out) onto the first
-  clip, which loaded underneath (poster, no blank frame). It covers the frame only (same box, no shift); the header,
-  Log in and Join waitlist stay usable. A tap, click, wheel or key skips it at once and does not also move the feed.
-  Not shown with reduced motion or on a `?clip=` deep link. A wall-clock backstop (2.75 s) ends it if animation
-  frames are throttled.
+### Homepage demo feed, intro and waitlist (removed 2026-12-21)
+The TikTok-style demo feed (`DemoFeed`, `FeedEnd`, `HomeIntro`, `lib/feedSlots`, `SwipeHint`, `TargetPicker`), the `#/demo`, `#/demo/tap` and `#/demo/:clip` pages, the plan card, the waitlist (`WAITLIST_ON`, `/waitlisted`, the invite gate) and the `/guide`, `/upload`, `/profile` redirects were removed. The signed-out home is the phone-screenshot carousel (see "Homepage rewrite"). `public/demo/clips` stays: the landing hero uses it.
 
 v1.64 (same day): the backend adds the same fields under new names. `kind` (= `week_type`) and `week_in_cycle` (= `week_index`) on each week; `cycle_length` (= `cycle_weeks`) and `cycle_number` on the block. The web reads the new name first and falls back to the v1.63 name, then to `phase` / 8 weeks (`weekKind`, `blockLength`). `cycle_number` is typed but not shown. After week 9 the backend starts the next cycle on rebuild, so a "block is done" card only appears for a stale plan.
 

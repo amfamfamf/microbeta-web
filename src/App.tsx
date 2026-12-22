@@ -6,9 +6,6 @@ import { Recovery } from './pages/Recovery'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Layout, RequireInvite } from './components/Layout'
 import { AuthProvider } from './lib/auth'
-import { Demo } from './pages/Demo'
-import { DemoClipPage } from './pages/DemoClip'
-import { DemoTap } from './pages/DemoTap'
 import { Jobs } from './pages/Jobs'
 import { Landing } from './pages/Landing'
 import { Login, Waitlisted } from './pages/Login'
@@ -38,9 +35,6 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/waitlisted" element={<Waitlisted />} />
-            <Route path="/demo" element={<Demo />} />
-            <Route path="/demo/tap" element={<DemoTap />} />
-            <Route path="/demo/:clip" element={<DemoClipPage />} />
             <Route path="/s/:token" element={<SharePage />} />
             {/* One flow for every upload (2026-11-30): the single /upload is gone; old links land on the group flow. */}
             <Route path="/guide" element={<Navigate to="/groups/new" replace />} />

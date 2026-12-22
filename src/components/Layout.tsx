@@ -95,8 +95,7 @@ export function NotConfigured() {
     <div className="banner warn">
       <p>
         This copy of the site is not connected to a backend yet (missing <code>VITE_SUPABASE_URL</code>,{' '}
-        <code>VITE_SUPABASE_ANON_KEY</code> or <code>VITE_API_URL</code>). You can still try the{' '}
-        <Link to="/demo">demo result</Link>.
+        <code>VITE_SUPABASE_ANON_KEY</code> or <code>VITE_API_URL</code>).
       </p>
     </div>
   )
