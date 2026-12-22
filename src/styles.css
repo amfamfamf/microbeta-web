@@ -2400,3 +2400,6 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 
 .plan-why-label.second { font-weight: 500; color: var(--text-muted); font-size: 14px; }
 .grade-est-text .also { display: block; }
+
+.plan-ignore { display: flex; flex-direction: column; gap: 4px; }
+.plan-ignore .muted { margin: 0; }

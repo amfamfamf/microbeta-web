@@ -71,3 +71,9 @@ export const V182_ON = true
  * area scores the better of the two (backend). Off = the single campus field with its chips (v1.60/v1.81).
  */
 export const CAMPUS_V2_ON = true
+
+/**
+ * IGNORE_ATTEMPTS_ON = false until BE v1.87 is deployed (MAIN says when): the "Ignore recent attempts" switch on the plan page
+ * (`profiles.ignore_recent_attempts`, default true; missing = true). Off = hidden: a column that does not exist fails.
+ */
+export const IGNORE_ATTEMPTS_ON = false

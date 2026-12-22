@@ -1,4 +1,6 @@
-import { USER_INPUT_ON, V182_ON } from '../lib/flags'
+import { IGNORE_ATTEMPTS_ON, USER_INPUT_ON, V182_ON } from '../lib/flags'
+import { IgnoreAttempts } from '../components/IgnoreAttempts'
+import { REBUILD_WAIT_MS, waitingForRebuild } from '../lib/ignoreAttempts'
 import { PlanNote } from '../components/PlanNote'
 import { PlanSkeleton } from '../components/Skeleton'
 import { sentenceCase as sc } from '../lib/sentence'
@@ -49,6 +51,13 @@ export function Plan() {
   const viewed = useRef<string | null>(null)
   const [drills, setDrills] = useState<Map<string, Drill>>(new Map())
   const [healed, setHealed] = useState(false)
+  // After "Ignore recent attempts" saves, the server rebuilds the plan in about 5 s: show the skeleton until the new plan row arrives (or 20 s).
+  const [rebuildFrom, setRebuildFrom] = useState<string | null>(null)
+  useEffect(() => {
+    if (rebuildFrom === null) return
+    const t = setTimeout(() => setRebuildFrom(null), REBUILD_WAIT_MS)
+    return () => clearTimeout(t)
+  }, [rebuildFrom])
   const tabsRef = useRef<HTMLDivElement>(null)
   /** After the switch flips (and the new sessions are drawn), bring the tab bar to the top, below the sticky header. Focus stays on the switch. */
   const flipped = useRef(false)
@@ -164,6 +173,15 @@ export function Plan() {
         </div>
         </div>
       </div>
+    )
+
+  const ignoreSwitch = IGNORE_ATTEMPTS_ON ? <IgnoreAttempts uid={uid} onSaved={() => setRebuildFrom(row.id)} /> : null
+  if (waitingForRebuild(rebuildFrom, row.id))
+    return (
+      <>
+        <PlanSkeleton />
+        {ignoreSwitch && <div className="plan-heal">{ignoreSwitch}</div>}
+      </>
     )
 
   const plan = planView(row.plan, healed)
@@ -394,10 +412,11 @@ export function Plan() {
         </section>
       )}
 
-      {(healSwitch || healNote) && (
+      {(healSwitch || healNote || ignoreSwitch) && (
         <div className="plan-heal">
           {healSwitch}
           {healNote}
+          {ignoreSwitch}
         </div>
       )}
 
