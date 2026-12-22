@@ -58,8 +58,8 @@ export const USER_INPUT_ON = true
 export const SCORE_BODY_ON = true
 
 /**
- * V182_ON = false (2026-12-21; BE v1.82 committed, not deployed): the secondary limiter ("Second focus" in Why this plan fits you,
+ * V182_ON = true (2026-12-21; BE v1.82 deployed): the secondary limiter ("Second focus" in Why this plan fits you,
  * "Also: ..." in the estimate card), the week 8 "after two easy days" wording, and the week 9 "Retest in" line (`retest_data`).
  * Off = none of them show (the fields are ignored).
  */
-export const V182_ON = false
+export const V182_ON = true
