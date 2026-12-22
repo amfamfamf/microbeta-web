@@ -1,4 +1,4 @@
-import { USER_INPUT_ON } from '../lib/flags'
+import { USER_INPUT_ON, V182_ON } from '../lib/flags'
 import { PlanNote } from '../components/PlanNote'
 import { PlanSkeleton } from '../components/Skeleton'
 import { sentenceCase as sc } from '../lib/sentence'
@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { planTabStore } from '../lib/recoveryView'
 import { startUnits } from '../lib/units'
-import { BlockChart, RetestCard } from '../components/PlanBlock'
+import { BlockChart, RetestCard, RetestIn } from '../components/PlanBlock'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { ErrorBox } from '../components/Layout'
@@ -321,8 +321,10 @@ export function Plan() {
               gradeAfter={retest?.gradeAfter ?? null}
               done={!!retest && retestDone(retest.before, retest.after)}
               units={startUnits(uid)}
+              easyDays={retestWeek.retest.easy_days_before}
             />
           )}
+          {V182_ON && retestWeek?.retest_data && <RetestIn data={retestWeek.retest_data} />}
         </>
       )}
 
@@ -368,7 +370,7 @@ export function Plan() {
           <ul className="plan-list plan-why-list">
             {whyList.map((w) => (
               <li key={w.key}>
-                <h3 className="plan-why-label">{sc(w.title)}</h3>
+                <h3 className={'plan-why-label' + (w.key === 'secondary' ? ' second' : '')}>{sc(w.title)}</h3>
                 <p className="plan-why-para">{sc(w.text)}</p>
                 {w.bullets && w.bullets.length > 0 && (
                   <ul className="plan-excluded">

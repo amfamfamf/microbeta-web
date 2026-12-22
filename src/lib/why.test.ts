@@ -58,3 +58,16 @@ test('BE v1.74 shapes: limiters without added, swaps whose to is null', () => {
   const empty = whySections(plan({ why: {} }), inputs)
   assert.match(by(empty, 'injuries').text, /^Your plan avoids some exercises/)
 })
+
+test('v1.82: the second focus is its own section after the limiters; ignored when the flag is off', () => {
+  const limiters = [{ area: 'max', label: 'Finger strength', added: ['Max hangs'] }, { area: 'power', label: 'Power', added: ['Limit moves'], secondary: true }]
+  const p = plan({ why: { limiters, injuries: [], swaps: [] } })
+  const on = whySections(p, inputs as never, true)
+  assert.deepEqual(on.map((s) => s.key).slice(0, 3), ['attempts', 'limiters', 'secondary'])
+  assert.equal(on[2].title, 'Second focus')
+  assert.match(on[2].text, /^Power is close behind, so about one session in three works on it: limit moves\.$/)
+  assert.doesNotMatch(on[1].text, /power/i) // the first section names only the primary
+  const off = whySections(p, inputs as never, false)
+  assert.equal(off.some((s) => s.key === 'secondary'), false)
+  assert.doesNotMatch(off[1].text, /power/i)
+})

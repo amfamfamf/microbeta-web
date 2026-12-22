@@ -66,7 +66,7 @@ export function demoPlan(now = new Date()): Plan {
     weeks,
     without_injuries: { sessions: weeks[4].sessions, weeks },
     block: { weeks: 9, cycle_weeks: 9, cycle_length: 9, cycle_number: 1, started_on: iso(start), ends_on: iso(addDays(start, 62)) },
-    why: { limiters: [{ area: 'max', label: 'Finger strength', added: ['Max hangs'] }], injuries: [], swaps: [] },
+    why: { limiters: [{ area: 'power', label: 'Power', added: ['Limit moves'] }, { area: 'max', label: 'Finger strength', added: ['Max hangs'], secondary: true }], injuries: [], swaps: [] },
     disclaimer: 'This plan is general training information, not medical advice.',
   } as Plan
 }
@@ -91,6 +91,7 @@ export const ESTIMATE: GradeEstimate = {
     { area: 'power_endurance', weight: 1, grade: 'V6', score: 55, tests: ['four_by_four_grade', 'repeaters_reps'], percentile: 52, progress: 0.8 },
   ],
   limiter: { area: 'power', grade: 'V4', score: 42, tests: ['campus_level'] },
+  secondary_limiter: { area: 'max', grade: 'V5', score: 50, tests: ['finger_1rm_added_kg'] },
 } as GradeEstimate
 
 const INJURIES: Injury[] = [

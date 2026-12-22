@@ -85,6 +85,8 @@ export interface GradeEstimate {
   /** v1.81: the top grade and band count of the SHORTEST rated area: the end (X) of the shared scale V1..VX. */
   scale_max_grade?: string | null
   scale_bands?: number | null
+  /** v1.82: the second-weakest rated area when close to the weakest; null otherwise. Same shape as `limiter`. */
+  secondary_limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension'; grade: string; score: number; tests: string[] } | null
   limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension'; grade: string; score: number; tests: string[] } | null
 }
 /**
@@ -162,13 +164,15 @@ export interface PlanWeek {
   size_load?: number
   sessions: PlanSession[]
   /** Week 8 only (null elsewhere, and null when an injury allows no test). */
-  retest?: { session_index: number; tests: string[] } | null
+  retest?: { session_index: number; tests: string[]; /** v1.82: the easy or rest days before the test (2). */ easy_days_before?: number } | null
+  /** v1.82, week 9 only: whether the week 8 results are in, when, and the strength grade after them. */
+  retest_data?: { entered: boolean; tested_at: string | null; grade: string | null } | null
 }
 /** `training_plans.inputs`: what the rebuild used (the profile, with its injuries, and the recent cue counts). */
 /** `plan.why`: the limiters, the injuries and what was swapped for them. */
 export interface PlanWhy {
   /** `added`: the plan's block names for that area (at most 4); left out when none. */
-  limiters?: { area: string; label: string; added?: string[] }[]
+  limiters?: { area: string; label: string; added?: string[]; /** v1.82: the second focus (about one session in three of its work). Absent on every other entry. */ secondary?: boolean }[]
   injuries?: { injury_id?: string; title: string }[]
   /** `to` is null when the block was only dropped. */
   swaps?: { from: string; to?: string | null; injury_id?: string }[]

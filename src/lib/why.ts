@@ -1,3 +1,4 @@
+import { V182_ON } from './flags.ts'
 import { equipmentBullets, injuryName, list, TRAINED_TESTS, type Plan, type PlanInputs, type PlanSession } from './plan.ts'
 
 /**
@@ -6,7 +7,7 @@ import { equipmentBullets, injuryName, list, TRAINED_TESTS, type Plan, type Plan
  * the same from the plan. Pure and node-tested. A section is dropped only when it has neither text nor a button.
  */
 export interface WhySection {
-  key: 'attempts' | 'limiters' | 'injuries' | 'profile' | 'equipment'
+  key: 'attempts' | 'limiters' | 'secondary' | 'injuries' | 'profile' | 'equipment'
   title: string
   text: string
   /** A ghost button: a route, or the Edit injuries sheet. */
@@ -34,7 +35,7 @@ export function swapsFromDiff(plan: Plan): { from: string[]; to: string[] } {
   return { from: [...was].filter((n) => !now.has(n)), to: [...now].filter((n) => !was.has(n)) }
 }
 
-export function whySections(plan: Plan, inputs?: PlanInputs | null): WhySection[] {
+export function whySections(plan: Plan, inputs?: PlanInputs | null, v182 = V182_ON): WhySection[] {
   const out: WhySection[] = []
   const why = plan.why ?? null
 
@@ -56,9 +57,12 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null): WhySection[
   // b) Limiters.
   const rows = plan.strength ?? []
   const trained = rows.filter((g) => TRAINED_TESTS.includes(g.test))
-  if (why?.limiters && why.limiters.length > 0) {
-    const names = uniq(why.limiters.map((l) => lower(l.label || AREA_WORDS[l.area] || l.area)))
-    const added = uniq(why.limiters.flatMap((l) => (l.added ?? []).map(lower)))
+  // v1.82: the second focus is its own, smaller section; without the flag it is ignored.
+  const second = v182 ? (why?.limiters ?? []).find((l) => l.secondary) : undefined
+  const primaries = (why?.limiters ?? []).filter((l) => !l.secondary)
+  if (primaries.length > 0) {
+    const names = uniq(primaries.map((l) => lower(l.label || AREA_WORDS[l.area] || l.area)))
+    const added = uniq(primaries.flatMap((l) => (l.added ?? []).map(lower)))
     out.push({ key: 'limiters', title: 'Your limiters', text: `Your physical limiters are ${list(names)}${added.length ? `, so we've added ${few(added, MAX_ADDED)} to the plan` : ', so the plan trains them'}.` })
   } else if (trained.length > 0) {
     const gaps = trained.filter((g) => g.gap).length
@@ -73,6 +77,11 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null): WhySection[
     out.push({ key: 'limiters', title: 'Your limiters', text: 'Your tests show your level but do not change the plan. Add a weighted pull-up or max hang and the plan will train your weak spots.', cta: { label: 'Add strength data', to: '/account/strength' } })
   } else {
     out.push({ key: 'limiters', title: 'Your limiters', text: 'Add your strength tests in your profile and the plan will use them.', cta: { label: 'Add strength data', to: '/account/strength' } })
+  }
+
+  if (second) {
+    const name = lower(second.label || AREA_WORDS[second.area] || second.area)
+    out.push({ key: 'secondary', title: 'Second focus', text: `${name.charAt(0).toUpperCase()}${name.slice(1)} is close behind, so about one session in three works on it${second.added?.length ? `: ${few(second.added.map(lower), MAX_ADDED)}` : ''}.` })
   }
 
   // c) Injuries (current ones only: a past injury counts as no injury).

@@ -10,7 +10,7 @@ import type { ScoreBody, StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
-import { CAMPUS_FEET_ON, SCORE_BODY_ON } from '../lib/flags'
+import { CAMPUS_FEET_ON, SCORE_BODY_ON, V182_ON } from '../lib/flags'
 import { gapTone, barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
 import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
@@ -337,6 +337,7 @@ export function ClimbingProfile({
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
   const allRated = !!estimate && CORE_AREAS.every((c) => estimate.areas.some((x) => x.area === c.area))
+  const secondLabel = TEST_AREAS.find((x) => x.area === estimate?.secondary_limiter?.area)?.label ?? ''
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
   const sect: 'about' | 'strength' | null = section === 'about' || section === 'strength' ? section : null
@@ -414,6 +415,7 @@ export function ClimbingProfile({
                 <span className="muted small">
                   Limiter: {gradeLabel(limiter.grade)} {limiterLabel.toLowerCase()}.
                   {LIMITER_PLAN[limiter.area] ? ` We'll add ${LIMITER_PLAN[limiter.area]} to your training plan.` : ''}
+                  {V182_ON && secondLabel && <span className="also">Also: {secondLabel.toLowerCase()}</span>}
                 </span>
               ) : (
                 <span className="muted small">Based on the areas you have added. Add more to sharpen it.</span>

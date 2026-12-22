@@ -2396,3 +2396,6 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .plan-note .btn.small { margin-left: auto; }
 
 .chip-group { display: flex; flex-direction: column; gap: 4px; }
+
+.plan-why-label.second { font-weight: 500; color: var(--text-muted); font-size: 14px; }
+.grade-est-text .also { display: block; }

@@ -15,6 +15,7 @@ import {
 } from '../lib/block'
 import type { PlanWeek } from '../lib/plan'
 import { useScrollFade } from '../lib/useScrollFade'
+import { V182_ON } from '../lib/flags'
 import { TESTS } from '../lib/profile'
 
 /** Height in px of the tallest bar; the percent label sits right above each bar. */
@@ -95,6 +96,29 @@ const sizeOf = (key: string, tests: Record<string, number | string | null> | nul
 }
 const testLabel = (key: string) => TESTS.find((t) => t.key === key)?.label ?? key
 
+/**
+ * Week 9 (v1.82): the week 8 test feeds this week. Results in: "Retest in: new grade V7". Not yet: the prompt, with a link to Edit strength data.
+ */
+export function RetestIn({ data }: { data: { entered: boolean; grade: string | null } }) {
+  return (
+    <section className="card retest-card" aria-labelledby="pl-retest-in">
+      <h2 id="pl-retest-in" className="block-title">
+        Retest in
+      </h2>
+      {data.entered ? (
+        <p>{data.grade ? <>New grade <strong>{data.grade}</strong></> : 'Your week 8 numbers are in.'}</p>
+      ) : (
+        <>
+          <p>Enter your week 8 test results: this week’s targets then follow your new numbers.</p>
+          <Link className="btn wide" to={RETEST_PATH}>
+            Enter your new numbers
+          </Link>
+        </>
+      )}
+    </section>
+  )
+}
+
 /** The retest week (week 8; read from `retest`): "Retest your strength" opens Edit strength data; after saving, before vs after per test. */
 export function RetestCard({
   tests,
@@ -104,6 +128,7 @@ export function RetestCard({
   gradeAfter,
   done,
   units,
+  easyDays,
 }: {
   tests: string[]
   before: Record<string, number | string | null> | null
@@ -112,6 +137,8 @@ export function RetestCard({
   gradeAfter: string | null
   done: boolean
   units: 'metric' | 'imperial'
+  /** v1.82: the easy or rest days before the test (shown when the backend sends it and `V182_ON`). */
+  easyDays?: number
 }) {
   const rows = retestRows(tests, before, after)
   return (
@@ -121,7 +148,7 @@ export function RetestCard({
       </h2>
       {!done ? (
         <>
-          <p>Do the retest session, then enter your new numbers. We will show how far you came.</p>
+          <p>{V182_ON && easyDays ? `Test after ${easyDays === 2 ? 'two' : easyDays} easy days, then enter your new numbers.` : 'Do the retest session, then enter your new numbers.'} We will show how far you came.</p>
           <Link className="btn wide" to={RETEST_PATH}>
             Enter your new numbers
           </Link>
