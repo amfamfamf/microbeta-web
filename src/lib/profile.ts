@@ -640,3 +640,19 @@ export function emptySections(f: ProfileForm, trainDaysOn: boolean): ('about' | 
 
 /** The profile is enough for a plan once it has a grade or training days (the rest is optional). */
 export const profileReady = (row: Pick<ProfileRow, 'max_grade' | 'days_per_week'> | null) => !!row && (row.max_grade != null || row.days_per_week != null)
+
+/** The values to score while the user types (POST /strength/score body): the form's valid values, nothing saved. Null when the form has an error or no strength test. */
+export function scoreBodyOf(f: ProfileForm): { height_cm?: number; weight_kg?: number; sex?: Sex | null; max_grade?: string | null; strength_tests: Record<string, number | string | null> } | null {
+  const { row } = toRow(f)
+  if (!row?.strength_tests) return null
+  const { tested_at: _t, ...tests } = row.strength_tests
+  void _t
+  const clean = Object.fromEntries(Object.entries(tests).filter(([, v]) => v !== undefined)) as Record<string, number | string | null>
+  return {
+    ...(row.height_cm != null ? { height_cm: row.height_cm } : {}),
+    ...(row.weight_kg != null ? { weight_kg: row.weight_kg } : {}),
+    sex: row.sex ?? null,
+    max_grade: row.max_grade ?? null,
+    strength_tests: clean,
+  }
+}

@@ -5,12 +5,12 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { campusOptions, aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
-import type { StrengthScore } from '../lib/api'
+import { campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import type { ScoreBody, StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
-import { CAMPUS_FEET_ON } from '../lib/flags'
+import { CAMPUS_FEET_ON, SCORE_BODY_ON } from '../lib/flags'
 import { barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
 import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
@@ -60,7 +60,7 @@ export function ClimbingProfile({
   /** Rebuild the plan (POST /plans) once, when the user leaves the page with a changed plan input. Throws when it fails. */
   onRebuild?: (row: ProfileRow) => Promise<void> | void
   /** v1.55: score the SAVED profile (POST /strength/score). Called after each save lands. Errors are ignored (the last answer stays). */
-  onScore?: (signal?: AbortSignal) => Promise<StrengthScore>
+  onScore?: (signal?: AbortSignal, body?: ScoreBody) => Promise<StrengthScore>
 }) {
   const [form, setForm] = useState<ProfileForm | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -115,21 +115,21 @@ export function ClimbingProfile({
   const alive = useRef(true)
   // Latest wins: a slower, older answer never replaces a newer one. A failure (offline, 409 no_profile) keeps what is shown.
   const scoreAbort = useRef<AbortController | null>(null)
-  const runScore = useCallback(() => {
+  const runScore = useCallback((body?: ScoreBody) => {
     const mine = ++scoreSeq.current
     scoreAbort.current?.abort() // a newer edit makes the older request useless: cancel it
     const ctl = new AbortController()
     scoreAbort.current = ctl
-    scoreRef.current?.(ctl.signal).then(
+    scoreRef.current?.(ctl.signal, body).then(
       (r) => {
         if (alive.current && mine === scoreSeq.current) {
           setScore(r)
-          if (baseGrades.current === null) {
+          if (baseGrades.current === null && !body) {
             baseGrades.current = gradesWithOverall(r.grade_estimate)
             baseFills.current = areaProgresses(r.grade_estimate, r.strength)
           }
           setScoreWait(false)
-          writeScoreCache(uid, r)
+          if (!body) writeScoreCache(uid, r) // a draft score is not cached
         }
       },
       () => {
@@ -137,6 +137,16 @@ export function ClimbingProfile({
       },
     )
   }, [uid])
+  // Live grades: about 250 ms after the last edit, score the typed values (nothing saved; a newer call aborts the older one).
+  const liveTimer = useRef<number | undefined>(undefined)
+  const liveScore = useCallback((f: ProfileForm) => {
+    if (!SCORE_BODY_ON) return
+    window.clearTimeout(liveTimer.current)
+    liveTimer.current = window.setTimeout(() => {
+      const body = scoreBodyOf(f)
+      if (body) runScore(body)
+    }, 250)
+  }, [runScore])
   // The two controllers are made once, after mount (an effect: refs are not touched while rendering). They read everything
   // through refs, so they never see stale state.
   const saver = useRef<ReturnType<typeof createAutosave> | null>(null)
@@ -255,6 +265,7 @@ export function ClimbingProfile({
       window.removeEventListener('pagehide', leave)
       alive.current = false
       scoreAbort.current?.abort()
+      window.clearTimeout(liveTimer.current)
       leave()
       if (inStrengthRef.current) checkRankRef.current()
     }
@@ -287,6 +298,7 @@ export function ClimbingProfile({
     commit({ ...next, days: TRAIN_DAYS_ON ? daysFromPicker(next.trainDays, next.days) : clampMaxDays(next.days, next.trainDays) })
     setStatus((s) => (s.kind === 'idle' ? s : { kind: 'idle' }))
     saver.current!.touch()
+    liveScore(next)
   }
   /** Leaving a field: show the rounded value, then save now. (touch first: a half-typed value that was skipped earlier has no waiting save, and its rounded value must be saved.) */
   const onBlur = () => {

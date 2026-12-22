@@ -320,11 +320,28 @@ export interface StrengthScore {
   grade_estimate: GradeEstimate | null
 }
 
+/**
+ * Optional body of `POST /strength/score`: scores these values instead of the saved ones (nothing is saved). A posted
+ * `strength_tests` REPLACES the saved one, so send the whole object. Needs no saved profile.
+ */
+export interface ScoreBody {
+  height_cm?: number
+  weight_kg?: number
+  sex?: 'male' | 'female' | null
+  max_grade?: string | null
+  strength_tests?: Record<string, number | string | null> | null
+}
+
 /** v1.55: score the saved profile (no plan, writes nothing). 409 no_profile when there is no row. Call after a save lands. */
-export async function scoreStrength(accessToken: string, signal?: AbortSignal): Promise<StrengthScore> {
+export async function scoreStrength(accessToken: string, signal?: AbortSignal, scoreBody?: ScoreBody): Promise<StrengthScore> {
   let res: Response
   try {
-    res = await fetch(`${API_URL}/strength/score`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, signal })
+    res = await fetch(`${API_URL}/strength/score`, {
+      method: 'POST',
+      headers: scoreBody ? { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' } : { Authorization: `Bearer ${accessToken}` },
+      ...(scoreBody ? { body: JSON.stringify(scoreBody) } : {}),
+      signal,
+    })
   } catch {
     throw new ApiError(0, 'Could not reach the server.')
   }

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { daysLabel, clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, type ProfileRow } from './profile.ts'
+import { daysLabel, clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, scoreBodyOf, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -329,4 +329,11 @@ test('daysLabel: Every day, Weekdays, Weekends, else the short list (and the Abo
   assert.equal(daysLabel([]), '')
   const f = { ...emptyForm('metric'), grade: 'V6', trainDays: [0, 1, 2, 3, 4, 5, 6], height: '178' }
   assert.equal(aboutSummary(f, true), 'V6 · Every day · 178 cm')
+})
+
+test('scoreBodyOf: the typed values for a live score, no tested_at; null with no test', () => {
+  const f = { ...emptyForm('metric'), weight: '70', height: '175', sex: 'male' as const, tests: { ...emptyForm().tests, pullupsMax: '12' } }
+  assert.deepEqual(scoreBodyOf(f), { height_cm: 175, weight_kg: 70, sex: 'male', max_grade: null, strength_tests: { pullups_max: 12 } })
+  assert.equal(scoreBodyOf(emptyForm('metric')), null)
+  assert.equal(scoreBodyOf({ ...f, weight: 'x' })?.weight_kg, undefined) // an unreadable value is left out
 })

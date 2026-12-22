@@ -34,7 +34,7 @@ export function Account() {
       <ClimbingProfile
         uid={uid}
         section={section}
-        onScore={(signal) => scoreStrength(session!.access_token, signal)}
+        onScore={(signal, body) => scoreStrength(session!.access_token, signal, body)}
         onRebuild={async () => {
           // Runs once, when the user leaves this page with a changed plan input. v1.39: a profile change also queues a rebuild
           // on the server; POST /plans shows it at once. If this fails, the rebuild still lands within a minute (the Plan

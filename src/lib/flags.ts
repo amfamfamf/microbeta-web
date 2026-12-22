@@ -56,3 +56,10 @@ export const CAMPUS_FEET_ON = false
  * (`profiles.user_input`). Off = hidden: reading or writing a column that does not exist fails.
  */
 export const USER_INPUT_ON = false
+
+/**
+ * SCORE_BODY_ON = false (2026-12-21; BE body-based /strength/score, not deployed): the grades follow what the user types
+ * (about 250 ms after the last keystroke, stale requests aborted), scored from the posted values without saving. Off = the
+ * grades follow the saved profile only (autosave, then score).
+ */
+export const SCORE_BODY_ON = false
