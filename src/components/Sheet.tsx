@@ -18,7 +18,7 @@ export function Sheet({
   title: string
   onClose: () => void
   className?: string
-  /** Custom properties for the dialog (e.g. the waitlist sheet's keyboard inset). */
+  /** Custom properties for the dialog (e.g. a keyboard inset). */
   style?: CSSProperties & Record<`--${string}`, string>
   /** Hide the header Close when the body has its own Cancel (one way out, not two). Escape and the backdrop still close. */
   noClose?: boolean
