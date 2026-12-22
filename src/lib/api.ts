@@ -408,3 +408,22 @@ export const markOnboardingSeen = (accessToken: string, page: 'recovery' | 'plan
 /** v1.66: save the walkthrough step, step statuses (merged server side) and the injured answer. Missing keys stay as they are. */
 export const saveOnboardingFlow = (accessToken: string, flow: { step?: string | null; status?: Record<string, 'done' | 'skipped'>; injured?: boolean | null }) =>
   onboardingCall(accessToken, '/onboarding', flow)
+
+// ── Plan note ("Your input"): ASSUMED shape until the backend confirms it; this is the only place that knows it. ───
+
+/** Save the note; the plan may rebuild from it (`rebuilding`). */
+export async function savePlanNote(accessToken: string, note: string): Promise<{ rebuilding: boolean }> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/plan/note`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note }),
+    })
+  } catch {
+    throw new ApiError(0, 'Could not reach the server.')
+  }
+  if (!res.ok) throw new ApiError(res.status, (await readBody(res)).detail ?? 'Could not save your note.')
+  const body = (await res.json().catch(() => ({}))) as { rebuilding?: boolean }
+  return { rebuilding: body.rebuilding !== false }
+}

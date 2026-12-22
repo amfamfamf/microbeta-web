@@ -1,3 +1,4 @@
+import { TENSION_ON } from './flags.ts'
 /**
  * Climber profile (contract v1.29 §1, table `profiles`): the form in the user's units, its checks, and the row.
  * Every field is optional. The database refuses out-of-range values too; these checks say why first.
@@ -39,20 +40,25 @@ export interface StrengthTests {
   repeaters_edge_mm?: number | null
   /** v1.53: the V grade you can finish 4x4s at, 0–12. */
   four_by_four_grade?: number | null
+  /** ASSUMED (Tension area, `TENSION_ON`): the V grade you can finish on each board, 0-12. */
+  moon_board_grade?: number | null
+  kilter_board_grade?: number | null
+  other_board_grade?: number | null
   /** v1.53: repeaters (7 s on, 3 s off, 20 mm) reps to failure. */
   repeaters_reps?: number | null
   tested_at?: string | null
 }
 
-export type TestField = 'pullup1rm' | 'pullupsMax' | 'hang1rm' | 'campus' | 'fourByFour' | 'repeaters'
+export type TestField = 'pullup1rm' | 'pullupsMax' | 'hang1rm' | 'campus' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard'
 /** The four areas the grade estimate uses (contract v1.53). Aerobic and rope tests are not asked. */
-export type TestArea = 'general' | 'max' | 'power' | 'power_endurance'
+export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension'
 export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'general', label: 'Pulling strength' },
   { area: 'max', label: 'Finger strength' },
   { area: 'power', label: 'Power' },
   { area: 'power_endurance', label: 'Power endurance' },
-]
+  { area: 'tension', label: 'Tension' },
+].filter((a) => a.area !== 'tension' || TENSION_ON) as { area: TestArea; label: string }[]
 /** v1.60: the edge sizes of the max hang, and the campus rung sizes, in mm. 20 is the scale every score is converted to. */
 export const EDGES = [35, 30, 25, 20]
 export const RUNGS = [20, 30]
@@ -79,7 +85,7 @@ export interface TestDef {
  * is added kg (negative = assisted), scored against body weight: (weight + added) ÷ weight. The v1.31 keys the form no
  * longer asks (`LEGACY_TEST_KEYS`) are never written.
  */
-export const TESTS: TestDef[] = [
+const ALL_TESTS: TestDef[] = [
   {
     field: 'pullup1rm',
     key: 'pullup_1rm_added_kg',
@@ -141,7 +147,38 @@ export const TESTS: TestDef[] = [
     label: 'Bodyweight repeaters',
     how: 'Reps to failure, body weight only. Hang an edge for 7 s, rest 3 s, and repeat (20 mm unless you pick another edge). Enter how many hangs you finish.',
   },
+  {
+    field: 'moonBoard',
+    key: 'moon_board_grade',
+    area: 'tension',
+    kind: 'count',
+    lo: 0,
+    hi: 12,
+    label: 'Moon board',
+    how: 'The hardest V grade you can finish on a Moon board. Enter the number of the V grade (6 for V6).',
+  },
+  {
+    field: 'kilterBoard',
+    key: 'kilter_board_grade',
+    area: 'tension',
+    kind: 'count',
+    lo: 0,
+    hi: 12,
+    label: 'Kilter board',
+    how: 'The hardest V grade you can finish on a Kilter board, at its standard angle. Enter the number of the V grade (6 for V6).',
+  },
+  {
+    field: 'otherBoard',
+    key: 'other_board_grade',
+    area: 'tension',
+    kind: 'count',
+    lo: 0,
+    hi: 12,
+    label: 'Add board',
+    how: 'Any other board with a V grade (Tension, Decoy, a home board). Enter the hardest V grade you can finish on it.',
+  },
 ]
+export const TESTS: TestDef[] = ALL_TESTS.filter((t) => t.area !== 'tension' || TENSION_ON)
 /** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
 export const LEGACY_TEST_KEYS = ['bar_hang_s', 'lsit_s', 'finger_hang_s'] as const
 /** v1.32: sets the strength targets. null = not set. */

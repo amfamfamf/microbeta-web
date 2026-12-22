@@ -75,9 +75,9 @@ export interface GradeEstimate {
   score: number
   areas_rated: number
   areas_total: number
-  areas: { area: 'general' | 'max' | 'power' | 'power_endurance'; weight: number; grade: string; score: number; tests: string[]; /** When the backend sends it: 0-100, the share of climbers the user is stronger than in this area. */ percentile?: number | null; /** v1.78: progress to the NEXT grade of this area, 0-1 (0 at the floor of the current grade, 1 at the next; 1 at the top). */ progress?: number | null; /** The top grade of this area's ladder ("V13+"); the profile bars use the smallest as the end of the shared scale. */ max_grade?: string | null }[]
+  areas: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension'; weight: number; grade: string; score: number; tests: string[]; /** When the backend sends it: 0-100, the share of climbers the user is stronger than in this area. */ percentile?: number | null; /** v1.78: progress to the NEXT grade of this area, 0-1 (0 at the floor of the current grade, 1 at the next; 1 at the top). */ progress?: number | null; /** The top grade of this area's ladder ("V13+"); the profile bars use the smallest as the end of the shared scale. */ max_grade?: string | null }[]
   /** v1.55: the lowest-scoring rated area; null unless 2+ areas are rated; missing on stored plans. */
-  limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance'; grade: string; score: number; tests: string[] } | null
+  limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension'; grade: string; score: number; tests: string[] } | null
 }
 /**
  * The weakest rated area of `plan.grade_estimate` (lowest area score; the first on a tie): the "limiter". null when fewer

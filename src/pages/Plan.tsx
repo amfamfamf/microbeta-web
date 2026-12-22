@@ -1,4 +1,5 @@
-import { PlanSkeleton } from '../components/Skeleton'
+import { PlanNote } from '../components/PlanNote'
+import { PlanSkeleton, SkeletonPage, Sk } from '../components/Skeleton'
 import { sentenceCase as sc } from '../lib/sentence'
 import { whySections } from '../lib/why'
 import { PageTitle } from '../components/PageTitle'
@@ -42,6 +43,13 @@ export function Plan() {
     const t = setTimeout(() => setStartError(null), 6000)
     return () => clearTimeout(t)
   }, [startError])
+  // "Your input" saved: the plan is rebuilding until a newer plan row arrives (or a minute passes).
+  const [noteRebuild, setNoteRebuild] = useState<string | null>(null) // the plan id that was current when the note was saved
+  useEffect(() => {
+    if (noteRebuild === null) return
+    const t = setTimeout(() => setNoteRebuild(null), 60000)
+    return () => clearTimeout(t)
+  }, [noteRebuild])
   const [whyOpen, setWhyOpen] = useState(false) // "Why this plan fits you" starts collapsed
   const [feedback, setFeedback] = useState(false)
   const viewed = useRef<string | null>(null)
@@ -206,6 +214,7 @@ export function Plan() {
     }
   }
   const whyList = whySections(plan, row.inputs)
+  const noteRebuilding = noteRebuild !== null && noteRebuild === row.id // a newer plan row ends it
   const why = whyList
   const active = groups.find((g) => g.key === tabDay) ?? groups[0] ?? null
   const choose = (key: string) => {
@@ -327,6 +336,13 @@ export function Plan() {
 
       {!blockOn && !active && <p className="muted">No training days this week.</p>}
       {!blockOn && active && (
+        noteRebuilding ? (
+          <SkeletonPage label="Updating your plan" className="plan-updating">
+            <Sk className="line" />
+            <Sk className="line" />
+            <Sk className="line short" />
+          </SkeletonPage>
+        ) : (
         <section className="plan-sessions" aria-label="Sessions">
           {/* Up to four sessions: equal-width tabs, no scroll. More: scrolling pills with a fade on the right edge. */}
           <div ref={tabsRef} className={(groups.length <= MAX_TABS ? 'seg-tabs' : 'pill-tabs-wrap') + ' plan-tabs-anchor'}>
@@ -354,6 +370,7 @@ export function Plan() {
             <Session s={active.session} times={active.times} drills={drills} onDrill={setOpenDrill} />
           </div>
         </section>
+        )
       )}
 
       {why.length > 0 && (
@@ -381,6 +398,7 @@ export function Plan() {
                     {w.cta.label}
                   </Link>
                 )}
+                {w.key === 'profile' && <PlanNote uid={uid} token={token} rebuilding={noteRebuilding} onSaved={(r) => setNoteRebuild(r ? row.id : null)} />}
               </li>
             ))}
           </ul>

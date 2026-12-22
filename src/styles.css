@@ -2394,3 +2394,14 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .plan-why-para { margin: 0; font: var(--type-body) var(--font-ui); color: var(--text); }
 
 .ring-wrap { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Plan page: "Your input" note. */
+.plan-note { align-self: stretch; display: flex; flex-direction: column; gap: 8px; margin-top: var(--sp-4); }
+.plan-note .plan-why-label { margin: 0; }
+.plan-note-input { width: 100%; max-width: none; border-radius: var(--r-inner); min-height: 96px; resize: vertical; padding: var(--sp-3); font: 400 16px/22px var(--font-ui); box-sizing: border-box; }
+.plan-note-meta { display: flex; align-items: center; gap: var(--sp-3); }
+.plan-note-count { font: var(--type-meta) var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.plan-note-count.over { color: var(--text); font-weight: 600; }
+.plan-note-status { flex: 1; min-width: 0; font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
+.plan-note-status.error { color: var(--text); }
+.plan-note .btn.small { margin-left: auto; }

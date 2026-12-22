@@ -37,3 +37,10 @@ export const EDGE_ON = true
  * Off = the chips are hidden and the key is never sent.
  */
 export const REPEATERS_EDGE_ON = true
+
+/**
+ * TENSION_ON = false (2026-12-21): the "Tension" strength area (Moon board, Kilter board, other board). The test keys are
+ * ASSUMED (`moon_board_grade`, `kilter_board_grade`, `other_board_grade`, V grade 0-12) until the backend confirms them and
+ * its DB check allows them: a save with an unknown key fails. Off = the area is hidden and the keys are never sent.
+ */
+export const TENSION_ON = false

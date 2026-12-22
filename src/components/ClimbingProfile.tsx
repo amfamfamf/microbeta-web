@@ -23,7 +23,7 @@ import { startUnits, unitsKey } from '../lib/units'
 export const SAVE_DELAY_MS = 300
 
 /** What the plan adds for a weak area (BE gap exercises). Power and power endurance add nothing yet, so we promise nothing. */
-const BAR_LABEL: Record<TestArea, string> = { general: 'Pulling', max: 'Fingers', power: 'Power', power_endurance: 'Endurance' }
+const BAR_LABEL: Record<TestArea, string> = { general: 'Pulling', max: 'Fingers', power: 'Power', power_endurance: 'Endurance', tension: 'Tension' }
 const LIMITER_PLAN: Partial<Record<TestArea, string>> = {
   general: 'weighted pull-ups and lock-offs',
   max: 'hangboard work',
