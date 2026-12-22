@@ -586,7 +586,7 @@ function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimat
     TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })).filter((r) => r.area !== 'tension' || r.a), // Tension needs a board: its bar shows once it is rated
     (r) => r.a?.grade,
   )
-  const ticks = Array.from({ length: max - 2 }, (_, i) => i + 1) // the boundaries between V1..VX
+  const ticks = Array.from({ length: max - 1 }, (_, i) => i + 1) // the boundaries between the VX sections (one section per grade)
   return (
     <>
       <p className="area-bar-scale muted small">
@@ -607,7 +607,7 @@ function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimat
             <span className="area-bar-track" aria-hidden>
               <span className={'area-bar-fill' + (a ? '' : ' untested') + (gap ? ' tone-' + gap.tone : '')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, areaProgress(a, strength), max) : 0) * 100))}%` }} />
               {ticks.map((i) => (
-                <span key={i} className="area-bar-tick" style={{ left: `${(i / (max - 1)) * 100}%` }} />
+                <span key={i} className="area-bar-tick" style={{ left: `${(i / max) * 100}%` }} />
               ))}
             </span>
           </li>

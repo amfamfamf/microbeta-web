@@ -42,10 +42,10 @@ export function gradePosition(grade: string, progress: number | null): number | 
   return r === null ? null : Math.floor(r) + p
 }
 
-/** Bar fill 0-1 on the shared scale V1..VX (V1 = empty, VX = full). */
+/** Bar fill 0-1 on the shared scale: VX sections, one per grade V1..VX. A grade fills its own section (V5 = 5 of 13), progress fills part of the next. */
 export function barFill(grade: string, progress: number | null, max: number): number {
   const pos = gradePosition(grade, progress)
-  return pos === null ? 0 : Math.max(0, Math.min(1, (pos - 1) / (max - 1)))
+  return pos === null ? 0 : Math.max(0, Math.min(1, pos / max))
 }
 
 /** Lowest grade first; areas with no grade yet last. Stable: ties keep their order. */

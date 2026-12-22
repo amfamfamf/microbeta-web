@@ -14,12 +14,13 @@ test('gradeNumber reads V grades only', () => {
   assert.equal(gradeNumber('below V3'), null)
   assert.equal(gradeNumber(5), null)
 })
-test('barFill is on one scale V1..VX', () => {
-  assert.equal(barFill('V1', 0, 10), 0)
-  assert.equal(barFill('V5', 0, 9), 0.5)
-  assert.equal(barFill('V5', 0.5, 9), 4.5 / 8)
+test('barFill: one section per grade, V1..VX', () => {
+  assert.equal(barFill('V1', 0, 10), 0.1) // V1 fills its own section
+  assert.equal(barFill('V5', 0, 10), 0.5)
+  assert.equal(barFill('V5', 0.5, 10), 0.55)
+  assert.equal(barFill('V13', 0, 13), 1)
   assert.equal(barFill('V12', 0.5, 10), 1) // above the scale end: full
-  assert.equal(barFill('below V3', 0.5, 10), 0.5 / 9)
+  assert.equal(barFill('below V3', 0.5, 10), 0.15)
   assert.equal(barFill('??', 0, 10), 0)
   assert.equal(gradePosition('V10+', null), 10)
 })
@@ -34,7 +35,7 @@ test('sharedMax uses the backend scale_max_grade only when no area has a top gra
   assert.equal(sharedMax([{ max_grade: 'V13+' }], null), 13)
 })
 
-test('scales V10, V12, V13 (sections = max - 1)', () => {
+test('scales V10, V12, V13 (sections = grades on the scale)', () => {
   assert.equal(sharedMax([{ area: 'power', max_grade: 'V10+' }, { area: 'max', max_grade: 'V13+' }]), 10)
   assert.equal(sharedMax([{ area: 'power', max_grade: 'V13+' }, { area: 'power_endurance', max_grade: 'V12' }]), 12)
   assert.equal(sharedMax([{ area: 'power', max_grade: 'V13+' }, { area: 'max', max_grade: 'V13+' }]), 13)
