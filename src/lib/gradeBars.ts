@@ -6,7 +6,7 @@ import { gradeRank } from './rankUp.ts'
  * the end). The bar says "how strong in grades"; the ring next to each test group says "how far to the next grade".
  */
 type Area = GradeEstimate['areas'][number]
-/** The scale used when the backend sends no per-area `max_grade`: the lowest known max grade (4x4 tops at V10+). */
+/** The scale used when the backend sends no per-area `max_grade`: the scale used before BE sends `scale_max_grade` (4x4 now tops at V13+, campus 30 mm at V12+). */
 export const DEFAULT_MAX_GRADE = 10
 
 /** The whole number of a grade label ("V13+" = 13); null for "below ..." or text it cannot read. */
