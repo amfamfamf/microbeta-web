@@ -688,7 +688,14 @@ export function emptySections(f: ProfileForm, trainDaysOn: boolean): ('about' | 
   const out: ('about' | TestArea)[] = []
   const daysEmpty = trainDaysOn ? f.trainDays.length === 0 : f.days.trim() === ''
   if (!f.grade || daysEmpty || !f.height.trim() || !f.weight.trim() || !f.sex) out.push('about')
-  for (const { area } of TEST_AREAS) if (area !== 'tension' && TESTS.some((t) => t.area === area && f.tests[t.field].trim() === '')) out.push(area)
+  for (const { area } of TEST_AREAS) {
+    if (area === 'tension') continue
+    const ts = TESTS.filter((t) => t.area === area)
+    // v1.84: the two campus fields are alternatives (a gym may have only one rung size): the power area is missing only when both are empty.
+    const campus = ts.filter((t) => t.field === 'campus20' || t.field === 'campus30')
+    const blank = ts.some((t) => !campus.includes(t) && f.tests[t.field].trim() === '') || (campus.length > 0 && campus.every((t) => f.tests[t.field].trim() === ''))
+    if (blank) out.push(area)
+  }
   return out
 }
 

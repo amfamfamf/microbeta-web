@@ -61,9 +61,9 @@ test('whole numbers: decimals round, out-of-range clamps, junk is empty, no numb
 })
 
 test('normalizeForm: what the box shows after blur', () => {
-  const f = { ...emptyForm('metric'), height: '178.6', weight: '70.4', tests: { ...emptyForm().tests, pullup1rm: '20.5', campus: '12', fourByFour: 'abc', hang1rm: '-80' } }
+  const f = { ...emptyForm('metric'), height: '178.6', weight: '70.4', tests: { ...emptyForm().tests, pullup1rm: '20.5', campus20: '12', fourByFour: 'abc', hang1rm: '-80' } }
   const n = normalizeForm(f)
-  assert.deepEqual([n.height, n.weight, n.tests.pullup1rm, n.tests.campus, n.tests.fourByFour, n.tests.hang1rm], ['179', '70', '21', '8', '', '-50'])
+  assert.deepEqual([n.height, n.weight, n.tests.pullup1rm, n.tests.campus20, n.tests.fourByFour, n.tests.hang1rm], ['179', '70', '21', '10', '', '-50'])
   // Weight is clamped to 25–200 kg; a rounded value is idempotent.
   assert.equal(normalizeForm({ ...f, weight: '500' }).weight, '200')
   assert.deepEqual(normalizeForm(n), n)
@@ -79,7 +79,7 @@ test('isSettled: false while a typed number is out of range (half-typed), true w
   assert.equal(isSettled({ ...emptyForm('metric'), height: '1' }), false)
   assert.equal(isSettled({ ...emptyForm('metric'), height: '178', weight: '70' }), true)
   assert.equal(isSettled(emptyForm('metric')), true)
-  assert.equal(isSettled({ ...emptyForm('metric'), tests: { ...emptyForm().tests, campus: '9' } }), false)
+  assert.equal(isSettled({ ...emptyForm('metric'), tests: { ...emptyForm().tests, campus20: '11' } }), false)
   assert.equal(isSettled({ ...emptyForm('metric'), tests: { ...emptyForm().tests, pullup1rm: '-60' } }), false)
   // What blur shows must count as settled, also at the ends where whole ft/in and lb cannot match exactly.
   for (const f of [{ ...emptyForm('imperial'), height: '1', heightIn: '10' }, { ...emptyForm('imperial'), height: '9', weight: '900', tests: { ...emptyForm().tests, pullup1rm: '999', hang1rm: '-999' } }, { ...emptyForm('imperial'), weight: '1' }]) {
@@ -149,7 +149,7 @@ test('profileUpsert: never writes injuries or wingspan, but writes height (v1.53
 
 test('v1.53: six tests in four areas; legacy keys never go out; height round-trips', async () => {
   const { profileUpsert, TESTS, LEGACY_TEST_KEYS, TEST_AREAS } = await import('./profile.ts')
-  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'finger_1rm_added_kg', 'campus_level', 'four_by_four_grade', 'repeaters_reps', 'moon_board_v', 'kilter_board_v', 'board_other_v'])
+  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'finger_1rm_added_kg', 'campus_20_level', 'campus_30_level', 'four_by_four_grade', 'repeaters_reps', 'moon_board_v', 'kilter_board_v', 'board_other_v'])
   assert.deepEqual(TEST_AREAS.map((a) => a.area), ['general', 'max', 'power', 'power_endurance', 'tension'])
   assert.deepEqual([...new Set(TESTS.map((t) => t.area))], TEST_AREAS.map((a) => a.area))
   // A stored row with old tests: the form never holds them, toRow never writes them, and unchanged tests keep their date.
@@ -166,10 +166,10 @@ test('v1.53: six tests in four areas; legacy keys never go out; height round-tri
 })
 
 test('v1.53: the new tests save whole numbers within range', () => {
-  const f = { ...emptyForm('metric'), tests: { ...emptyForm().tests, campus: '9', fourByFour: '7.5', repeaters: '12' } }
+  const f = { ...emptyForm('metric'), tests: { ...emptyForm().tests, campus20: '11', fourByFour: '7.5', repeaters: '12' } }
   const { row: r, errors } = toRow(f, '2026-12-01')
   assert.deepEqual(errors, {})
-  assert.deepEqual(r!.strength_tests, { campus_level: 8, four_by_four_grade: 8, repeaters_reps: 12, tested_at: '2026-12-01' })
+  assert.deepEqual(r!.strength_tests, { campus_20_level: 10, four_by_four_grade: 8, repeaters_reps: 12, tested_at: '2026-12-01' })
 })
 
 test('a typed minus (hyphen or U+2212) makes an assisted weight; a lone minus is not a value yet', () => {
@@ -192,18 +192,18 @@ test('both weighted tests allow assistance, never below minus body weight', () =
 })
 
 test('edge and rung: sent only when not 20 and only with their test; stripped until EDGE_ON; a plan input', () => {
-  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, hang1rm: '10', campus: '3' } }
+  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, hang1rm: '10' } }
   assert.equal(toRow(f, '2026-12-17').row!.strength_tests!.finger_edge_mm, undefined)
-  const wide = { ...f, fingerEdge: 30, campusRung: 30 }
+  const wide = { ...f, fingerEdge: 30 }
   const row = toRow(wide, '2026-12-17').row!
-  assert.deepEqual([row.strength_tests!.finger_edge_mm, row.strength_tests!.campus_rung_mm], [30, 30])
+  assert.deepEqual([row.strength_tests!.finger_edge_mm, row.strength_tests!.campus_rung_mm], [30, undefined])
   assert.equal(profileUpsert(row, true, true, false).strength_tests!.finger_edge_mm, undefined)
   assert.equal(profileUpsert(row, true, true, true).strength_tests!.finger_edge_mm, 30)
   const rep = toRow({ ...f, repeatersEdge: 30, tests: { ...f.tests, repeaters: '8' } }).row!
   assert.equal(profileUpsert(rep, true, true, true, false).strength_tests!.repeaters_edge_mm, undefined)
   assert.equal(profileUpsert(rep, true, true, true, true).strength_tests!.repeaters_edge_mm, 30)
   assert.equal(formFromRow({ ...row, strength_tests: { ...row.strength_tests, repeaters_edge_mm: 35 } }, 'metric').repeatersEdge, 35)
-  assert.equal(toRow({ ...wide, tests: { ...wide.tests, hang1rm: '' } }, '2026-12-17').row!.strength_tests!.finger_edge_mm, undefined) // no hang, no edge
+  assert.equal(toRow({ ...wide, tests: { ...wide.tests, hang1rm: '', pullupsMax: '5' } }, '2026-12-17').row!.strength_tests!.finger_edge_mm, undefined) // no hang, no edge
   assert.notEqual(planInputsKey(row), planInputsKey(toRow(f, '2026-12-17').row!))
   assert.equal(formFromRow(row, 'metric').fingerEdge, 30)
   assert.equal(formFromRow({ ...row, strength_tests: { ...row.strength_tests, finger_edge_mm: 99 } }, 'metric').fingerEdge, 20) // unknown edge = 20
@@ -295,7 +295,7 @@ test('equipment: known ids in list order, toggle, plan input, sent only when on,
 })
 
 test('emptySections (Tension is optional, never missing): every section with an empty field, in page order; none when all filled; equipment ignored', () => {
-  const tests = { pullup1rm: '20', pullupsMax: '10', hang1rm: '5', campus: '2', fourByFour: '4', repeaters: '8' }
+  const tests = { pullup1rm: '20', pullupsMax: '10', hang1rm: '5', campus20: '2', campus30: '3', fourByFour: '4', repeaters: '8' }
   const full = { ...emptyForm('metric'), grade: 'V5', days: '3', trainDays: [0, 2, 4], height: '178', weight: '75', sex: 'male' as const, tests: { ...emptyForm().tests, ...tests } }
   assert.deepEqual(emptySections(full, true), [])
   assert.deepEqual(emptySections({ ...full, equipment: [] }, true), []) // equipment empty is a valid answer
@@ -305,7 +305,8 @@ test('emptySections (Tension is optional, never missing): every section with an 
   const t = (patch: object) => ({ ...full, tests: { ...full.tests, ...patch } })
   assert.deepEqual(emptySections(t({ pullupsMax: '' }), true), ['general'])
   assert.deepEqual(emptySections(t({ hang1rm: '' }), true), ['max'])
-  assert.deepEqual(emptySections(t({ campus: '' }), true), ['power'])
+  assert.deepEqual(emptySections(t({ campus20: '' }), true), []) // the other rung is enough
+  assert.deepEqual(emptySections(t({ campus20: '', campus30: '' }), true), ['power'])
   assert.deepEqual(emptySections(t({ repeaters: '' }), true), ['power_endurance'])
   assert.deepEqual(emptySections({ ...t({ repeaters: '', hang1rm: '' }), grade: '' }, true), ['about', 'max', 'power_endurance'])
 })
@@ -347,7 +348,7 @@ test('strength options mirror the backend (v1.81)', () => {
   assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Tension board', 0, 17]])
 })
 
-// v1.84 (CAMPUS_V2_ON, off until BE deploys): 11 moves, two fields under Power (the agreed list).
+// v1.84 (CAMPUS_V2_ON, on): 11 moves, verified against the live GET /strength/options (2026-12-22), two fields under Power (the agreed list).
 test('v1.84 campus: 11 moves with the grades on 20 and 30 mm, two optional fields', () => {
   assert.deepEqual(CAMPUS_MOVES.map((m) => [m.label, m.v20, m.v30]), [
     ['1-2-3, feet on', 'V3', 'V2'], ['1-2-3, feet off', 'V4', 'V3'], ['1-2-3-4', 'V5', 'V4'], ['1-3-5', 'V6', 'V5'], ['1-3-5-7', 'V7', 'V6'], ['1-4-7', 'V8', 'V7'],
@@ -361,9 +362,9 @@ test('v1.84 campus: 11 moves with the grades on 20 and 30 mm, two optional field
   assert.equal(two[0].options?.some(([, l]) => /below/i.test(l) || /small rungs/i.test(l)), false)
 })
 
-// With CAMPUS_V2_ON off (as in tests) the old keys are left alone; the clearing rule is checked on the flag-on path in the app.
-test('toRow keeps the old campus key while CAMPUS_V2_ON is off', () => {
-  const f = { ...emptyForm('metric'), tests: { ...emptyForm().tests, campus: '3' } }
-  const r = toRow(f, undefined, { campus_level: 3 }).row
-  assert.equal(r?.strength_tests?.campus_level, 3)
+test('v1.84: first save with the new campus fields clears the old campus keys once', () => {
+  const f = { ...emptyForm('metric'), tests: { ...emptyForm().tests, campus20: '4' } }
+  const r = toRow(f, undefined, { campus_level: 3, campus_rung_mm: 30, campus_feet: 1 }).row
+  assert.deepEqual([r?.strength_tests?.campus_20_level, r?.strength_tests?.campus_level, r?.strength_tests?.campus_rung_mm, r?.strength_tests?.campus_feet], [4, null, null, null])
+  assert.equal('campus_level' in (toRow(f, undefined, { campus_20_level: 4 }).row?.strength_tests ?? {}), false)
 })
