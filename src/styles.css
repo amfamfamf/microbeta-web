@@ -2405,3 +2405,5 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .plan-note-status { flex: 1; min-width: 0; font: var(--type-meta) var(--font-ui); color: var(--text-muted); }
 .plan-note-status.error { color: var(--text); }
 .plan-note .btn.small { margin-left: auto; }
+
+.chip-group { display: flex; flex-direction: column; gap: 4px; }

@@ -27,3 +27,8 @@ test('sortByGrade: lowest first, unrated last, stable', () => {
   const a = [{ n: 'a', g: 'V6' }, { n: 'b', g: null }, { n: 'c', g: 'below V3' }, { n: 'd', g: 'V6' }, { n: 'e', g: 'V3' }]
   assert.deepEqual(sortByGrade(a, (x) => x.g).map((x) => x.n), ['c', 'e', 'a', 'd', 'b'])
 })
+
+test('sharedMax prefers the backend scale_max_grade', () => {
+  assert.equal(sharedMax([{ max_grade: 'V13+' }], 'V11+'), 11)
+  assert.equal(sharedMax([{ max_grade: 'V13+' }], null), 13)
+})

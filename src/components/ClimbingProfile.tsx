@@ -5,11 +5,12 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { campusOptions, aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
+import { CAMPUS_FEET_ON } from '../lib/flags'
 import { barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
 import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
@@ -454,7 +455,7 @@ export function ClimbingProfile({
       <ul className="strength-list area-body">
         {TESTS.filter((t) => t.area === a.area).map((t) => (
           <li key={t.field} className="strength-row">
-            <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
+            <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
           </li>
         ))}
       </ul>
@@ -508,7 +509,7 @@ export function ClimbingProfile({
               <ul className="strength-list area-body">
                 {TESTS.filter((t) => t.area === sect).map((t) => (
                   <li key={t.field} className="strength-row">
-                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} />
+                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
                   </li>
                 ))}
               </ul>
@@ -577,7 +578,7 @@ function SaveMark({ status, show }: { status: Status; show: boolean }) {
 
 /** The area bars: lowest grade first, all on one grade scale V1..VX with a tick at each grade. Not the ring: the bar is "how strong", the ring is "how far to the next grade". */
 function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimate: GradeEstimate | null; strength: StrengthGrade[] | undefined; limiterArea: string | undefined; enteredText?: (area: TestArea) => string }) {
-  const max = sharedMax(estimate?.areas)
+  const max = sharedMax(estimate?.areas, estimate?.scale_max_grade)
   const rows = sortByGrade(
     TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })),
     (r) => r.a?.grade,
@@ -611,7 +612,7 @@ function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimat
 }
 
 /** One test: its label with a "?" that opens the how-to, then the input (stepper for a weighted test, a list for the campus board). */
-function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange, onEdge, onRung }: { t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void; onEdge: (n: number) => void; onRung: (n: number) => void }) {
+function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange, onEdge, onRung, onFeet }: { t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void; onEdge: (n: number) => void; onRung: (n: number) => void; onFeet: (on: boolean) => void }) {
   const id = useId()
   const weighted = t.kind === 'load'
   const value = form.tests[t.field]
@@ -638,11 +639,12 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
       {REPEATERS_EDGE_ON && t.field === 'repeaters' && <SizeChips label="Edge size" sizes={EDGES} value={form.repeatersEdge} onChange={onEdge} />}
       {EDGE_ON && t.field === 'hang1rm' && <SizeChips label="Edge size" sizes={EDGES} value={form.fingerEdge} onChange={onEdge} />}
       {EDGE_ON && t.field === 'campus' && <SizeChips label="Rung size" sizes={RUNGS} value={form.campusRung} onChange={onRung} />}
+      {CAMPUS_FEET_ON && t.field === 'campus' && <FeetChips value={form.campusFeet} onChange={onFeet} />}
       {t.options ? (
         <span className={'select-wrap' + (value ? '' : ' is-empty')}>
           <span className="select-text">{t.options.find(([v]) => v === value)?.[1] ?? ''}</span>
           <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-            {t.options.map(([v, l]) => (
+            {(t.field === 'campus' ? campusOptions(value) : t.options).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>
@@ -653,7 +655,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
         <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} pct={null} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
       ) : (
         <span className="unit-input strength-count">
-          {t.field === 'fourByFour' && value !== '' && <span className="unit-prefix" aria-hidden>V</span>}
+          {(t.field === 'fourByFour' || t.area === 'tension') && value !== '' && <span className="unit-prefix" aria-hidden>V</span>}
           <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
           {unit && <span className="unit">{unit}</span>}
         </span>
@@ -663,15 +665,34 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
   )
 }
 
+/** Feet off / Feet on for the campus test (two 44 px chips, like the size chips). */
+function FeetChips({ value, onChange }: { value: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="chip-group">
+    <span className="chip-group-label muted small" aria-hidden>Feet</span>
+    <div className="size-chips" role="radiogroup" aria-label="Feet">
+      {([false, true] as const).map((on) => (
+        <button key={String(on)} type="button" role="radio" aria-checked={value === on} className={'chip' + (value === on ? ' on' : '')} onClick={() => onChange(on)}>
+          {on ? 'Feet on' : 'Feet off'}
+        </button>
+      ))}
+    </div>
+    </div>
+  )
+}
+
 /** A row of 44 px size chips (edge 35 / 30 / 25 / 20 mm, rung 20 / 30 mm). */
 function SizeChips({ label, sizes, value, onChange }: { label: string; sizes: number[]; value: number; onChange: (n: number) => void }) {
   return (
-    <div className="size-chips" role="radiogroup" aria-label={label}>
+    <div className="chip-group">
+      <span className="chip-group-label muted small" aria-hidden>{label}</span>
+      <div className="size-chips" role="radiogroup" aria-label={label}>
       {sizes.map((n) => (
         <button key={n} type="button" role="radio" aria-checked={value === n} className={'chip' + (value === n ? ' on' : '')} onClick={() => onChange(n)}>
           {n} mm
         </button>
       ))}
+      </div>
     </div>
   )
 }

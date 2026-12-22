@@ -17,7 +17,9 @@ export const gradeNumber = (g: unknown): number | null => {
 }
 
 /** X of the shared scale V1..VX: the smallest `max_grade` among the areas; the default when none is sent. At least V3. */
-export function sharedMax(areas: Pick<Area, 'max_grade'>[] | undefined | null): number {
+export function sharedMax(areas: Pick<Area, 'max_grade'>[] | undefined | null, scaleMax?: string | null): number {
+  const given = gradeNumber(scaleMax) // v1.81: the backend names it (the shortest rated area)
+  if (given !== null) return Math.max(3, given)
   const tops = (areas ?? []).map((a) => gradeNumber(a.max_grade)).filter((n): n is number => n !== null)
   return Math.max(3, tops.length ? Math.min(...tops) : DEFAULT_MAX_GRADE)
 }

@@ -93,6 +93,7 @@ export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number 
   const next = s.next_target
   if (next == null) return null
   if (s.test === 'campus_level') {
+    if (typeof s.next_label === 'string' && s.next_label) return out(s.next_label) // v1.81: the backend words it
     const move = typeof next === 'string' ? next : (CAMPUS_LEVELS[Math.round(next)] ?? whole(next))
     return out(campusTarget(move, s.next_rung_mm, s.next_feet))
   }

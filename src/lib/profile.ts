@@ -1,4 +1,4 @@
-import { TENSION_ON } from './flags.ts'
+import { CAMPUS_FEET_ON, TENSION_ON } from './flags.ts'
 /**
  * Climber profile (contract v1.29 §1, table `profiles`): the form in the user's units, its checks, and the row.
  * Every field is optional. The database refuses out-of-range values too; these checks say why first.
@@ -40,10 +40,12 @@ export interface StrengthTests {
   repeaters_edge_mm?: number | null
   /** v1.53: the V grade you can finish 4x4s at, 0–12. */
   four_by_four_grade?: number | null
-  /** ASSUMED (Tension area, `TENSION_ON`): the V grade you can finish on each board, 0-12. */
-  moon_board_grade?: number | null
-  kilter_board_grade?: number | null
-  other_board_grade?: number | null
+  /** v1.81 (Tension area, `TENSION_ON`): the V grade of the hardest benchmark problem done on each board, whole 0-17. */
+  moon_board_v?: number | null
+  kilter_board_v?: number | null
+  board_other_v?: number | null
+  /** v1.81: the campus test done with feet on (1); null/missing = feet off. */
+  campus_feet?: number | null
   /** v1.53: repeaters (7 s on, 3 s off, 20 mm) reps to failure. */
   repeaters_reps?: number | null
   tested_at?: string | null
@@ -66,7 +68,9 @@ export const RUNGS = [20, 30]
 export const loadFloor = (t: { lo: number }, weightKg: number | null) => (weightKg != null && t.lo < 0 ? Math.max(t.lo, -weightKg) : t.lo)
 
 /** Campus board ladder levels (v1.53); `campus_level` is the number. */
-export const CAMPUS_LEVELS = ['Not yet 1-2-3', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8 small rungs', '1-6-9']
+export const CAMPUS_LEVELS = ['Not yet 1-2-3', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8', '1-6-9']
+/** Level 7 grades the same as level 6 on both rungs, so it is not offered again (an already saved 7 still shows, as 1-5-8). */
+export const campusOptions = (current: string): [string, string][] => CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string]).filter(([v]) => v !== '7' || current === '7')
 export interface TestDef {
   field: TestField
   key: Exclude<keyof StrengthTests, 'tested_at' | 'bar_hang_s' | 'lsit_s' | 'finger_hang_s'>
@@ -125,7 +129,7 @@ const ALL_TESTS: TestDef[] = [
     hi: 8,
     label: 'Campus board',
     how: 'The furthest ladder you can finish. A ladder is the rungs you move your hands to, counted from the bottom: 1-5-8 means start on rung 1, reach to rung 5, then to rung 8. Pick the rung size you used.',
-    options: [['', 'Not tested'], ...CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string])],
+    options: [['', 'Not tested'], ...CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string])], // the page hides level 7 (`campusOptions`)
   },
   {
     field: 'fourByFour',
@@ -149,33 +153,33 @@ const ALL_TESTS: TestDef[] = [
   },
   {
     field: 'moonBoard',
-    key: 'moon_board_grade',
+    key: 'moon_board_v',
     area: 'tension',
     kind: 'count',
     lo: 0,
-    hi: 12,
+    hi: 17,
     label: 'Moon board',
-    how: 'The hardest V grade you can finish on a Moon board. Enter the number of the V grade (6 for V6).',
+    how: 'The V grade of the hardest benchmark problem you can finish on a Moon board. Enter the number (6 for V6).',
   },
   {
     field: 'kilterBoard',
-    key: 'kilter_board_grade',
+    key: 'kilter_board_v',
     area: 'tension',
     kind: 'count',
     lo: 0,
-    hi: 12,
+    hi: 17,
     label: 'Kilter board',
-    how: 'The hardest V grade you can finish on a Kilter board, at its standard angle. Enter the number of the V grade (6 for V6).',
+    how: 'The V grade of the hardest benchmark problem you can finish on a Kilter board. Enter the number (6 for V6).',
   },
   {
     field: 'otherBoard',
-    key: 'other_board_grade',
+    key: 'board_other_v',
     area: 'tension',
     kind: 'count',
     lo: 0,
-    hi: 12,
-    label: 'Add board',
-    how: 'Any other board with a V grade (Tension, Decoy, a home board). Enter the hardest V grade you can finish on it.',
+    hi: 17,
+    label: 'Other board',
+    how: 'Any other board with benchmark problems (Tension, Decoy, a home board). Enter the V grade of the hardest one you can finish.',
   },
 ]
 export const TESTS: TestDef[] = ALL_TESTS.filter((t) => t.area !== 'tension' || TENSION_ON)
@@ -233,6 +237,8 @@ export interface ProfileForm {
   /** Repeaters edge (20 default). UI only until the backend takes it (`REPEATERS_EDGE_ON`). */
   repeatersEdge: number
   campusRung: number
+  /** v1.81: the campus test done with feet on. */
+  campusFeet: boolean
 }
 
 const CM_PER_IN = 2.54
@@ -320,7 +326,7 @@ export function clampMaxDays(days: string, trainDays: number[]): string {
 }
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, repeatersEdge: 20, campusRung: 20 }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, repeatersEdge: 20, campusRung: 20, campusFeet: false }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -345,6 +351,7 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     fingerEdge: EDGES.includes(s.finger_edge_mm ?? 20) ? (s.finger_edge_mm ?? 20) : 20,
     repeatersEdge: EDGES.includes(s.repeaters_edge_mm ?? 20) ? (s.repeaters_edge_mm ?? 20) : 20,
     campusRung: RUNGS.includes(s.campus_rung_mm ?? 20) ? (s.campus_rung_mm ?? 20) : 20,
+    campusFeet: s.campus_feet === 1,
   }
 }
 
@@ -416,7 +423,8 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   if (tests.finger_1rm_added_kg != null && f.fingerEdge !== 20) tests.finger_edge_mm = f.fingerEdge
   if (tests.campus_level != null && f.campusRung !== 20) tests.campus_rung_mm = f.campusRung
   if (tests.repeaters_reps != null && f.repeatersEdge !== 20) tests.repeaters_edge_mm = f.repeatersEdge
-  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20)
+  if (CAMPUS_FEET_ON && tests.campus_level != null && f.campusFeet) tests.campus_feet = 1
+  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20) || (tests.campus_feet ?? 0) !== (prev?.campus_feet ?? 0)
   const hasAny = Object.keys(tests).length > 0
   if (hasAny) tests.tested_at = changed || !prev?.tested_at ? today : prev.tested_at
 
@@ -582,7 +590,7 @@ export function isSettled(f: ProfileForm): boolean {
  */
 export function planInputsKey(row: ProfileRow): string {
   const t = row.strength_tests ?? {}
-  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20, t.repeaters_edge_mm ?? 20])
+  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20, t.repeaters_edge_mm ?? 20, t.campus_feet ?? 0])
 }
 
 /**

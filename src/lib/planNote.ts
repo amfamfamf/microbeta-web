@@ -1,6 +1,6 @@
 /**
  * "Your input" on the plan page: one free-text note (up to 1000 characters) that the plan builder reads. Pure helpers here;
- * the two calls (`loadPlanNote`, `savePlanNote`) are the only place that knows the backend's shape.
+ * the column is `profiles.user_input` (v1.81; a trigger cleans it, so the saved value is shown back).
  * Not in the analytics events: the text is personal.
  */
 export const NOTE_MAX = 1000
@@ -23,9 +23,4 @@ export function noteState(text: string, saved: string): NoteState {
   const over = count > NOTE_MAX
   const dirty = cleanNote(text) !== cleanNote(saved)
   return { count, over, dirty, canSave: dirty && !over }
-}
-
-/** What the backend call returns: `rebuilding` = the plan is being rebuilt from the new note (the plan page then shows its loader until the new plan row arrives). */
-export interface NoteSaved {
-  rebuilding: boolean
 }

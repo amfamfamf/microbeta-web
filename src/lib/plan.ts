@@ -59,6 +59,11 @@ export interface StrengthGrade {
   next_edge_mm?: number | null
   /** v1.70, campus row: "on" | "off" where the benchmark says so. */
   next_feet?: 'on' | 'off' | null
+  /** v1.81, campus row: the whole next target in words ("1-5-8 on large rungs (30 mm), feet off"); null at the top. */
+  next_label?: string | null
+  /** v1.81: the top grade label of this test's ladder ("V13+") and its band count. */
+  max_grade?: string | null
+  bands?: number | null
   /** v1.60: the edge (finger row) or rung (campus row) the value was tested on, mm; missing = 20. `value` is the converted (20 mm scale) value, `raw_value` as tested. */
   edge_mm?: number | null
   rung_mm?: number | null
@@ -77,6 +82,9 @@ export interface GradeEstimate {
   areas_total: number
   areas: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension'; weight: number; grade: string; score: number; tests: string[]; /** When the backend sends it: 0-100, the share of climbers the user is stronger than in this area. */ percentile?: number | null; /** v1.78: progress to the NEXT grade of this area, 0-1 (0 at the floor of the current grade, 1 at the next; 1 at the top). */ progress?: number | null; /** The top grade of this area's ladder ("V13+"); the profile bars use the smallest as the end of the shared scale. */ max_grade?: string | null }[]
   /** v1.55: the lowest-scoring rated area; null unless 2+ areas are rated; missing on stored plans. */
+  /** v1.81: the top grade and band count of the SHORTEST rated area: the end (X) of the shared scale V1..VX. */
+  scale_max_grade?: string | null
+  scale_bands?: number | null
   limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension'; grade: string; score: number; tests: string[] } | null
 }
 /**

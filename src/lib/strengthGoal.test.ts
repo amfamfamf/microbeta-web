@@ -101,3 +101,8 @@ test('campusTarget: numbers get "ladder", other moves keep their words', () => {
   assert.equal(campusTarget('1-5-9 or a controlled double dyno', 20, 'off'), '1-5-9 or a controlled double dyno on 20 mm rungs, feet off')
   assert.equal(campusTarget('1-4-7'), 'ladder 1-4-7')
 })
+
+test('campus caption prefers next_label (v1.81)', () => {
+  const c = { test: 'campus_level', value: 2, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: '1-5-8', next_label: '1-5-8 on large rungs (30 mm), feet off' }
+  assert.equal(nextGradeCaption(c, null, 'metric'), 'Next grade: 1-5-8 on large rungs (30 mm), feet off')
+})

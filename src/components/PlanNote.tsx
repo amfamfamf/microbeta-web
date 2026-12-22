@@ -1,21 +1,26 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { savePlanNote } from '../lib/api'
 import { cleanNote, NOTE_MAX, noteState, PLAN_NOTE_PLACEHOLDER } from '../lib/planNote'
 import { requireSupabase } from '../lib/supabase'
 
-/** The saved note (ASSUMED column `profiles.plan_note` until the backend confirms; same swap point as `savePlanNote`). */
-async function loadPlanNote(uid: string): Promise<string> {
-  const { data } = await requireSupabase().from('profiles').select('plan_note').eq('user_id', uid).maybeSingle()
-  const v = (data as { plan_note?: unknown } | null)?.plan_note
+/** The note lives in `profiles.user_input` (v1.81): read with the normal select, written with an upsert on the user's row. */
+async function loadNote(uid: string): Promise<string> {
+  const { data } = await requireSupabase().from('profiles').select('user_input').eq('user_id', uid).maybeSingle()
+  const v = (data as { user_input?: unknown } | null)?.user_input
   return typeof v === 'string' ? v : ''
+}
+/** Saves and returns the text as the database stored it (a trigger trims and cleans it). */
+async function saveNote(uid: string, note: string): Promise<string> {
+  const { data, error } = await requireSupabase().from('profiles').upsert({ user_id: uid, user_input: note === '' ? null : note }, { onConflict: 'user_id' }).select('user_input').maybeSingle()
+  if (error) throw new Error('Could not save your note. Try again.')
+  const v = (data as { user_input?: unknown } | null)?.user_input
+  return typeof v === 'string' ? v : note
 }
 
 /**
- * "Your input": a free-text note for the plan builder. Save button (not autosave: a save can rebuild the plan), a counter
- * (max 1000), and one quiet status line: Saving…, then "Saved. Updating your plan…" while the rebuild runs (`rebuilding`,
- * cleared by the plan page when the new plan arrives), then "Saved".
+ * "Your input": a free-text note (max 1000). Save button (not autosave), a counter, one quiet status line. Honest copy: today
+ * the note reaches your injury recovery plans; the training sessions do not use it yet, so the text does not promise that.
  */
-export function PlanNote({ uid, token, rebuilding, onSaved }: { uid: string; token: string; rebuilding: boolean; onSaved: (rebuilding: boolean) => void }) {
+export function PlanNote({ uid }: { uid: string }) {
   const id = useId()
   const [text, setText] = useState('')
   const [saved, setSaved] = useState('')
@@ -25,7 +30,7 @@ export function PlanNote({ uid, token, rebuilding, onSaved }: { uid: string; tok
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
-    loadPlanNote(uid)
+    loadNote(uid)
       .then((v) => {
         if (!alive.current) return
         setText(v)
@@ -40,37 +45,38 @@ export function PlanNote({ uid, token, rebuilding, onSaved }: { uid: string; tok
   const st = noteState(text, saved)
   const save = async () => {
     if (!st.canSave || phase === 'saving') return
-    const note = cleanNote(text)
     setPhase('saving')
     setError('')
     try {
-      const r = await savePlanNote(token, note)
+      const stored = await saveNote(uid, cleanNote(text))
       if (!alive.current) return
-      setSaved(note)
-      setText(note)
+      setSaved(stored)
+      setText(stored)
       setPhase('saved')
-      onSaved(r.rebuilding)
     } catch (e) {
       if (!alive.current) return
       setPhase('error')
       setError(e instanceof Error ? e.message : 'Could not save your note. Try again.')
     }
   }
-  const status = phase === 'saving' ? 'Saving…' : phase === 'error' ? error : phase === 'saved' && !st.dirty ? (rebuilding ? 'Saved. Updating your plan…' : 'Saved') : ''
+  const status = phase === 'saving' ? 'Saving…' : phase === 'error' ? error : phase === 'saved' && !st.dirty ? 'Saved' : ''
   return (
     <div className="plan-note">
       <h3 className="plan-why-label" id={`${id}-h`}>
         Your input
       </h3>
+      <p className="muted small" id={`${id}-d`}>
+        We use this when we build your injury recovery plans.
+      </p>
       <textarea
         id={id}
-        aria-labelledby={`${id}-h`}
         className="profile-input plan-note-input"
         rows={4}
         value={text}
         disabled={!loaded}
         placeholder={PLAN_NOTE_PLACEHOLDER}
-        aria-describedby={`${id}-meta`}
+        aria-labelledby={`${id}-h`}
+        aria-describedby={`${id}-d ${id}-meta`}
         aria-invalid={st.over}
         onChange={(e) => {
           setText(e.target.value)
