@@ -168,7 +168,7 @@ export function Plan() {
 
   const plan = planView(row.plan, healed)
   const canHeal = hasHealedView(row.plan)
-  // The switch sits with the "Your injuries" actions, beside Edit injuries (under it when the row is full).
+  // The switch sits directly below "Why this plan fits you"; it shows only when the plan has `without_injuries` sessions.
   const healSwitch = canHeal ? (
     <button type="button" role="switch" aria-checked={healed} className="switch" onClick={flipHealed}>
       <span className="switch-track" aria-hidden="true">

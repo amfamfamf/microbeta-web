@@ -129,10 +129,10 @@ export function splitExercise(line: string): { name: string; detail: string } {
   return i > 0 ? { name: sentenceCase(line.slice(0, i).trim()), detail: sentenceCase(line.slice(i + 1).trim()) } : { name: sentenceCase(line.trim()), detail: '' }
 }
 
-/** "Dec 14, Monday"; today: "Today, Dec 18, Thursday". Without a date: the short weekday ("Mon"), as before. */
+/** "Monday, Dec 14" (weekday first); today: "Today, Thursday, Dec 18". Without a date: the short weekday ("Mon"), as before. */
 export function dayLabel(date: Date | null, dayIndex: number, today: Date, locale?: string): string {
   if (!date) return WEEKDAYS_SHORT[dayIndex]
-  const text = `${date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${date.toLocaleDateString(locale, { weekday: 'long' })}`
+  const text = `${date.toLocaleDateString(locale, { weekday: 'long' })}, ${date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}`
   return isoDate(date) === isoDate(today) ? `Today, ${text}` : text
 }
 

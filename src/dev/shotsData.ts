@@ -64,6 +64,7 @@ export function demoPlan(now = new Date()): Plan {
     strength: STRENGTH,
     grade_estimate: ESTIMATE,
     weeks,
+    without_injuries: { sessions: weeks[4].sessions, weeks },
     block: { weeks: 9, cycle_weeks: 9, cycle_length: 9, cycle_number: 1, started_on: iso(start), ends_on: iso(addDays(start, 62)) },
     why: { limiters: [{ area: 'max', label: 'Finger strength', added: ['Max hangs'] }], injuries: [], swaps: [] },
     disclaimer: 'This plan is general training information, not medical advice.',

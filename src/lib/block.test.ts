@@ -138,8 +138,8 @@ test('session dates: week start + the first matching weekday; labels "Dec 14, Mo
   assert.equal(sessionDate('2026-12-17', 1, 3)!.getDate(), 17)
   assert.equal(sessionDate('2026-12-17', 1, 0)!.getDate(), 21)
   const today = new Date(2026, 11, 17)
-  assert.equal(dayLabel(d(1, 0), 0, today, 'en-US'), 'Dec 14, Monday')
-  assert.equal(dayLabel(d(1, 3), 3, today, 'en-US'), 'Today, Dec 17, Thursday')
+  assert.equal(dayLabel(d(1, 0), 0, today, 'en-US'), 'Monday, Dec 14')
+  assert.equal(dayLabel(d(1, 3), 3, today, 'en-US'), 'Today, Thursday, Dec 17')
   assert.equal(dayLabel(null, 2, today, 'en-US'), 'Wed')
 })
 
