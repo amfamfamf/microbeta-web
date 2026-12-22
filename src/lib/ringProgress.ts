@@ -2,7 +2,7 @@ import type { GradeEstimate, StrengthGrade } from './plan.ts'
 import { CAMPUS_KEYS, CAMPUS_LEVELS } from './profile.ts'
 
 /**
- * Area ring progress: 0 at the floor of the current grade, 1 when the next grade is reached; full at the top grade.
+ * Area ring progress: 0 at the floor of the current grade, 1 when the next grade is reached; full at the max grade.
  * The backend sends `progress` (0-1) on each `grade_estimate.areas[]` entry; without it, the mean over the area's tests
  * that have a value of the band progress (value - grade_floor) / (next_target - grade_floor).
  */

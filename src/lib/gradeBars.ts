@@ -2,11 +2,11 @@ import type { GradeEstimate } from './plan.ts'
 import { gradeRank } from './rankUp.ts'
 
 /**
- * Profile bars: every area on ONE grade scale V1..VX, where X is the smallest top grade of the areas (so every bar can reach
+ * Profile bars: every area on ONE grade scale V1..VX, where X is the smallest max grade of the areas (so every bar can reach
  * the end). The bar says "how strong in grades"; the ring next to each test group says "how far to the next grade".
  */
 type Area = GradeEstimate['areas'][number]
-/** The scale used when the backend sends no per-area `max_grade`: the lowest known top grade (4x4 tops at V10+). */
+/** The scale used when the backend sends no per-area `max_grade`: the lowest known max grade (4x4 tops at V10+). */
 export const DEFAULT_MAX_GRADE = 10
 
 /** The whole number of a grade label ("V13+" = 13); null for "below ..." or text it cannot read. */

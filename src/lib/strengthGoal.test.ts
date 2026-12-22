@@ -35,7 +35,7 @@ test('goalFor: the other tests use the raw number', () => {
 })
 
 test('goalFor: top band, missing row and stored rows without next_grade', () => {
-  assert.deepEqual(goalFor(row('pullups_max', null, null), 70, 'metric'), { action: "You're at the top", result: 'of our benchmarks' })
+  assert.deepEqual(goalFor(row('pullups_max', null, null), 70, 'metric'), { action: "You're at the max grade", result: 'of our benchmarks' })
   assert.equal(goalFor(undefined, 70, 'metric'), null)
   assert.equal(goalFor(row('pullups_max', undefined, undefined), 70, 'metric'), null)
 })
@@ -91,7 +91,7 @@ test('nextGradeCaption: weighted tests use added weight in the user unit', () =>
 })
 
 test('nextGradeCaption: top grade and missing data', () => {
-  assert.equal(nextGradeCaption(sg({ next_grade: null, next_target: null }), null, 'metric'), 'Top grade')
+  assert.equal(nextGradeCaption(sg({ next_grade: null, next_target: null }), null, 'metric'), 'Max grade')
   assert.equal(nextGradeCaption(undefined, null, 'metric'), null)
   assert.equal(nextGradeCaption(sg({ next_grade: undefined }), null, 'metric'), null)
   assert.equal(nextGradeCaption(sg({ next_target: null }), null, 'metric'), null)

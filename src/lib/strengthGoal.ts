@@ -32,7 +32,7 @@ export function addedFromRatio(ratio: number, weightKg: number, units: Units): n
 /**
  * The goal line for one scored test, or null when there is nothing to say: no scored row (no value, or a weighted test
  * with no weight), a stored row from before v1.55 (no `next_grade`), or a weighted test without a body weight. At the top
- * band (`next_grade` null): "You're at the top of our benchmarks".
+ * band (`next_grade` null): "You're at the max grade of our benchmarks".
  */
 /**
  * The campus target in plain words: "ladder 1-2-3-4 on 30 mm rungs, feet on". A ladder is the rung numbers counted from the
@@ -52,7 +52,7 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
     const load = v === 0 ? 'body weight only' : `${v < 0 ? '−' : '+'}${Math.abs(v)} ${unit}`
     return { action: `Next: ${load}${s.next_test.edge_mm ? ` on a ${s.next_test.edge_mm} mm edge` : ''}`, result: s.next_grade ? `toward ${s.next_grade} strength` : '' }
   }
-  if (s.next_grade === null || s.next_target == null) return { action: "You're at the top", result: 'of our benchmarks' }
+  if (s.next_grade === null || s.next_target == null) return { action: "You're at the max grade", result: 'of our benchmarks' }
   const result = `to get ${s.next_grade} strength`
   // v1.70: the campus target is the move text; name the rung and the feet when the backend does.
   if (isCampus(s.test) && typeof s.next_label === 'string' && s.next_label) return { action: `Reach ${s.next_label}`, result } // v1.81/v1.84: the backend words it
@@ -90,12 +90,12 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
 
 /**
  * The ONE caption line under a strength input: "Next grade: 111 lb", "17 reps", "0 lb on 20 mm", "ladder 1-2-3-4 on 30 mm rungs, feet on",
- * "V5", "12 reps on 20 mm"; "Top grade" at the top band. It names the TARGET VALUE for the next grade, not the amount left
+ * "V5", "12 reps on 20 mm"; "Max grade" at the top band. It names the TARGET VALUE for the next grade, not the amount left
  * (the area ring already shows progress). Null when there is nothing to say (no scored row, no weight for a weighted test).
  */
 export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): string | null {
   if (!s || s.next_grade === undefined) return null
-  if (s.next_grade === null) return 'Top grade'
+  if (s.next_grade === null) return 'Max grade'
   const unit = units === 'imperial' ? 'lb' : 'kg'
   const mm = (n: number | null | undefined) => (n ? ` on ${n} mm` : '')
   const reps = (n: number) => `${whole(n)} ${Math.round(n) === 1 ? 'rep' : 'reps'}`
