@@ -1,13 +1,6 @@
 /**
- * Feature flags (one place).
- *
- * WAITLIST_ON = false (2026-12-17): the waitlist and the invite check are off. Everyone can sign in with Google and use
- * the app. Nothing was deleted: set it to true to bring back "Join waitlist", /waitlisted, the "Already invited? Log in"
- * link and the `invites` check. The backend gate (`is_invited`) must match the flag: with the flag off, the backend must
- * let every signed-in user in.
+ * Feature flags (one place). Each one is on or off in this file; its comment says what it gates.
  */
-export const WAITLIST_ON = false
-
 /**
  * TRAIN_DAYS_ON = true (2026-12-17; the column is live): the "Days you can train" weekday picker in Profile → About you, saved as
  * `profiles.train_days` (v1.56, a list of weekday numbers, 0 = Mon). It stays false until the backend migration that adds

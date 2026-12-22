@@ -2,7 +2,6 @@ import { useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useStat
 import { logEvent } from '../lib/analytics'
 import { landingMode, showDesktopQr, type LandingMode } from '../lib/install'
 import { promptInstall, readInstallEnv, subscribeInstall } from '../lib/installPrompt'
-import { WAITLIST_ON } from '../lib/flags'
 import { qrLink, qrModules, qrPath } from '../lib/qr'
 import { QR_CARD_INITIAL, qrCardOpen, qrCardReduce, qrOrigin } from '../lib/qrCard'
 import { GoogleButton } from './GoogleButton'
@@ -41,7 +40,7 @@ export function GetAppCta({ className = 'ghost large' }: { className?: string })
   const browserTab = mode !== 'login'
   return (
     <span className="get-app-cta">
-      <GoogleButton className={browserTab ? 'ghost large' : 'large'} primary={!WAITLIST_ON && !browserTab} />
+      <GoogleButton className={browserTab ? 'ghost large' : 'large'} primary={!browserTab} />
       {browserTab ? <DownloadButton className="large" /> : showDesktopQr(readInstallEnv()) && <DesktopGetApp className={className} />}
     </span>
   )

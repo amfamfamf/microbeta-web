@@ -9,13 +9,7 @@ import { supabase } from './supabase'
  */
 export type FunnelEvent =
   | 'landing_view'
-  | 'demo_open'
-  | 'demo_play'
   | 'signin_click'
-  | 'waitlist_click'
-  | 'join_ok'
-  | 'phone_added'
-  /** Homepage training-plan card on screen (clip "plan"). Needs the backend to allow it (funnel_events check). */
 
 const CLIP_MAX = 64
 const WRITE = !import.meta.env.DEV || import.meta.env.VITE_TRACK === '1'

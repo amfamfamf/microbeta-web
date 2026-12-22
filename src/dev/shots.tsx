@@ -20,9 +20,6 @@ import type { Session } from '@supabase/supabase-js'
 const AUTH = {
   ready: true,
   session: { access_token: FAKE_TOKEN, user: { id: FAKE_UID, email: 'demo@example.invalid' } } as unknown as Session,
-  invite: 'invited' as const,
-  inviteError: null,
-  recheckInvite: () => {},
   signIn: async () => {},
   signOut: async () => {},
   signedOut: false,

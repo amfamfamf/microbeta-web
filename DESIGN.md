@@ -116,7 +116,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 - Loader (`Spinner` in Layout.tsx, every page and data load): `SenseiClimb`, the user's sensei animation
   (sendsei-climb.html) ported as is: inline SVG + JS (`src/components/sensei/`), 112 px wide (viewBox 320:480, so
   168 tall, `.sensei-loader`). The sensei climbs an endless route (one hand + the opposite foot per 0.85 s move), looping while
-  the loader shows. `role="status"` with the visible label ("Loading…", "Checking your invite…"). Reduced motion: one
+  the loader shows. `role="status"` with the visible label ("Loading…"). Reduced motion: one
   still frame. The small static status ring on Video analysis tiles is separate.
 - Sendsei scenes (`SenseiFall`, `SenseiClimb`): the SVG and `frame()` of the user's two HTML files, unchanged except:
   ids prefixed per instance (two scenes on one page never share `<defs>` ids); a rAF clock that runs only while the
@@ -146,7 +146,7 @@ open fallbacks (Cinzel, Marcellus, Barlow) load from Google Fonts in `index.html
 ## Components (class → spec)
 
 Signed in (2026-12-01): no top bar (no logo, no account button or Account menu). The signed-out top bar (logo,
-"Log in", "Join waitlist") is unchanged. Its old items moved: the climbing profile is in Training plan; Sign out is
+"Log in") is unchanged. Its old items moved: the climbing profile is in Training plan; Sign out is
 on Account; Admin left the website (a separate artifact; no admin code in the bundle).
 - Nav (`BottomNav`, `.bottom-nav`; tabs and placement in `lib/nav.ts`, node-tested). Four tabs (2026-12-01): "My
   climbs" (/jobs; also active on /groups/*), "Training plan" (/plan), "Recovery" (/recovery), "Profile" (/account; label renamed from "Account" 2026-12-17).
@@ -159,8 +159,8 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
     Tabs stack at the top: icon + label (`.nav-label`, 15 px semibold), 44 px min height, 8 px radius. Hover gets a
     light tint; active gets `--accent` text, an accent tint and a 3 px `--accent` bar on the left. `--nav-h` is 0;
     the page centers its 640 px column in the space right of the rail; the upload line starts at the rail edge.
-- Where: signed in and invited, on every page except the full-screen players (`/jobs/:id`, `/climbs/:id`, plus the
-  share and demo clips), /login and /waitlisted. The players have a bottom scrubber and their own back control.
+- Where: signed in, on every page except the full-screen players (`/jobs/:id`, `/climbs/:id`, plus the
+  share clips) and /login. The players have a bottom scrubber and their own back control.
 - With the nav (`.app.has-nav`): the page gets `--nav-h` extra bottom padding; sticky bottom bars (`.org-footer`) stick at `bottom: var(--nav-h)` and drop their own safe-area padding; toasts sit above it. Sheets
   cover it.
 
@@ -259,7 +259,7 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
 
 ### On-video control row (every result view)
 - One row, `.vc-top`, on the video's top edge, inside the video box: it moves with its clip in the feed and the
-  page never scrolls under it. No app bar, no `FloatBar`, no dark strip on job, share and `#/demo/:clip` pages.
+  page never scrolls under it. No app bar, no `FloatBar`, no dark strip on job and share pages.
   Flex row, `space-between` (left group, right group, no centered middle), 8 px padding over `--vc-scrim-top`; all buttons are `.vc-icon` (40 px translucent circles,
   44 px hit areas) on one baseline.
   - Homepage feed and demo deep link (signed out): no control row at all (`ResultView topBar={false}`, 2026-12-01): no back, ghost,
@@ -310,7 +310,7 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   of the video (`role="region"`), always open; no "See all" and no on-video tip card (the panel shows the current
   tip). Swipes and ‹ › still step tips; scrubber ticks only jump. Vertical drags, the wheel and arrow keys inside the
   list scroll it and never change the clip or climb (`.tips-list` in useFeedNav). On a video box under 210 px wide
-  the top icons shrink to 30 px circles (44 px hit areas). The old `/demo` page (not one-screen) has no list.
+  the top icons shrink to 30 px circles (44 px hit areas).
 - Job page while not ready (and loading/error states) keeps the small `FloatBar` (← Video analysis, ⋯) above the status.
 - The job page title (the clip's date) is an sr-only h1; while not ready, the date and status pill show as a small
   line above the status card.
@@ -475,7 +475,7 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   training: Pick climbs that look hard for you, not by the grade · Mix it up · Train what holds you back.
 
 ### Homepage demo feed, intro and waitlist (removed 2026-12-21)
-The TikTok-style demo feed (`DemoFeed`, `FeedEnd`, `HomeIntro`, `lib/feedSlots`, `SwipeHint`, `TargetPicker`), the `#/demo`, `#/demo/tap` and `#/demo/:clip` pages, the plan card, the waitlist (`WAITLIST_ON`, `/waitlisted`, the invite gate) and the `/guide`, `/upload`, `/profile` redirects were removed. The signed-out home is the phone-screenshot carousel (see "Homepage rewrite"). `public/demo/clips` stays: the landing hero uses it.
+The TikTok-style demo feed (`DemoFeed`, `FeedEnd`, `HomeIntro`, `lib/feedSlots`, `SwipeHint`, `TargetPicker`), the `#/demo`, `#/demo/tap` and `#/demo/:clip` pages, the plan card, the waitlist (`WAITLIST_ON`, `/waitlisted`, the invite gate) and the `/guide`, `/upload`, `/profile` redirects and `lib/phone.ts` were removed. Everyone who signs in with Google gets in (no `invites` check; `RequireAuth` replaces `RequireInvite`). The signed-out home is the phone-screenshot carousel (see "Homepage rewrite"). `public/demo/clips` stays: the landing hero uses it.
 
 v1.64 (same day): the backend adds the same fields under new names. `kind` (= `week_type`) and `week_in_cycle` (= `week_index`) on each week; `cycle_length` (= `cycle_weeks`) and `cycle_number` on the block. The web reads the new name first and falls back to the v1.63 name, then to `phase` / 8 weeks (`weekKind`, `blockLength`). `cycle_number` is typed but not shown. After week 9 the backend starts the next cycle on rebuild, so a "block is done" card only appears for a stale plan.
 

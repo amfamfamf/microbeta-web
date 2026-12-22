@@ -1,14 +1,14 @@
 import { lazy, Suspense } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Route, Routes } from 'react-router-dom'
 import { Plan } from './pages/Plan'
 import { Account } from './pages/Account'
 import { Recovery } from './pages/Recovery'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { Layout, RequireInvite } from './components/Layout'
+import { Layout, RequireAuth } from './components/Layout'
 import { AuthProvider } from './lib/auth'
 import { Jobs } from './pages/Jobs'
 import { Landing } from './pages/Landing'
-import { Login, Waitlisted } from './pages/Login'
+import { Login } from './pages/Login'
 import { NotFound } from './pages/NotFound'
 import { SharePage } from './pages/SharePage'
 import { ClimbsRoute, GroupRedirect } from './pages/ClimbPlayer'
@@ -34,23 +34,17 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/waitlisted" element={<Waitlisted />} />
             <Route path="/s/:token" element={<SharePage />} />
-            {/* One flow for every upload (2026-11-30): the single /upload is gone; old links land on the group flow. */}
-            <Route path="/guide" element={<Navigate to="/groups/new" replace />} />
-            <Route path="/upload" element={<Navigate to="/groups/new" replace />} />
-            <Route path="/groups/new" element={<RequireInvite><RequireFlow><GroupUpload /></RequireFlow></RequireInvite>} />
-            <Route path="/start" element={<RequireInvite><Start /></RequireInvite>} />
+            <Route path="/groups/new" element={<RequireAuth><RequireFlow><GroupUpload /></RequireFlow></RequireAuth>} />
+            <Route path="/start" element={<RequireAuth><Start /></RequireAuth>} />
             <Route path="/groups/:id" element={<GroupRedirect />} />
             {/* One element for both (2026-12-01): the Video analysis feed moves between them without remounting. */}
-            <Route path="/climbs/:id" element={<RequireInvite><RequireFlow><ClimbsRoute /></RequireFlow></RequireInvite>} />
-            <Route path="/jobs" element={<RequireInvite><RequireFlow><Jobs /></RequireFlow></RequireInvite>} />
-            {/* Account replaces Profile (2026-12-01); the climbing profile moved into the Training plan page. */}
-            <Route path="/profile" element={<Navigate to="/account" replace />} />
-            <Route path="/account/:section?" element={<RequireInvite><Account /></RequireInvite>} />
-            <Route path="/recovery" element={<RequireInvite><RequireFlow><Recovery /></RequireFlow></RequireInvite>} />
-            <Route path="/plan" element={<RequireInvite><RequireFlow><Plan /></RequireFlow></RequireInvite>} />
-            <Route path="/jobs/:id" element={<RequireInvite><RequireFlow><ClimbsRoute /></RequireFlow></RequireInvite>} />
+            <Route path="/climbs/:id" element={<RequireAuth><RequireFlow><ClimbsRoute /></RequireFlow></RequireAuth>} />
+            <Route path="/jobs" element={<RequireAuth><RequireFlow><Jobs /></RequireFlow></RequireAuth>} />
+            <Route path="/account/:section?" element={<RequireAuth><Account /></RequireAuth>} />
+            <Route path="/recovery" element={<RequireAuth><RequireFlow><Recovery /></RequireFlow></RequireAuth>} />
+            <Route path="/plan" element={<RequireAuth><RequireFlow><Plan /></RequireFlow></RequireAuth>} />
+            <Route path="/jobs/:id" element={<RequireAuth><RequireFlow><ClimbsRoute /></RequireFlow></RequireAuth>} />
             {devOn && DevStart && DevDone && (
               <>
                 <Route path="/dev/start" element={<Suspense fallback={null}><DevStart /></Suspense>} />

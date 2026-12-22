@@ -42,7 +42,7 @@ const SLIDES: Slide[] = [
  * The signed-out homepage: one hero video, a swipeable carousel of app screenshots in phone frames, and a final "Get the app". Short on purpose. The old demo feed and plan card are no longer on `/`.
  */
 export function Landing() {
-  const { session, invite, signedOut, clearSignedOut } = useAuth()
+  const { session, signedOut, clearSignedOut } = useAuth()
   // Arrived here from "Sign out": done; a later guarded page asks to sign in again.
   useEffect(() => {
     if (signedOut && !session) clearSignedOut()
@@ -51,9 +51,8 @@ export function Landing() {
   useDarkHome(!session)
   // A scan of the desktop "Get the app" QR lands with ?src=qr: counted on the same row (clip 'src_qr').
   useEffect(() => trackOnce('landing_view', cameFromQr(window.location.search) ? 'src_qr' : null), [])
-  // Google sign-in ("Log in") returns here. Invited: the app. Not invited (waitlist on only): /waitlisted.
-  if (session && invite === 'invited') return <Navigate to="/jobs" replace />
-  if (session && invite === 'not_invited') return <Navigate to="/waitlisted" replace />
+  // Google sign-in ("Log in") returns here: signed in, go to the app.
+  if (session) return <Navigate to="/jobs" replace />
 
   const base = clipBase(HERO_CLIP)
   return (

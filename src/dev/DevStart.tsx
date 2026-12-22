@@ -14,9 +14,6 @@ const SESSION = { access_token: FAKE_TOKEN, user: { id: FAKE_UID, email: 'dev-fa
 const AUTH = {
   ready: true,
   session: SESSION,
-  invite: 'invited' as const,
-  inviteError: null,
-  recheckInvite: () => {},
   signIn: async () => {},
   signOut: async () => {},
   signedOut: false,

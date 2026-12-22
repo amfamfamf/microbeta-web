@@ -10,25 +10,24 @@ import { InstallPrompt } from './InstallPrompt'
 import { SenseiHead } from './sensei/SenseiHead'
 import { SenseiClimb } from './sensei/SenseiClimb'
 import { TopbarAuth } from './DownloadButton'
-import { JoinWaitlistButton } from './WaitlistSheet'
 import { ReadyNotice } from './ReadyNotice'
 import { sendingCount } from '../lib/uploadManager'
 import { useUploads } from '../lib/uploads'
 
 /** Result pages with floating controls (job, share link, demo clip): no app bar; room at the top for the controls. */
 const FLOAT_PAGES = /^\/(jobs\/[^/]+|climbs\/[^/]+|s\/[^/]+|demo\/(?!tap$)[^/]+)$/
-/** Signed in: no top bar; pages that show the bottom nav (not the full-screen players, not sign-in or waitlist). */
-const NO_NAV = /^\/(login|waitlisted)$/
-/** The demo feed (signed-out homepage, demo clip): the page is one screen tall and the feed scrolls inside it. */
-const DEMO_CLIP = /^\/(demo\/(?!tap$)[^/]+|climbs\/[^/]+)$/
+/** Signed in: no top bar; pages that show the bottom nav (not the full-screen players, not sign-in). */
+const NO_NAV = /^\/login$/
+/** The climb feed: the page is one screen tall and the feed scrolls inside it. */
+const DEMO_CLIP = /^\/climbs\/[^/]+$/
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { session, invite } = useAuth()
+  const { session } = useAuth()
   const { pathname } = useLocation()
   const float = FLOAT_PAGES.test(pathname)
   const home = pathname === '/' && !session // the scrolling public homepage (not a one-screen feed)
   const feed = DEMO_CLIP.test(pathname)
-  const nav = !!session && invite === 'invited' && !float && !NO_NAV.test(pathname)
+  const nav = !!session && !float && !NO_NAV.test(pathname)
   const { state: up, snap } = useUploads()
   const header = usePageHeaderValue()
   const hasBar = nav && header !== null
@@ -43,7 +42,6 @@ export function Layout({ children }: { children: ReactNode }) {
         {!session && pathname === '/' && (
           <div className="topbar-auth">
             <TopbarAuth />
-            <JoinWaitlistButton source="homepage" className="small" />
           </div>
         )}
       </header>
@@ -101,16 +99,13 @@ export function NotConfigured() {
   )
 }
 
-/** Only signed-in, invited users get through. */
-export function RequireInvite({ children }: { children: ReactNode }) {
-  const { ready, session, invite, inviteError, recheckInvite, signedOut } = useAuth()
+/** Only signed-in users get through. */
+export function RequireAuth({ children }: { children: ReactNode }) {
+  const { ready, session, signedOut } = useAuth()
   const loc = useLocation()
   if (!isConfigured) return <NotConfigured />
   if (!ready) return <Spinner />
   // Just signed out: the homepage. Otherwise (never signed in, or the session expired): sign in, then come back.
   if (!session) return signedOut ? <Navigate to="/" replace /> : <Navigate to="/login" replace state={{ from: loc.pathname }} />
-  if (invite === 'checking' || invite === 'unknown') return <Spinner label="Checking your invite…" />
-  if (invite === 'error') return <ErrorBox message={inviteError ?? 'Could not check your invite.'} onRetry={recheckInvite} />
-  if (invite === 'not_invited') return <Navigate to="/waitlisted" replace />
   return <>{children}</>
 }
