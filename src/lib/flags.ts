@@ -73,7 +73,7 @@ export const V182_ON = true
 export const CAMPUS_V2_ON = true
 
 /**
- * IGNORE_ATTEMPTS_ON = true until BE v1.87 is deployed (MAIN says when): the "Ignore recent attempts" switch on the plan page
+ * IGNORE_ATTEMPTS_ON = true (2026-12-22; BE v1.90 deployed): the "Ignore recent attempts" switch on the plan page
  * (`profiles.ignore_recent_attempts`, default true; missing = true). Off = hidden: a column that does not exist fails.
  */
 export const IGNORE_ATTEMPTS_ON = true
