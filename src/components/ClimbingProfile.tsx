@@ -588,10 +588,6 @@ function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEs
   )
   return (
     <>
-      <p className="area-bar-scale muted small">
-        <span>Grade by area</span>
-        <span>V1 to V{max}</span>
-      </p>
       <ul className="area-bar-list">
         {rows.map(({ area, a }) => {
           const gap = a ? gapTone(a.grade, estimate?.grade) : null

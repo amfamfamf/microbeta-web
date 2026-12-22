@@ -7,7 +7,7 @@ import { equipmentBullets, injuryName, list, TRAINED_TESTS, type Plan, type Plan
  * the same from the plan. Pure and node-tested. A section is dropped only when it has neither text nor a button.
  */
 export interface WhySection {
-  key: 'attempts' | 'limiters' | 'secondary' | 'injuries' | 'profile' | 'equipment'
+  key: 'summary' | 'attempts' | 'limiters' | 'secondary' | 'injuries' | 'profile' | 'equipment'
   title: string
   text: string
   /** A ghost button: a route, or the Edit injuries sheet. */
@@ -39,6 +39,10 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null, v182 = V182_
   const out: WhySection[] = []
   const why = plan.why ?? null
 
+  // v1.83: an LLM plan opens with its coach summary (an older `summary` counts only on an LLM plan; rule plans show none, as before).
+  const summary = (plan.coach_summary?.trim() || (plan.text_source === 'llm' ? plan.summary?.trim() : '')) || ''
+  if (summary) out.push({ key: 'summary', title: 'Your plan', text: summary })
+
   // a) Recent attempts.
   if (plan.focus.length > 0) {
     const cats = plan.focus.map((f) => f.category.toLowerCase())
@@ -60,7 +64,10 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null, v182 = V182_
   // v1.82: the second focus is its own, smaller section; without the flag it is ignored.
   const second = v182 ? (why?.limiters ?? []).find((l) => l.secondary) : undefined
   const primaries = (why?.limiters ?? []).filter((l) => !l.secondary)
-  if (primaries.length > 0) {
+  const written = uniq(primaries.map((l) => l.text?.trim() ?? '').filter(Boolean)) // v1.83: the LLM's own lines
+  if (written.length > 0) {
+    out.push({ key: 'limiters', title: 'Your limiters', text: written.join(' ') })
+  } else if (primaries.length > 0) {
     const names = uniq(primaries.map((l) => lower(l.label || AREA_WORDS[l.area] || l.area)))
     const added = uniq(primaries.flatMap((l) => (l.added ?? []).map(lower)))
     out.push({ key: 'limiters', title: 'Your limiters', text: `Your physical limiters are ${list(names)}${added.length ? `, so we've added ${few(added, MAX_ADDED)} to the plan` : ', so the plan trains them'}.` })
@@ -79,7 +86,9 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null, v182 = V182_
     out.push({ key: 'limiters', title: 'Your limiters', text: 'Add your strength tests in your profile and the plan will use them.', cta: { label: 'Add strength data', to: '/account/strength' } })
   }
 
-  if (second) {
+  if (second?.text?.trim()) {
+    out.push({ key: 'secondary', title: 'Second focus', text: second.text.trim() })
+  } else if (second) {
     const name = lower(second.label || AREA_WORDS[second.area] || second.area)
     out.push({ key: 'secondary', title: 'Second focus', text: `${name.charAt(0).toUpperCase()}${name.slice(1)} is close behind, so about one session in three works on it${second.added?.length ? `: ${few(second.added.map(lower), MAX_ADDED)}` : ''}.` })
   }

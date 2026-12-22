@@ -71,3 +71,38 @@ test('v1.82: the second focus is its own section after the limiters; ignored whe
   assert.equal(off.some((s) => s.key === 'secondary'), false)
   assert.doesNotMatch(off[1].text, /power/i)
 })
+
+// v1.83: an LLM plan (text_source "llm", coach_summary, why.limiters[].text, llm provenance).
+const llmPlan = (over: Record<string, unknown> = {}) =>
+  plan({
+    text_source: 'llm',
+    coach_summary: 'A strength-first block: two finger days, then board work to build power.',
+    llm: { prompt_version: 'p3', model: 'm', retried: false, cache_key: 'k', rule_plan_hash: 'h' },
+    why: {
+      limiters: [
+        { area: 'max', label: 'finger strength', added: ['Max hangs'], text: 'Your fingers hold you back on small holds, so most sessions load them carefully.' },
+        { area: 'power', label: 'power', secondary: true, text: 'Power is close behind, so some sessions add limit moves.' },
+      ],
+    },
+    ...over,
+  })
+
+test('LLM plan: coach summary opens the card, limiter lines use why.limiters[].text, Second focus keeps its place', () => {
+  const s = whySections(llmPlan(), inputs, true)
+  assert.deepEqual(s.map((x) => x.key), ['summary', 'attempts', 'limiters', 'secondary', 'injuries', 'profile'])
+  assert.equal(by(s, 'summary').text, 'A strength-first block: two finger days, then board work to build power.')
+  assert.equal(by(s, 'limiters').text, 'Your fingers hold you back on small holds, so most sessions load them carefully.')
+  assert.equal(by(s, 'secondary').text, 'Power is close behind, so some sessions add limit moves.')
+  assert.equal(by(s, 'injuries').cta?.label, 'Edit injuries') // CTAs stay
+  assert.equal(JSON.stringify(s).includes('prompt_version'), false) // provenance is never shown
+})
+
+test('LLM plan: summary falls back to `summary`; no text = the rule sentences; rule plans show no summary', () => {
+  const noCoach = whySections(llmPlan({ coach_summary: null, summary: 'Older LLM summary.' }), inputs, true)
+  assert.equal(by(noCoach, 'summary').text, 'Older LLM summary.')
+  const bare = whySections(llmPlan({ coach_summary: undefined, why: { limiters: [{ area: 'general', label: 'pulling', added: ['Weighted pull-ups'] }] } }), inputs, true)
+  assert.equal(bare.some((x) => x.key === 'summary'), false)
+  assert.match(by(bare, 'limiters').text, /^Your physical limiters are pulling/)
+  const rule = whySections(plan({ text_source: 'template', summary: 'Old rule summary.' }), inputs)
+  assert.equal(rule.some((x) => x.key === 'summary'), false)
+})

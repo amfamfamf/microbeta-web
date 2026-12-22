@@ -119,6 +119,8 @@ export interface Plan {
   summary?: string
   disclaimer?: string
   text_source: 'llm' | 'template'
+  /** v1.83, LLM plans only: the coach's summary of the plan. (`llm` provenance is also sent; it is never shown.) */
+  coach_summary?: string | null
   /** v1.39. Missing on older rows. */
   strength?: StrengthGrade[]
   /** v1.53. Missing on older rows. */
@@ -172,7 +174,7 @@ export interface PlanWeek {
 /** `plan.why`: the limiters, the injuries and what was swapped for them. */
 export interface PlanWhy {
   /** `added`: the plan's block names for that area (at most 4); left out when none. */
-  limiters?: { area: string; label: string; added?: string[]; /** v1.82: the second focus (about one session in three of its work). Absent on every other entry. */ secondary?: boolean }[]
+  limiters?: { area: string; label: string; /** v1.83, LLM plans: one written sentence for this area. */ text?: string; added?: string[]; /** v1.82: the second focus (about one session in three of its work). Absent on every other entry. */ secondary?: boolean }[]
   injuries?: { injury_id?: string; title: string }[]
   /** `to` is null when the block was only dropped. */
   swaps?: { from: string; to?: string | null; injury_id?: string }[]
