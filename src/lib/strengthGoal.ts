@@ -30,6 +30,13 @@ export function addedFromRatio(ratio: number, weightKg: number, units: Units): n
  * with no weight), a stored row from before v1.55 (no `next_grade`), or a weighted test without a body weight. At the top
  * band (`next_grade` null): "You're at the top of our benchmarks".
  */
+/**
+ * The campus target in plain words: "ladder 1-2-3-4 on 30 mm rungs, feet on". A ladder is the rung numbers counted from the
+ * bottom (1-5-8: start on rung 1, reach rung 5, then rung 8). A move that is not just numbers ("1-5-9 or a controlled double dyno") keeps its words.
+ */
+export const campusTarget = (move: string, rungMm?: number | null, feet?: string | null): string =>
+  `${/^[\d-]+$/.test(move) ? 'ladder ' : ''}${move}${rungMm ? ` on ${rungMm} mm rungs` : ''}${feet ? `, feet ${feet}` : ''}`
+
 export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): Goal | null {
   if (!s || s.next_grade === undefined) return null
   // v1.60: the backend names the next thing to try (less assistance, or the next smaller edge), on the user's own edge.
@@ -43,9 +50,7 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
   const result = `to get ${s.next_grade} strength`
   // v1.70: the campus target is the move text; name the rung and the feet when the backend does.
   if (s.test === 'campus_level' && typeof s.next_target === 'string') {
-    const rung = s.next_rung_mm ? ` on ${s.next_rung_mm} mm rungs` : ''
-    const feet = s.next_feet ? `, feet ${s.next_feet}` : ''
-    return { action: `Reach ${s.next_target}${rung}${feet}`, result }
+    return { action: `Reach ${campusTarget(s.next_target, s.next_rung_mm, s.next_feet)}`, result }
   }
   if (typeof s.next_target !== 'number') return null
   const need = s.next_target
@@ -58,7 +63,10 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
     case 'pullups_max':
       return { action: `Hit ${whole(need)} in a row`, result }
     case 'campus_level':
-      return { action: `Reach ${CAMPUS_LEVELS[Math.round(need)] ?? whole(need)}`, result }
+      {
+        const lvl = CAMPUS_LEVELS[Math.round(need)]
+        return { action: `Reach ${lvl ? campusTarget(lvl) : whole(need)}`, result }
+      }
     case 'four_by_four_grade':
       return { action: `Finish a V${whole(need)} 4x4`, result }
     default:
@@ -67,7 +75,7 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
 }
 
 /**
- * The ONE caption line under a strength input: "Next grade: 111 lb", "17 reps", "0 lb on 20 mm", "1-2-3-4 on 30 mm, feet on",
+ * The ONE caption line under a strength input: "Next grade: 111 lb", "17 reps", "0 lb on 20 mm", "ladder 1-2-3-4 on 30 mm rungs, feet on",
  * "V5", "12 reps on 20 mm"; "Top grade" at the top band. It names the TARGET VALUE for the next grade, not the amount left
  * (the area ring already shows progress). Null when there is nothing to say (no scored row, no weight for a weighted test).
  */
@@ -86,7 +94,7 @@ export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number 
   if (next == null) return null
   if (s.test === 'campus_level') {
     const move = typeof next === 'string' ? next : (CAMPUS_LEVELS[Math.round(next)] ?? whole(next))
-    return out(`${move}${mm(s.next_rung_mm)}${s.next_feet ? `, feet ${s.next_feet}` : ''}`)
+    return out(campusTarget(move, s.next_rung_mm, s.next_feet))
   }
   if (typeof next !== 'number') return null
   if (WEIGHTED.includes(s.test)) {

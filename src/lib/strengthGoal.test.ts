@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { StrengthGrade } from './plan.ts'
-import { addedFromRatio, goalFor } from './strengthGoal.ts'
+import { addedFromRatio, campusTarget, goalFor } from './strengthGoal.ts'
 
 const row = (testKey: string, next_grade: string | null | undefined, next_target: number | null | undefined, value = 1): StrengthGrade => ({
   test: testKey,
@@ -29,7 +29,7 @@ test('goalFor: a weighted goal turns the ratio into added weight', () => {
 
 test('goalFor: the other tests use the raw number', () => {
   assert.deepEqual(goalFor(row('pullups_max', 'V5', 12), 70, 'metric'), { action: 'Hit 12 in a row', result: 'to get V5 strength' })
-  assert.deepEqual(goalFor(row('campus_level', 'V5', 3), 70, 'metric'), { action: 'Reach 1-3-5', result: 'to get V5 strength' })
+  assert.deepEqual(goalFor(row('campus_level', 'V5', 3), 70, 'metric'), { action: 'Reach ladder 1-3-5', result: 'to get V5 strength' })
   assert.deepEqual(goalFor(row('four_by_four_grade', 'V5', 3), 70, 'metric'), { action: 'Finish a V3 4x4', result: 'to get V5 strength' })
   assert.deepEqual(goalFor(row('repeaters_reps', 'V5', 6), 70, 'metric'), { action: 'Hit 6 reps', result: 'to get V5 strength' })
 })
@@ -50,11 +50,11 @@ test('v1.60 next_test: less help, or the next smaller edge, on the user\'s own e
 
 test('v1.70 campus: the move text, the rung and the feet', () => {
   const c = { test: 'campus_level', value: 2, grade: 'V3', percentile: 50, gap: false, target_for_your_grade: null, next_grade: 'V4', next_target: '1-2-3-4' as string | number | null }
-  assert.deepEqual(goalFor({ ...c, next_rung_mm: 20 }, 70, 'metric'), { action: 'Reach 1-2-3-4 on 20 mm rungs', result: 'to get V4 strength' })
-  assert.deepEqual(goalFor({ ...c, next_rung_mm: 30, next_feet: 'on' }, 70, 'metric'), { action: 'Reach 1-2-3-4 on 30 mm rungs, feet on', result: 'to get V4 strength' })
+  assert.deepEqual(goalFor({ ...c, next_rung_mm: 20 }, 70, 'metric'), { action: 'Reach ladder 1-2-3-4 on 20 mm rungs', result: 'to get V4 strength' })
+  assert.deepEqual(goalFor({ ...c, next_rung_mm: 30, next_feet: 'on' }, 70, 'metric'), { action: 'Reach ladder 1-2-3-4 on 30 mm rungs, feet on', result: 'to get V4 strength' })
   assert.deepEqual(goalFor({ ...c, next_target: '1-5-9 or a controlled double dyno', next_rung_mm: 20, next_feet: 'off', next_grade: 'V11+' }, 70, 'metric'), { action: 'Reach 1-5-9 or a controlled double dyno on 20 mm rungs, feet off', result: 'to get V11+ strength' })
-  assert.deepEqual(goalFor(c, 70, 'metric'), { action: 'Reach 1-2-3-4', result: 'to get V4 strength' }) // no rung: no size
-  assert.deepEqual(goalFor({ ...c, next_target: 3 }, 70, 'metric'), { action: 'Reach 1-3-5', result: 'to get V4 strength' }) // older number
+  assert.deepEqual(goalFor(c, 70, 'metric'), { action: 'Reach ladder 1-2-3-4', result: 'to get V4 strength' }) // no rung: no size
+  assert.deepEqual(goalFor({ ...c, next_target: 3 }, 70, 'metric'), { action: 'Reach ladder 1-3-5', result: 'to get V4 strength' }) // older number
   assert.deepEqual(goalFor({ ...c, next_target: 42 }, 70, 'metric'), { action: 'Reach 42', result: 'to get V4 strength' }) // out of the ladder: no crash
 })
 
@@ -76,8 +76,8 @@ test('nextGradeCaption: target value per test type', () => {
   assert.equal(nextGradeCaption(sg({ test: 'repeaters_reps', next_target: 12, next_edge_mm: 20 }), null, 'metric'), 'Next grade: 12 reps on 20 mm')
   assert.equal(nextGradeCaption(sg({ test: 'repeaters_reps', next_target: 12 }), null, 'metric'), 'Next grade: 12 reps')
   assert.equal(nextGradeCaption(sg({ test: 'four_by_four_grade', next_target: 5 }), null, 'metric'), 'Next grade: V5')
-  assert.equal(nextGradeCaption(sg({ test: 'campus_level', next_target: '1-2-3-4', next_rung_mm: 30, next_feet: 'on' }), null, 'metric'), 'Next grade: 1-2-3-4 on 30 mm, feet on')
-  assert.equal(nextGradeCaption(sg({ test: 'campus_level', next_target: '1-2-3-4' }), null, 'metric'), 'Next grade: 1-2-3-4')
+  assert.equal(nextGradeCaption(sg({ test: 'campus_level', next_target: '1-2-3-4', next_rung_mm: 30, next_feet: 'on' }), null, 'metric'), 'Next grade: ladder 1-2-3-4 on 30 mm rungs, feet on')
+  assert.equal(nextGradeCaption(sg({ test: 'campus_level', next_target: '1-2-3-4' }), null, 'metric'), 'Next grade: ladder 1-2-3-4')
 })
 
 test('nextGradeCaption: weighted tests use added weight in the user unit', () => {
@@ -95,4 +95,9 @@ test('nextGradeCaption: top grade and missing data', () => {
   assert.equal(nextGradeCaption(undefined, null, 'metric'), null)
   assert.equal(nextGradeCaption(sg({ next_grade: undefined }), null, 'metric'), null)
   assert.equal(nextGradeCaption(sg({ next_target: null }), null, 'metric'), null)
+})
+
+test('campusTarget: numbers get "ladder", other moves keep their words', () => {
+  assert.equal(campusTarget('1-5-9 or a controlled double dyno', 20, 'off'), '1-5-9 or a controlled double dyno on 20 mm rungs, feet off')
+  assert.equal(campusTarget('1-4-7'), 'ladder 1-4-7')
 })

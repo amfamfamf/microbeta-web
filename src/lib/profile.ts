@@ -66,7 +66,7 @@ export const RUNGS = [20, 30]
 export const loadFloor = (t: { lo: number }, weightKg: number | null) => (weightKg != null && t.lo < 0 ? Math.max(t.lo, -weightKg) : t.lo)
 
 /** Campus board ladder levels (v1.53); `campus_level` is the number. */
-export const CAMPUS_LEVELS = ['Below the ladder', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8 small rungs', '1-6-9']
+export const CAMPUS_LEVELS = ['Not yet 1-2-3', '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8 small rungs', '1-6-9']
 export interface TestDef {
   field: TestField
   key: Exclude<keyof StrengthTests, 'tested_at' | 'bar_hang_s' | 'lsit_s' | 'finger_hang_s'>
@@ -124,7 +124,7 @@ const ALL_TESTS: TestDef[] = [
     lo: 0,
     hi: 8,
     label: 'Campus board',
-    how: 'Max reach: the hardest ladder you can reach on the campus board. Pick the rung size you used.',
+    how: 'The furthest ladder you can finish. A ladder is the rungs you move your hands to, counted from the bottom: 1-5-8 means start on rung 1, reach to rung 5, then to rung 8. Pick the rung size you used.',
     options: [['', 'Not tested'], ...CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string])],
   },
   {
