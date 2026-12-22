@@ -586,7 +586,6 @@ function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEs
     TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })).filter((r) => r.area !== 'tension' || r.a), // Tension needs a board: its bar shows once it is rated
     (r) => r.a?.grade,
   )
-  const ticks = Array.from({ length: max - 1 }, (_, i) => i + 1) // the boundaries between the VX sections (one section per grade)
   return (
     <>
       <p className="area-bar-scale muted small">
@@ -596,6 +595,7 @@ function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEs
       <ul className="area-bar-list">
         {rows.map(({ area, a }) => {
           const gap = a ? gapTone(a.grade, estimate?.grade) : null
+          const filled = a ? Math.round(barFill(a.grade, max) * max) : 0 // whole grades only
           return (
           <li key={area} className="area-bar-row">
             <span className="area-bar-top">
@@ -605,10 +605,9 @@ function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEs
               {gap && <span className="sr-only">, {gap.words}</span>}
             </span>
             <span className="area-bar-track" aria-hidden>
-              <span className="area-bar-inner">
-                <span className={'area-bar-fill' + (a ? '' : ' untested') + (gap ? ' tone-' + gap.tone : '')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, max) : 0) * 1000) / 10)}%` }} />
-                {ticks.map((i) => (
-                  <span key={i} className="area-bar-tick" style={{ left: `${(i / max) * 100}%` }} />
+              <span className="area-bar-inner" style={{ gridTemplateColumns: `repeat(${max}, minmax(0, 1fr))` }}>
+                {Array.from({ length: max }, (_, i) => (
+                  <span key={i} className={'area-bar-seg' + (i < filled ? ' on' + (gap ? ' tone-' + gap.tone : '') : !a && i === 0 ? ' stub' : '')} />
                 ))}
               </span>
             </span>

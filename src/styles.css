@@ -2194,14 +2194,15 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .area-bar-grade.rated { font-weight: 600; color: var(--text); }
 .area-bar-top .row-chev { margin-left: 0; }
 .area-bar-scale { display: flex; justify-content: space-between; margin: 0 0 4px; }
-.area-bar-track { position: relative; display: block; height: 12px; border-radius: var(--r-pill); background: transparent; box-shadow: inset 0 0 0 1.5px var(--edge); padding: 2px; box-sizing: border-box; overflow: hidden; }
-.area-bar-inner { position: relative; display: block; height: 100%; } /* fill and ticks share this box, so a grade lines up with its section */
-.area-bar-fill { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
-.area-bar-fill.tone-success { background: var(--success); }
-.area-bar-fill.tone-warning { background: var(--warning); }
-.area-bar-fill.tone-danger { background: var(--danger); }
-.area-bar-tick { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px; background: var(--bg); opacity: 0.9; pointer-events: none; }
-.area-bar-fill.untested { background: var(--text-muted); opacity: 0.5; } /* no result yet: gray stub at the start */
+.area-bar-track { display: block; height: 12px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1.5px var(--edge); padding: 2px; box-sizing: border-box; overflow: hidden; }
+/* One grid column per grade with a fixed gap, so every section and every gap is the same width at any screen width. */
+.area-bar-inner { display: grid; gap: 2px; height: 100%; }
+.area-bar-seg { display: block; min-width: 0; border-radius: 2px; background: color-mix(in srgb, var(--text-muted) 22%, transparent); }
+.area-bar-seg.on { background: var(--accent); }
+.area-bar-seg.on.tone-success { background: var(--success); }
+.area-bar-seg.on.tone-warning { background: var(--warning); }
+.area-bar-seg.on.tone-danger { background: var(--danger); }
+.area-bar-seg.stub { background: var(--text-muted); opacity: 0.5; } /* no result yet: one gray stub at the start */
 .area-edit-cta { align-self: stretch; min-height: 44px; margin-top: 8px; text-decoration: none; text-align: center; }
 .seg { display: flex; gap: 0; padding: 3px; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
 .seg-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-muted); font: 600 14px/18px var(--font-ui); cursor: pointer; }
