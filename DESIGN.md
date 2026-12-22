@@ -572,7 +572,7 @@ Replaces the gradual nav reveal ("poof", nav dot, "Next:" nudge). The bottom nav
 
 ## Plan page layout pass (2026-12-21)
 
-- Order on Plan: week chart, then ONE line "Start date [field]" (`.plan-started`, row, label no-wrap, field fills the rest), then the week's days. The old stacked start date block above the chart is gone.
+- Order on Plan: week chart, then ONE line "Plan start date [field]" (`.plan-started`, row, label no-wrap, field fills the rest), then the week's days. The old stacked start date block above the chart is gone.
 - Legend: session-type dots without "Other" (warm-up and the rest; their load stays in the bars; `legendTypes`). Labels are the web's own: Projecting, Board climbing, Hangboard, Drills, Strength, Endurance. The API's longer labels ("Finger training (hangboard)", "Strength and core") are not used.
 - Day colour: a 4 px bar on the day card's left edge (`.day-card.dt-<type>::before`), the same tokens as `.bseg-*`. The type is read from the title by `sessionTypeOf` (mixed days: first match; rest days, rest cards and unknown titles: no bar). The title is the text cue; colour is never the only one.
 - "Why this plan fits you" (open): Your recent attempts + Add attempts; Your climbing profile + Edit climbing profile (no strength list: it lives in the Profile); Your injuries + the "See my plan without injuries" switch + Edit injuries. The same switch also sits right above the "Why this plan fits you" card. Both control `healed`. They show only when the plan carries `without_injuries.sessions` (contract v1.50: absent = nothing to switch to).

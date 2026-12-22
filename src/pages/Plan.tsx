@@ -260,7 +260,7 @@ export function Plan() {
           {started && (
             <div className="plan-started">
               <label className="field-label" htmlFor="pl-start">
-                Start date
+                Plan start date
               </label>
               <input
                 id="pl-start"
