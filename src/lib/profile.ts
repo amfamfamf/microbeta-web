@@ -187,7 +187,7 @@ export const ALL_TESTS: TestDef[] = [
     lo: 0,
     hi: 12,
     label: '4x4',
-    how: 'The V grade you can finish. Four problems, four times, with little rest. Enter the number of the V grade (7 for V7).',
+    how: 'The V grade you can finish. Four problems, four times, with little rest. Enter the number of the V grade (7 for V7). V11 or higher is the max grade.',
   },
   {
     field: 'repeaters',
