@@ -34,18 +34,17 @@ export function sharedMax(areas: { area?: string; max_grade?: string | null; tes
   return Math.max(3, given ?? DEFAULT_MAX_GRADE)
 }
 
-/** Where an area sits in grades: its grade plus its progress to the next grade ("below V3" counts as grade 2). */
-export function gradePosition(grade: string, progress: number | null): number | null {
-  const p = Math.max(0, Math.min(1, progress ?? 0))
-  if (grade.startsWith('below')) return 2 + p
+/** The whole grade of an area as a number ("V4" = 4, "V13+" = 13, "below V3" = 2); null when unreadable. */
+export function gradeSections(grade: string): number | null {
+  if (grade.startsWith('below')) return 2
   const r = gradeRank(grade)
-  return r === null ? null : Math.floor(r) + p
+  return r === null ? null : Math.floor(r)
 }
 
-/** Bar fill 0-1 on the shared scale: VX sections, one per grade V1..VX. A grade fills its own section (V5 = 5 of 13), progress fills part of the next. */
-export function barFill(grade: string, progress: number | null, max: number): number {
-  const pos = gradePosition(grade, progress)
-  return pos === null ? 0 : Math.max(0, Math.min(1, pos / max))
+/** Bar fill 0-1 on the shared scale: VX sections, one per grade. A grade fills exactly its own whole sections (V5 = 5 of 13). Progress to the next grade is NOT shown here (only in the rings). */
+export function barFill(grade: string, max: number): number {
+  const n = gradeSections(grade)
+  return n === null ? 0 : Math.max(0, Math.min(1, n / max))
 }
 
 /** Lowest grade first; areas with no grade yet last. Stable: ties keep their order. */

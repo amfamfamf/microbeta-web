@@ -484,7 +484,7 @@ export function ClimbingProfile({
           <>
             {heroCard}
             <section className="card area-bars" aria-label="Strength by area">
-              <AreaBarList estimate={estimate} strength={score?.strength} limiterArea={limiter?.area} />
+              <AreaBarList estimate={estimate} limiterArea={limiter?.area} />
             </section>
             {!allRated && !scoreWait && <p className="muted small">You can add your strength numbers any time in your profile. Your plan starts from your grade until then.</p>}
           </>
@@ -524,7 +524,7 @@ export function ClimbingProfile({
         <>
       <section className="card area-bars" aria-label="Estimated boulder grade and strength by area">
         <div className="profile-hero">{heroBody}</div>
-        <AreaBarList estimate={estimate} strength={score?.strength} limiterArea={limiter?.area} enteredText={(area) => (!scoreWait && TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '') ? 'Entered' : '')} />
+        <AreaBarList estimate={estimate} limiterArea={limiter?.area} enteredText={(area) => (!scoreWait && TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '') ? 'Entered' : '')} />
         <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
         <Link className="btn ghost area-edit-cta" to="/account/strength">
           {anyUntested ? 'Add strength data' : 'Edit strength data'}
@@ -580,7 +580,7 @@ function SaveMark({ status, show }: { status: Status; show: boolean }) {
 }
 
 /** The area bars: lowest grade first, all on one grade scale V1..VX with a tick at each grade. Not the ring: the bar is "how strong", the ring is "how far to the next grade". */
-function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimate: GradeEstimate | null; strength: StrengthGrade[] | undefined; limiterArea: string | undefined; enteredText?: (area: TestArea) => string }) {
+function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEstimate | null; limiterArea: string | undefined; enteredText?: (area: TestArea) => string }) {
   const max = sharedMax(estimate?.areas, estimate?.scale_max_grade)
   const rows = sortByGrade(
     TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })).filter((r) => r.area !== 'tension' || r.a), // Tension needs a board: its bar shows once it is rated
@@ -606,7 +606,7 @@ function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimat
             </span>
             <span className="area-bar-track" aria-hidden>
               <span className="area-bar-inner">
-                <span className={'area-bar-fill' + (a ? '' : ' untested') + (gap ? ' tone-' + gap.tone : '')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, areaProgress(a, strength), max) : 0) * 1000) / 10)}%` }} />
+                <span className={'area-bar-fill' + (a ? '' : ' untested') + (gap ? ' tone-' + gap.tone : '')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, max) : 0) * 1000) / 10)}%` }} />
                 {ticks.map((i) => (
                   <span key={i} className="area-bar-tick" style={{ left: `${(i / max) * 100}%` }} />
                 ))}

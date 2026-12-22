@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gapTone, barFill, gradeNumber, gradePosition, sharedMax, sortByGrade } from './gradeBars.ts'
+import { gapTone, barFill, gradeNumber, gradeSections, sharedMax, sortByGrade } from './gradeBars.ts'
 
 test('sharedMax is the smallest top grade, default V10, at least V3', () => {
   assert.equal(sharedMax([{ max_grade: 'V13+' }, { max_grade: 'V11+' }, { max_grade: 'V10+' }]), 10)
@@ -14,15 +14,13 @@ test('gradeNumber reads V grades only', () => {
   assert.equal(gradeNumber('below V3'), null)
   assert.equal(gradeNumber(5), null)
 })
-test('barFill: one section per grade, V1..VX', () => {
-  assert.equal(barFill('V1', 0, 10), 0.1) // V1 fills its own section
-  assert.equal(barFill('V5', 0, 10), 0.5)
-  assert.equal(barFill('V5', 0.5, 10), 0.55)
-  assert.equal(barFill('V13', 0, 13), 1)
-  assert.equal(barFill('V12', 0.5, 10), 1) // above the scale end: full
-  assert.equal(barFill('below V3', 0.5, 10), 0.25)
-  assert.equal(barFill('??', 0, 10), 0)
-  assert.equal(gradePosition('V10+', null), 10)
+test('barFill: one section per grade, whole sections only', () => {
+  assert.equal(barFill('V1', 10), 0.1)
+  assert.equal(barFill('V5', 10), 0.5)
+  assert.equal(barFill('V12', 10), 1) // above the scale end: full
+  assert.equal(barFill('below V3', 10), 0.2)
+  assert.equal(barFill('??', 10), 0)
+  assert.equal(gradeSections('V10+'), 10)
 })
 test('sortByGrade: lowest first, unrated last, stable', () => {
   const a = [{ n: 'a', g: 'V6' }, { n: 'b', g: null }, { n: 'c', g: 'below V3' }, { n: 'd', g: 'V6' }, { n: 'e', g: 'V3' }]
@@ -62,17 +60,7 @@ test('gapTone: at or above the estimate = success, 1 below = warning, 2+ = dange
   assert.equal(gapTone('??', 'V5'), null)
 })
 
-test('barFill on 13 sections: grade Vn fills exactly n sections plus progress of section n+1', () => {
-  const sections = (g: string, p: number) => barFill(g, p, 13) * 13
-  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`)
-  near(sections('V3', 0), 3)
-  near(sections('V3', 0.5), 3.5)
-  near(sections('V4', 0), 4)
-  near(sections('V4', 0.5), 4.5)
-  near(sections('V10', 0), 10)
-  near(sections('V10', 0.5), 10.5)
-  near(sections('V13+', 0), 13) // the top: full
-  near(sections('V13+', 0.5), 13)
-  near(sections('below V3', 0), 2) // "below V3" counts as grade 2
-  near(sections('below V3', 0.5), 2.5)
+test('barFill on 13 sections: grade Vn fills exactly n whole sections (progress is not shown)', () => {
+  const sections = (g: string) => Math.round(barFill(g, 13) * 13 * 1e9) / 1e9
+  assert.deepEqual(['V3', 'V4', 'V10', 'V13', 'V13+', 'below V3'].map(sections), [3, 4, 10, 13, 13, 2])
 })
