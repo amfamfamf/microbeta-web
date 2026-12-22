@@ -28,9 +28,25 @@ test('sortByGrade: lowest first, unrated last, stable', () => {
   assert.deepEqual(sortByGrade(a, (x) => x.g).map((x) => x.n), ['c', 'e', 'a', 'd', 'b'])
 })
 
-test('sharedMax prefers the backend scale_max_grade', () => {
-  assert.equal(sharedMax([{ max_grade: 'V13+' }], 'V11+'), 11)
+test('sharedMax uses the backend scale_max_grade only when no area has a top grade', () => {
+  assert.equal(sharedMax([], 'V11+'), 11)
+  assert.equal(sharedMax(undefined, 'V13+'), 13)
   assert.equal(sharedMax([{ max_grade: 'V13+' }], null), 13)
+})
+
+test('scales V10, V12, V13 (sections = max - 1)', () => {
+  assert.equal(sharedMax([{ area: 'power', max_grade: 'V10+' }, { area: 'max', max_grade: 'V13+' }]), 10)
+  assert.equal(sharedMax([{ area: 'power', max_grade: 'V13+' }, { area: 'power_endurance', max_grade: 'V12' }]), 12)
+  assert.equal(sharedMax([{ area: 'power', max_grade: 'V13+' }, { area: 'max', max_grade: 'V13+' }]), 13)
+})
+
+test('campus 30 mm alone does not shorten the scale: Power counts as V13+ (until BE v1.85)', () => {
+  const areas = [{ area: 'power', max_grade: 'V12+', tests: ['campus_30_level'] }, { area: 'max', max_grade: 'V13+', tests: ['finger_1rm_added_kg'] }]
+  assert.equal(sharedMax(areas, 'V12+'), 13)
+  // a real V12 limit elsewhere still wins
+  assert.equal(sharedMax([...areas, { area: 'power_endurance', max_grade: 'V12+', tests: ['four_by_four_grade'] }], 'V12+'), 12)
+  // Power without campus 30 keeps its own top
+  assert.equal(sharedMax([{ area: 'power', max_grade: 'V12+', tests: ['campus_level'] }]), 12)
 })
 
 test('gapTone: at or above the estimate = success, 1 below = warning, 2+ = danger, unknown = null', () => {

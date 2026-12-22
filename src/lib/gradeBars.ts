@@ -1,11 +1,9 @@
-import type { GradeEstimate } from './plan.ts'
 import { gradeRank } from './rankUp.ts'
 
 /**
  * Profile bars: every area on ONE grade scale V1..VX, where X is the smallest max grade of the areas (so every bar can reach
  * the end). The bar says "how strong in grades"; the ring next to each test group says "how far to the next grade".
  */
-type Area = GradeEstimate['areas'][number]
 /** The scale used when the backend sends no per-area `max_grade`: the scale used before BE sends `scale_max_grade` (4x4 now tops at V13+, campus 30 mm at V12+). */
 export const DEFAULT_MAX_GRADE = 10
 
@@ -16,12 +14,24 @@ export const gradeNumber = (g: unknown): number | null => {
   return m ? Number(m[1]) : null
 }
 
-/** X of the shared scale V1..VX: the smallest `max_grade` among the areas; the default when none is sent. At least V3. */
-export function sharedMax(areas: Pick<Area, 'max_grade'>[] | undefined | null, scaleMax?: string | null): number {
-  const given = gradeNumber(scaleMax) // v1.81: the backend names it (the shortest rated area)
-  if (given !== null) return Math.max(3, given)
-  const tops = (areas ?? []).map((a) => gradeNumber(a.max_grade)).filter((n): n is number => n !== null)
-  return Math.max(3, tops.length ? Math.min(...tops) : DEFAULT_MAX_GRADE)
+/** Test key whose own ladder ends at V12+ (30 mm rungs). */
+const CAMPUS_30 = 'campus_30_level'
+/** The top grade of one area. Until BE v1.85, a Power area with campus 30 mm entered reports V12+; campus 20 mm reaches V13+, so Power counts as V13+ then. */
+const areaTop = (a: { area?: string; max_grade?: string | null; tests?: string[] }): number | null => {
+  if (a.area === 'power' && a.tests?.includes(CAMPUS_30)) return 13
+  return gradeNumber(a.max_grade)
+}
+
+/**
+ * X of the shared scale V1..VX: the smallest top grade among the areas (every bar can reach the end). Without areas, the
+ * backend's `scale_max_grade`; else the default. At least V3. The scale is read from the areas first, so a 30 mm campus
+ * result alone does not shorten it (V13+ = 13, 12 sections).
+ */
+export function sharedMax(areas: { area?: string; max_grade?: string | null; tests?: string[] }[] | undefined | null, scaleMax?: string | null): number {
+  const tops = (areas ?? []).map(areaTop).filter((n): n is number => n !== null)
+  if (tops.length) return Math.max(3, Math.min(...tops))
+  const given = gradeNumber(scaleMax)
+  return Math.max(3, given ?? DEFAULT_MAX_GRADE)
 }
 
 /** Where an area sits in grades: its grade plus its progress to the next grade ("below V3" sits between V1 and V2). */

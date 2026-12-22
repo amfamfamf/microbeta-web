@@ -90,7 +90,7 @@ export const CAMPUS_MOVES: { label: string; v20: string; v30: string }[] = [
   { label: '1-5-9', v20: 'V13', v30: 'V12' },
 ]
 /** The dropdown of one campus field: "Not tested", then each move with the grade it earns on that rung ("1-2-3-4 · V5"). */
-const campusDropdown = (rung: 20 | 30): [string, string][] => [['', 'Not tested'], ...CAMPUS_MOVES.map((m, i) => [String(i), `${m.label} · ${rung === 20 ? m.v20 : m.v30}`] as [string, string])]
+const campusDropdown = (): [string, string][] => [['', 'Not tested'], ...CAMPUS_MOVES.map((m, i) => [String(i), m.label] as [string, string])]
 export const CAMPUS_KEYS = ['campus_level', 'campus_20_level', 'campus_30_level']
 
 /** Campus board ladder levels (v1.53); `campus_level` is the number. */
@@ -166,7 +166,7 @@ export const ALL_TESTS: TestDef[] = [
     hi: 10,
     label: 'Campus board, 20 mm',
     how: 'The furthest move you can finish on 20 mm rungs. A move is the rungs you reach to, counted from the bottom: 1-5-8 means start on rung 1, reach to rung 5, then to rung 8. Leave it empty if you have not tried.',
-    options: campusDropdown(20),
+    options: campusDropdown(),
   },
   {
     field: 'campus30',
@@ -177,7 +177,7 @@ export const ALL_TESTS: TestDef[] = [
     hi: 10,
     label: 'Campus board, 30 mm',
     how: 'The furthest move you can finish on 30 mm rungs (bigger, easier rungs). A move is the rungs you reach to, counted from the bottom: 1-5-8 means start on rung 1, reach to rung 5, then to rung 8. Leave it empty if you have not tried.',
-    options: campusDropdown(30),
+    options: campusDropdown(),
   },
   {
     field: 'fourByFour',

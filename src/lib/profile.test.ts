@@ -357,8 +357,10 @@ test('v1.84 campus: 11 moves with the grades on 20 and 30 mm, two optional field
   const two = ALL_TESTS.filter((x) => x.field === 'campus20' || x.field === 'campus30')
   assert.deepEqual(two.map((x) => [x.key, x.label, x.area, x.lo, x.hi, x.options?.length]), [['campus_20_level', 'Campus board, 20 mm', 'power', 0, 10, 12], ['campus_30_level', 'Campus board, 30 mm', 'power', 0, 10, 12]])
   assert.equal(two[0].options?.[0][1], 'Not tested') // optional
-  assert.equal(two[0].options?.[3][1], '1-2-3-4 · V5')
-  assert.equal(two[1].options?.[3][1], '1-2-3-4 · V4')
+  assert.equal(two[0].options?.[3][1], '1-2-3-4')
+  assert.equal(two[1].options?.[3][1], '1-2-3-4')
+  assert.deepEqual(two[0].options?.slice(1, 3).map(([, l]) => l), ['1-2-3, feet on', '1-2-3, feet off']) // the move only, no grade
+  assert.equal(two[0].options?.some((o) => / · V\d/.test(o[1])), false)
   assert.equal(two[0].options?.some(([, l]) => /below/i.test(l) || /small rungs/i.test(l)), false)
 })
 
