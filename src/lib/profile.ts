@@ -62,6 +62,8 @@ export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'tension', label: 'Tension' },
 ].filter((a) => a.area !== 'tension' || TENSION_ON) as { area: TestArea; label: string }[]
 /** v1.60: the edge sizes of the max hang, and the campus rung sizes, in mm. 20 is the scale every score is converted to. */
+/** The areas every climber has tests for (Tension needs a board, so it is optional: never "missing", never needed for "all rated"). */
+export const CORE_AREAS = TEST_AREAS.filter((a) => a.area !== 'tension')
 export const EDGES = [35, 30, 25, 20]
 export const RUNGS = [20, 30]
 /** The lowest added weight a test may hold: its own floor, and never below minus body weight (a DB check on writes). */
@@ -158,8 +160,8 @@ const ALL_TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 17,
-    label: 'Moon board',
-    how: 'The V grade of the hardest benchmark problem you can finish on a Moon board. Enter the number (6 for V6).',
+    label: 'MoonBoard',
+    how: 'The V grade of the hardest benchmark problem you can finish on a MoonBoard. Enter the number (6 for V6).',
   },
   {
     field: 'kilterBoard',
@@ -168,8 +170,8 @@ const ALL_TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 17,
-    label: 'Kilter board',
-    how: 'The V grade of the hardest benchmark problem you can finish on a Kilter board. Enter the number (6 for V6).',
+    label: 'Kilter Board',
+    how: 'The V grade of the hardest benchmark problem you can finish on a Kilter Board. Enter the number (6 for V6).',
   },
   {
     field: 'otherBoard',
@@ -634,7 +636,7 @@ export function emptySections(f: ProfileForm, trainDaysOn: boolean): ('about' | 
   const out: ('about' | TestArea)[] = []
   const daysEmpty = trainDaysOn ? f.trainDays.length === 0 : f.days.trim() === ''
   if (!f.grade || daysEmpty || !f.height.trim() || !f.weight.trim() || !f.sex) out.push('about')
-  for (const { area } of TEST_AREAS) if (TESTS.some((t) => t.area === area && f.tests[t.field].trim() === '')) out.push(area)
+  for (const { area } of TEST_AREAS) if (area !== 'tension' && TESTS.some((t) => t.area === area && f.tests[t.field].trim() === '')) out.push(area)
   return out
 }
 

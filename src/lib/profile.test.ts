@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { daysLabel, clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, scoreBodyOf, type ProfileRow } from './profile.ts'
+import { daysLabel, clampNote, aboutSummary, cleanTrainDays, emptySections, cleanEquipment, toggleEquipment, equipmentSummary, clampMaxDays, daysFromPicker, toggleTrainDay, profileUpsert, gradeFromSlider, gradeToSlider, addedPct, emptyForm, formFromRow, GRADES, isSettled, newInjury, normalizeForm, pctOfBodyweight, planInputsKey, switchUnits, toRow, scoreBodyOf, CAMPUS_LEVELS, TESTS, type ProfileRow } from './profile.ts'
 
 const row: ProfileRow = {
   height_cm: 178,
@@ -149,8 +149,8 @@ test('profileUpsert: never writes injuries or wingspan, but writes height (v1.53
 
 test('v1.53: six tests in four areas; legacy keys never go out; height round-trips', async () => {
   const { profileUpsert, TESTS, LEGACY_TEST_KEYS, TEST_AREAS } = await import('./profile.ts')
-  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'finger_1rm_added_kg', 'campus_level', 'four_by_four_grade', 'repeaters_reps'])
-  assert.deepEqual(TEST_AREAS.map((a) => a.area), ['general', 'max', 'power', 'power_endurance'])
+  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'finger_1rm_added_kg', 'campus_level', 'four_by_four_grade', 'repeaters_reps', 'moon_board_v', 'kilter_board_v', 'board_other_v'])
+  assert.deepEqual(TEST_AREAS.map((a) => a.area), ['general', 'max', 'power', 'power_endurance', 'tension'])
   assert.deepEqual([...new Set(TESTS.map((t) => t.area))], TEST_AREAS.map((a) => a.area))
   // A stored row with old tests: the form never holds them, toRow never writes them, and unchanged tests keep their date.
   const stored = { bar_hang_s: 45, lsit_s: 20, pullups_max: 12, finger_hang_s: 30, pullup_1rm_added_kg: 15, tested_at: '2026-10-01' }
@@ -294,7 +294,7 @@ test('equipment: known ids in list order, toggle, plan input, sent only when on,
   assert.equal(aboutSummary(f), 'V5')
 })
 
-test('emptySections: every section with an empty field, in page order; none when all filled; equipment ignored', () => {
+test('emptySections (Tension is optional, never missing): every section with an empty field, in page order; none when all filled; equipment ignored', () => {
   const tests = { pullup1rm: '20', pullupsMax: '10', hang1rm: '5', campus: '2', fourByFour: '4', repeaters: '8' }
   const full = { ...emptyForm('metric'), grade: 'V5', days: '3', trainDays: [0, 2, 4], height: '178', weight: '75', sex: 'male' as const, tests: { ...emptyForm().tests, ...tests } }
   assert.deepEqual(emptySections(full, true), [])
@@ -336,4 +336,13 @@ test('scoreBodyOf: the typed values for a live score, no tested_at; null with no
   assert.deepEqual(scoreBodyOf(f), { height_cm: 175, weight_kg: 70, sex: 'male', max_grade: null, strength_tests: { pullups_max: 12 } })
   assert.equal(scoreBodyOf(emptyForm('metric')), null)
   assert.equal(scoreBodyOf({ ...f, weight: 'x' })?.weight_kg, undefined) // an unreadable value is left out
+})
+
+// Mirrors the live GET /strength/options (2026-12-21): campus levels 0-8 (level 7 is "1-5-8, small rungs", hidden by the page), tension tests and 0-17.
+test('strength options mirror the backend (v1.81)', () => {
+  const moves = [null, '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8', '1-6-9']
+  assert.equal(CAMPUS_LEVELS.length, moves.length)
+  moves.forEach((m, i) => m && assert.equal(CAMPUS_LEVELS[i], m))
+  const board = TESTS.filter((x) => x.area === 'tension')
+  assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Other board', 0, 17]])
 })

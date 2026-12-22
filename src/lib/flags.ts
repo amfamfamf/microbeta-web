@@ -39,27 +39,27 @@ export const EDGE_ON = true
 export const REPEATERS_EDGE_ON = true
 
 /**
- * TENSION_ON = false (2026-12-21; BE contract v1.81, not deployed, migration not pushed): the "Tension" strength area (Moon board,
+ * TENSION_ON = true (2026-12-21; BE v1.81 deployed): the "Tension" strength area (Moon board,
  * Kilter board, other board), saved as `strength_tests.moon_board_v`, `kilter_board_v`, `board_other_v` (V grade, whole 0-17).
  * Off = the area is hidden and the keys are never sent (a save with an unknown key fails the DB check).
  */
-export const TENSION_ON = false
+export const TENSION_ON = true
 
 /**
- * CAMPUS_FEET_ON = false (2026-12-21; v1.81, not deployed): the "Feet off / Feet on" control for the campus test, saved as
+ * CAMPUS_FEET_ON = true (2026-12-21; v1.81 deployed): the "Feet off / Feet on" control for the campus test, saved as
  * `strength_tests.campus_feet` (1 = on; omitted = off). Off = hidden and never sent.
  */
-export const CAMPUS_FEET_ON = false
+export const CAMPUS_FEET_ON = true
 
 /**
- * USER_INPUT_ON = false (2026-12-21; v1.81, not deployed, migration not pushed): the "Your input" note on the plan page
+ * USER_INPUT_ON = true (2026-12-21; v1.81 deployed): the "Your input" note on the plan page
  * (`profiles.user_input`). Off = hidden: reading or writing a column that does not exist fails.
  */
-export const USER_INPUT_ON = false
+export const USER_INPUT_ON = true
 
 /**
- * SCORE_BODY_ON = false (2026-12-21; BE body-based /strength/score, not deployed): the grades follow what the user types
+ * SCORE_BODY_ON = true (2026-12-21; BE body-based /strength/score deployed): the grades follow what the user types
  * (about 250 ms after the last keystroke, stale requests aborted), scored from the posted values without saving. Off = the
  * grades follow the saved profile only (autosave, then score).
  */
-export const SCORE_BODY_ON = false
+export const SCORE_BODY_ON = true

@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { CORE_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { ScoreBody, StrengthScore } from '../lib/api'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
@@ -336,7 +336,7 @@ export function ClimbingProfile({
   const row = toRow(form).row
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
-  const allRated = !!estimate && estimate.areas.length >= TEST_AREAS.length
+  const allRated = !!estimate && CORE_AREAS.every((c) => estimate.areas.some((x) => x.area === c.area))
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
   const sect: 'about' | 'strength' | TestArea | null = section === 'about' || section === 'strength' ? section : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
@@ -447,7 +447,7 @@ export function ClimbingProfile({
       {heroBody}
     </section>
   )
-  const anyUntested = TEST_AREAS.some(({ area }) => !estimate?.areas.some((x) => x.area === area))
+  const anyUntested = CORE_AREAS.some(({ area }) => !estimate?.areas.some((x) => x.area === area))
 
   /** Every strength input, grouped by area: the onboarding step and the Strength data page. */
   const strengthSections = TEST_AREAS.map((a) => (
@@ -478,7 +478,7 @@ export function ClimbingProfile({
     return (
       <div className="stack profile-page flow-body" onBlur={onBlur} onFocusCapture={onFocusField}>
         {flow === 'about' && <section className="card profile-section about" aria-label="About you">{aboutFields}</section>}
-        {flow === 'strengths' && strengthSections}
+        {flow === 'strengths' && strengthSections.filter((x) => x.key !== 'tension')}
         {flow === 'payoff' && (
           <>
             {heroCard}
@@ -592,7 +592,7 @@ function SaveMark({ status, show }: { status: Status; show: boolean }) {
 function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimate: GradeEstimate | null; strength: StrengthGrade[] | undefined; limiterArea: string | undefined; enteredText?: (area: TestArea) => string }) {
   const max = sharedMax(estimate?.areas, estimate?.scale_max_grade)
   const rows = sortByGrade(
-    TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })),
+    TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })).filter((r) => r.area !== 'tension' || r.a), // Tension needs a board: its bar shows once it is rated
     (r) => r.a?.grade,
   )
   const ticks = Array.from({ length: max - 2 }, (_, i) => i + 1) // the boundaries between V1..VX
