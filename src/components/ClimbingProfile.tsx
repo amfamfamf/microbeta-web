@@ -7,10 +7,11 @@ import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
 import { aboutSummary, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import type { StrengthScore } from '../lib/api'
-import { gradeLabel, strengthChip, type StrengthGrade } from '../lib/plan'
+import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
-import { areaGrades, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
+import { barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
+import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
 import { EDGE_ON, EQUIPMENT_ON, REPEATERS_EDGE_ON, TRAIN_DAYS_ON } from '../lib/flags'
 import { requireSupabase } from '../lib/supabase'
@@ -58,7 +59,7 @@ export function ClimbingProfile({
   /** Rebuild the plan (POST /plans) once, when the user leaves the page with a changed plan input. Throws when it fails. */
   onRebuild?: (row: ProfileRow) => Promise<void> | void
   /** v1.55: score the SAVED profile (POST /strength/score). Called after each save lands. Errors are ignored (the last answer stays). */
-  onScore?: () => Promise<StrengthScore>
+  onScore?: (signal?: AbortSignal) => Promise<StrengthScore>
 }) {
   const [form, setForm] = useState<ProfileForm | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -112,14 +113,18 @@ export function ClimbingProfile({
   const inStrengthRef = useRef(false)
   const alive = useRef(true)
   // Latest wins: a slower, older answer never replaces a newer one. A failure (offline, 409 no_profile) keeps what is shown.
+  const scoreAbort = useRef<AbortController | null>(null)
   const runScore = useCallback(() => {
     const mine = ++scoreSeq.current
-    scoreRef.current?.().then(
+    scoreAbort.current?.abort() // a newer edit makes the older request useless: cancel it
+    const ctl = new AbortController()
+    scoreAbort.current = ctl
+    scoreRef.current?.(ctl.signal).then(
       (r) => {
         if (alive.current && mine === scoreSeq.current) {
           setScore(r)
           if (baseGrades.current === null) {
-            baseGrades.current = areaGrades(r.grade_estimate)
+            baseGrades.current = gradesWithOverall(r.grade_estimate)
             baseFills.current = areaProgresses(r.grade_estimate, r.strength)
           }
           setScoreWait(false)
@@ -139,7 +144,7 @@ export function ClimbingProfile({
       await saver.current?.flush() // the save lands first, then the grades are read from the saved profile
       const r = await scoreRef.current?.()
       if (!r) return
-      const next = areaGrades(r.grade_estimate)
+      const next = gradesWithOverall(r.grade_estimate)
       const fills = areaProgresses(r.grade_estimate, r.strength)
       const ups = rankUps(baseGrades.current, next, areaPercentiles(r.grade_estimate), { before: baseFills.current, after: fills })
       baseGrades.current = next
@@ -248,6 +253,7 @@ export function ClimbingProfile({
       document.removeEventListener('visibilitychange', hide)
       window.removeEventListener('pagehide', leave)
       alive.current = false
+      scoreAbort.current?.abort()
       leave()
       if (inStrengthRef.current) checkRankRef.current()
     }
@@ -437,7 +443,12 @@ export function ClimbingProfile({
         <h2 className="flow-area">{a.label}</h2>
         {(() => {
           const r = estimate?.areas.find((x) => x.area === a.area)
-          return r ? <AreaRing grade={r.grade} fill={Math.max(0.04, areaProgress(r, score?.strength) ?? 0)} label={a.label} /> : null
+          return r ? (
+            <span className="ring-wrap">
+              <span className="ring-caption muted small">To next grade</span>
+              <AreaRing grade={r.grade} fill={Math.max(0.04, areaProgress(r, score?.strength) ?? 0)} label={a.label} />
+            </span>
+          ) : null
         })()}
       </div>
       <ul className="strength-list area-body">
@@ -459,24 +470,7 @@ export function ClimbingProfile({
           <>
             {heroCard}
             <section className="card area-bars" aria-label="Strength by area">
-              <ul className="area-bar-list">
-                {TEST_AREAS.map(({ area }) => {
-                  const a = estimate?.areas.find((x) => x.area === area)
-                  const fill = a ? Math.max(0.04, areaProgress(a, score?.strength) ?? 0) : 0.04
-                  return (
-                    <li key={area} className="area-bar-row">
-                      <span className="area-bar-top">
-                        <span className="area-bar-label">{BAR_LABEL[area]}</span>
-                        {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
-                        <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : ''}</span>
-                      </span>
-                      <span className="area-bar-track" aria-hidden>
-                        <span className={'area-bar-fill' + (a ? '' : ' untested')} style={{ width: `${Math.round(fill * 100)}%` }} />
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
+              <AreaBarList estimate={estimate} strength={score?.strength} limiterArea={limiter?.area} />
             </section>
             {!allRated && !scoreWait && <p className="muted small">You can add your strength numbers any time in your profile. Your plan starts from your grade until then.</p>}
           </>
@@ -526,28 +520,7 @@ export function ClimbingProfile({
         <>
       <section className="card area-bars" aria-label="Estimated boulder grade and strength by area">
         <div className="profile-hero">{heroBody}</div>
-        <ul className="area-bar-list">
-          {TEST_AREAS.map(({ area }) => {
-            const label = BAR_LABEL[area]
-            const a = estimate?.areas.find((x) => x.area === area)
-            const entered = TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '')
-            const fill = a ? Math.max(0.04, areaProgress(a, score?.strength) ?? 0) : 0.04
-            return (
-              <li key={area}>
-                <div className="area-bar-row">
-                  <span className="area-bar-top">
-                    <span className="area-bar-label">{label}</span>
-                    {limiter?.area === area && <span className="missing-tag">Your limiter</span>}
-                    <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : entered && !scoreWait ? 'Entered' : ''}</span>
-                  </span>
-                  <span className="area-bar-track" aria-hidden>
-                    <span className={'area-bar-fill' + (a ? '' : ' untested')} style={{ width: `${Math.round(fill * 100)}%` }} />
-                  </span>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+        <AreaBarList estimate={estimate} strength={score?.strength} limiterArea={limiter?.area} enteredText={(area) => (!scoreWait && TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '') ? 'Entered' : '')} />
         <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
         <Link className="btn ghost area-edit-cta" to="/account/strength">
           {anyUntested ? 'Add strength data' : 'Edit strength data'}
@@ -599,6 +572,41 @@ function SaveMark({ status, show }: { status: Status; show: boolean }) {
       {saved ? <span aria-hidden>✓ </span> : null}
       {saved ? 'Saved' : 'Saving…'}
     </span>
+  )
+}
+
+/** The area bars: lowest grade first, all on one grade scale V1..VX with a tick at each grade. Not the ring: the bar is "how strong", the ring is "how far to the next grade". */
+function AreaBarList({ estimate, strength, limiterArea, enteredText }: { estimate: GradeEstimate | null; strength: StrengthGrade[] | undefined; limiterArea: string | undefined; enteredText?: (area: TestArea) => string }) {
+  const max = sharedMax(estimate?.areas)
+  const rows = sortByGrade(
+    TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })),
+    (r) => r.a?.grade,
+  )
+  const ticks = Array.from({ length: max - 2 }, (_, i) => i + 1) // the boundaries between V1..VX
+  return (
+    <>
+      <p className="area-bar-scale muted small">
+        <span>Grade by area</span>
+        <span>V1 to V{max}</span>
+      </p>
+      <ul className="area-bar-list">
+        {rows.map(({ area, a }) => (
+          <li key={area} className="area-bar-row">
+            <span className="area-bar-top">
+              <span className="area-bar-label">{BAR_LABEL[area]}</span>
+              {limiterArea === area && <span className="missing-tag">Your limiter</span>}
+              <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : (enteredText?.(area) ?? '')}</span>
+            </span>
+            <span className="area-bar-track" aria-hidden>
+              <span className={'area-bar-fill' + (a ? '' : ' untested')} style={{ width: `${Math.max(4, Math.round((a ? barFill(a.grade, areaProgress(a, strength), max) : 0) * 100))}%` }} />
+              {ticks.map((i) => (
+                <span key={i} className="area-bar-tick" style={{ left: `${(i / (max - 1)) * 100}%` }} />
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

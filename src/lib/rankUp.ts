@@ -50,6 +50,15 @@ export const rankLine = (areaLabel: string, grade: string, pct?: number | null):
 export const areaGrades = (e: { areas: { area: string; grade: string }[] } | null | undefined): Record<string, string> =>
   Object.fromEntries((e?.areas ?? []).map((a) => [a.area, a.grade]))
 
+/** The key of the overall estimated boulder grade in the grades maps (an area key can never be this). */
+export const OVERALL = 'overall'
+
+/** Area grades plus the overall estimated boulder grade last, so its rank-up page comes after the areas'. */
+export const gradesWithOverall = (e: { grade?: string | null; areas: { area: string; grade: string }[] } | null | undefined): Record<string, string> => ({
+  ...areaGrades(e),
+  ...(e && typeof e.grade === 'string' && e.grade ? { [OVERALL]: e.grade } : {}),
+})
+
 // The queue the overlay shows (one store for the whole app; set when the user leaves the strength data).
 let queue: RankUp[] = []
 const subs = new Set<() => void>()

@@ -87,6 +87,11 @@ const PlayIcon = () => (
     <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
   </svg>
 )
+const PauseIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden focusable="false">
+    <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
+  </svg>
+)
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 /** Overlay on: an eye. Overlay off: the eye with a slash. */
 const EyeIcon = ({ off }: { off?: boolean }) => (
@@ -528,13 +533,26 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
+  // A tap on the video shows a small round pause (or play) icon for about 600 ms (CSS fade; reduced motion: no fade).
+  const [flash, setFlash] = useState<{ kind: 'pause' | 'play'; n: number } | null>(null)
+  const flashTimer = useRef<number | undefined>(undefined)
+  const flashIcon = (kind: 'pause' | 'play') => {
+    window.clearTimeout(flashTimer.current)
+    setFlash((f) => ({ kind, n: (f?.n ?? 0) + 1 }))
+    flashTimer.current = window.setTimeout(() => setFlash(null), 600)
+  }
+  useEffect(() => () => window.clearTimeout(flashTimer.current), [])
   const togglePlay = () => {
     const v = videoRef.current
     if (!v) return
     if (v.paused) {
       if (v.ended || v.currentTime >= hi - 0.02 || v.currentTime < lo) v.currentTime = lo
       startPlay(v)
-    } else v.pause()
+      if (started) flashIcon('play') // the big play button covers the first play
+    } else {
+      v.pause()
+      flashIcon('pause')
+    }
   }
 
   // Cards on the video: the tips, starting at tip 1. (The fall reason shows in the "Why you fell" section below.)
@@ -925,6 +943,11 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
             <button type="button" className="vc-center" onClick={togglePlay} aria-label="Play">
               <PlayIcon />
             </button>
+          )}
+          {flash && !videoError && (
+            <span key={flash.n} className={'vc-flash ' + flash.kind} aria-hidden="true">
+              {flash.kind === 'pause' ? <PauseIcon /> : <PlayIcon />}
+            </span>
           )}
           {videoError && (
             <div className="video-error">

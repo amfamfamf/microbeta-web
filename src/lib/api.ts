@@ -321,10 +321,10 @@ export interface StrengthScore {
 }
 
 /** v1.55: score the saved profile (no plan, writes nothing). 409 no_profile when there is no row. Call after a save lands. */
-export async function scoreStrength(accessToken: string): Promise<StrengthScore> {
+export async function scoreStrength(accessToken: string, signal?: AbortSignal): Promise<StrengthScore> {
   let res: Response
   try {
-    res = await fetch(`${API_URL}/strength/score`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } })
+    res = await fetch(`${API_URL}/strength/score`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, signal })
   } catch {
     throw new ApiError(0, 'Could not reach the server.')
   }

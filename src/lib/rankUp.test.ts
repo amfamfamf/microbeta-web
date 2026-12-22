@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { areaGrades, areaPercentiles, gradeRank, rankLine, rankStore, rankUps, validPct } from './rankUp.ts'
+import { gradesWithOverall, areaGrades, areaPercentiles, gradeRank, rankLine, rankStore, rankUps, validPct } from './rankUp.ts'
 
 test('gradeRank orders below V3 < V3 < V9 < V10 < V10+', () => {
   assert.ok(gradeRank('below V3')! < gradeRank('V3')!)
@@ -57,4 +57,12 @@ test('grades past V10 (v1.79 bands up to V13+) rank in order', () => {
   assert.equal(gradeRank('V13+'), 13.5)
   assert.deepEqual(rankUps({ max: 'V12' }, { max: 'V13+' }), [{ area: 'max', from: 'V12', to: 'V13+' }])
   assert.deepEqual(rankUps({ max: 'V13+' }, { max: 'V12' }), [])
+})
+
+test('overall boulder grade ranks up last, after the areas', () => {
+  const prev = gradesWithOverall({ grade: 'V5', areas: [{ area: 'general', grade: 'V5' }, { area: 'max', grade: 'V6' }] })
+  const next = gradesWithOverall({ grade: 'V6', areas: [{ area: 'general', grade: 'V6' }, { area: 'max', grade: 'V7' }] })
+  assert.deepEqual(rankUps(prev, next).map((u) => u.area), ['general', 'max', 'overall'])
+  assert.deepEqual(gradesWithOverall({ areas: [] }), {})
+  assert.deepEqual(rankUps(prev, gradesWithOverall({ grade: 'V5', areas: [{ area: 'general', grade: 'V5' }, { area: 'max', grade: 'V6' }] })), [])
 })

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { rankLine, rankStore } from '../lib/rankUp'
+import { OVERALL, rankLine, rankStore } from '../lib/rankUp'
 import { TEST_AREAS } from '../lib/profile'
 
 const R = 84
@@ -67,7 +67,7 @@ function RankUpCard({ up, last, onNext }: { up: { area: string; from: string; to
   useEffect(() => {
     if (instant) navigator.vibrate?.(10)
   }, [instant])
-  const area = TEST_AREAS.find((a) => a.area === up.area)?.label ?? up.area
+  const area = up.area === OVERALL ? 'Estimated boulder grade' : (TEST_AREAS.find((a) => a.area === up.area)?.label ?? up.area)
   const full = stage >= 1
   const done = stage === 2
   return (

@@ -194,7 +194,7 @@ export function Start() {
         <ClimbingProfile
           uid={uid}
           flow={profileMode}
-          onScore={() => scoreStrength(session!.access_token)}
+          onScore={(signal) => scoreStrength(session!.access_token, signal)}
           onRebuild={async () => {
             const { plan: built } = await makePlan(session!.access_token)
             logEvent('plan_made', { status: built.status, days: built.days_per_week, source: built.text_source })
