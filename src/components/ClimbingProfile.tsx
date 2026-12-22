@@ -55,7 +55,7 @@ export function ClimbingProfile({
   uid: string
   /** Onboarding (`/start`): draws one step's body instead of the Profile page. 'hidden' keeps the state mounted and draws nothing. */
   flow?: 'about' | 'strengths' | 'payoff' | 'hidden'
-  /** The route's section (`/account/:section`): 'about' or a strength area. Undefined = the index. */
+  /** The route's section (`/account/:section`): 'about' or 'strength' (Edit strength data). Undefined = the index. */
   section?: string
   /** Rebuild the plan (POST /plans) once, when the user leaves the page with a changed plan input. Throws when it fails. */
   onRebuild?: (row: ProfileRow) => Promise<void> | void
@@ -110,7 +110,7 @@ export function ClimbingProfile({
   // grades after the save and queues the overlay for any area that went UP (lib/rankUp).
   const baseGrades = useRef<Record<string, string> | null>(null)
   const baseFills = useRef<Record<string, number> | null>(null)
-  const inStrength = section === 'strength' || TEST_AREAS.some((x) => x.area === section)
+  const inStrength = section === 'strength'
   const inStrengthRef = useRef(false)
   const alive = useRef(true)
   // Latest wins: a slower, older answer never replaces a newer one. A failure (offline, 409 no_profile) keeps what is shown.
@@ -339,10 +339,9 @@ export function ClimbingProfile({
   const allRated = !!estimate && CORE_AREAS.every((c) => estimate.areas.some((x) => x.area === c.area))
   const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
 
-  const sect: 'about' | 'strength' | TestArea | null = section === 'about' || section === 'strength' ? section : (TEST_AREAS.find((x) => x.area === section)?.area ?? null)
+  const sect: 'about' | 'strength' | null = section === 'about' || section === 'strength' ? section : null
   if (section && !sect) return <Navigate to="/account" replace />
   const missing = emptySections(form, TRAIN_DAYS_ON)
-  const areaLabel = TEST_AREAS.find((x) => x.area === sect)?.label
 
   const aboutFields = (
       <div className="about-body" id="about-body">
@@ -505,7 +504,7 @@ export function ClimbingProfile({
     <div className={'stack profile-page' + (sect ? ' is-section' : '')} onBlur={onBlur} onFocusCapture={onFocusField}>
       {sect ? (
         <>
-          <PageTitle title={sect === 'about' ? 'About you' : sect === 'strength' ? 'Strength data' : areaLabel ?? ''} onBack={goBack} />
+          <PageTitle title={sect === 'about' ? 'About you' : 'Strength data'} onBack={goBack} />
           {sect === 'about' ? (
             <section className="card profile-section about" aria-label="About you">
       <details className="rec-details about-why">
@@ -514,18 +513,8 @@ export function ClimbingProfile({
       </details>
       {aboutFields}
             </section>
-          ) : sect === 'strength' ? (
-            strengthSections
           ) : (
-            <section className="card profile-section" aria-label={areaLabel}>
-              <ul className="strength-list area-body">
-                {TESTS.filter((t) => t.area === sect).map((t) => (
-                  <li key={t.field} className="strength-row">
-                    <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            strengthSections
           )}
           <SaveMark status={status} show />
         </>
