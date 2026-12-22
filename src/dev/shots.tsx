@@ -31,7 +31,7 @@ const AUTH = {
 
 function RankUpScreen() {
   useEffect(() => {
-    rankStore.push([{ area: 'power_endurance', from: 'V5', to: 'V6', percentile: 52, fromFill: 0.92, toFill: 0.1 }])
+    rankStore.push([{ area: 'power_endurance', from: 'V5', to: 'V6', percentile: 52, fromFill: 0.92, toFill: 0.1 }, { area: 'max', from: 'V4', to: 'V5', fromFill: 0.9, toFill: 0.2 }, { area: 'overall', from: 'V5', to: 'V6' }])
     return () => rankStore.clear()
   }, [])
   return null

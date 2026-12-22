@@ -1622,3 +1622,11 @@ Greys, white and black carry the layout; one hue (glacier blue) carries action a
 ## Recovery phase length (2026-12-21)
 
 - Phase cards show the LENGTH of the phase, not its week range: `phaseLength` (lib/recovery.ts) turns the backend's `weeks` text into `3 weeks` ("Weeks 4–6"), `1 week` ("Week 3", "Weeks 2–2"), `2+ weeks` ("Weeks 5–6+"), `10+ weeks` ("Weeks 10+"); length = end − start + 1. Text it cannot read is shown as sent. The accessible name carries it too ("Phase 2 of 5, Isometric, 3 weeks, current"). The compact card (up to 900 px tall) still hides the line. BE v1.80 adds `min_weeks` / `max_weeks` (whole weeks 1-12, new plans only): when both are valid the card shows `{min}-{max} weeks` (same number: `{n} weeks`, 1: `1 week`); stored plans without them keep the length computed from `weeks`.
+
+## Video tap feedback, grade bars, plan note (2026-12-21)
+- **Pause/play flash**: a tap on the video shows a 56 px round icon (pause, or play after the first play) for 600 ms, fading out. It is a floating layer, so it uses the video-control glass (`--vc-btn`). Reduced motion: no animation (it just disappears at 600 ms).
+- **Grade bars** (Profile): every area on one scale V1..VX, X = the smallest `max_grade` among the areas (V10 when the backend sends none). Lowest grade first, areas with no grade last. A thin `--bg` tick marks each grade. A caption above ("Grade by area, V1 to VX") names the bars; the ring in each strength section says "To next grade". The bar is "how strong", the ring is "how far to the next grade".
+- **Rank up**: also for the overall estimated boulder grade (`overall`, shown last). Several rank-ups show one page at a time, each with Next / Continue.
+- **Your input** (Plan, in "Why this plan fits you", under "Your climbing profile"): a multi-line note, 1000 characters max, a counter, a Save button (not autosave: a save can rebuild the plan), one status line. After a save the plan area shows the skeleton until the new plan row arrives (60 s at most). Backend shape is assumed in one place (`savePlanNote`, `PlanNote.tsx`).
+- **Campus wording**: "ladder 1-2-3-4 on 30 mm rungs, feet on"; the how-to explains a ladder (rung numbers from the bottom).
+- **Tension area**: built behind `TENSION_ON` (false until the backend confirms the test keys).
