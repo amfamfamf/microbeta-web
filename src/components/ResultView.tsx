@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useFirstFrame } from '../lib/firstFrame'
 import { HoldSpeed, inHoldZone } from '../lib/holdSpeed'
 import { createPortal } from 'react-dom'
-import { attemptAt, attemptPos, attemptsOf, occurrencesOf, viewFor } from '../lib/attempts'
+import { attemptAt, attemptPos, attemptsOf, viewFor } from '../lib/attempts'
 import { evidenceLine, fallReason, kindName, rankedScores } from '../lib/fall'
 import { hasAudio, mutedFor, readSoundOn, writeSoundOn } from '../lib/sound'
 import { alignedOf, alignFor, divergeText, hasAlign, nearMove, scaleText, trailAt } from '../lib/align'
@@ -10,7 +10,7 @@ import { comparisons, hasSenderGhost, notComparedText, senderGhostFor, statusOf 
 import { frameStepDir, stepTime } from '../lib/frameStep'
 import { drawOverlay, frameAt, ghostAt, ghostsFor, hasGhost, layersFor } from '../lib/overlay'
 import type { Cue, Fall, FallAlign, FallVsSend, FeaturesJson, ResultJson, WallClass } from '../lib/types'
-import { Scrubber, type Marker } from './Scrubber'
+import { Scrubber } from './Scrubber'
 import { TipOverlay, type TipCardData } from './TipOverlay'
 import { TipsList, useWideTips } from './TipsList'
 import { seeAllLabel, tipRows, type TipRow } from '../lib/tipsList'
@@ -490,11 +490,6 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
     if (v) v.currentTime = atts[pos].start
     setTime(atts[pos].start)
   }
-
-  // Cue markers on the scrubber: one per occurrence (the scrubber hides those outside the play window).
-  const markers: Marker[] = result.cues.flatMap((c, i) =>
-    occurrencesOf(c, cur.index).map((o) => ({ index: i, time: o.time, title: c.title })),
-  )
 
   /**
    * play() also rejects when a pause, seek or new source interrupts it (AbortError) or the browser blocks it
@@ -1044,14 +1039,10 @@ export function ResultView({ result, features, videoUrl, poster, preload = 'auto
               time={time}
               start={lo}
               end={hi}
-              markers={markers}
-              fallTime={full && multi ? null : (cur.fall?.time ?? null)}
-              activeCue={activeCue}
               onSeek={(t) => {
                 videoRef.current?.pause()
                 seek(t)
               }}
-              onCue={showCue}
               onToggle={togglePlay}
             />
           </div>

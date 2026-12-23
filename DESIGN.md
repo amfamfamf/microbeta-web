@@ -172,7 +172,7 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
 | `.banner.warn` / `.error` / `.info` | Upload warning / error / note |
 | `.stepper` | Job status (Uploading → Analyzing → Analyzed) |
 | `.vc-center`, `.vc-bar` | Video controls on the video (see below) |
-| `.scrubber-*`, `.cue-dot` | Video scrubber inside `.vc-bar`: ice thumb, solid fall tick, tip ticks |
+| `.scrubber-*` | Video scrubber inside `.vc-bar`: ice thumb, rail and fill only (no tick marks) |
 | `.vc-top`, `.vc-icon` | On-video icon buttons (see Video controls) |
 | `.float-bar`, `.float-btn` | Floating back / share / ⋯ on result pages (see below) |
 | `.disclosure` (`<details>`) | Clickable disclosure card (see below) |
@@ -373,14 +373,12 @@ on Account; Admin left the website (a separate artifact; no admin code in the bu
   jump it is gone for good, so it never covers the overlay of a paused moment. There is no play button in the bar
   (2026-12-01): a tap on the video plays/pauses, and Space or K plays/pauses while the timeline has focus.
 - `.vc-bar`: along the bottom edge, over `--vc-scrim`: the track (full width) and one time label `current / total`
-  (12 px, `--vc-fg`). The fall is a solid tick on the track only (no text): 4×16 px `--ov-fall` with a 1 px Deep
-  outline, wider than a tip tick.
+  (12 px, `--vc-fg`). The track has no vertical marks of any kind (2026-12-23): no tip ticks, no fall tick, no
+  dividers, so nothing sits next to the knob to catch a drag. The fall and the tips are reached from the tip card and
+  the "Why you fell" section.
 - Track: 28 px visual, 44 px hit area (`::after`).
-- Tip ticks `.cue-dot` (2026-12-01, were dots): one per cue moment, on the track. A 2×10 px white tick with a Deep
-  outline; the tick of the tip open on the video is 3×16 px `--cog` with a glow, so the position knob is the only
-  circle. Each has a 44 px hit area and sits above the track, so a tap on a tick opens its tip instead of seeking.
-- Sync both ways: a tap on a tick seeks the video and opens that tip on the video; prev/next on the tip highlights
-  that tip's tick. Playing past a cue's moment does not open it (no auto-advance).
+- Sync: prev/next on the tip card seeks the video to that tip. Playing past a cue's moment does not open it (no
+  auto-advance).
 - `.vc-top`: the on-video control row (see On-video control row), over `--vc-scrim-top` (light). Left: back, ghost
   (when the result has one), sender, Details (i). Right: Overlay (eye), sound, Share, ⋯. None of
   this on the homepage feed (no control row).
