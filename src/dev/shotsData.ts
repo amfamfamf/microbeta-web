@@ -23,14 +23,14 @@ const DAYS: { kind: PlanSession['kind']; title: string; minutes: number; blocks:
 export function demoPlan(now = new Date()): Plan {
   const monday = addDays(now, -((now.getDay() + 6) % 7))
   const start = addDays(monday, -28)
-  const label = ['Base 1 of 3', 'Base 2 of 3', 'Base 3 of 3', 'Deload', 'Build 1 of 3', 'Build 2 of 3', 'Build 3 of 3', 'Deload', 'Breakthrough']
+  const label = ['Build 1 of 6', 'Build 2 of 6', 'Build 3 of 6', 'Deload', 'Build 4 of 6', 'Build 5 of 6', 'Build 6 of 6', 'Deload + retest', 'Breakthrough']
   const vol = [0.85, 0.92, 1, 0.55, 1.05, 1.1, 1.15, 0.55, 0.4]
   const weeks: PlanWeek[] = vol.map((v, w) => {
     const sessions: PlanSession[] = DAYS.map((d, i) => ({ day: i + 1, kind: d.kind, size: d.kind === 'rest' ? null : 'medium', title: d.title, minutes: Math.round(d.minutes * v), blocks: d.blocks, note: '', date: iso(addDays(start, w * 7 + i)), rule_notes: [] }))
     const total = Math.round(420 * v)
     return {
       week: w + 1,
-      phase: w === 3 || w === 7 ? 'deload' : w === 8 ? 'breakthrough' : w < 3 ? 'base' : 'build',
+      phase: w === 3 ? 'deload' : w === 7 ? 'retest' : w === 8 ? 'breakthrough' : 'build',
       kind: w === 3 || w === 7 ? 'deload' : w === 8 ? 'breakthrough' : 'train',
       week_type: w === 3 || w === 7 ? 'deload' : w === 8 ? 'breakthrough' : 'train',
       week_in_cycle: w + 1,

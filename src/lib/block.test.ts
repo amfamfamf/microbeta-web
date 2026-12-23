@@ -53,6 +53,12 @@ test('phases: spans, names and the lighter weeks', () => {
   assert.equal(isLighter({ phase: 'retest', week_type: 'deload' }), true) // week 8 retest is a deload
   assert.equal(isLighter({ phase: 'breakthrough', week_type: 'breakthrough' }), false)
   assert.equal(weekNote({ phase: 'breakthrough', week_type: 'breakthrough' }), BREAKTHROUGH_NOTE)
+  // v1.92: new plans have no 'base'; weeks 1-3 are build. Old (base) and new (build) plans label and group the same way.
+  const nw = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((week) => ({ week, phase: (week === 4 ? 'deload' : week === 8 ? 'retest' : week === 9 ? 'breakthrough' : 'build') as 'build', week_type: (week === 4 || week === 8 ? 'deload' : week === 9 ? 'breakthrough' : 'train') as 'train' }))
+  assert.deepEqual(nw.map((w) => phaseName(w)), ['Train', 'Train', 'Train', 'Deload', 'Train', 'Train', 'Train', 'Deload', 'Breakthrough'])
+  assert.deepEqual(nw.map((w) => isLighter(w)), [false, false, false, true, false, false, false, true, false])
+  assert.equal(phaseName({ phase: 'build' }), 'Build') // v1.92 plan read without week_type
+  assert.equal(isLighter({ phase: 'retest', week_type: 'deload' }), true)
   assert.equal(weekNote({ phase: 'deload', week_type: 'deload' }), null)
   assert.equal(weekNote({ phase: 'build', week_type: 'train' }), null)
   // v1.64: `kind` is read first; it wins over week_type; blockLength prefers cycle_length

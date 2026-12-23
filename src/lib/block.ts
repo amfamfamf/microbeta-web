@@ -37,7 +37,8 @@ export function currentWeek(block: Plan['block'] | undefined, today: Date): { we
 
 /**
  * The short phase name for "Week 3 of 9 · Train". v1.63: from `week_type` (Train / Deload / Breakthrough), never from the
- * week's position. A plan from before has no `week_type`: its old names (Base / Build / Deload / Retest).
+ * week's position. A plan from before has no `week_type`: its old names (Base / Build / Deload / Retest). Both the v1.92 phases
+ * (build / deload / retest / breakthrough) and the older 'base' work.
  */
 export function phaseName(w: WeekLike): string {
   const k = weekKind(w)

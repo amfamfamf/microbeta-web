@@ -504,7 +504,10 @@ v1.64 (same day): the backend adds the same fields under new names. `kind` (= `w
   lowest field. Focus moves use `scrollIntoView({block:'nearest'})` so the page does not jump.
 - Plan: the start date is a plain date field (`.plan-start-input`, 16px, 44px tall, saves on a valid change; bounds today-63..+28,
   snaps to Monday). Week types are coloured stripes (`.block-phase.ph-*`: Train success, Deload warning, Breakthrough
-  purple) with a legend; the % above each bar is the week's load against the highest earlier week (`loadVsPeak`).
+  purple) with a legend, chosen by `week_type`/`kind` (+ `phase === 'retest'`), never by `phase` alone. Since v1.92 there is
+  no Base phase: weeks 1-3 are Build (labels "Build 1 of 6".."Build 6 of 6", "Deload", "Deload + retest", "Breakthrough");
+  old stored plans ("Base 1 of 3") keep working until rebuilt. The week heading shows Train / Deload / Breakthrough;
+  the API `label` is not shown; the % above each bar is the week's load against the highest earlier week (`loadVsPeak`).
   "Your injuries" lists the skipped exercise names per injury (`excludedByInjury`). Plan actions live inside "Why this plan fits you".
 - "My climbs" is now "Video analysis" in all UI copy (routes and ids still use `climbs`).
 

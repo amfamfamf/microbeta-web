@@ -142,7 +142,8 @@ export type SessionTypeKey = 'projecting' | 'board' | 'hangboard' | 'drills' | '
 /** v1.56 `plan.weeks[]`: one week of the block. Its `sessions` are 7 rows like `plan.sessions`. */
 export interface PlanWeek {
   week: number
-  /** v1.63 adds 'breakthrough' (week 9). `week_type` is the one to read for the label. */
+  /** v1.92: new plans use build | deload | retest | breakthrough ('base' is gone). Plans stored before v1.92 still say 'base' until rebuilt, so
+   *  accept both. Colour and group by `kind` / `week_type` (+ `phase === 'retest'`), never by `phase` alone. */
   phase: 'base' | 'deload' | 'build' | 'retest' | 'breakthrough'
   /** v1.63: "train" | "deload" | "breakthrough". Missing on plans from before (use `phase`). */
   week_type?: 'train' | 'deload' | 'breakthrough'
@@ -152,7 +153,7 @@ export interface PlanWeek {
   /** v1.63: 1..9, and the cycle length. */
   week_index?: number
   cycle_weeks?: number
-  /** "Base 1 of 3" | "Deload" | "Build 2 of 3" | "Retest + deload". */
+  /** Show as given. v1.92: "Build 1 of 6".."Build 3 of 6", "Deload", "Build 4 of 6".."Build 6 of 6", "Deload + retest", "Breakthrough". Older stored plans: "Base 1 of 3", "Build 2 of 3", "Retest + deload". */
   label: string
   /** Relative to a Base week (v1.63: 0.85 / 0.92 / 1.0, 0.55, 1.05 / 1.1 / 1.15, 0.55, 0.4; older plans 1.0, 0.6, 0.8, 0.48). The blocks already carry the scaled sets and minutes. */
   volume: number
