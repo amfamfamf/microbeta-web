@@ -42,8 +42,10 @@ export interface Phase {
   name: string
   weeks: string
   do: string[]
-  /** What to avoid in this phase (short lines). Missing or empty on older plans: the block is hidden. */
-  avoid?: string[]
+  /** Free text from the LLM (general advice). Never shown: the UI lists `avoid_exercises` instead. */
+  avoid: string[]
+  /** v1.93: the training exercises held back in this phase, most demanding first (also on old stored plans). Missing or empty: hide the block. */
+  avoid_exercises?: { exercise_id: string; text: string }[]
   prevention: string[]
   checks: string[]
   /** v1.65: days parsed from `weeks` (week N = days 7(N-1)..7N); `max_days` null = open end ("Weeks 5–6+"). Both null/missing = unknown. */
@@ -411,4 +413,13 @@ export function carryPhase(memos: PhaseMemo[], injury: Pick<Injury, 'title' | 'a
   const m = memos[at]
   const phase = m.phase >= m.phases ? newPhases : Math.min(m.phase, Math.max(newPhases - 1, 0))
   return { phase, rest: memos.filter((_, n) => n !== at) }
+}
+
+/** How many "What to avoid" lines show before "Show all" (a first phase can have about 24). */
+export const AVOID_PREVIEW = 6
+/** The "What to avoid" lines of a phase (v1.93 `avoid_exercises`): the texts, the first AVOID_PREVIEW unless `all`; `hidden` = how many "Show all" reveals. Empty when none. */
+export function avoidLines(phase: Pick<Phase, 'avoid_exercises'>, all: boolean): { lines: string[]; hidden: number } {
+  const texts = (phase.avoid_exercises ?? []).map((e) => e?.text?.trim()).filter((t): t is string => !!t)
+  if (all || texts.length <= AVOID_PREVIEW + 1) return { lines: texts, hidden: 0 } // one extra line is not worth a toggle
+  return { lines: texts.slice(0, AVOID_PREVIEW), hidden: texts.length - AVOID_PREVIEW }
 }

@@ -39,9 +39,10 @@ import {
   viewOf,
   type Draft,
   type Injury,
+  type Phase,
   type RecoveryPlanRow,
 } from '../lib/recovery'
-import { phaseLength, saveAction } from '../lib/recovery'
+import { avoidLines, phaseLength, saveAction } from '../lib/recovery'
 import { sentenceCase } from '../lib/sentence'
 import { recoveryDraft } from '../lib/recoveryDraft'
 import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
@@ -1033,8 +1034,9 @@ function InjuryCard({
 }
 
 /**
- * The phase shown: its length (visible on phones too), "What to avoid" (the phase's `avoid` list; hidden when an older plan has none),
- * Daily recovery exercises, then its checks (editable only on the current phase). The old `do` list is never shown.
+ * The phase shown: its length (visible on phones too), "What to avoid" (v1.93 `avoid_exercises`: the training exercises held back in this
+ * phase; first 6, then "Show all"; hidden when none), Daily recovery exercises, then its checks (editable only on the current phase).
+ * The LLM's free-text `avoid` and the `do` list are never shown.
  */
 function PhaseView({ plan, index, readOnly }: { plan: RecoveryPlanRow; index: number; readOnly: boolean }) {
   const p = plan.plan.phases[index]
@@ -1042,11 +1044,7 @@ function PhaseView({ plan, index, readOnly }: { plan: RecoveryPlanRow; index: nu
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
       {length && <p className="muted small rec-length">This phase usually takes {length}.</p>}
-      {p.avoid && p.avoid.length > 0 && (
-        <div className="rec-cols">
-          <List title="What to avoid" items={p.avoid} />
-        </div>
-      )}
+      <AvoidList phase={p} key={index} />
       <div className="rec-cols">
         <List title="Daily recovery exercises" items={p.prevention} exercises />
       </div>
@@ -1055,6 +1053,31 @@ function PhaseView({ plan, index, readOnly }: { plan: RecoveryPlanRow; index: nu
           <List title="Before moving to next phase" items={p.checks} />
         </div>
       )}
+    </div>
+  )
+}
+
+/** "What to avoid": the exercises the training plan holds back in this phase. "Show all" grows the page (no inner scroll). */
+function AvoidList({ phase }: { phase: Phase }) {
+  const [all, setAll] = useState(false)
+  const { lines, hidden } = avoidLines(phase, all)
+  const id = useId()
+  if (!lines.length) return null
+  return (
+    <div className="rec-cols">
+      <section className="rec-col">
+        <h4>What to avoid</h4>
+        <ul id={id}>
+          {lines.map((t, i) => (
+            <li key={i}>{sentenceCase(t)}</li>
+          ))}
+        </ul>
+        {(hidden > 0 || all) && (
+          <button type="button" className="link-btn inline rec-avoid-toggle" aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)}>
+            {all ? 'Show fewer' : `Show all ${lines.length + hidden}`}
+          </button>
+        )}
+      </section>
     </div>
   )
 }

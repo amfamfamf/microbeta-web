@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  avoidLines,
+  AVOID_PREVIEW,
   carryPhase,
   phaseMemos,
   saveAction,
@@ -264,4 +266,17 @@ test('healTone: phase 1 danger, last two success, between warning; short plans; 
   assert.equal(healTone({ status: 'past' } as never, undefined)?.tone, 'success')
   assert.equal(healTone(cur, undefined), null)
   assert.equal(healTone(cur, plan(5, 3))?.words, 'phase 4 of 5')
+})
+
+test('avoidLines: first 6 then Show all; one extra line is not hidden; missing or empty hides the block', () => {
+  const mk = (n: number) => ({ avoid_exercises: Array.from({ length: n }, (_, i) => ({ exercise_id: `e${i}`, text: `Exercise ${i}` })) })
+  assert.deepEqual(avoidLines({}, false), { lines: [], hidden: 0 })
+  assert.deepEqual(avoidLines(mk(0), false), { lines: [], hidden: 0 })
+  assert.equal(AVOID_PREVIEW, 6)
+  assert.deepEqual(avoidLines(mk(7), false).hidden, 0) // 7 shown in full
+  const big = avoidLines(mk(24), false)
+  assert.equal(big.lines.length, 6)
+  assert.equal(big.hidden, 18)
+  assert.equal(avoidLines(mk(24), true).lines.length, 24)
+  assert.deepEqual(avoidLines({ avoid_exercises: [{ exercise_id: 'a', text: '  ' }, { exercise_id: 'b', text: 'Dynos' }] }, false).lines, ['Dynos'])
 })

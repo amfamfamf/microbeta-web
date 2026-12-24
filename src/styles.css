@@ -1702,6 +1702,8 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-col h4 { margin: 0 0 var(--sp-3); font: var(--type-title) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
 .rec-col + .rec-col { margin-top: var(--sp-5); }
 .rec-col ul { margin: 0; padding-left: var(--sp-4); list-style: disc; display: flex; flex-direction: column; gap: var(--sp-2); font: var(--type-body) var(--font-ui); }
+.rec-avoid-toggle { margin-top: var(--sp-3); min-height: 44px; }
+.rec-col li { overflow-wrap: anywhere; } /* long lines (up to 400 characters) wrap, never clip */
 .rec-col li::marker { color: var(--text-muted); }
 /* Daily recovery exercises: no bullets and no extra indent; 16 px between exercises. "Before moving to next phase" keeps its bullets. */
 .rec-col.exercises ul { padding-left: 0; list-style: none; gap: var(--sp-4); }
