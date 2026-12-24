@@ -356,6 +356,10 @@ dialog.sheet {
   color: var(--text);
 }
 dialog.sheet::backdrop { background: var(--scrim); }
+/* Keyboard open (2026-12-24): the dialog is exactly the visual viewport (above the keyboard); the panel sits at its bottom and scrolls
+   inside it, so the focused field and the buttons stay visible. dvh is the fallback without visualViewport. */
+dialog.sheet[data-kb] { position: fixed; inset: auto 0 auto 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); max-height: var(--vv-h, 100dvh); margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; }
+dialog.sheet[data-kb] .sheet-panel { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
 .sheet-panel {
   --glass-mix: 88%; /* a modal sits on a dark scrim: carry more surface so muted text keeps 4.5:1 */
   border-radius: var(--r-card) var(--r-card) 0 0; /* the glass look is .glass */
@@ -1687,6 +1691,9 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-readonly { margin: 0; }
 
 .rec-phase { display: flex; flex-direction: column; gap: 16px; }
+/* Phase length ("2-5 weeks") in the phase header. Shown where the cards drop their weeks line (compact heights); hidden when the cards show it. */
+.rec-length { margin: 0; display: none; }
+@media (max-height: 900px) { .rec-length { display: block; } }
 .rec-phase h3 { margin: 0; font: var(--type-label) var(--font-ui); text-transform: none; letter-spacing: normal; color: var(--text); }
 .rec-phase > p { margin: 0; }
 .rec-cols { display: grid; gap: 16px; }
@@ -1726,7 +1733,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-title-row h1 { margin: 0; min-width: 0; }
 .rec-edit-btn { flex: none; }
 /* In the sheet the form is bare (the sheet is the one frame); inline it is a card. Scrolls when the keyboard shrinks the viewport. */
-.rec-edit-sheet .sheet-panel { max-height: 90svh; overflow-y: auto; }
+.rec-edit-sheet .sheet-panel { max-height: 90dvh; overflow-y: auto; }
 .rec-edit-sheet .rec-text { min-height: 128px; }
 /* Phase change (2026-12-21): the content under the phase cards slides 16 px and cross-fades in a grid stack (the leaving layer sits on
    the arriving one, so nothing jumps). Next: old goes left, new comes from the right; back mirrors it. Reduced motion: a cross-fade only. */
@@ -2250,28 +2257,16 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .rec-frozen { display: flex; flex-direction: column; gap: var(--sp-2); }
 .rec-frozen:empty { display: none; }
 .rec-frozen .rec-steps { margin: 0; }
-/* The exercises and checks card is its OWN scroll area under the frozen block: it fills the rest of the viewport (never taller than its
-   content), shows a thin scrollbar that never hides, and a faint fade at the bottom while more is below. At its end the scroll continues
-   on the page (overscroll-behavior: auto, no trap), which holds the disclaimer and the rows below. */
-.rec-scroll {
-  max-height: max(200px, calc(100dvh - max(var(--sp-3), env(safe-area-inset-top)) - var(--sp-2) - var(--rec-sticky-h, 180px) - var(--sp-3) - var(--nav-h) - var(--sp-3)));
-  overflow-y: auto; overflow-x: hidden; overscroll-behavior: auto; scroll-padding: var(--sp-4); scrollbar-gutter: stable;
-}
+/* The exercises and checks card has NO inner scroll (2026-12-24): it grows to its content and the page scrolls (nothing to trap a thumb).
+   The sticky block above it stays. */
 .rec-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.rec-scroll::-webkit-scrollbar { width: 6px; }
-.rec-scroll::-webkit-scrollbar-track { background: transparent; }
-.rec-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-muted) 50%, transparent); border-radius: 3px; }
-@supports (-moz-appearance: none) { .rec-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-muted) 50%, transparent) transparent; } }
-.rec-scroll::after { content: ''; flex: none; position: sticky; bottom: 0; height: 28px; margin-top: -40px; background: linear-gradient(to bottom, transparent, var(--surface-2)); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
-.rec-scroll[data-more]::after { opacity: 1; }
-@media (max-height: 480px) { .rec-scroll { max-height: none; overflow: visible; } }
 html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-inset-top)) + var(--sp-2) + var(--rec-sticky-h, 220px) + var(--sp-5)); scroll-padding-bottom: 96px; } /* focus and anchors never land under the block or the nav */
 
 /* Compact (phones, up to 900 px tall): with the top bar and the nav, the frozen block must not eat the screen. The phase cards
    shrink to one line (number + name; the weeks stay in the accessible name), tighter padding, shorter buttons. */
 @media (max-height: 900px) {
   .rec-sticky { padding: var(--sp-2) var(--sp-3); gap: 6px; }
-  .rec-sticky .rec-step-weeks { display: none; }
+  .rec-sticky .rec-step-weeks { display: none; } /* the length shows in the phase header under the cards instead (.rec-length) */
   .rec-sticky .rec-step { padding: 8px; align-items: center; }
   .rec-sticky .rec-step-name { font-size: 13px; line-height: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two lines at most: the block stays small */
   .rec-sticky .rec-steps { padding-bottom: 2px; }

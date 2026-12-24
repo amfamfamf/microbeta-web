@@ -102,7 +102,7 @@ const INJURIES: Injury[] = [
   { id: 'inj-2', text: 'Right pinky pulley, healing', title: 'Right pinky finger', story: null, area: 'finger', side: 'right', severity: 'mild', movements: null, status: 'current', confirmed_at: '2026-11-20T10:00:00Z', created_at: '2026-11-20T10:00:00Z', updated_at: '2026-11-20T10:00:00Z' },
 ] as Injury[]
 
-const phase = (name: string, weeks: string, prevention: string[], checks: string[]) => ({ name, weeks, do: [], avoid: [], prevention, checks })
+const phase = (name: string, weeks: string, prevention: string[], checks: string[]) => ({ name, weeks, do: [], avoid: ['Hard crimping and pinching', 'Hanging on small edges'], prevention, checks })
 const recovery = (injury_id: string, title: string, idx: number): RecoveryPlanRow => ({
   id: `rp-${injury_id}`,
   injury_id,

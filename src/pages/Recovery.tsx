@@ -41,7 +41,7 @@ import {
   type Injury,
   type RecoveryPlanRow,
 } from '../lib/recovery'
-import { saveAction } from '../lib/recovery'
+import { phaseLength, saveAction } from '../lib/recovery'
 import { sentenceCase } from '../lib/sentence'
 import { recoveryDraft } from '../lib/recoveryDraft'
 import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
@@ -881,29 +881,6 @@ function InjuryCard({
     const t = window.setTimeout(() => setLeaveDone(true), 280)
     return () => window.clearTimeout(t)
   }, [leaveDone, track.shown])
-  // The exercises and checks card is its own scroll area (see `.rec-scroll`): back to the top on a phase change (smooth, instant under
-  // reduced motion), and a bottom fade while more content is below.
-  const scrollRef = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
-  }, [shownNow])
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const set = () => el.toggleAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 4)
-    set()
-    el.addEventListener('scroll', set, { passive: true })
-    const ro = new ResizeObserver(set)
-    ro.observe(el)
-    if (el.firstElementChild) ro.observe(el.firstElementChild)
-    return () => {
-      el.removeEventListener('scroll', set)
-      ro.disconnect()
-    }
-  }, [shownNow, plan])
   // The phase highlight: ONE ring that slides to the current card (spring, with a small squash). `pa` remembers where it came from.
   const [pa, setPa] = useState({ from: phaseIndex ?? 0, to: phaseIndex ?? 0, n: 0 })
   if (phaseIndex !== undefined && phaseIndex !== pa.to) setPa({ from: pa.to, to: phaseIndex, n: pa.n + 1 })
@@ -1010,7 +987,7 @@ function InjuryCard({
   }
 
   return (
-    <article className="card rec-card rec-scroll" id={`injury-${injury.id}`} aria-labelledby={headId} ref={scrollRef} tabIndex={0} role="region" aria-label="Recovery exercises and checks">
+    <article className="card rec-card" id={`injury-${injury.id}`} aria-labelledby={headId}>
       <h2 id={headId} className="sr-only" tabIndex={-1}>
         {injury.title}
       </h2>
@@ -1055,11 +1032,21 @@ function InjuryCard({
   )
 }
 
-/** The phase shown: Daily recovery exercises (the old `do` and `avoid` lists are never shown), then its checks (editable only on the current phase). */
+/**
+ * The phase shown: its length (visible on phones too), "What to avoid" (the phase's `avoid` list; hidden when an older plan has none),
+ * Daily recovery exercises, then its checks (editable only on the current phase). The old `do` list is never shown.
+ */
 function PhaseView({ plan, index, readOnly }: { plan: RecoveryPlanRow; index: number; readOnly: boolean }) {
   const p = plan.plan.phases[index]
+  const length = phaseLength(p.weeks, p)
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
+      {length && <p className="muted small rec-length">This phase usually takes {length}.</p>}
+      {p.avoid && p.avoid.length > 0 && (
+        <div className="rec-cols">
+          <List title="What to avoid" items={p.avoid} />
+        </div>
+      )}
       <div className="rec-cols">
         <List title="Daily recovery exercises" items={p.prevention} exercises />
       </div>

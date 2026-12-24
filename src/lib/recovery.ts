@@ -42,7 +42,8 @@ export interface Phase {
   name: string
   weeks: string
   do: string[]
-  avoid: string[]
+  /** What to avoid in this phase (short lines). Missing or empty on older plans: the block is hidden. */
+  avoid?: string[]
   prevention: string[]
   checks: string[]
   /** v1.65: days parsed from `weeks` (week N = days 7(N-1)..7N); `max_days` null = open end ("Weeks 5–6+"). Both null/missing = unknown. */

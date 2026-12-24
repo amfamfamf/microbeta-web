@@ -30,6 +30,30 @@ export function Sheet({
     const d = ref.current
     if (d && !d.open) d.showModal()
   }, [])
+  // On-screen keyboard: the visual viewport shrinks (iOS leaves the layout viewport alone), so the sheet is fitted to it
+  // (`data-kb` + --vv-top / --vv-h, see styles). The focused field is scrolled into view and the sheet's Save stays in reach.
+  useEffect(() => {
+    const d = ref.current
+    const vv = window.visualViewport
+    if (!d || !vv) return
+    const fit = () => {
+      const open = window.innerHeight - vv.height > 120
+      d.toggleAttribute('data-kb', open)
+      d.style.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`)
+      d.style.setProperty('--vv-h', `${Math.round(vv.height)}px`)
+      if (open) {
+        const el = document.activeElement
+        if (el instanceof HTMLElement && d.contains(el) && el.matches('input, textarea, select')) el.scrollIntoView({ block: 'nearest' })
+      }
+    }
+    fit()
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => {
+      vv.removeEventListener('resize', fit)
+      vv.removeEventListener('scroll', fit)
+    }
+  }, [])
   const close = () => ref.current?.close()
   return createPortal(
     <dialog
