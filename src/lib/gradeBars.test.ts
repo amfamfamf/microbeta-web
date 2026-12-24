@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gapTone, barFill, gradeNumber, gradeSections, sharedMax, sortByGrade } from './gradeBars.ts'
+import { gapTone, barFill, gradeNumber, gradeSections, sharedMax, sortByGrade, areaOrder } from './gradeBars.ts'
 
 test('sharedMax is the smallest top grade, default V10, at least V3', () => {
   assert.equal(sharedMax([{ max_grade: 'V13+' }, { max_grade: 'V11+' }, { max_grade: 'V10+' }]), 10)
@@ -63,4 +63,17 @@ test('gapTone: at or above the estimate = success, 1 below = warning, 2+ = dange
 test('barFill on 13 sections: grade Vn fills exactly n whole sections (progress is not shown)', () => {
   const sections = (g: string) => Math.round(barFill(g, 13) * 13 * 1e9) / 1e9
   assert.deepEqual(['V3', 'V4', 'V10', 'V13', 'V13+', 'below V3'].map(sections), [3, 4, 10, 13, 13, 2])
+})
+
+test('areaOrder: lowest grade first, unrated last, ties keep the list order (shared by profile and editor)', () => {
+  const keys = ['general', 'max', 'power', 'power_endurance', 'tension'] as const
+  const rated = [
+    { area: 'max', grade: 'V5' },
+    { area: 'general', grade: 'V3' },
+    { area: 'power', grade: 'V5' },
+    { area: 'power_endurance', grade: 'below V3' },
+  ]
+  assert.deepEqual(areaOrder(keys, rated), ['power_endurance', 'general', 'max', 'power', 'tension'])
+  assert.deepEqual(areaOrder(keys, undefined), [...keys]) // nothing rated: the list order
+  assert.deepEqual(areaOrder(keys, [{ area: 'tension', grade: 'V4' }]), ['tension', 'general', 'max', 'power', 'power_endurance'])
 })

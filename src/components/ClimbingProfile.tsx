@@ -11,7 +11,7 @@ import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
 import { CAMPUS_V2_ON, CAMPUS_FEET_ON, SCORE_BODY_ON, V182_ON } from '../lib/flags'
-import { gapTone, barFill, sharedMax, sortByGrade } from '../lib/gradeBars'
+import { gapTone, barFill, sharedMax, areaOrder } from '../lib/gradeBars'
 import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
 import { EDGE_ON, EQUIPMENT_ON, REPEATERS_EDGE_ON, TRAIN_DAYS_ON } from '../lib/flags'
@@ -451,7 +451,8 @@ export function ClimbingProfile({
   const anyUntested = CORE_AREAS.some(({ area }) => !estimate?.areas.some((x) => x.area === area))
 
   /** Every strength input, grouped by area: the onboarding step and the Strength data page. */
-  const strengthSections = TEST_AREAS.map((a) => (
+  // Same order as the profile bars (areaOrder): lowest grade first, unrated last. Follows the live grade, so it re-sorts after a save.
+  const strengthSections = areaOrder(TEST_AREAS.map((t) => t.area), estimate?.areas).map((k) => TEST_AREAS.find((t) => t.area === k)!).map((a) => (
     <section key={a.area} className="card profile-section" aria-label={a.label}>
       <div className="strength-head">
         <h2 className="flow-area">{a.label}</h2>
@@ -582,10 +583,9 @@ function SaveMark({ status, show }: { status: Status; show: boolean }) {
 /** The area bars: lowest grade first, all on one grade scale V1..VX with a tick at each grade. Not the ring: the bar is "how strong", the ring is "how far to the next grade". */
 function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEstimate | null; limiterArea: string | undefined; enteredText?: (area: TestArea) => string }) {
   const max = sharedMax(estimate?.areas, estimate?.scale_max_grade)
-  const rows = sortByGrade(
-    TEST_AREAS.map(({ area }) => ({ area, a: estimate?.areas.find((x) => x.area === area) })).filter((r) => r.area !== 'tension' || r.a), // Tension needs a board: its bar shows once it is rated
-    (r) => r.a?.grade,
-  )
+  const rows = areaOrder(TEST_AREAS.map((t) => t.area), estimate?.areas)
+    .map((area) => ({ area, a: estimate?.areas.find((x) => x.area === area) }))
+    .filter((r) => r.area !== 'tension' || r.a) // Tension needs a board: its bar shows once it is rated
   return (
     <>
       <ul className="area-bar-list">

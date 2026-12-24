@@ -57,6 +57,14 @@ export function sortByGrade<T>(items: T[], gradeOf: (t: T) => string | null | un
   return items.map((t, i) => ({ t, i, k: key(t) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.t)
 }
 
+/**
+ * THE area order, shared by the profile bars and the Edit strength data sections: lowest grade first, unrated last, ties keep the
+ * `keys` order (TEST_AREAS). One function so the two pages cannot differ.
+ */
+export function areaOrder<K extends string>(keys: readonly K[], rated: readonly { area: string; grade: string }[] | undefined | null): K[] {
+  return sortByGrade([...keys], (k) => rated?.find((x) => x.area === k)?.grade)
+}
+
 export type Tone = 'success' | 'warning' | 'danger'
 /** A grade as a whole number for comparing ("below V3" counts as 2, "V10+" as 10); null when unreadable. */
 const whole = (g: string | null | undefined): number | null => {
