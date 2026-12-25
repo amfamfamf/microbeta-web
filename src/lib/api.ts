@@ -2,6 +2,7 @@ import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
 import { parseDrills, type Drill } from './drills'
+import { parseStrengthOptions, type StrengthOptions } from './strengthOptions'
 import { planError, type GradeEstimate, type Plan, type StrengthGrade } from './plan'
 import { recoveryError, type Extracted, type Injury, type injuryBody, type RecoveryPlanRow } from './recovery'
 import type { ResultJson } from './types'
@@ -392,6 +393,16 @@ export function loadDrills(): Promise<Map<string, Drill>> {
     .then(parseDrills)
     .catch(() => new Map<string, Drill>())
   return drillsCache
+}
+
+let optionsCache: Promise<StrengthOptions | null> | null = null
+/** GET /strength/options (public, static), once per app load. A failure gives null: the built-in tests are used. */
+export function loadStrengthOptions(): Promise<StrengthOptions | null> {
+  optionsCache ??= fetch(`${API_URL}/strength/options`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then(parseStrengthOptions)
+    .catch(() => null)
+  return optionsCache
 }
 
 /** v1.62: progressive onboarding state. A timestamp means unlocked / seen; null means not yet. */

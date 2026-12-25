@@ -1,4 +1,4 @@
-import { CAMPUS_V2_ON, CAMPUS_FEET_ON, TENSION_ON } from './flags.ts'
+import { CAMPUS_V2_ON, CAMPUS_FEET_ON } from './flags.ts'
 /**
  * Climber profile (contract v1.29 §1, table `profiles`): the form in the user's units, its checks, and the row.
  * Every field is optional. The database refuses out-of-range values too; these checks say why first.
@@ -30,6 +30,12 @@ export interface StrengthTests {
   pullup_1rm_added_kg?: number | null
   finger_hang_s?: number | null
   finger_1rm_added_kg?: number | null
+  /** v1.97: open-hand max hang on a 20 mm edge, kg added (negative = assisted). */
+  finger_open_hand_added_kg?: number | null
+  /** v1.97: 90° lock-off hold, whole seconds 0-120 (Pulling). */
+  lockoff_90_s?: number | null
+  /** v1.97: hanging leg raise, strict reps 0-60 (Tension = core). */
+  hanging_leg_raise_reps?: number | null
   /** v1.53: campus board max reach, ladder level 0–8. */
   campus_level?: number | null
   /** v1.60: the edge the max hang was tested on, 20 | 25 | 30 | 35 mm (null/missing = 20). */
@@ -43,7 +49,7 @@ export interface StrengthTests {
   repeaters_edge_mm?: number | null
   /** v1.53: the V grade you can finish 4x4s at, 0–12. */
   four_by_four_grade?: number | null
-  /** v1.81 (Tension area, `TENSION_ON`): the V grade of the hardest benchmark problem done on each board, whole 0-17. */
+  /** v1.81 (since v1.97 the Board climbing area): the V grade of the hardest benchmark problem done on each board, whole 0-17. */
   moon_board_v?: number | null
   kilter_board_v?: number | null
   board_other_v?: number | null
@@ -54,19 +60,26 @@ export interface StrengthTests {
   tested_at?: string | null
 }
 
-export type TestField = 'pullup1rm' | 'pullupsMax' | 'hang1rm' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard'
-/** The four areas the grade estimate uses (contract v1.53). Aerobic and rope tests are not asked. */
-export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension'
+export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'openHand' | 'legRaise' | 'lsit' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard'
+/**
+ * The six areas of the grade estimate (contract v1.97), in display order (`GET /strength/options` `areas[].order`): Fingers (`max`),
+ * Pulling (`general`), Power, Endurance (`power_endurance`), Tension (`tension` = CORE since v1.97: leg raise, L-sit) and Board
+ * climbing (`board`: MoonBoard, Kilter, Tension Board; before v1.97 these were `tension`). Aerobic and rope tests are not asked.
+ */
+export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board'
 export const TEST_AREAS: { area: TestArea; label: string }[] = [
-  { area: 'general', label: 'Pulling strength' },
   { area: 'max', label: 'Finger strength' },
+  { area: 'general', label: 'Pulling strength' },
   { area: 'power', label: 'Power' },
   { area: 'power_endurance', label: 'Power endurance' },
   { area: 'tension', label: 'Tension' },
-].filter((a) => a.area !== 'tension' || TENSION_ON) as { area: TestArea; label: string }[]
+  { area: 'board', label: 'Board climbing' },
+]
+/** The area in a sentence ("Limiter: V3 finger strength"): the backend's own words for the two new areas ("core tension", "board strength"). */
+export const AREA_PHRASE: Record<TestArea, string> = { max: 'finger strength', general: 'pulling strength', power: 'power', power_endurance: 'power endurance', tension: 'core tension', board: 'board strength' }
 /** v1.60: the edge sizes of the max hang, and the campus rung sizes, in mm. 20 is the scale every score is converted to. */
-/** The areas every climber has tests for (Tension needs a board, so it is optional: never "missing", never needed for "all rated"). */
-export const CORE_AREAS = TEST_AREAS.filter((a) => a.area !== 'tension')
+/** The areas every climber has tests for. Tension and Board climbing are optional: never "missing", never needed for "all rated", and their bar shows once rated. */
+export const CORE_AREAS = TEST_AREAS.filter((a) => a.area !== 'tension' && a.area !== 'board')
 export const EDGES = [35, 30, 25, 20]
 export const RUNGS = [20, 30]
 /** The lowest added weight a test may hold: its own floor, and never below minus body weight (a DB check on writes). */
@@ -99,7 +112,7 @@ export const CAMPUS_LEVELS = ['Not yet 1-2-3', '1-2-3', '1-2-3-4', '1-3-5', '1-4
 export const campusOptions = (current: string): [string, string][] => CAMPUS_LEVELS.map((l, i) => [String(i), l] as [string, string]).filter(([v]) => v !== '7' || current === '7')
 export interface TestDef {
   field: TestField
-  key: Exclude<keyof StrengthTests, 'tested_at' | 'bar_hang_s' | 'lsit_s' | 'finger_hang_s'>
+  key: Exclude<keyof StrengthTests, 'tested_at' | 'bar_hang_s' | 'finger_hang_s'>
   area: TestArea
   /** 'load' = added weight (kg or lb), scored as a % of body weight; 'count' = a whole number. */
   kind: 'seconds' | 'count' | 'load'
@@ -109,6 +122,10 @@ export interface TestDef {
   how: string
   /** A fixed list of answers (value, words) instead of a number box. */
   options?: [string, string][]
+  /** The word after a number box ('reps', 's'); a V grade shows a 'V' before it instead (`vGrade`). */
+  unit?: 'reps' | 's'
+  /** One decimal allowed (the L-sit seconds). */
+  decimal?: boolean
 }
 /**
  * The tests the form shows and writes (v1.53, 2026-12-17): six bouldering tests in four areas. A weighted test's value
@@ -134,7 +151,19 @@ export const ALL_TESTS: TestDef[] = [
     lo: 0,
     hi: 60,
     label: 'Max pull-ups',
+    unit: 'reps',
     how: 'Body weight only. The most strict pull-ups you can do in a row.',
+  },
+  {
+    field: 'lockoff',
+    key: 'lockoff_90_s',
+    area: 'general',
+    kind: 'count',
+    lo: 0,
+    hi: 120,
+    unit: 's',
+    label: '90° lock-off hold',
+    how: 'Body weight only. Pull up until your elbows are bent 90°, then hold as long as you can. Enter the seconds.',
   },
   {
     field: 'hang1rm',
@@ -145,6 +174,16 @@ export const ALL_TESTS: TestDef[] = [
     hi: 150,
     label: 'Max hang',
     how: '7 s hang. Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
+  },
+  {
+    field: 'openHand',
+    key: 'finger_open_hand_added_kg',
+    area: 'max',
+    kind: 'load',
+    lo: -50,
+    hi: 150,
+    label: 'Open-hand 20 mm max hang',
+    how: 'Hang a 20 mm edge for 10 s with an open hand (fingers straight, not crimped) and the most weight you can. Enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
   },
   {
     field: 'campus',
@@ -196,13 +235,37 @@ export const ALL_TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 60,
+    unit: 'reps',
     label: 'Bodyweight repeaters',
     how: 'Reps to failure, body weight only. Hang an edge for 7 s, rest 3 s, and repeat (20 mm unless you pick another edge). Enter how many hangs you finish.',
   },
   {
+    field: 'legRaise',
+    key: 'hanging_leg_raise_reps',
+    area: 'tension',
+    kind: 'count',
+    lo: 0,
+    hi: 60,
+    unit: 'reps',
+    label: 'Hanging leg raise',
+    how: 'Hang from a bar and lift your straight legs until your toes touch the bar. No swinging. Enter how many strict reps you can do.',
+  },
+  {
+    field: 'lsit',
+    key: 'lsit_s',
+    area: 'tension',
+    kind: 'seconds',
+    lo: 0,
+    hi: 300,
+    unit: 's',
+    decimal: true,
+    label: 'L-sit',
+    how: 'Hold your body up on two parallel bars or the floor with your legs straight out in front of you. Enter how many seconds you can hold it.',
+  },
+  {
     field: 'moonBoard',
     key: 'moon_board_v',
-    area: 'tension',
+    area: 'board',
     kind: 'count',
     lo: 0,
     hi: 17,
@@ -212,7 +275,7 @@ export const ALL_TESTS: TestDef[] = [
   {
     field: 'kilterBoard',
     key: 'kilter_board_v',
-    area: 'tension',
+    area: 'board',
     kind: 'count',
     lo: 0,
     hi: 17,
@@ -222,17 +285,17 @@ export const ALL_TESTS: TestDef[] = [
   {
     field: 'otherBoard',
     key: 'board_other_v',
-    area: 'tension',
+    area: 'board',
     kind: 'count',
     lo: 0,
     hi: 17,
-    label: 'Tension board',
+    label: 'Tension Board',
     how: 'Tension Board, or any other board with benchmark problems (Decoy, a home board). Enter the V grade of the hardest one you can finish.',
   },
 ]
-export const TESTS: TestDef[] = ALL_TESTS.filter((t) => (t.area !== 'tension' || TENSION_ON) && (t.field === 'campus' ? !CAMPUS_V2_ON : t.field === 'campus20' || t.field === 'campus30' ? CAMPUS_V2_ON : true))
+export const TESTS: TestDef[] = ALL_TESTS.filter((t) => (t.field === 'campus' ? !CAMPUS_V2_ON : t.field === 'campus20' || t.field === 'campus30' ? CAMPUS_V2_ON : true))
 /** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
-export const LEGACY_TEST_KEYS = ['bar_hang_s', 'lsit_s', 'finger_hang_s'] as const
+export const LEGACY_TEST_KEYS = ['bar_hang_s', 'finger_hang_s'] as const
 /** v1.32: sets the strength targets. null = not set. */
 export type Sex = 'male' | 'female'
 
@@ -464,7 +527,7 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
       if (v !== null) tests[t.key] = v
     } else {
       const n = num(raw)
-      if (n !== null && n !== 'bad') tests[t.key] = Math.min(t.hi, Math.max(t.lo, Math.round(n)))
+      if (n !== null && n !== 'bad') tests[t.key] = Math.min(t.hi, Math.max(t.lo, t.decimal ? r1(n) : Math.round(n)))
     }
   }
   // v1.60: the edge and rung are sent only when they differ from the default (null = 20) and their test has a value.
@@ -568,7 +631,7 @@ export function normalizeForm(f: ProfileForm): ProfileForm {
       tests[t.field] = typeof v === 'number' ? massText(clamp(v, loadFloor(t, typeof kg === 'number' ? clamp(kg, 25, 200) : null), t.hi), u) : ''
     } else {
       const n = num(raw)
-      tests[t.field] = n === null || n === 'bad' ? '' : String(clamp(Math.round(n), t.lo, t.hi))
+      tests[t.field] = n === null || n === 'bad' ? '' : String(clamp(t.decimal ? r1(n) : Math.round(n), t.lo, t.hi))
     }
   }
   return { ...f, days: clampMaxDays(f.days, f.trainDays), height, heightIn, wingspan, wingspanIn, weight: typeof kg === 'number' ? massText(clamp(kg, 25, 200), u) : '', tests }
@@ -605,7 +668,7 @@ export function clampNote(f: ProfileForm): string | null {
     } else {
       const n = num(raw)
       if (typeof n === 'number') {
-        const r = Math.round(n)
+        const r = t.decimal ? r1(n) : Math.round(n)
         const x = r < t.lo ? 'min' : r > t.hi ? 'max' : null
         const msg = say(t.label, x, String(t.lo), String(t.hi))
         if (msg) return msg
@@ -632,7 +695,7 @@ export function isSettled(f: ProfileForm): boolean {
       if (!inside(massKg(raw, u), loadFloor(t, typeof wkg === 'number' ? Math.min(200, Math.max(25, wkg)) : null), t.hi, 0.5)) return false
     } else {
       const n = num(raw)
-      if (typeof n === 'number' && (Math.round(n) < t.lo || Math.round(n) > t.hi)) return false
+      if (typeof n === 'number' && ((t.decimal ? r1(n) : Math.round(n)) < t.lo || (t.decimal ? r1(n) : Math.round(n)) > t.hi)) return false
     }
   }
   return true
@@ -689,8 +752,9 @@ export function emptySections(f: ProfileForm, trainDaysOn: boolean): ('about' | 
   const daysEmpty = trainDaysOn ? f.trainDays.length === 0 : f.days.trim() === ''
   if (!f.grade || daysEmpty || !f.height.trim() || !f.weight.trim() || !f.sex) out.push('about')
   for (const { area } of TEST_AREAS) {
-    if (area === 'tension') continue
-    const ts = TESTS.filter((t) => t.area === area)
+    if (area === 'tension' || area === 'board') continue // optional areas: never "missing"
+    // v1.97: the open-hand hang and the lock-off hold are optional extras next to the original tests: they never make a section "missing".
+    const ts = TESTS.filter((t) => t.area === area && t.field !== 'openHand' && t.field !== 'lockoff')
     // v1.84: the two campus fields are alternatives (a gym may have only one rung size): the power area is missing only when both are empty.
     const campus = ts.filter((t) => t.field === 'campus20' || t.field === 'campus30')
     const blank = ts.some((t) => !campus.includes(t) && f.tests[t.field].trim() === '') || (campus.length > 0 && campus.every((t) => f.tests[t.field].trim() === ''))

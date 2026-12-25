@@ -12,7 +12,8 @@ const rungOfKey = (test: string): number | null => (test === 'campus_20_level' ?
  * `POST /strength/score`: `next_grade` and `next_target` on each strength row); this file holds no benchmark tables.
  * For the two 1RM tests `next_target` is the ratio (body + added) ÷ body, so it is turned into ADDED weight here.
  */
-const WEIGHTED = ['finger_1rm_added_kg', 'pullup_1rm_added_kg']
+const WEIGHTED = ['finger_1rm_added_kg', 'finger_open_hand_added_kg', 'pullup_1rm_added_kg']
+const FINGER_HANGS = ['finger_1rm_added_kg', 'finger_open_hand_added_kg']
 const KG_PER_LB = 0.45359237
 
 export interface Goal {
@@ -65,12 +66,15 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
   const need = s.next_target
   if (WEIGHTED.includes(s.test)) {
     if (typeof weightKg !== 'number' || weightKg <= 0) return null
-    const edge = s.test === 'finger_1rm_added_kg' && s.next_edge_mm ? ` on a ${s.next_edge_mm} mm edge` : ''
+    const edge = FINGER_HANGS.includes(s.test) && s.next_edge_mm ? ` on a ${s.next_edge_mm} mm edge` : ''
     return { action: `Hit +${addedFromRatio(need, weightKg, units)} ${units === 'imperial' ? 'lb' : 'kg'}${edge}`, result }
   }
   switch (s.test) {
     case 'pullups_max':
       return { action: `Hit ${whole(need)} in a row`, result }
+    case 'lockoff_90_s':
+    case 'lsit_s':
+      return { action: `Hold ${whole(need)} s`, result }
     case 'campus_20_level':
     case 'campus_30_level':
       return { action: `Reach ${CAMPUS_MOVES[Math.round(need)]?.label ?? whole(need)}`, result }
@@ -116,8 +120,9 @@ export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number 
   if (typeof next !== 'number') return null
   if (WEIGHTED.includes(s.test)) {
     if (typeof weightKg !== 'number' || weightKg <= 0) return null
-    return out(`${addedFromRatio(next, weightKg, units)} ${unit}${s.test === 'finger_1rm_added_kg' ? mm(s.next_edge_mm) : ''}`)
+    return out(`${addedFromRatio(next, weightKg, units)} ${unit}${FINGER_HANGS.includes(s.test) ? mm(s.next_edge_mm) : ''}`)
   }
   if (s.test === 'four_by_four_grade' || BOARD_TESTS.includes(s.test)) return out(`V${whole(next)}`)
+  if (s.test === 'lockoff_90_s' || s.test === 'lsit_s') return out(`${whole(next)} s`)
   return out(`${reps(next)}${s.test === 'repeaters_reps' ? mm(s.next_edge_mm) : ''}`)
 }

@@ -21,7 +21,7 @@ const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))]
 const MAX_ADDED = 4
 const few = (xs: string[], max = MAX_NAMES) => list(xs.slice(0, max))
 
-const AREA_WORDS: Record<string, string> = { general: 'pulling', max: 'finger strength', power: 'power', power_endurance: 'power endurance' }
+const AREA_WORDS: Record<string, string> = { general: 'pulling', max: 'finger strength', power: 'power', power_endurance: 'power endurance', tension: 'core tension', board: 'board strength' }
 
 /** Exercise names of a week's sessions (training blocks only), lowercase. */
 const blockNames = (sessions: PlanSession[] | undefined): Set<string> => new Set((sessions ?? []).flatMap((s) => (s.blocks ?? []).map((b) => lower(b.name))).filter(Boolean))

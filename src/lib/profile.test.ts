@@ -149,19 +149,20 @@ test('profileUpsert: never writes injuries or wingspan, but writes height (v1.53
 
 test('v1.53: six tests in four areas; legacy keys never go out; height round-trips', async () => {
   const { profileUpsert, TESTS, LEGACY_TEST_KEYS, TEST_AREAS } = await import('./profile.ts')
-  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'finger_1rm_added_kg', 'campus_20_level', 'campus_30_level', 'four_by_four_grade', 'repeaters_reps', 'moon_board_v', 'kilter_board_v', 'board_other_v'])
-  assert.deepEqual(TEST_AREAS.map((a) => a.area), ['general', 'max', 'power', 'power_endurance', 'tension'])
-  assert.deepEqual([...new Set(TESTS.map((t) => t.area))], TEST_AREAS.map((a) => a.area))
+  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'lockoff_90_s', 'finger_1rm_added_kg', 'finger_open_hand_added_kg', 'campus_20_level', 'campus_30_level', 'four_by_four_grade', 'repeaters_reps', 'hanging_leg_raise_reps', 'lsit_s', 'moon_board_v', 'kilter_board_v', 'board_other_v'])
+  // v1.97: six areas, in the backend's display order (Fingers first); board climbing is its own area and Tension is core.
+  assert.deepEqual(TEST_AREAS.map((a) => a.area), ['max', 'general', 'power', 'power_endurance', 'tension', 'board'])
+  assert.deepEqual([...new Set(TESTS.map((t) => t.area))].sort(), TEST_AREAS.map((a) => a.area).sort())
   // A stored row with old tests: the form never holds them, toRow never writes them, and unchanged tests keep their date.
   const stored = { bar_hang_s: 45, lsit_s: 20, pullups_max: 12, finger_hang_s: 30, pullup_1rm_added_kg: 15, tested_at: '2026-10-01' }
   const f = formFromRow({ ...row, strength_tests: stored }, 'metric')
   assert.equal(f.height, '178')
   assert.equal(f.tests.pullupsMax, '12')
   const r = toRow(f, '2026-12-01', stored).row!
-  assert.deepEqual(r.strength_tests, { pullup_1rm_added_kg: 15, pullups_max: 12, tested_at: '2026-10-01' })
+  assert.deepEqual(r.strength_tests, { pullup_1rm_added_kg: 15, pullups_max: 12, lsit_s: 20, tested_at: '2026-10-01' })
   const up = profileUpsert({ ...r, strength_tests: stored })
   for (const k of LEGACY_TEST_KEYS) assert.equal(k in (up.strength_tests ?? {}), false, k)
-  assert.deepEqual(up.strength_tests, { pullups_max: 12, pullup_1rm_added_kg: 15, tested_at: '2026-10-01' })
+  assert.deepEqual(up.strength_tests, { pullups_max: 12, pullup_1rm_added_kg: 15, lsit_s: 20, tested_at: '2026-10-01' })
   assert.equal(profileUpsert({ ...r, strength_tests: { bar_hang_s: 45, tested_at: '2026-10-01' } }).strength_tests, null)
 })
 
@@ -344,8 +345,11 @@ test('strength options mirror the backend (v1.81)', () => {
   const moves = [null, '1-2-3', '1-2-3-4', '1-3-5', '1-4-7', '1-5-7', '1-5-8', '1-5-8', '1-6-9']
   assert.equal(CAMPUS_LEVELS.length, moves.length)
   moves.forEach((m, i) => m && assert.equal(CAMPUS_LEVELS[i], m))
-  const board = TESTS.filter((x) => x.area === 'tension')
-  assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Tension board', 0, 17]])
+  const board = TESTS.filter((x) => x.area === 'board')
+  assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Tension Board', 0, 17]])
+  // v1.97: Tension is core (leg raise, L-sit); the new Pulling and Fingers tests.
+  assert.deepEqual(TESTS.filter((x) => x.area === 'tension').map((x) => [x.key, x.lo, x.hi]), [['hanging_leg_raise_reps', 0, 60], ['lsit_s', 0, 300]])
+  assert.deepEqual(TESTS.filter((x) => x.key === 'lockoff_90_s' || x.key === 'finger_open_hand_added_kg').map((x) => [x.key, x.area, x.label]), [['lockoff_90_s', 'general', '90° lock-off hold'], ['finger_open_hand_added_kg', 'max', 'Open-hand 20 mm max hang']])
 })
 
 // v1.84 (CAMPUS_V2_ON, on): 11 moves, verified against the live GET /strength/options (2026-12-22), two fields under Power (the agreed list).

@@ -66,3 +66,20 @@ test('overall boulder grade ranks up last, after the areas', () => {
   assert.deepEqual(gradesWithOverall({ areas: [] }), {})
   assert.deepEqual(rankUps(prev, gradesWithOverall({ grade: 'V5', areas: [{ area: 'general', grade: 'V5' }, { area: 'max', grade: 'V6' }] })), [])
 })
+
+test('rankUps (v1.97): the old board `tension` grade is never compared with the new core `tension`; a new key is no rank-up', () => {
+  // Before v1.97 `tension` was the board grade (V4). After it, `tension` is core and the board grade lives in `board`.
+  const prev = { max: 'V4', general: 'V5', tension: 'V4' }
+  // Same key, lower or equal: nothing. A new `board` key (missing in prev) never counts as a rank-up.
+  assert.deepEqual(rankUps(prev, { max: 'V4', general: 'V5', tension: 'V3', board: 'V6' }), [])
+  // A core tension that is higher than the old board grade IS a same-key increase (only the cache prefix keeps the old value from being used).
+  assert.deepEqual(rankUps(prev, { max: 'V4', general: 'V5', tension: 'V5' }), [{ area: 'tension', from: 'V4', to: 'V5' }])
+})
+
+test('rankUps (v1.97): a missing key is not a drop and an unrated area counts as nothing, not zero', () => {
+  const next = areaGrades({ areas: [{ area: 'max', grade: 'V4' }] })
+  assert.deepEqual(next, { max: 'V4' })
+  assert.deepEqual(rankUps({ max: 'V4', board: 'V6' }, next), [])
+  // Rated later: the first time an area appears there is nothing to compare, so no animation.
+  assert.deepEqual(rankUps(next, { max: 'V4', board: 'V6' }), [])
+})

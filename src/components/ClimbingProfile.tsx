@@ -1,12 +1,13 @@
 import { PageTitle } from './PageTitle'
 import { ProfileSkeleton } from './Skeleton'
-import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { CORE_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
-import type { ScoreBody, StrengthScore } from '../lib/api'
+import { AREA_PHRASE, CORE_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { loadStrengthOptions, type ScoreBody, type StrengthScore } from '../lib/api'
+import { withOptions, type StrengthOptions } from '../lib/strengthOptions'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
 import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
@@ -24,7 +25,7 @@ import { startUnits, unitsKey } from '../lib/units'
 export const SAVE_DELAY_MS = 300
 
 /** What the plan adds for a weak area (BE gap exercises). Power and power endurance add nothing yet, so we promise nothing. */
-const BAR_LABEL: Record<TestArea, string> = { general: 'Pulling', max: 'Fingers', power: 'Power', power_endurance: 'Endurance', tension: 'Tension' }
+const BAR_LABEL: Record<TestArea, string> = { max: 'Fingers', general: 'Pulling', power: 'Power', power_endurance: 'Endurance', tension: 'Tension', board: 'Board climbing' }
 const LIMITER_PLAN: Partial<Record<TestArea, string>> = {
   general: 'weighted pull-ups and lock-offs',
   max: 'hangboard work',
@@ -78,6 +79,14 @@ export function ClimbingProfile({
   const [score, setScore] = useState<StrengthScore | null>(() => readScoreCache(uid))
   const [scoreWait, setScoreWait] = useState(() => readScoreCache(uid) === null)
   const [openHow, setOpenHow] = useState<string | null>(null)
+  // GET /strength/options (public, once per load): the backend's test labels and help text over the built-in ones. null = built-in only.
+  const [options, setOptions] = useState<StrengthOptions | null>(null)
+  useEffect(() => {
+    let live = true
+    void loadStrengthOptions().then((o) => { if (live) setOptions(o) })
+    return () => { live = false }
+  }, [])
+  const tests = useMemo(() => withOptions(TESTS, options), [options])
   const navigate = useNavigate()
   const location = useLocation()
   // Back arrow: to wherever the user came from (the index, or the Plan page after a retest link); the index when opened cold.
@@ -337,8 +346,8 @@ export function ClimbingProfile({
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
   const allRated = !!estimate && CORE_AREAS.every((c) => estimate.areas.some((x) => x.area === c.area))
-  const secondLabel = TEST_AREAS.find((x) => x.area === estimate?.secondary_limiter?.area)?.label ?? ''
-  const limiterLabel = TEST_AREAS.find((x) => x.area === limiter?.area)?.label ?? ''
+  const secondLabel = AREA_PHRASE[estimate?.secondary_limiter?.area as TestArea] ?? ''
+  const limiterLabel = AREA_PHRASE[limiter?.area as TestArea] ?? ''
 
   const sect: 'about' | 'strength' | null = section === 'about' || section === 'strength' ? section : null
   if (section && !sect) return <Navigate to="/account" replace />
@@ -467,7 +476,7 @@ export function ClimbingProfile({
         })()}
       </div>
       <ul className="strength-list area-body">
-        {TESTS.filter((t) => t.area === a.area).map((t) => (
+        {tests.filter((t) => t.area === a.area).map((t) => (
           <li key={t.field} className="strength-row">
             <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
           </li>
@@ -480,7 +489,7 @@ export function ClimbingProfile({
     return (
       <div className="stack profile-page flow-body" onBlur={onBlur} onFocusCapture={onFocusField}>
         {flow === 'about' && <section className="card profile-section about" aria-label="About you">{aboutFields}</section>}
-        {flow === 'strengths' && strengthSections.filter((x) => x.key !== 'tension')}
+        {flow === 'strengths' && strengthSections.filter((x) => x.key !== 'tension' && x.key !== 'board')}
         {flow === 'payoff' && (
           <>
             {heroCard}
@@ -585,7 +594,7 @@ function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEs
   const max = sharedMax(estimate?.areas, estimate?.scale_max_grade)
   const rows = areaOrder(TEST_AREAS.map((t) => t.area), estimate?.areas)
     .map((area) => ({ area, a: estimate?.areas.find((x) => x.area === area) }))
-    .filter((r) => r.area !== 'tension' || r.a) // Tension needs a board: its bar shows once it is rated
+    .filter((r) => (r.area !== 'tension' && r.area !== 'board') || r.a) // Tension (core) and Board climbing are optional: a bar shows once the area is rated
   return (
     <>
       <ul className="area-bar-list">
@@ -623,7 +632,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
   const goal = value.trim() !== '' ? goalFor(scored, weightKg, form.units) : null
   const pct = weighted ? pctOfBodyweight(form, t.field) : null
   const caption = value.trim() !== '' ? nextGradeCaption(scored, weightKg, form.units) : null
-  const unit = t.field === 'repeaters' || t.field === 'pullupsMax' ? (value.trim() === '1' ? 'rep' : 'reps') : null
+  const unit = t.unit === 'reps' ? (value.trim() === '1' ? 'rep' : 'reps') : t.unit === 's' ? 's' : null
   return (
     <div className="field-stack">
       <div className="test-label">
@@ -659,8 +668,8 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
         <AddedWeight id={id} value={value} unit={imperial ? 'lb' : 'kg'} pct={null} noWeight={!pct && !form.weight.trim()} onChange={onChange} />
       ) : (
         <span className="unit-input strength-count">
-          {(t.field === 'fourByFour' || t.area === 'tension') && <span className="unit-prefix" aria-hidden>V</span>}
-          <input id={id} type="text" className="profile-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
+          {(t.field === 'fourByFour' || t.area === 'board') && <span className="unit-prefix" aria-hidden>V</span>}
+          <input id={id} type="text" className="profile-input" inputMode={t.decimal ? 'decimal' : 'numeric'} value={value} onChange={(e) => onChange(e.target.value)} />
           {unit && <span className="unit">{unit}</span>}
         </span>
       )}

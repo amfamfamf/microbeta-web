@@ -5,7 +5,8 @@ import type { StrengthScore } from './api.ts'
  * (stale-while-revalidate: the fresh answer replaces it). Every access is in try/catch: storage can be missing or full.
  * Cleared on sign-out (`clearScoreCache`).
  */
-const PREFIX = 'sendsei.score.'
+// v1.97 (six areas): `tension` changed meaning (board tests -> core) and `board` is new, so an estimate kept under the old prefix is never read.
+const PREFIX = 'sendsei.score2.'
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 const store = (): Store | null => {
   try {
