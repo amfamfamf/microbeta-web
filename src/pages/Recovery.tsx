@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { LazyClimb } from '../components/sensei/lazy'
-import { clearInjuries, createInjury, deleteInjury, extractInjury, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
+import { clearInjuries, createInjury, deleteInjury, extractInjury, getRecoveryPlans, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { DISCLAIMER } from '../lib/plan'
 import {
@@ -65,7 +65,7 @@ const errDetail = (e: unknown) => (e as { detail?: string } | null)?.detail
 
 /**
  * Recovery (contract v1.38): tell us about an injury in your own words → confirm the fields → a phased recovery plan
- * per injury (stepper, Daily recovery exercises, checks to move on). Reads `injuries` and `recovery_plans` directly;
+ * per injury (stepper, Daily recovery exercises, checks to move on). Reads `injuries` directly and the plans from `GET /recovery-plans` (v1.94; the raw table as a fallback);
  * every write goes through the API. No analytics events (none exist for this yet, and the text is never sent).
  */
 export function Recovery() {
@@ -87,6 +87,10 @@ export function Recovery() {
   }, [slot])
   const { session } = useAuth()
   const token = session!.access_token
+  const tokenRef = useRef(token) // the load runs once; a refreshed token must not reload the page
+  useEffect(() => {
+    tokenRef.current = token
+  }, [token])
   const [injuries, setInjuries] = useState<Injury[] | null>(null)
   const [plans, setPlans] = useState<Record<string, RecoveryPlanRow>>({})
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -123,7 +127,11 @@ export function Recovery() {
     const sb = requireSupabase()
     Promise.all([
       sb.from('injuries').select('*').order('created_at', { ascending: false }),
-      sb.from('recovery_plans').select('*'),
+      // v1.94: the API serves the plans with their added fields (avoid_exercises, days); if it fails, the raw table still shows the plan.
+      getRecoveryPlans(tokenRef.current).then(
+        (rows) => ({ data: rows as RecoveryPlanRow[] | null, error: null as unknown }),
+        () => sb.from('recovery_plans').select('*').then((r) => ({ data: r.data as RecoveryPlanRow[] | null, error: r.error as unknown })),
+      ),
     ]).then(([i, p]) => {
       if (!live) return
       if (i.error || p.error) setLoadError('We could not load your injuries. Check your connection, then tap “Try again”.')
@@ -1052,7 +1060,7 @@ function InjuryCard({
 
 /**
  * The phase shown: its length (visible on phones too), "What to avoid" (v1.93 `avoid_exercises`: the training exercises held back in this
- * phase; first 6, then "Show all"; hidden when none), Daily recovery exercises, then its checks (editable only on the current phase).
+ * phase; first 6, then "Show all"; an empty list says nothing is held back; hidden only when the field is missing), Daily recovery exercises, then its checks (editable only on the current phase).
  * The LLM's free-text `avoid` and the `do` list are never shown.
  */
 function PhaseView({ plan, index, readOnly }: { plan: RecoveryPlanRow; index: number; readOnly: boolean }) {
@@ -1079,7 +1087,16 @@ function AvoidList({ phase }: { phase: Phase }) {
   const [all, setAll] = useState(false)
   const { lines, hidden } = avoidLines(phase, all)
   const id = useId()
-  if (!lines.length) return null
+  if (!phase.avoid_exercises) return null // missing (an older payload): hide the block
+  if (!lines.length)
+    return (
+      <div className="rec-cols">
+        <section className="rec-col">
+          <h4>What to avoid</h4>
+          <p className="rec-avoid-none">Nothing is held back from your training in this phase.</p>
+        </section>
+      </div>
+    )
   return (
     <div className="rec-cols">
       <section className="rec-col">
