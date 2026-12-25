@@ -1,4 +1,3 @@
-import { clearInjuriesWith } from './clearInjuries'
 import { deviceHeader } from './deviceId'
 import { limitMessage } from './freeLimit'
 import { API_URL } from './env'
@@ -376,9 +375,6 @@ export const createInjury = (token: string, body: ReturnType<typeof injuryBody>)
 export const patchInjury = (token: string, id: string, body: object) =>
   recoveryCall<{ injury: Injury }>('PATCH', `/injuries/${encodeURIComponent(id)}`, token, body).then((r) => r.injury)
 export const deleteInjury = (token: string, id: string) => recoveryCall<void>('DELETE', `/injuries/${encodeURIComponent(id)}`, token)
-/** v1.72 `DELETE /injuries`: every injury and recovery plan go and the training plan is rebuilt, no LLM call. The one backend call of "Clear injuries". */
-const deleteAllInjuries = (token: string) => recoveryCall<{ cleared: number; plan_id: string | null; plan: unknown }>('DELETE', '/injuries', token)
-export const clearInjuries = (token: string, ids: string[]) => clearInjuriesWith(() => deleteAllInjuries(token), (id) => deleteInjury(token, id), ids)
 /** v1.94 `GET /recovery-plans`: every recovery plan of the caller, with the fields the API adds when it serves a plan (avoid_exercises, min/max_days, days_to_next_phase). The raw table read lacks them. */
 export const getRecoveryPlans = (token: string) =>
   recoveryCall<{ recovery_plans: RecoveryPlanRow[] }>('GET', '/recovery-plans', token).then((r) => (Array.isArray(r?.recovery_plans) ? r.recovery_plans : Promise.reject(new Error('bad shape'))))

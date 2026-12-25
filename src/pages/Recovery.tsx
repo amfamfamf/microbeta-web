@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { FeatureRequestSheet } from '../components/FeatureRequestSheet'
 import { Sheet } from '../components/Sheet'
 import { LazyClimb } from '../components/sensei/lazy'
-import { clearInjuries, createInjury, deleteInjury, extractInjury, getRecoveryPlans, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
+import { createInjury, deleteInjury, extractInjury, getRecoveryPlans, makeRecoveryPlan, patchRecoveryPlan } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { DISCLAIMER } from '../lib/plan'
 import {
@@ -42,7 +42,7 @@ import {
   type Phase,
   type RecoveryPlanRow,
 } from '../lib/recovery'
-import { avoidLines, phaseLength, saveAction, visibleInjuries } from '../lib/recovery'
+import { avoidLines, healedIds, phaseLength, shownInjuries, visibleInjuries } from '../lib/recovery'
 import { sentenceCase } from '../lib/sentence'
 import { recoveryDraft } from '../lib/recoveryDraft'
 import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
@@ -93,6 +93,8 @@ export function Recovery() {
   }, [token])
   // Every injury row (healed ones too, they stay in the database) and the ones the page shows (`injuries`: healed hidden).
   const [allInjuries, setInjuries] = useState<Injury[] | null>(null)
+  /** Injuries that were already healed when the page loaded: hidden for this visit. One healed during the visit stays on screen (Done view). */
+  const [hidden, setHidden] = useState<Set<string> | null>(null)
   const [plans, setPlans] = useState<Record<string, RecoveryPlanRow>>({})
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
@@ -105,14 +107,6 @@ export function Recovery() {
   // "Edit injuries" from the Training plan page arrives as /recovery?edit=1: the field starts open.
   const [params] = useSearchParams()
   const [editOpen, setEditOpen] = useState(() => params.has('edit'))
-  const [confirmClear, setConfirmClear] = useState(false)
-  /** Clear injuries: no LLM, no loading screen. A toast says it is done (or why not). */
-  const [clearToast, setClearToast] = useState<{ text: string; error: boolean } | null>(null)
-  useEffect(() => {
-    if (!clearToast) return
-    const t = setTimeout(() => setClearToast(null), clearToast.error ? 6000 : 3000)
-    return () => clearTimeout(t)
-  }, [clearToast])
   const [feedback, setFeedback] = useState(false)
   const flowError = kept.error
   /** Per injury: why its plan is missing or stale (shown on its card with a "make" button). */
@@ -137,7 +131,9 @@ export function Recovery() {
       if (!live) return
       if (i.error || p.error) setLoadError('We could not load your injuries. Check your connection, then tap “Try again”.')
       else {
-        setInjuries((i.data ?? []) as Injury[])
+        const rows = (i.data ?? []) as Injury[]
+        setInjuries(rows)
+        setHidden((h) => h ?? healedIds(rows)) // healed injuries are hidden on the next visit, not during this one
         setPlans(Object.fromEntries(((p.data ?? []) as RecoveryPlanRow[]).map((r) => [r.injury_id, r])))
       }
     })
@@ -162,7 +158,7 @@ export function Recovery() {
     el?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
   }, [focusId, flow])
 
-  const injuries = useMemo(() => (allInjuries ? visibleInjuries(allInjuries) : null), [allInjuries])
+  const injuries = useMemo(() => (allInjuries ? shownInjuries(allInjuries, hidden) : null), [allInjuries, hidden])
   const pillsRef = useScrollFade<HTMLDivElement>(`${injuries ? 'ready' : 'loading'}:${tabId ?? ''}`)
   if (loadError)
     return (
@@ -245,41 +241,18 @@ export function Recovery() {
       },
     }
   }
-  const io = makeIo((injuries ?? []).map((i) => i.id))
+  const io = makeIo(visibleInjuries(injuries).map((i) => i.id)) // a healed injury is never replaced (its row stays)
 
   // The extract keeps running if the user leaves; its result lands in the store and shows on return. When every injury
   // is clear and there is no red flag, they are saved and their plans written without the Confirm screen.
   const onContinue = (text: string) => {
     setEditOpen(false)
-    void recoveryDraft.startExtract(uid, text, { ...io, extract: (t) => extractInjury(token, t), replaces: (injuries ?? []).map((i) => i.id) })
-  }
-
-  /**
-   * Clear injuries (the confirm sheet's button, or an empty save): remove every injury and plan, no extract and no LLM call.
-   * The page shows the empty state at once; a failure puts the injuries back and says so. The server rebuilds the training plan.
-   */
-  const clearAll = () => {
-    setConfirmClear(false)
-    setEditOpen(false)
-    recoveryDraft.clear(uid)
-    const before = allInjuries ?? []
-    const beforePlans = plans
-    setInjuries([])
-    setPlans({})
-    setTabId(null)
-    clearInjuries(token, before.map((i) => i.id)).then(
-      () => setClearToast({ text: 'Injuries cleared', error: false }),
-      (e) => {
-        setInjuries(before)
-        setPlans(beforePlans)
-        setClearToast({ text: `Injuries not cleared: ${errMsg(e)}`, error: true })
-      },
-    )
+    void recoveryDraft.startExtract(uid, text, { ...io, extract: (t) => extractInjury(token, t), replaces: visibleInjuries(injuries).map((i) => i.id) })
   }
 
   const empty = injuries.length === 0
   // The text box shows what the user typed, else what they last wrote (the newest injury's words; one save shares them).
-  const latest = injuries[0]?.text ?? ''
+  const latest = visibleInjuries(injuries)[0]?.text ?? ''
   const typing = kept.flow?.step === 'describe' || kept.flow?.step === 'reading' ? kept.flow : null
   const text = typing?.text ?? latest
   const reading = kept.flow?.step === 'reading'
@@ -291,7 +264,7 @@ export function Recovery() {
         <div className="rec-writing" role="status" aria-live="polite">
           <LazyClimb className="ss-job" />
           <p className="rec-writing-title">{WRITING}</p>
-          <p className="muted small">This takes up to 30 seconds.</p>
+          <p className="muted small">This takes up to 15 seconds.</p>
         </div>
       </div>
     )
@@ -389,37 +362,16 @@ export function Recovery() {
             error={flowError}
             onText={(t) => recoveryDraft.setText(uid, t)}
             onContinue={onContinue}
-            onClear={() => setConfirmClear(true)}
             onClose={closeSheet}
           />
         </Sheet>
-      )}
-      {confirmClear && (
-        <Sheet title="Clear all injuries?" className="rec-clear-sheet" noClose onClose={() => setConfirmClear(false)}>
-          <div className="stack">
-            <p className="muted">Your recovery plan goes away and your training plan goes back to the standard plan.</p>
-            <div className="rec-actions">
-              <button type="button" className="btn ghost" autoFocus onClick={() => setConfirmClear(false)}>
-                Cancel
-              </button>
-              <button type="button" className="btn destructive" onClick={clearAll}>
-                <TrashIcon /> Clear injuries
-              </button>
-            </div>
-          </div>
-        </Sheet>
-      )}
-      {clearToast && (
-        <div className={'toast glass' + (clearToast.error ? ' error' : '')} role={clearToast.error ? 'alert' : 'status'}>
-          <p>{clearToast.text}</p>
-        </div>
       )}
       {retryable && (
         <div className="card rec-retry" role="alert">
           <p className="rec-retry-title">Your plan was not updated</p>
           <p className="muted small">{flowError}</p>
           <div className="rec-actions">
-            <button type="button" className="btn" onClick={() => (saveAction(text, !empty) === 'clear' ? clearAll() : onContinue(text))}>
+            <button type="button" className="btn" onClick={() => onContinue(text)}>
               Try again
             </button>
             <button type="button" className="btn ghost" onClick={() => setEditOpen(true)}>
@@ -460,11 +412,6 @@ export function Recovery() {
             <PencilIcon /> Edit injuries
           </button>
         )}
-        {!empty && (
-          <button type="button" className="btn ghost wide rec-clear-cta" aria-haspopup="dialog" onClick={() => setConfirmClear(true)}>
-            <TrashIcon /> Clear injuries
-          </button>
-        )}
         <button type="button" className="btn ghost wide" onClick={() => setFeedback(true)}>
           Give feedback
         </button>
@@ -480,14 +427,6 @@ function PencilIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z M14.5 7.5l3 3" />
-    </svg>
-  )
-}
-
-function TrashIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" />
     </svg>
   )
 }
@@ -509,7 +448,6 @@ function Describe({
   error,
   onText,
   onContinue,
-  onClear,
   onClose,
 }: {
   has: boolean
@@ -519,20 +457,17 @@ function Describe({
   error: string | null
   onText: (text: string) => void
   onContinue: (text: string) => void
-  /** Empty field with injuries saved: asks to clear them all. */
-  onClear?: () => void
   /** Closes the field (when it was opened by "Edit injuries"). */
   onClose?: () => void
 }) {
   const id = useId()
-  const clearing = has && !!onClear && text.trim().length === 0
-  const ok = clearing || (text.trim().length > 0 && text.trim().length <= TEXT_MAX && !unchanged)
+  const ok = (text.trim().length > 0 && text.trim().length <= TEXT_MAX && !unchanged)
   return (
     <form
       className="stack rec-describe"
       onSubmit={(e) => {
         e.preventDefault()
-        if (ok && !busy) (clearing ? onClear : onContinue)(text)
+        if (ok && !busy) onContinue(text)
       }}
     >
       <div className={onClose ? 'stack rec-describe-card' : 'card stack rec-describe-card'}>
@@ -574,11 +509,6 @@ function Describe({
             </button>
           )}
         </div>
-        {has && onClear && (
-          <button type="button" className="btn ghost wide rec-clear-cta" aria-haspopup="dialog" onClick={onClear} disabled={busy}>
-            <TrashIcon /> Clear injuries
-          </button>
-        )}
         <p className="small" role="status" aria-live="polite">
           {error && <span className="err">{error}</span>}
         </p>

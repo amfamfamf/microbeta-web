@@ -162,16 +162,6 @@ export function readExtract(text: string, x: Extracted): ReadExtract {
 }
 
 /** The words are the same as the ones the plans were made from (a resave would do nothing). */
-/**
- * What "Update my plan" does with the field. Nothing typed and injuries on file = clear them (no LLM call, no loading
- * screen); nothing typed and none on file = nothing to do; words = read them (extract) as before.
- */
-export type SaveAction = 'clear' | 'extract' | 'none'
-export function saveAction(text: string, hasInjuries: boolean): SaveAction {
-  if (text.trim() !== '') return 'extract'
-  return hasInjuries ? 'clear' : 'none'
-}
-
 export const sameWords = (a: string, b: string) => a.trim() !== '' && a.trim() === b.trim()
 
 /** What the confirm step still needs before "Make my recovery plan" (in screen order); empty = ready. */
@@ -450,5 +440,9 @@ export function avoidLines(phase: Pick<Phase, 'avoid_exercises'>, all: boolean):
   return { lines: texts.slice(0, AVOID_PREVIEW), hidden: texts.length - AVOID_PREVIEW }
 }
 
-/** The injuries the Recovery page lists: healed ones (status `past`, set by "Mark healed") are hidden everywhere (cards, tabs, counts); the rows stay in the database. */
+/** Active injuries: healed ones (status `past`, set by "Mark healed") left out. Used for what a re-save replaces and the text in the edit sheet. */
 export const visibleInjuries = <T extends { status: InjuryStatus }>(list: readonly T[]): T[] => list.filter((i) => i.status !== 'past')
+/** The ids of the injuries already healed when the page loads: those stay hidden for the whole visit. */
+export const healedIds = (list: readonly { id: string; status: InjuryStatus }[]): Set<string> => new Set(list.filter((i) => i.status === 'past').map((i) => i.id))
+/** What the page lists: everything except the injuries that were healed at load. An injury healed during the visit stays (in its Done view) until the next visit. */
+export const shownInjuries = <T extends { id: string }>(list: readonly T[], hidden: ReadonlySet<string> | null): T[] => (hidden ? list.filter((i) => !hidden.has(i.id)) : [...list])

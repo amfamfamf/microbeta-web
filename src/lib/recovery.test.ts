@@ -4,10 +4,11 @@ import { test } from 'node:test'
 import {
   avoidLines,
   visibleInjuries,
+  healedIds,
+  shownInjuries,
   AVOID_PREVIEW,
   carryPhase,
   phaseMemos,
-  saveAction,
   readExtract,
   canAdvance,
   canGoBack,
@@ -225,14 +226,6 @@ test('phaseMemos skips phase 0, red flag and missing plans', () => {
   assert.deepEqual(m.map((x) => x.title), ['T3'])
 })
 
-test('saveAction: an empty field with injuries clears them (no LLM); nothing on file does nothing; words are read', () => {
-  assert.equal(saveAction('', true), 'clear')
-  assert.equal(saveAction('   \n', true), 'clear')
-  assert.equal(saveAction('', false), 'none')
-  assert.equal(saveAction('  ', false), 'none')
-  assert.equal(saveAction('sprained ankle', true), 'extract')
-  assert.equal(saveAction('sprained ankle', false), 'extract')
-})
 
 test('phaseLength: the length of a phase, not its week range', () => {
   assert.equal(phaseLength('Weeks 4–6'), '3 weeks')
@@ -287,14 +280,21 @@ test('avoidLines: first 6 then Show all; one extra line is not hidden; missing o
   assert.deepEqual(avoidLines({ avoid_exercises: [{ exercise_id: 'a', text: '  ' }, { exercise_id: 'b', text: 'Dynos' }] }, false).lines, ['Dynos'])
 })
 
-test('visibleInjuries: healed (past) injuries are hidden, current ones keep their order; all healed = empty state', () => {
+test('injury visibility: healed at load stay hidden for the visit; one healed during the visit stays on screen', () => {
   const inj = (id: string, status: 'current' | 'past') => ({ id, status })
-  assert.deepEqual(visibleInjuries([inj('a', 'current'), inj('b', 'past'), inj('c', 'current')]).map((i) => i.id), ['a', 'c'])
-  assert.deepEqual(visibleInjuries([inj('a', 'past')]), []) // the page shows the normal empty state
-  assert.deepEqual(visibleInjuries([]), [])
-  const list = [inj('a', 'past')]
-  visibleInjuries(list)
-  assert.equal(list.length, 1) // the rows are untouched (only hidden)
+  const atLoad = [inj('a', 'current'), inj('b', 'past'), inj('c', 'current')]
+  const hidden = healedIds(atLoad)
+  assert.deepEqual([...hidden], ['b'])
+  assert.deepEqual(shownInjuries(atLoad, hidden).map((i) => i.id), ['a', 'c'])
+  // "a" is marked healed during the visit: the rows change, the hidden set does not, so "a" stays
+  const later = [inj('a', 'past'), inj('b', 'past'), inj('c', 'current')]
+  assert.deepEqual(shownInjuries(later, hidden).map((i) => i.id), ['a', 'c'])
+  // the next visit: "a" is healed at load, so it is hidden then
+  assert.deepEqual(shownInjuries(later, healedIds(later)).map((i) => i.id), ['c'])
+  assert.deepEqual(shownInjuries([inj('a', 'past')], healedIds([inj('a', 'past')])), []) // fresh visit, none active: the empty state
+  assert.deepEqual(shownInjuries(atLoad, null).length, 3) // before the first load result
+  // a re-save and the edit text use active injuries only
+  assert.deepEqual(visibleInjuries(later).map((i) => i.id), ['c'])
 })
 
 test('spanText: weeks (days only under a week): ranges, single, 1 week, under a week, open end, null', () => {
