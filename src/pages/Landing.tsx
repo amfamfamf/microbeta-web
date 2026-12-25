@@ -31,7 +31,7 @@ export function HomeHead() {
 const HERO_CLIP = 'blue-v6-vertcity_1'
 
 /** Real screenshots of the app (public/landing, made by scripts/landing-shots.mjs from invented demo data), in a plain phone frame. The first loads at once, the rest lazily. */
-const SHOT = (file: string, alt: string, first = false, height?: number) => <PhoneShot src={`${import.meta.env.BASE_URL}landing/${file}.webp`} alt={alt} eager={first} height={height} />
+const SHOT = (file: string, alt: string, first = false, height?: number, focus?: 'top' | 'center') => <PhoneShot src={`${import.meta.env.BASE_URL}landing/${file}.webp`} alt={alt} eager={first} height={height} focus={focus} />
 const SLIDES: Slide[] = [
   {
     id: 'weakness',
@@ -53,9 +53,9 @@ const SLIDES: Slide[] = [
   },
   {
     id: 'video',
-    title: 'Video analysis',
+    title: 'Technique analysis',
     sub: 'Get feedback on your beta, body position, footwork, and coordination.',
-    preview: SHOT('video', 'A video analysis: a climber on a bouldering wall with a skeleton overlay and a tip about weighting the toe on the edge.'),
+    preview: SHOT('video', 'A video analysis: a climber on a bouldering wall with a skeleton overlay and a tip about weighting the toe on the edge.', false, undefined, 'center'),
   },
 ]
 
