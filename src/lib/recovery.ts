@@ -215,51 +215,77 @@ export type StepState = 'done' | 'current' | 'future'
 export const isDone = (r: RecoveryPlanRow) => !r.red_flag && r.plan.phases.length > 0 && r.phase_index >= r.plan.phases.length
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
 /**
- * v1.65: days left in the current phase, or null when unknown (nothing is guessed). Counted from `phase_started_at` against the
- * phase's `min_days` / `max_days` (so it stays right as days pass); else the API's own `days_to_next_phase`. null for Done and red flag.
+ * ONE source for a phase's length, in days: the backend's `min_weeks` / `max_weeks` (v1.80) first, else the free-text `weeks`
+ * ("Weeks 4–6" = 3 weeks long, "Weeks 5–6+" = 2+ weeks, open end `max` null). null when neither can be read. `min_days` / `max_days`
+ * (v1.65) are NOT used: they are the phase's position on the plan's calendar (week N = days 7(N-1)..7N), not its length.
+ */
+export function phaseSpanDays(phase: { weeks?: string; min_weeks?: number | null; max_weeks?: number | null }): { min: number; max: number | null } | null {
+  const lo = phase.min_weeks
+  const hi = phase.max_weeks
+  if (Number.isInteger(lo) && Number.isInteger(hi) && lo! >= 1 && hi! >= lo!) return { min: lo! * 7, max: hi! * 7 }
+  const m = /^\s*weeks?\s+(\d+)(?:\s*[–—-]\s*(\d+))?\s*(\+)?\s*$/i.exec(phase.weeks ?? '')
+  if (!m) return null
+  const from = Number(m[1])
+  const to = m[2] === undefined ? undefined : Number(m[2])
+  if (to !== undefined && to < from) return null
+  const n = to === undefined ? (m[3] ? from : 1) : to - from + 1
+  return { min: n * 7, max: m[3] ? null : n * 7 }
+}
+
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`
+/**
+ * A span of days as text, in WEEKS ("2 weeks", "2-5 weeks", "6-8 weeks", "2+ weeks"); in days only under one week ("5 days",
+ * "3-5 days"). Weeks are rounded and never 0 in a range. `max` null = open end ("2+ weeks"). null when `min` is unusable.
+ */
+export function spanText(min: number | null | undefined, max: number | null | undefined): string | null {
+  if (!isInt(min) || min < 0) return null
+  if (max === null || max === undefined) return min < 7 ? `${plural(Math.max(1, Math.round(min)), 'day')}+` : `${Math.max(1, Math.round(min / 7))}+ weeks`
+  if (!isInt(max) || max < min) return null
+  if (max < 7) {
+    const lo = Math.max(1, Math.round(min))
+    const hi = Math.max(lo, Math.round(max))
+    return lo === hi ? plural(hi, 'day') : `${lo}-${hi} days`
+  }
+  const hi = Math.max(1, Math.round(max / 7))
+  const lo = Math.min(hi, Math.max(1, Math.round(min / 7)))
+  return lo === hi ? plural(hi, 'week') : `${lo}-${hi} weeks`
+}
+
+/**
+ * v1.65: days left in the current phase, or null when unknown (nothing is guessed). Counted from `phase_started_at` against the SAME
+ * span as the phase length (`phaseSpanDays`: min/max weeks, else the weeks text), so "usually takes" and "next phase in about" agree; if
+ * that is unreadable, against `min_days` / `max_days`; else the API's own `days_to_next_phase`. null for Done and red flag.
  */
 export function daysToNextPhase(r: RecoveryPlanRow, now: Date = new Date()): DaysToNext | null {
   if (r.red_flag || isDone(r)) return null
   const phase = r.plan.phases[r.phase_index]
   const started = r.phase_started_at ? Date.parse(r.phase_started_at) : NaN
-  if (phase && Number.isFinite(started) && isInt(phase.min_days)) {
+  if (phase && Number.isFinite(started)) {
     const spent = Math.max(0, Math.floor((now.getTime() - started) / 86_400_000))
-    return { min: Math.max(0, phase.min_days - spent), max: isInt(phase.max_days) ? Math.max(0, phase.max_days - spent) : null }
+    const span = phaseSpanDays(phase)
+    if (span) return { min: Math.max(0, span.min - spent), max: span.max === null ? null : Math.max(0, span.max - spent) }
+    if (isInt(phase.min_days)) return { min: Math.max(0, phase.min_days - spent), max: isInt(phase.max_days) ? Math.max(0, phase.max_days - spent) : null }
   }
   const d = r.days_to_next_phase
   return d && isInt(d.min) ? { min: d.min, max: isInt(d.max) ? d.max : null } : null
 }
 
-const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
-/** "About 5–12 days to next phase". null (show nothing) when the estimate is unknown. */
+/** "About 2-5 weeks to next phase" (weeks; days only under a week). null (show nothing) when the estimate is unknown. */
 export function nextPhaseText(d: DaysToNext | null): string | null {
   if (!d) return null
-  if (d.max === null) return d.min > 0 ? `About ${d.min}+ days to next phase` : 'The usual time for this phase is up'
-  if (d.max <= 0) return 'The usual time for this phase is up'
-  if (d.min <= 0) return `Up to ${days(d.max)} to next phase`
-  return d.min === d.max ? `About ${days(d.min)} to next phase` : `About ${d.min}–${d.max} days to next phase`
+  const UP = 'The usual time for this phase is up'
+  if (d.max === null) return d.min > 0 ? `About ${spanText(d.min, null)} to next phase` : UP
+  if (d.max <= 0) return UP
+  if (d.min <= 0) return `Up to ${spanText(d.max, d.max)} to next phase`
+  return `About ${spanText(d.min, d.max)} to next phase`
 }
 
-/**
- * The length of a phase for a card: the backend's `weeks` text ("Weeks 4–6", "Week 3", "Weeks 5–6+", "Weeks 10+") as a length
- * instead of a range (or the backend's `min_weeks`-`max_weeks` range when it sends one): "3 weeks", "1 week", "2+ weeks", "10+ weeks". Start and end numbers give end - start + 1; an open
- * "10+" keeps its number. Text it cannot read is returned as it came.
- */
+/** The length of a phase for a card and the phase header: "2 weeks", "2-5 weeks", "2+ weeks", "5 days". Text it cannot read is returned as it came. */
 export function phaseLength(weeks: string, range?: { min_weeks?: number | null; max_weeks?: number | null }): string {
-  // v1.80: the backend's own duration range wins: "2-5 weeks", "3 weeks" (same number), "1 week".
-  const lo = range?.min_weeks
-  const hi = range?.max_weeks
-  if (Number.isInteger(lo) && Number.isInteger(hi) && lo! >= 1 && hi! >= lo!) {
-    return lo === hi ? `${lo} ${lo === 1 ? 'week' : 'weeks'}` : `${lo}-${hi} weeks`
-  }
-  const m = /^\s*weeks?\s+(\d+)(?:\s*[–—-]\s*(\d+))?\s*(\+)?\s*$/i.exec(weeks)
-  if (!m) return weeks
-  const from = Number(m[1])
-  const to = m[2] === undefined ? undefined : Number(m[2])
-  if (to !== undefined && to < from) return weeks
-  const n = to === undefined ? (m[3] ? from : 1) : to - from + 1
-  return `${n}${m[3] ? '+' : ''} ${n === 1 && !m[3] ? 'week' : 'weeks'}`
+  const span = phaseSpanDays({ weeks, ...range })
+  return (span && spanText(span.min, span.max)) ?? weeks
 }
 
 /** One step per phase, then "Done". Steps before `phase_index` are done; the one at it is current. */

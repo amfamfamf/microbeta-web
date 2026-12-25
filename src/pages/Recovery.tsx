@@ -454,7 +454,6 @@ export function Recovery() {
         </div>
         </div>
       )}
-      {!empty && <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>}
       <div className="plan-feedback">
         {!empty && (
           <button type="button" className="btn ghost wide rec-clear-cta" aria-haspopup="dialog" onClick={() => setEditOpen(true)}>
@@ -470,6 +469,8 @@ export function Recovery() {
           Give feedback
         </button>
       </div>
+      {/* Below the three buttons (2026-12-24). */}
+      {!empty && <p className="muted small rec-disclaimer">{Object.values(plans)[0]?.disclaimer || DISCLAIMER}</p>}
       {feedback && <FeatureRequestSheet kind="recovery" onClose={() => setFeedback(false)} />}
     </div>
   )
@@ -1061,7 +1062,7 @@ function InjuryCard({
 }
 
 /**
- * The phase shown: its length (visible on phones too), "What to avoid" (v1.93 `avoid_exercises`: the training exercises held back in this
+ * The phase shown (2026-12-24 order): its length (visible on phones too), "Before moving to next phase", Daily recovery exercises, then "What to avoid" (v1.93 `avoid_exercises`: the training exercises held back in this
  * phase; first 6, then "Show all"; an empty list says nothing is held back; hidden only when the field is missing), Daily recovery exercises, then its checks (editable only on the current phase).
  * The LLM's free-text `avoid` and the `do` list are never shown.
  */
@@ -1071,15 +1072,15 @@ function PhaseView({ plan, index, readOnly }: { plan: RecoveryPlanRow; index: nu
   return (
     <div className={'rec-phase' + (readOnly ? ' read-only' : '')}>
       {length && <p className="muted small rec-length">This phase usually takes {length}.</p>}
-      <AvoidList phase={p} key={index} />
-      <div className="rec-cols">
-        <List title="Daily recovery exercises" items={p.prevention} exercises />
-      </div>
       {p.checks.length > 0 && (
         <div className="rec-cols">
           <List title="Before moving to next phase" items={p.checks} />
         </div>
       )}
+      <div className="rec-cols">
+        <List title="Daily recovery exercises" items={p.prevention} exercises />
+      </div>
+      <AvoidList phase={p} key={index} />
     </div>
   )
 }
