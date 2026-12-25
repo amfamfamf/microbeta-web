@@ -77,3 +77,13 @@ test('areaOrder: lowest grade first, unrated last, ties keep the list order (sha
   assert.deepEqual(areaOrder(keys, undefined), [...keys]) // nothing rated: the list order
   assert.deepEqual(areaOrder(keys, [{ area: 'tension', grade: 'V4' }]), ['tension', 'general', 'max', 'power', 'power_endurance'])
 })
+
+test('areaOrder (v1.97): every editor section stays, rated or not (Tension and Board climbing always have inputs)', async () => {
+  const { areaOrder } = await import('./gradeBars.ts')
+  const { TEST_AREAS } = await import('./profile.ts')
+  const keys = TEST_AREAS.map((t) => t.area)
+  assert.equal(areaOrder(keys, [{ area: 'max', grade: 'V4' }]).length, 6)
+  assert.equal(areaOrder(keys, null).length, 6)
+  assert.ok(areaOrder(keys, undefined).includes('tension') && areaOrder(keys, undefined).includes('board'))
+  assert.deepEqual(TEST_AREAS.find((t) => t.area === 'power_endurance')?.label, 'Endurance')
+})

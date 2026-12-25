@@ -71,7 +71,7 @@ export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'max', label: 'Finger strength' },
   { area: 'general', label: 'Pulling strength' },
   { area: 'power', label: 'Power' },
-  { area: 'power_endurance', label: 'Power endurance' },
+  { area: 'power_endurance', label: 'Endurance' },
   { area: 'tension', label: 'Tension' },
   { area: 'board', label: 'Board climbing' },
 ]

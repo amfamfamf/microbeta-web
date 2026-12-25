@@ -74,7 +74,7 @@ export function demoPlan(now = new Date()): Plan {
 export const STRENGTH: StrengthGrade[] = [
   { test: 'pullup_1rm_added_kg', value: 1.45, grade: 'V6', percentile: 62, gap: false, target_for_your_grade: 1.4, next_grade: 'V7', next_target: 1.6, grade_floor: 1.35 },
   { test: 'pullups_max', value: 14, grade: 'V6', percentile: 58, gap: false, target_for_your_grade: 12, next_grade: 'V7', next_target: 17, grade_floor: 12 },
-  { test: 'finger_1rm_added_kg', value: 0.9, grade: 'V3', percentile: 22, gap: true, target_for_your_grade: 1.2, next_grade: 'V4', next_target: 1.0, next_edge_mm: 20, grade_floor: 0.8 },
+  { test: 'finger_1rm_added_kg', value: 1.15, grade: 'V3', percentile: 22, gap: true, target_for_your_grade: 1.2, next_grade: 'V4', next_target: 1.25, next_edge_mm: 20, grade_floor: 1.1 },
   { test: 'campus_level', value: 3, grade: 'V4', percentile: 35, gap: false, target_for_your_grade: 2, next_grade: 'V5', next_target: '1-4-7', next_rung_mm: 30, next_feet: 'on', grade_floor: 3 },
   { test: 'campus_20_level', value: 3, grade: 'V5', percentile: 40, gap: false, target_for_your_grade: 3, next_grade: 'V6', next_target: '1-3-5-7', next_rung_mm: 20, next_label: '1-3-5-7 on 20 mm rungs', grade_floor: 3 },
   { test: 'four_by_four_grade', value: 4, grade: 'V5', percentile: 50, gap: false, target_for_your_grade: 4, next_grade: 'V6', next_target: 5, grade_floor: 4 },

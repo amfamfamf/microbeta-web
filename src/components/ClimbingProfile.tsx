@@ -724,7 +724,7 @@ function AddedWeight({ id, value, unit, pct, noWeight, onChange }: { id: string;
           type="number"
           step="any"
           className="profile-input"
-          placeholder="Added"
+          placeholder="Added weight"
           value={value}
           onChange={(e) => {
             if (e.target.validity.badInput) return // "-" or "1e": half typed, keep it in the box
