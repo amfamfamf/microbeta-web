@@ -59,7 +59,13 @@ export function HomeCarousel({ slides, label }: { slides: Slide[]; label: string
       <div className="hc-track" ref={track} tabIndex={0} onKeyDown={onKeyDown} aria-label={`${label}. Use the arrow keys to move.`}>
         {slides.map((s, i) => (
           <div className="hc-slide" key={s.id} data-active={i === at ? '' : undefined} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-labelledby={`${id}-${s.id}`}>
-            {s.preview}
+            <div className="hc-preview">
+              {s.preview}
+              {/* A neighbour is a button over its screenshot: a click or Enter/Space brings it to the centre, and nothing inside the image receives the click. The active one has none. */}
+              {i !== at && (
+                <button type="button" className="hc-hit" aria-label={`Show slide ${i + 1}: ${s.title}`} onClick={() => go(i)} />
+              )}
+            </div>
             <h3 className="hc-title" id={`${id}-${s.id}`}>
               {s.title}
             </h3>
