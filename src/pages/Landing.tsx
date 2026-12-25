@@ -31,13 +31,13 @@ export function HomeHead() {
 const HERO_CLIP = 'blue-v6-vertcity_1'
 
 /** Real screenshots of the app (public/landing, made by scripts/landing-shots.mjs from invented demo data), in a plain phone frame. The first loads at once, the rest lazily. */
-const SHOT = (file: string, alt: string, first = false) => <PhoneShot src={`${import.meta.env.BASE_URL}landing/${file}.webp`} alt={alt} eager={first} />
+const SHOT = (file: string, alt: string, first = false, height?: number) => <PhoneShot src={`${import.meta.env.BASE_URL}landing/${file}.webp`} alt={alt} eager={first} height={height} />
 const SLIDES: Slide[] = [
   {
     id: 'weakness',
     title: 'Find your weakness',
     sub: "Take strength tests and see what's holding you back from the next grade.",
-    preview: SHOT('profile', 'The Profile screen: an estimated V5 boulder grade, finger strength marked as your limiter, and a bar for each strength area.', true),
+    preview: SHOT('profile', 'The Profile screen: an estimated V5 boulder grade, finger strength marked as your limiter, and a bar for each strength area.', true, 1680),
   },
   {
     id: 'rehab',

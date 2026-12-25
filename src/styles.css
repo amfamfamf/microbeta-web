@@ -2123,7 +2123,7 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 
 /* A generic phone: dark rounded body, thin bezel, a dynamic-island pill. No brand marks. The screenshot is 390 x 844 at 2x. */
 .phone { position: relative; width: 100%; box-sizing: border-box; padding: 6px; border-radius: 38px; background: #050506; box-shadow: 0 0 0 1px var(--edge), 0 16px 40px rgb(0 0 0 / 0.35); }
-.phone-img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; border-radius: 32px; background: var(--bg); user-select: none; -webkit-user-drag: none; }
+.phone-img { display: block; width: 100%; height: auto; border-radius: 32px; background: var(--bg); user-select: none; -webkit-user-drag: none; }
 .phone-island { position: absolute; z-index: 1; top: 14px; left: 50%; width: 28%; height: 16px; border-radius: 999px; background: #000; transform: translateX(-50%); }
 
 .hc-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -2138,11 +2138,11 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .hc-arrow:disabled { opacity: 0.35; cursor: default; }
 .hc-dot:focus-visible, .hc-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 @media (min-width: 768px) {
-  .home-carousel { --phone-w: 400px; } /* about twice the old 216 px */
+  .home-carousel { --phone-w: clamp(280px, calc((100svh - 240px) * 0.46), 400px); } /* 400 px on a tall window (about twice the old 216 px), 280 px on a short one so the phone, title and dots fit one screen */
   .hc-track { gap: 32px; }
   /* Three in view; the one in the middle is full size, the others a little smaller and quieter. */
   .hc-slide { transition: transform 260ms var(--ease-spring), opacity 260ms ease-out; transform: scale(0.86); opacity: 0.7; }
-  .hc-slide[data-active] { transform: scale(1.06); opacity: 1; }
+  .hc-slide[data-active] { transform: none; opacity: 1; }
 }
 /* Scroll-snap from the hero to the carousel (2026-12-18). The page scrolls on the document, so the snap type sits on
    :root while the dark homepage shows. `proximity` keeps free scrolling (no trap). The top bar is ~65 px tall plus the

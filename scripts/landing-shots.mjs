@@ -11,12 +11,13 @@ import { join } from 'node:path'
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const OUT = new URL('../public/landing/', import.meta.url).pathname
-// name, url, ms to wait for the page to settle (animations, fetches), optional script run once it has settled (then 600 ms more)
+// Per-screen viewport height (default 844): the profile card is short, so its image is too (no empty half).
+// The bottom nav is hidden in every shot (it would overlap the content). name, url, ms to wait for the page to settle (animations, fetches), optional script run once it has settled (then 600 ms more)
 const SCREENS = [
   // The profile page: the estimated grade, "Your limiter" (Fingers) and the grade-bars list.
-  ['profile', `${BASE}/dev-shots.html#/account`, 3000],
-  ['recovery', `${BASE}/dev-shots.html#/recovery`, 2500],
-  ['plan', `${BASE}/dev-shots.html#/plan`, 2500],
+  ['profile', `${BASE}/dev-shots.html#/account`, 3000, "document.querySelectorAll('.bottom-nav').forEach((e) => (e.style.display = 'none')); for (let e = document.querySelector('.area-bars'); e && e.tagName !== 'MAIN' && e.tagName !== 'BODY'; e = e.parentElement) for (let n = e.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('script,style')) n.style.display = 'none'", 560],
+  ['recovery', `${BASE}/dev-shots.html#/recovery`, 2500, "document.querySelectorAll('.bottom-nav').forEach((e) => (e.style.display = 'none'))"],
+  ['plan', `${BASE}/dev-shots.html#/plan`, 2500, "document.querySelectorAll('.bottom-nav').forEach((e) => (e.style.display = 'none'))"],
   // The result / video analysis screen on the public demo clip: the tip card and the skeleton overlay (demo clip only).
   ['video', `${BASE}/dev-shots.html#/video`, 4500, "document.querySelectorAll('.bottom-nav').forEach((e) => (e.style.display = 'none'))"],
 ]
@@ -47,8 +48,9 @@ try {
   await send('Page.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
-  for (const [name, url, wait, js] of SCREENS) {
+  for (const [name, url, wait, js, height = 844] of SCREENS) {
     if (only.length && !only.includes(name)) continue
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height, deviceScaleFactor: 3, mobile: true })
     await send('Page.navigate', { url: 'about:blank' })
     await send('Page.navigate', { url })
     await sleep(wait)
@@ -65,7 +67,7 @@ try {
       execFileSync('cwebp', ['-quiet', '-q', String(q), '-m', '6', png, '-o', out])
       if (statSync(out).size <= 200 * 1024) break
     }
-    console.log(name, `${Math.round(statSync(out).size / 1024)} KB`)
+    console.log(name, `${height === 844 ? '1170x2532' : '1170x' + height * 3}`, `${Math.round(statSync(out).size / 1024)} KB`)
   }
   ws.close()
 } finally {
