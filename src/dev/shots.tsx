@@ -8,6 +8,9 @@ import { UploadsProvider } from '../components/UploadsProvider'
 import { Account } from '../pages/Account'
 import { Plan } from '../pages/Plan'
 import { Recovery } from '../pages/Recovery'
+import { ResultView } from '../components/ResultView'
+import { fetchClip, posterOf } from '../lib/demoClips'
+import type { FeaturesJson, ResultJson } from '../lib/types'
 import { AuthContext } from '../lib/auth'
 import { setDevFakeActive } from '../lib/devFake'
 import { rankStore } from '../lib/rankUp'
@@ -33,6 +36,20 @@ function RankUpScreen({ queue = false }: { queue?: boolean }) {
     return () => rankStore.clear()
   }, [queue])
   return null
+}
+
+/** The result / video analysis screen on the public demo clip (tip card, skeleton overlay): the landing screenshot of the player. */
+function VideoShot() {
+  const [clip, setClip] = useState<{ result: ResultJson; features: FeaturesJson; videoUrl: string } | null>(null)
+  useEffect(() => {
+    void fetchClip('blue-v6-vertcity_1').then(setClip)
+  }, [])
+  if (!clip) return null
+  return (
+    <div className="home-clip" style={{ height: '100dvh', borderRadius: 0 }}>
+      <ResultView result={clip.result} features={clip.features} videoUrl={clip.videoUrl} poster={posterOf('blue-v6-vertcity_1')} preload="auto" compact fill topBar={false} />
+    </div>
+  )
 }
 
 function Shell() {
@@ -63,6 +80,7 @@ function Shell() {
               <Route path="/plan" element={<Plan />} />
               <Route path="/recovery" element={<Recovery />} />
               <Route path="/account/:section?" element={<Account />} />
+              <Route path="/video" element={<VideoShot />} />
               <Route path="/rankup" element={<RankUpScreen />} />
               <Route path="/rankup-queue" element={<RankUpScreen queue />} />
             </Routes>

@@ -30,14 +30,33 @@ export function HomeHead() {
 /** The hero clip: an existing demo clip (public/demo/clips), muted, no autoplay. */
 const HERO_CLIP = 'blue-v6-vertcity_1'
 
-/** Real screenshots of the app (public/landing, made by scripts/landing-shots.mjs from invented demo data), in a plain phone frame. */
+/** Real screenshots of the app (public/landing, made by scripts/landing-shots.mjs from invented demo data), in a plain phone frame. The first loads at once, the rest lazily. */
 const SHOT = (file: string, alt: string, first = false) => <PhoneShot src={`${import.meta.env.BASE_URL}landing/${file}.webp`} alt={alt} eager={first} />
 const SLIDES: Slide[] = [
-  { id: 'plan', title: 'A plan built around you', preview: SHOT('plan', 'The Plan screen: a bar chart of nine training weeks with week 5 selected, and today\'s project session below it.', true) },
-  { id: 'video', title: 'See what to fix in your climb', preview: SHOT('video', 'A video analysis: a climber on a bouldering wall with a skeleton overlay and a tip about weighting the toe on the edge.') },
-  { id: 'recovery', title: 'Recover with a phase-by-phase plan', preview: SHOT('recovery', 'The Recovery screen: injury tabs, the phases of a recovery plan, and the daily recovery exercises.') },
-  { id: 'strength', title: 'Find the strength that holds you back', preview: SHOT('strength', 'The Strength data screen: progress rings for pulling and finger strength, with the next grade to aim for under each test.') },
-  { id: 'rankup', title: 'Rank up as you get stronger', preview: SHOT('rankup', 'The Rank up screen: a ring around a new V6 grade and the line "You\'re mogging 52% of climbers".') },
+  {
+    id: 'weakness',
+    title: 'Find your weakness',
+    sub: "Take strength tests and see what's holding you back from the next grade.",
+    preview: SHOT('profile', 'The Profile screen: an estimated V5 boulder grade, finger strength marked as your limiter, and a bar for each strength area.', true),
+  },
+  {
+    id: 'rehab',
+    title: 'Rehab injuries faster',
+    sub: 'See how you can keep climbing without making your injury worse.',
+    preview: SHOT('recovery', 'The Recovery screen: injury tabs, the phases of a recovery plan, the daily recovery exercises and what to avoid.'),
+  },
+  {
+    id: 'plan',
+    title: 'Train with intention',
+    sub: 'Get a professional training plan based on your injuries, weaknesses, and technique.',
+    preview: SHOT('plan', "The Plan screen: a bar chart of nine training weeks with week 5 selected, and today's project session below it."),
+  },
+  {
+    id: 'video',
+    title: 'Video analysis',
+    sub: 'Get feedback on your beta, body position, footwork, and coordination.',
+    preview: SHOT('video', 'A video analysis: a climber on a bouldering wall with a skeleton overlay and a tip about weighting the toe on the edge.'),
+  },
 ]
 
 /**

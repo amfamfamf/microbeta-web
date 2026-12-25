@@ -2103,7 +2103,10 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .home-final { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-stack); }
 .home-final-title { margin: 0; font: 700 24px/28px var(--font-ui); color: var(--text); }
 
-.home-carousel { display: flex; flex-direction: column; gap: 12px; margin: 0 calc(var(--gutter) * -1); padding-top: var(--sp-5); } /* the phones sit fully below the sticky header, also when the snap scrolls the section to the top */
+.home-carousel { display: flex; flex-direction: column; gap: 12px; margin: 0 calc(var(--gutter) * -1); padding-top: var(--sp-5); }
+/* Full-bleed (2026-12-24): the carousel is as wide as the window, not the 720 px page column, so the screenshots can be large and legible. */
+@media (min-width: 768px) { .home-snap { width: 100vw; margin-left: calc(50% - 50vw); } .home-carousel { margin: 0; } }
+.home-app { overflow-x: clip; } /* the full-bleed carousel never adds a sideways scroll */ /* the phones sit fully below the sticky header, also when the snap scrolls the section to the top */
 .hc-track {
   display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
   /* The first and the last phone can sit in the middle: padding = half of the free width. */
@@ -2113,10 +2116,10 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 }
 .hc-track::-webkit-scrollbar { display: none; }
 .hc-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-inner); }
-.home-carousel { --phone-w: min(256px, 66vw); }
+.home-carousel { --phone-w: min(332px, 86vw); } /* one large phone per slide: 86% of a 375 px screen, text about as large as in the app */
 .hc-slide { flex: 0 0 var(--phone-w); scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
-.hc-title { margin: 0; font: 600 16px/22px var(--font-ui); color: var(--text); text-align: center; text-transform: none; letter-spacing: normal; }
-.hc-sub { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 21px; text-align: center; }
+.hc-title { margin: 0; font: 700 20px/26px var(--font-ui); color: var(--text); text-align: center; text-transform: none; letter-spacing: normal; }
+.hc-sub { margin: 0; color: var(--text-muted); font-size: 16px; line-height: 22px; text-align: center; text-wrap: balance; }
 
 /* A generic phone: dark rounded body, thin bezel, a dynamic-island pill. No brand marks. The screenshot is 390 x 844 at 2x. */
 .phone { position: relative; width: 100%; box-sizing: border-box; padding: 6px; border-radius: 38px; background: #050506; box-shadow: 0 0 0 1px var(--edge), 0 16px 40px rgb(0 0 0 / 0.35); }
@@ -2135,8 +2138,8 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .hc-arrow:disabled { opacity: 0.35; cursor: default; }
 .hc-dot:focus-visible, .hc-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 @media (min-width: 768px) {
-  .home-carousel { --phone-w: 216px; }
-  .hc-track { gap: 20px; }
+  .home-carousel { --phone-w: 400px; } /* about twice the old 216 px */
+  .hc-track { gap: 32px; }
   /* Three in view; the one in the middle is full size, the others a little smaller and quieter. */
   .hc-slide { transition: transform 260ms var(--ease-spring), opacity 260ms ease-out; transform: scale(0.86); opacity: 0.7; }
   .hc-slide[data-active] { transform: scale(1.06); opacity: 1; }

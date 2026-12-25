@@ -66,7 +66,7 @@ export function demoPlan(now = new Date()): Plan {
     weeks,
     without_injuries: { sessions: weeks[4].sessions, weeks },
     block: { weeks: 9, cycle_weeks: 9, cycle_length: 9, cycle_number: 1, started_on: iso(start), ends_on: iso(addDays(start, 62)) },
-    why: { limiters: [{ area: 'power', label: 'Power', added: ['Limit moves'] }, { area: 'max', label: 'Finger strength', added: ['Max hangs'], secondary: true }], injuries: [], swaps: [] },
+    why: { limiters: [{ area: 'max', label: 'Finger strength', added: ['Max hangs'] }, { area: 'power', label: 'Power', added: ['Limit moves'], secondary: true }], injuries: [], swaps: [] },
     disclaimer: 'This plan is general training information, not medical advice.',
   } as Plan
 }
@@ -74,7 +74,7 @@ export function demoPlan(now = new Date()): Plan {
 export const STRENGTH: StrengthGrade[] = [
   { test: 'pullup_1rm_added_kg', value: 1.45, grade: 'V6', percentile: 62, gap: false, target_for_your_grade: 1.4, next_grade: 'V7', next_target: 1.6, grade_floor: 1.35 },
   { test: 'pullups_max', value: 14, grade: 'V6', percentile: 58, gap: false, target_for_your_grade: 12, next_grade: 'V7', next_target: 17, grade_floor: 12 },
-  { test: 'finger_1rm_added_kg', value: 1.18, grade: 'V5', percentile: 44, gap: true, target_for_your_grade: 1.2, next_grade: 'V6', next_target: 1.3, next_edge_mm: 20, grade_floor: 1.1 },
+  { test: 'finger_1rm_added_kg', value: 0.9, grade: 'V3', percentile: 22, gap: true, target_for_your_grade: 1.2, next_grade: 'V4', next_target: 1.0, next_edge_mm: 20, grade_floor: 0.8 },
   { test: 'campus_level', value: 3, grade: 'V4', percentile: 35, gap: false, target_for_your_grade: 2, next_grade: 'V5', next_target: '1-4-7', next_rung_mm: 30, next_feet: 'on', grade_floor: 3 },
   { test: 'campus_20_level', value: 3, grade: 'V5', percentile: 40, gap: false, target_for_your_grade: 3, next_grade: 'V6', next_target: '1-3-5-7', next_rung_mm: 20, next_label: '1-3-5-7 on 20 mm rungs', grade_floor: 3 },
   { test: 'four_by_four_grade', value: 4, grade: 'V5', percentile: 50, gap: false, target_for_your_grade: 4, next_grade: 'V6', next_target: 5, grade_floor: 4 },
@@ -88,13 +88,13 @@ export const ESTIMATE: GradeEstimate = {
   areas_total: 4,
   areas: [
     { area: 'general', weight: 1, grade: 'V6', score: 60, tests: ['pullup_1rm_added_kg', 'pullups_max'], max_grade: 'V13+', percentile: 61, progress: 0.35 },
-    { area: 'max', weight: 1, grade: 'V5', score: 50, tests: ['finger_1rm_added_kg'], max_grade: 'V13+', percentile: 44, progress: 0.4 },
+    { area: 'max', weight: 1, grade: 'V3', score: 30, tests: ['finger_1rm_added_kg'], max_grade: 'V13+', percentile: 22, progress: 0.5 },
     { area: 'power', weight: 1, grade: 'V4', score: 42, tests: ['campus_30_level'], max_grade: 'V12+', percentile: 35, progress: 0.2 },
     { area: 'tension', weight: 15, grade: 'V4', score: 42, tests: ['kilter_board_v'], percentile: 40, progress: 0.3, max_grade: 'V13+', bands: 11 },
     { area: 'power_endurance', weight: 1, grade: 'V6', score: 55, tests: ['four_by_four_grade', 'repeaters_reps'], max_grade: 'V13+', percentile: 52, progress: 0.8 },
   ],
-  limiter: { area: 'power', grade: 'V4', score: 42, tests: ['campus_level'] },
-  secondary_limiter: { area: 'max', grade: 'V5', score: 50, tests: ['finger_1rm_added_kg'] },
+  limiter: { area: 'max', grade: 'V3', score: 30, tests: ['finger_1rm_added_kg'] },
+  secondary_limiter: { area: 'power', grade: 'V4', score: 42, tests: ['campus_30_level'] },
 } as GradeEstimate
 
 const INJURIES: Injury[] = [

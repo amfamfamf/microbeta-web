@@ -2,7 +2,7 @@
 // Regenerates the landing page phone screenshots (public/landing/*.webp) from the running dev server.
 //   1. npm run dev            (localhost:5173; the demo screens are DEV only: dev-shots.html, invented data, no real account)
 //   2. node scripts/landing-shots.mjs
-// Needs Google Chrome (CHROME=/path to override) and `cwebp` (brew install webp). Output: 390x844 at 2x (780x1688), dark, WebP.
+// Needs Google Chrome (CHROME=/path to override) and `cwebp` (brew install webp). Output: 390x844 at 3x (1170x2532), dark, WebP.
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,12 +13,12 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const OUT = new URL('../public/landing/', import.meta.url).pathname
 // name, url, ms to wait for the page to settle (animations, fetches), optional script run once it has settled (then 600 ms more)
 const SCREENS = [
-  ['plan', `${BASE}/dev-shots.html#/plan`, 2500],
-  // The demo clip page (public demo clip, overlay on): the page heading and the scroll hint hidden so the video fills the screen.
-  ['video', `${BASE}/#/demo/blue-v6-vertcity_1`, 4000, "document.querySelectorAll('.feed-head').forEach((e) => (e.style.display = 'none')); document.querySelectorAll('body *').forEach((e) => { if (!e.children.length && /Scroll for more/.test(e.textContent)) e.style.visibility = 'hidden' })"],
+  // The profile page: the estimated grade, "Your limiter" (Fingers) and the grade-bars list.
+  ['profile', `${BASE}/dev-shots.html#/account`, 3000],
   ['recovery', `${BASE}/dev-shots.html#/recovery`, 2500],
-  ['strength', `${BASE}/dev-shots.html#/account/strength`, 3000],
-  ['rankup', `${BASE}/dev-shots.html#/rankup`, 3200],
+  ['plan', `${BASE}/dev-shots.html#/plan`, 2500],
+  // The result / video analysis screen on the public demo clip: the tip card and the skeleton overlay (demo clip only).
+  ['video', `${BASE}/dev-shots.html#/video`, 4500, "document.querySelectorAll('.bottom-nav').forEach((e) => (e.style.display = 'none'))"],
 ]
 const only = process.argv.slice(2)
 mkdirSync(OUT, { recursive: true })
@@ -45,7 +45,7 @@ try {
   }
   const send = (method, params = {}) => new Promise((res) => { const n = ++id; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params })) })
   await send('Page.enable')
-  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
   for (const [name, url, wait, js] of SCREENS) {
     if (only.length && !only.includes(name)) continue
@@ -60,10 +60,10 @@ try {
     const png = join(dir, `${name}.png`)
     writeFileSync(png, Buffer.from(r.result.data, 'base64'))
     const out = join(OUT, `${name}.webp`)
-    // Quality steps down until the file is under ~120 KB.
-    for (const q of [85, 78, 70, 62, 55]) {
+    // Quality steps down until the file is under ~200 KB.
+    for (const q of [82, 74, 66, 58, 50]) {
       execFileSync('cwebp', ['-quiet', '-q', String(q), '-m', '6', png, '-o', out])
-      if (statSync(out).size <= 120 * 1024) break
+      if (statSync(out).size <= 200 * 1024) break
     }
     console.log(name, `${Math.round(statSync(out).size / 1024)} KB`)
   }
