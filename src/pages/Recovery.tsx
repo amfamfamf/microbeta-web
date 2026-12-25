@@ -370,7 +370,7 @@ export function Recovery() {
       {!empty && !frozenOn && pillsNode}
       {sheetOpen && (
         // Keyed by the flow step: a reading error (back to "describe") opens the sheet again even after Escape.
-        <Sheet key={kept.flow?.step ?? 'edit'} title="Edit injuries" className="rec-edit-sheet" noClose onClose={closeSheet}>
+        <Sheet key={kept.flow?.step ?? 'edit'} title="Describe your injuries" className="rec-edit-sheet" noClose onClose={closeSheet}>
           <Describe
             has
             text={text}
@@ -481,6 +481,14 @@ function TrashIcon() {
   )
 }
 
+/** The four questions under "Describe your injuries": the question in body text, the help in lighter text. */
+const DESCRIBE_QUESTIONS: [string, string][] = [
+  ['Where does it hurt?', "Point with one finger and describe where you're pointing"],
+  ['When and how did it start?', 'A specific event, or slowly over time? What were you doing?'],
+  ['What does the pain feel like, and how bad is it?', 'Sharp, dull, or burning? Rate it 0 to 10.'],
+  ['What makes it better or worse?', 'Which movements or positions? Does rest help?'],
+]
+
 /** The user's own words: inline before the first injury, then in the "Edit injuries" sheet. Saving writes new plans. */
 function Describe({
   has,
@@ -517,13 +525,22 @@ function Describe({
       }}
     >
       <div className={onClose ? 'stack rec-describe-card' : 'card stack rec-describe-card'}>
-        <label className="rec-describe-label" htmlFor={id}>
-          {has ? 'Your injuries, in your words' : 'Tell us about your injury'}
+        {/* In the sheet the sheet's own title says the same, so the label is for screen readers only. */}
+        <label className={'rec-describe-label' + (onClose ? ' sr-only' : '')} htmlFor={id}>
+          Describe your injuries
         </label>
-        <p id={`${id}-hint`} className="muted small rec-hint">
-          Where does it hurt, which moves hurt, and how did it happen?
-          {text.length > TEXT_MAX - 100 && ` ${text.length} / ${TEXT_MAX}`}
-        </p>
+        <ol id={`${id}-hint`} className="rec-questions">
+          {DESCRIBE_QUESTIONS.map(([q, help]) => (
+            <li key={q}>
+              {q} <span className="rec-q-help">({help})</span>
+            </li>
+          ))}
+        </ol>
+        {text.length > TEXT_MAX - 100 && (
+          <p className="muted small rec-hint" aria-live="polite">
+            {text.length} / {TEXT_MAX}
+          </p>
+        )}
         <textarea
           id={id}
           className="rec-text"
@@ -532,7 +549,7 @@ function Describe({
           value={text}
           readOnly={busy}
           autoFocus={has}
-          placeholder="e.g. I fell off a boulder and landed on one leg. Both ankles hurt when I land or drop-knee."
+          placeholder="Write what you can. A few words are fine."
           aria-describedby={`${id}-hint`}
           onChange={(e) => onText(e.target.value)}
         />
