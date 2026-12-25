@@ -1,10 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { GetAppCta } from '../components/DownloadButton'
 import { HomeCarousel, type Slide } from '../components/HomeCarousel'
 import { PhoneShot } from '../components/PhoneShot'
 import { useAuth } from '../lib/auth'
-import { clipBase } from '../lib/demoClips'
+import { ResultView } from '../components/ResultView'
+import { clipBase, fetchClip, posterOf } from '../lib/demoClips'
+import type { FeaturesJson, ResultJson } from '../lib/types'
 import { useDarkHome } from '../lib/homeTheme'
 import { cameFromQr } from '../lib/qr'
 import { trackOnce } from '../lib/track'
@@ -42,6 +44,16 @@ const SLIDES: Slide[] = [
  * The signed-out homepage: one hero video, a swipeable carousel of app screenshots in phone frames, and a final "Get the app". Short on purpose. The old demo feed and plan card are no longer on `/`.
  */
 export function Landing() {
+  const [clip, setClip] = useState<{ result: ResultJson; features: FeaturesJson; videoUrl: string } | null>(null)
+  // The hero is the real result player on a public, analysed demo clip (public/demo/clips/<id>/result.json + features.json: the tips and
+  // the skeleton overlay). No login, no user data. While it loads, or if it fails, the plain video shows.
+  useEffect(() => {
+    let live = true
+    fetchClip(HERO_CLIP).then((c) => live && setClip(c), () => undefined)
+    return () => {
+      live = false
+    }
+  }, [])
   const { session, signedOut, clearSignedOut } = useAuth()
   // Arrived here from "Sign out": done; a later guarded page asks to sign in again.
   useEffect(() => {
@@ -59,7 +71,13 @@ export function Landing() {
     <div className="home">
       <section className="home-hero">
         <HomeHead />
-        <video className="home-video" src={`${base}video.mp4`} poster={`${base}poster.jpg`} controls playsInline preload="none" aria-label="Demo: the AI coach reviews a climb" />
+        {clip ? (
+          <div className="home-clip">
+            <ResultView result={clip.result} features={clip.features} videoUrl={clip.videoUrl} poster={posterOf(HERO_CLIP)} preload="metadata" compact fill topBar={false} />
+          </div>
+        ) : (
+          <video className="home-video" src={`${base}video.mp4`} poster={`${base}poster.jpg`} controls playsInline preload="none" aria-label="Demo: the AI coach reviews a climb" />
+        )}
       </section>
       <div className="home-snap">
         <HomeCarousel slides={SLIDES} label="What Sendsei does" />
