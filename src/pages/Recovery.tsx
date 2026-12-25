@@ -16,8 +16,6 @@ import {
   canGoBack,
   carryPhase,
   phaseMemos,
-  daysToNextPhase,
-  nextPhaseText,
   tapTarget,
   draftMissing,
   injuryBody,
@@ -717,13 +715,6 @@ function RedFlag() {
   )
 }
 
-/** `draw`: the check draws itself (a phase was just done); `undraw`: it un-draws over the number (going back). */
-const CheckIcon = ({ mode }: { mode?: 'draw' | 'undraw' }) => (
-  <svg className={'chk' + (mode ? ` ${mode}` : '')} viewBox="0 0 16 16" width="14" height="14" aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M3.5 8.5l3 3 6-7" pathLength="1" />
-  </svg>
-)
-
 function List({ title, items, exercises }: { title: string; items: string[]; exercises?: boolean }) {
   if (!items?.length) return null
   return (
@@ -894,10 +885,6 @@ function InjuryCard({
                   aria-label={`${stepLabel(plan, i)}, ${s.weeks}${s.state === 'done' ? ', done' : s.state === 'current' ? ', current' : ', upcoming'}`}
                   onClick={() => jump(i)}
                 >
-                  <span className="rec-step-dot" aria-hidden>
-                    {s.state === 'done' ? <CheckIcon mode={pa.n > 0 && pa.to > pa.from && i >= pa.from && i < pa.to ? 'draw' : undefined} /> : i < plan.plan.phases.length ? i + 1 : <CheckIcon />}
-                    {pa.n > 0 && pa.to < pa.from && i >= pa.to && i < pa.from && s.state !== 'done' && <CheckIcon key={pa.n} mode="undraw" />}
-                  </span>
                   <span className="rec-step-text" aria-hidden>
                     <span className="rec-step-name">{sentenceCase(s.name)}</span>
                     <span className="rec-step-weeks">{s.weeks}</span>
@@ -919,7 +906,6 @@ function InjuryCard({
               </>,
               slot,
             )}
-          {view.kind !== 'done' && view.index === plan.phase_index && nextPhaseText(daysToNextPhase(plan)) && <p className="muted small rec-eta">{nextPhaseText(daysToNextPhase(plan))}</p>}
           <div className="rec-stack">
           {!leaveDone && track.prev !== null && track.prev < plan.plan.phases.length && track.dir && (
             <div key={`out${track.prev}`} className={`rec-slide out ${track.dir}`} aria-hidden="true" inert>

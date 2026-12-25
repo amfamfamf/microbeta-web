@@ -243,35 +243,6 @@ export function spanText(min: number | null | undefined, max: number | null | un
   return lo === hi ? plural(hi, 'week') : `${lo}-${hi} weeks`
 }
 
-/**
- * v1.65: days left in the current phase, or null when unknown (nothing is guessed). Counted from `phase_started_at` against the SAME
- * span as the phase length (`phaseSpanDays`: min/max weeks, else the weeks text), so "usually takes" and "next phase in about" agree; if
- * that is unreadable, against `min_days` / `max_days`; else the API's own `days_to_next_phase`. null for Done and red flag.
- */
-export function daysToNextPhase(r: RecoveryPlanRow, now: Date = new Date()): DaysToNext | null {
-  if (r.red_flag || isDone(r)) return null
-  const phase = r.plan.phases[r.phase_index]
-  const started = r.phase_started_at ? Date.parse(r.phase_started_at) : NaN
-  if (phase && Number.isFinite(started)) {
-    const spent = Math.max(0, Math.floor((now.getTime() - started) / 86_400_000))
-    const span = phaseSpanDays(phase)
-    if (span) return { min: Math.max(0, span.min - spent), max: span.max === null ? null : Math.max(0, span.max - spent) }
-    if (isInt(phase.min_days)) return { min: Math.max(0, phase.min_days - spent), max: isInt(phase.max_days) ? Math.max(0, phase.max_days - spent) : null }
-  }
-  const d = r.days_to_next_phase
-  return d && isInt(d.min) ? { min: d.min, max: isInt(d.max) ? d.max : null } : null
-}
-
-/** "About 2-5 weeks to next phase" (weeks; days only under a week). null (show nothing) when the estimate is unknown. */
-export function nextPhaseText(d: DaysToNext | null): string | null {
-  if (!d) return null
-  const UP = 'The usual time for this phase is up'
-  if (d.max === null) return d.min > 0 ? `About ${spanText(d.min, null)} to next phase` : UP
-  if (d.max <= 0) return UP
-  if (d.min <= 0) return `Up to ${spanText(d.max, d.max)} to next phase`
-  return `About ${spanText(d.min, d.max)} to next phase`
-}
-
 /** The length of a phase for a card and the phase header: "2 weeks", "2-5 weeks", "2+ weeks", "5 days". Text it cannot read is returned as it came. */
 export function phaseLength(weeks: string, range?: { min_weeks?: number | null; max_weeks?: number | null }): string {
   const span = phaseSpanDays({ weeks, ...range })
