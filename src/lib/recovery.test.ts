@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   avoidLines,
+  visibleInjuries,
   AVOID_PREVIEW,
   carryPhase,
   phaseMemos,
@@ -279,4 +280,14 @@ test('avoidLines: first 6 then Show all; one extra line is not hidden; missing o
   assert.equal(big.hidden, 18)
   assert.equal(avoidLines(mk(24), true).lines.length, 24)
   assert.deepEqual(avoidLines({ avoid_exercises: [{ exercise_id: 'a', text: '  ' }, { exercise_id: 'b', text: 'Dynos' }] }, false).lines, ['Dynos'])
+})
+
+test('visibleInjuries: healed (past) injuries are hidden, current ones keep their order; all healed = empty state', () => {
+  const inj = (id: string, status: 'current' | 'past') => ({ id, status })
+  assert.deepEqual(visibleInjuries([inj('a', 'current'), inj('b', 'past'), inj('c', 'current')]).map((i) => i.id), ['a', 'c'])
+  assert.deepEqual(visibleInjuries([inj('a', 'past')]), []) // the page shows the normal empty state
+  assert.deepEqual(visibleInjuries([]), [])
+  const list = [inj('a', 'past')]
+  visibleInjuries(list)
+  assert.equal(list.length, 1) // the rows are untouched (only hidden)
 })

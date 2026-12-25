@@ -423,3 +423,6 @@ export function avoidLines(phase: Pick<Phase, 'avoid_exercises'>, all: boolean):
   if (all || texts.length <= AVOID_PREVIEW + 1) return { lines: texts, hidden: 0 } // one extra line is not worth a toggle
   return { lines: texts.slice(0, AVOID_PREVIEW), hidden: texts.length - AVOID_PREVIEW }
 }
+
+/** The injuries the Recovery page lists: healed ones (status `past`, set by "Mark healed") are hidden everywhere (cards, tabs, counts); the rows stay in the database. */
+export const visibleInjuries = <T extends { status: InjuryStatus }>(list: readonly T[]): T[] => list.filter((i) => i.status !== 'past')

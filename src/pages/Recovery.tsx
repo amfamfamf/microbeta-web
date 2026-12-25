@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { RecoverySkeleton } from '../components/Skeleton'
@@ -42,7 +42,7 @@ import {
   type Phase,
   type RecoveryPlanRow,
 } from '../lib/recovery'
-import { avoidLines, phaseLength, saveAction } from '../lib/recovery'
+import { avoidLines, phaseLength, saveAction, visibleInjuries } from '../lib/recovery'
 import { sentenceCase } from '../lib/sentence'
 import { recoveryDraft } from '../lib/recoveryDraft'
 import { pickPhase, pickTab, viewStore } from '../lib/recoveryView'
@@ -91,7 +91,8 @@ export function Recovery() {
   useEffect(() => {
     tokenRef.current = token
   }, [token])
-  const [injuries, setInjuries] = useState<Injury[] | null>(null)
+  // Every injury row (healed ones too, they stay in the database) and the ones the page shows (`injuries`: healed hidden).
+  const [allInjuries, setInjuries] = useState<Injury[] | null>(null)
   const [plans, setPlans] = useState<Record<string, RecoveryPlanRow>>({})
   const [loadError, setLoadError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
@@ -161,6 +162,7 @@ export function Recovery() {
     el?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
   }, [focusId, flow])
 
+  const injuries = useMemo(() => (allInjuries ? visibleInjuries(allInjuries) : null), [allInjuries])
   const pillsRef = useScrollFade<HTMLDivElement>(`${injuries ? 'ready' : 'loading'}:${tabId ?? ''}`)
   if (loadError)
     return (
@@ -260,7 +262,7 @@ export function Recovery() {
     setConfirmClear(false)
     setEditOpen(false)
     recoveryDraft.clear(uid)
-    const before = injuries ?? []
+    const before = allInjuries ?? []
     const beforePlans = plans
     setInjuries([])
     setPlans({})
