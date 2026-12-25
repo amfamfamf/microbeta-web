@@ -375,6 +375,8 @@ dialog.sheet[data-kb] .sheet-panel { max-height: 100%; overflow-y: auto; overscr
 }
 .sheet-status { margin: 0; min-height: 1.2em; font-size: 14px; color: var(--text-muted); }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sheet-actions.center { justify-content: center; }
+.sheet:focus, .sheet:focus-visible { outline: none; } /* a sheet that takes the focus itself (noAutoFocus) shows no ring */
 @keyframes sheet-up { from { transform: translateY(16px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet-panel { animation: none; } }
 .details { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 4px 0 0; font-size: 14px; line-height: 20px; }

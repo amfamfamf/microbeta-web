@@ -151,68 +151,93 @@ export function DownloadButton({ className = '' }: { className?: string }) {
 
 function DownloadSheet({ mode, onClose }: { mode: LandingMode; onClose: () => void }) {
   const ios = mode === 'ios-safari' || mode === 'ios-other'
+  // Android / desktop Chromium: when the browser has given us its install event, ONE tap installs (prompt()); the manual steps are the fallback.
+  const [, setTick] = useState(0)
+  useEffect(() => subscribeInstall(() => setTick((t) => t + 1)), [])
+  const canPrompt = !ios && readInstallEnv().canPrompt === true
+  const install = async () => {
+    const outcome = await promptInstall()
+    if (outcome === 'dismissed') logEvent('install_dismissed', { mode, where: 'landing', via: 'native' })
+    if (outcome !== 'unavailable') onClose()
+  }
   return (
-    <Sheet title="Add Sendsei to your home screen" onClose={onClose} className="download-sheet">
+    <Sheet title="Add Sendsei to your home screen" onClose={onClose} className="download-sheet" noClose noAutoFocus>
       <p className="muted sheet-lead">It opens full screen, like an app. No store needed.</p>
       {mode === 'ios-other' && (
         <p className="download-note">
           First open this page in <strong>Safari</strong>. Other iPhone browsers cannot add apps to the home screen.
         </p>
       )}
-      <ol className="download-steps">
-        {ios ? (
-          <>
-            <li>
-              <span className="download-glyph">
-                <ShareIcon size={22} />
-              </span>
-              <span>
-                Tap <strong>Share</strong> in the bottom bar of Safari.
-              </span>
-            </li>
-            <li>
-              <span className="download-glyph">
-                <AddIcon size={22} />
-              </span>
-              <span>
-                Scroll down and tap <strong>Add to Home Screen</strong>.
-              </span>
-            </li>
-            <li>
-              <span className="download-glyph download-glyph-text">Add</span>
-              <span>
-                Tap <strong>Add</strong>. Open Sendsei from your home screen.
-              </span>
-            </li>
-          </>
-        ) : (
-          <>
-            <li>
-              <span className="download-glyph download-glyph-text">⋮</span>
-              <span>
-                Tap the <strong>menu</strong> (three dots) in your browser.
-              </span>
-            </li>
-            <li>
-              <span className="download-glyph">
-                <AddIcon size={22} />
-              </span>
-              <span>
-                Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
-              </span>
-            </li>
-            <li>
-              <span className="download-glyph download-glyph-text">OK</span>
-              <span>Confirm. Open Sendsei from your home screen.</span>
-            </li>
-          </>
-        )}
-      </ol>
-      <div className="sheet-actions">
-        <button type="button" className="btn primary" onClick={onClose}>
-          Got it
-        </button>
-      </div>
+      {canPrompt ? (
+        <div className="sheet-actions center">
+          <button type="button" className="btn primary" onClick={() => void install()}>
+            Add to home screen
+          </button>
+        </div>
+      ) : (
+        <>
+          <ol className="download-steps">
+            {ios ? (
+              <>
+                <li>
+                  <span className="download-glyph download-glyph-text">☰</span>
+                  <span>
+                    Tap the <strong>3 horizontal bars</strong> (menu).
+                  </span>
+                </li>
+                <li>
+                  <span className="download-glyph">
+                    <ShareIcon size={22} />
+                  </span>
+                  <span>
+                    Tap <strong>Share</strong>.
+                  </span>
+                </li>
+                <li>
+                  <span className="download-glyph download-glyph-text">⋯</span>
+                  <span>
+                    Tap <strong>View more</strong>.
+                  </span>
+                </li>
+                <li>
+                  <span className="download-glyph">
+                    <AddIcon size={22} />
+                  </span>
+                  <span>
+                    Tap <strong>Add to Home Screen</strong>.
+                  </span>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <span className="download-glyph download-glyph-text">⋮</span>
+                  <span>
+                    Tap the <strong>menu</strong> (three dots) in your browser.
+                  </span>
+                </li>
+                <li>
+                  <span className="download-glyph">
+                    <AddIcon size={22} />
+                  </span>
+                  <span>
+                    Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                  </span>
+                </li>
+                <li>
+                  <span className="download-glyph download-glyph-text">OK</span>
+                  <span>Confirm. Open Sendsei from your home screen.</span>
+                </li>
+              </>
+            )}
+          </ol>
+          <div className="sheet-actions center">
+            <button type="button" className="btn primary" onClick={onClose}>
+              Got it
+            </button>
+          </div>
+        </>
+      )}
     </Sheet>
   )
 }

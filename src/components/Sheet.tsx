@@ -13,6 +13,7 @@ export function Sheet({
   className = '',
   style,
   noClose,
+  noAutoFocus,
   children,
 }: {
   title: string
@@ -22,6 +23,8 @@ export function Sheet({
   style?: CSSProperties & Record<`--${string}`, string>
   /** Hide the header Close when the body has its own Cancel (one way out, not two). Escape and the backdrop still close. */
   noClose?: boolean
+  /** Nothing is focused when the sheet opens (no focus ring on a button until the user tabs or taps). The dialog itself takes the focus. */
+  noAutoFocus?: boolean
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -29,6 +32,8 @@ export function Sheet({
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) d.showModal()
+    if (d && noAutoFocus) d.focus({ preventScroll: true }) // showModal() focuses the first button otherwise
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // On-screen keyboard: the visual viewport shrinks (iOS leaves the layout viewport alone), so the sheet is fitted to it
   // (`data-kb` + --vv-top / --vv-h, see styles). The focused field is scrolled into view and the sheet's Save stays in reach.
@@ -61,6 +66,7 @@ export function Sheet({
       className={'sheet ' + className}
       style={style}
       aria-labelledby={id}
+      tabIndex={noAutoFocus ? -1 : undefined}
       onClose={onClose}
       onCancel={onClose}
       // A tap on the backdrop (the dialog itself, outside the panel) closes it.
