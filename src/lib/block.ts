@@ -161,8 +161,8 @@ export function recoveryGroups(rec: PlanSession['recovery']): { heading: string;
 
 export type LoadArea = 'finger' | 'pulling' | 'power' | 'endurance' | 'technique'
 export const LOAD_AREAS: { key: LoadArea; label: string }[] = [
-  { key: 'finger', label: 'Finger strength' },
-  { key: 'pulling', label: 'Pulling strength' },
+  { key: 'finger', label: 'Fingers' },
+  { key: 'pulling', label: 'Pulling' },
   { key: 'power', label: 'Power' },
   { key: 'endurance', label: 'Power endurance' },
   { key: 'technique', label: 'Technique + core' },

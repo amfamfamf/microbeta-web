@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseStrengthOptions, withOptions } from './strengthOptions.ts'
-import { ALL_TESTS, emptyForm, toRow, AREA_PHRASE } from './profile.ts'
+import { ALL_TESTS, emptyForm, toRow, AREA_LABEL } from './profile.ts'
 import { goalFor, nextGradeCaption } from './strengthGoal.ts'
 
 test('parseStrengthOptions: areas in backend order; broken entries skipped; nothing usable gives null', () => {
@@ -29,8 +29,8 @@ test('v1.97 new tests are sent under their keys; L-sit keeps one decimal; labels
   const { row, errors } = toRow(f, '2026-12-25')
   assert.deepEqual(errors, {})
   assert.deepEqual(row!.strength_tests, { lockoff_90_s: 12, finger_open_hand_added_kg: 15, hanging_leg_raise_reps: 8, lsit_s: 14.3, moon_board_v: 5, tested_at: '2026-12-25' })
-  assert.equal(AREA_PHRASE.board, 'board strength')
-  assert.equal(AREA_PHRASE.tension, 'core tension')
+  assert.equal(AREA_LABEL.board, 'Board climbing')
+  assert.equal(AREA_LABEL.tension, 'Tension')
 })
 
 test('goals and captions for the new tests', () => {

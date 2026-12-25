@@ -30,8 +30,8 @@ const FACTS = [
 ]
 
 const LIMITERS = [
-  ['Pulling strength', 'How much weight you can pull on big holds.'],
-  ['Finger strength', 'How hard you can hang on small edges.'],
+  ['Pulling', 'How much weight you can pull on big holds.'],
+  ['Fingers', 'How hard you can hang on small edges.'],
   ['Power', 'How fast you can move for one hard move.'],
   ['Power endurance', 'How long you can keep hard moves going.'],
 ]

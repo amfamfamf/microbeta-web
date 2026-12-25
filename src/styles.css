@@ -2198,7 +2198,6 @@ label.btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .area-bar-seg.on.tone-success { background: var(--success); }
 .area-bar-seg.on.tone-warning { background: var(--warning); }
 .area-bar-seg.on.tone-danger { background: var(--danger); }
-.area-bar-seg.stub { background: var(--text-muted); opacity: 0.5; } /* no result yet: one gray stub at the start */
 .area-edit-cta { align-self: stretch; min-height: 44px; margin-top: 8px; text-decoration: none; text-align: center; }
 .seg { display: flex; gap: 0; padding: 3px; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
 .seg-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-muted); font: 600 14px/18px var(--font-ui); cursor: pointer; }

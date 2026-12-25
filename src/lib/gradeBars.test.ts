@@ -85,5 +85,14 @@ test('areaOrder (v1.97): every editor section stays, rated or not (Tension and B
   assert.equal(areaOrder(keys, [{ area: 'max', grade: 'V4' }]).length, 6)
   assert.equal(areaOrder(keys, null).length, 6)
   assert.ok(areaOrder(keys, undefined).includes('tension') && areaOrder(keys, undefined).includes('board'))
-  assert.deepEqual(TEST_AREAS.find((t) => t.area === 'power_endurance')?.label, 'Endurance')
+  assert.deepEqual(TEST_AREAS.find((t) => t.area === 'power_endurance')?.label, 'Power endurance')
+})
+
+test('unrated areas (v1.97): all six stay in the list, last, in the standard order; the shared scale reads rated areas only', async () => {
+  const { AREA_LABEL, TEST_AREAS } = await import('./profile.ts')
+  const keys = TEST_AREAS.map((t) => t.area)
+  const rated = [{ area: 'general', grade: 'V6', max_grade: 'V13+' }, { area: 'max', grade: 'V3', max_grade: 'V13+' }]
+  assert.deepEqual(areaOrder(keys, rated), ['max', 'general', 'power', 'power_endurance', 'tension', 'board'])
+  assert.equal(sharedMax(rated, null), 13) // unrated areas never shorten the scale
+  assert.deepEqual(keys.map((k) => AREA_LABEL[k]), ['Fingers', 'Pulling', 'Power', 'Power endurance', 'Tension', 'Board climbing'])
 })

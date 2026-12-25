@@ -1,4 +1,5 @@
 import { V182_ON } from './flags.ts'
+import { AREA_LABEL } from './profile.ts'
 import { equipmentBullets, injuryName, list, TRAINED_TESTS, type Plan, type PlanInputs, type PlanSession } from './plan.ts'
 
 /**
@@ -21,7 +22,7 @@ const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))]
 const MAX_ADDED = 4
 const few = (xs: string[], max = MAX_NAMES) => list(xs.slice(0, max))
 
-const AREA_WORDS: Record<string, string> = { general: 'pulling', max: 'finger strength', power: 'power', power_endurance: 'power endurance', tension: 'core tension', board: 'board strength' }
+const areaName = (area: string, label?: string): string => AREA_LABEL[area] ?? label ?? area // the web's one name map wins over the backend label
 
 /** Exercise names of a week's sessions (training blocks only), lowercase. */
 const blockNames = (sessions: PlanSession[] | undefined): Set<string> => new Set((sessions ?? []).flatMap((s) => (s.blocks ?? []).map((b) => lower(b.name))).filter(Boolean))
@@ -68,7 +69,7 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null, v182 = V182_
   if (written.length > 0) {
     out.push({ key: 'limiters', title: 'Your limiters', text: written.join(' ') })
   } else if (primaries.length > 0) {
-    const names = uniq(primaries.map((l) => lower(l.label || AREA_WORDS[l.area] || l.area)))
+    const names = uniq(primaries.map((l) => lower(areaName(l.area, l.label))))
     const added = uniq(primaries.flatMap((l) => (l.added ?? []).map(lower)))
     out.push({ key: 'limiters', title: 'Your limiters', text: `Your physical limiters are ${list(names)}${added.length ? `, so we've added ${few(added, MAX_ADDED)} to the plan` : ', so the plan trains them'}.` })
   } else if (trained.length > 0) {
@@ -89,7 +90,7 @@ export function whySections(plan: Plan, inputs?: PlanInputs | null, v182 = V182_
   if (second?.text?.trim()) {
     out.push({ key: 'secondary', title: 'Second focus', text: second.text.trim() })
   } else if (second) {
-    const name = lower(second.label || AREA_WORDS[second.area] || second.area)
+    const name = lower(areaName(second.area, second.label))
     out.push({ key: 'secondary', title: 'Second focus', text: `${name.charAt(0).toUpperCase()}${name.slice(1)} is close behind, so about one session in three works on it${second.added?.length ? `: ${few(second.added.map(lower), MAX_ADDED)}` : ''}.` })
   }
 

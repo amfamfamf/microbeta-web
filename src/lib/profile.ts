@@ -68,15 +68,15 @@ export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'op
  */
 export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board'
 export const TEST_AREAS: { area: TestArea; label: string }[] = [
-  { area: 'max', label: 'Finger strength' },
-  { area: 'general', label: 'Pulling strength' },
+  { area: 'max', label: 'Fingers' },
+  { area: 'general', label: 'Pulling' },
   { area: 'power', label: 'Power' },
-  { area: 'power_endurance', label: 'Endurance' },
+  { area: 'power_endurance', label: 'Power endurance' },
   { area: 'tension', label: 'Tension' },
   { area: 'board', label: 'Board climbing' },
 ]
-/** The area in a sentence ("Limiter: V3 finger strength"): the backend's own words for the two new areas ("core tension", "board strength"). */
-export const AREA_PHRASE: Record<TestArea, string> = { max: 'finger strength', general: 'pulling strength', power: 'power', power_endurance: 'power endurance', tension: 'core tension', board: 'board strength' }
+/** THE area names (one map for the bars, editor titles, limiter text and plan why; the backend's own labels never override it). */
+export const AREA_LABEL: Record<string, string> = Object.fromEntries(TEST_AREAS.map((a) => [a.area, a.label]))
 /** v1.60: the edge sizes of the max hang, and the campus rung sizes, in mm. 20 is the scale every score is converted to. */
 /** The areas every climber has tests for. Tension and Board climbing are optional: never "missing", never needed for "all rated", and their bar shows once rated. */
 export const CORE_AREAS = TEST_AREAS.filter((a) => a.area !== 'tension' && a.area !== 'board')

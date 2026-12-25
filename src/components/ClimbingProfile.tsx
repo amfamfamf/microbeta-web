@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { AREA_PHRASE, CORE_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { AREA_LABEL, CORE_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
 import { loadStrengthOptions, type ScoreBody, type StrengthScore } from '../lib/api'
 import { withOptions, type StrengthOptions } from '../lib/strengthOptions'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
@@ -25,7 +25,6 @@ import { startUnits, unitsKey } from '../lib/units'
 export const SAVE_DELAY_MS = 300
 
 /** What the plan adds for a weak area (BE gap exercises). Power and power endurance add nothing yet, so we promise nothing. */
-const BAR_LABEL: Record<TestArea, string> = { max: 'Fingers', general: 'Pulling', power: 'Power', power_endurance: 'Endurance', tension: 'Tension', board: 'Board climbing' }
 const LIMITER_PLAN: Partial<Record<TestArea, string>> = {
   general: 'weighted pull-ups and lock-offs',
   max: 'hangboard work',
@@ -346,8 +345,8 @@ export function ClimbingProfile({
   // Grades come from the backend (`/strength/score`, after each save); the plan is rebuilt only when the user leaves the page.
   const limiter = estimate?.limiter ?? null
   const allRated = !!estimate && CORE_AREAS.every((c) => estimate.areas.some((x) => x.area === c.area))
-  const secondLabel = AREA_PHRASE[estimate?.secondary_limiter?.area as TestArea] ?? ''
-  const limiterLabel = AREA_PHRASE[limiter?.area as TestArea] ?? ''
+  const secondLabel = AREA_LABEL[estimate?.secondary_limiter?.area ?? ''] ?? ''
+  const limiterLabel = AREA_LABEL[limiter?.area ?? ''] ?? ''
 
   const sect: 'about' | 'strength' | null = section === 'about' || section === 'strength' ? section : null
   if (section && !sect) return <Navigate to="/account" replace />
@@ -534,7 +533,7 @@ export function ClimbingProfile({
         <>
       <section className="card area-bars" aria-label="Estimated boulder grade and strength by area">
         <div className="profile-hero">{heroBody}</div>
-        <AreaBarList estimate={estimate} limiterArea={limiter?.area} enteredText={(area) => (!scoreWait && TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '') ? 'Entered' : '')} />
+        <AreaBarList estimate={estimate} limiterArea={limiter?.area} pending={scoreWait} enteredText={(area) => (!scoreWait && TESTS.some((t) => t.area === area && form.tests[t.field].trim() !== '') ? 'Entered' : '')} />
         <p className="muted small index-note">These strength benchmarks are based on 50K+ climbers.</p>
         <Link className="btn ghost area-edit-cta" to="/account/strength">
           {anyUntested ? 'Add strength data' : 'Edit strength data'}
@@ -590,11 +589,10 @@ function SaveMark({ status, show }: { status: Status; show: boolean }) {
 }
 
 /** The area bars: lowest grade first, all on one grade scale V1..VX with a tick at each grade. Not the ring: the bar is "how strong", the ring is "how far to the next grade". */
-function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEstimate | null; limiterArea: string | undefined; enteredText?: (area: TestArea) => string }) {
+function AreaBarList({ estimate, limiterArea, enteredText, pending }: { estimate: GradeEstimate | null; limiterArea: string | undefined; enteredText?: (area: TestArea) => string; pending?: boolean }) {
   const max = sharedMax(estimate?.areas, estimate?.scale_max_grade)
   const rows = areaOrder(TEST_AREAS.map((t) => t.area), estimate?.areas)
     .map((area) => ({ area, a: estimate?.areas.find((x) => x.area === area) }))
-    .filter((r) => (r.area !== 'tension' && r.area !== 'board') || r.a) // Tension (core) and Board climbing are optional: a bar shows once the area is rated
   return (
     <>
       <ul className="area-bar-list">
@@ -604,15 +602,16 @@ function AreaBarList({ estimate, limiterArea, enteredText }: { estimate: GradeEs
           return (
           <li key={area} className="area-bar-row">
             <span className="area-bar-top">
-              <span className="area-bar-label">{BAR_LABEL[area]}</span>
+              <span className="area-bar-label">{AREA_LABEL[area]}</span>
               {limiterArea === area && <span className="missing-tag">Your limiter</span>}
-              <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : (enteredText?.(area) ?? '')}</span>
+              <span className={'area-bar-grade' + (a ? ' rated' : '')}>{a ? gradeLabel(a.grade) : (enteredText?.(area) || (pending ? '' : 'V?'))}</span>
               {gap && <span className="sr-only">, {gap.words}</span>}
+              {!a && !pending && !enteredText?.(area) && <span className="sr-only">, not rated yet</span>}
             </span>
             <span className="area-bar-track" aria-hidden>
               <span className="area-bar-inner" style={{ gridTemplateColumns: `repeat(${max}, minmax(0, 1fr))` }}>
                 {Array.from({ length: max }, (_, i) => (
-                  <span key={i} className={'area-bar-seg' + (i < filled ? ' on' + (gap ? ' tone-' + gap.tone : '') : !a && i === 0 ? ' stub' : '')} />
+                  <span key={i} className={'area-bar-seg' + (i < filled ? ' on' + (gap ? ' tone-' + gap.tone : '') : '')} />
                 ))}
               </span>
             </span>

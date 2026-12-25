@@ -14,7 +14,7 @@ const DAYS: { kind: PlanSession['kind']; title: string; minutes: number; blocks:
   { kind: 'strength', title: 'Hangboard', minutes: 50, blocks: [block('hang', 'Max hangs', 5, '7 s', 180, '20 mm edge'), block('pull', 'Weighted pull-ups', 4, '3', 150)] },
   { kind: 'rest', title: 'Rest', minutes: 0, blocks: [] },
   { kind: 'climb', title: 'Power and board', minutes: 75, blocks: [block('board', 'Board circuits', 4, '3 moves', 120), block('camp', 'Campus ladders', 3, '1-3-5', 150)] },
-  { kind: 'strength', title: 'Pulling strength', minutes: 45, blocks: [block('lock', 'Lock-offs', 4, '5 s', 90), block('core', 'Hollow body', 3, '30 s', 60)] },
+  { kind: 'strength', title: 'Pulling', minutes: 45, blocks: [block('lock', 'Lock-offs', 4, '5 s', 90), block('core', 'Hollow body', 3, '30 s', 60)] },
   { kind: 'climb', title: 'Volume climbing', minutes: 80, blocks: [block('vol', 'Easy laps', 6, '1 problem', 45)] },
   { kind: 'rest', title: 'Rest', minutes: 0, blocks: [] },
 ]
@@ -66,7 +66,7 @@ export function demoPlan(now = new Date()): Plan {
     weeks,
     without_injuries: { sessions: weeks[4].sessions, weeks },
     block: { weeks: 9, cycle_weeks: 9, cycle_length: 9, cycle_number: 1, started_on: iso(start), ends_on: iso(addDays(start, 62)) },
-    why: { limiters: [{ area: 'max', label: 'Finger strength', added: ['Max hangs'] }, { area: 'power', label: 'Power', added: ['Limit moves'], secondary: true }], injuries: [], swaps: [] },
+    why: { limiters: [{ area: 'max', label: 'Fingers', added: ['Max hangs'] }, { area: 'power', label: 'Power', added: ['Limit moves'], secondary: true }], injuries: [], swaps: [] },
     disclaimer: 'This plan is general training information, not medical advice.',
   } as Plan
 }

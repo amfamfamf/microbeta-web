@@ -769,3 +769,9 @@ One set for ALL status (success, warning, error), in `src/styles/tokens.css`: da
 - Limiter wording: "board strength" (board) and "core tension" (tension) from `AREA_PHRASE`; the backend label wins when sent.
 - Words come from `GET /strength/options` (label and help of each test, loaded once, public) with the built-in definitions as the fallback; limits, area membership and units stay hard-coded.
 - Rank-up safety: `rankUps` compares the same area key only. A new key (`board`) or a missing one is never a rank-up or a drop, and an unrated area is left out, never zero. The score cache prefix is `sendsei.score2.` so a pre-v1.97 estimate (where `tension` meant the board) is never read.
+
+### Area names and unrated bars (2026-12-25, supersedes the notes above where they differ)
+
+- ONE name map, `AREA_LABEL` in `lib/profile.ts`: Fingers, Pulling, Power, Power endurance, Tension (core), Board climbing. Used by the profile bars, editor titles, limiter text ("Limiter: V3 fingers."), plan why, the landing list and the training-load labels. The backend's own labels (why.limiters, /strength/options) never override it.
+- The profile shows a bar for ALL six areas. An unrated area reads "V?" on the right (screen reader: "not rated yet"), has an empty track (all segments faint grey, no stub), and sorts after the rated areas in the standard order. No status colour and no "Your limiter" tag on it. The shared scale still comes from RATED areas only (Power counts as V13+). A test typed but not scored yet shows "Entered" until the score returns.
+- Unrated areas are left out of the estimate (never zero), so rank-ups never see them.
