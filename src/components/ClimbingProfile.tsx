@@ -5,11 +5,11 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { AREA_LABEL, CORE_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type TestArea, type TestDef, type Units } from '../lib/profile'
+import { AREA_LABEL, CORE_AREAS, OPTIONAL_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type PhaseInfo, type TestArea, type TestDef, type TestField, type Units } from '../lib/profile'
 import { loadStrengthOptions, type ScoreBody, type StrengthScore } from '../lib/api'
-import { withOptions, type StrengthOptions } from '../lib/strengthOptions'
+import { phaseInfo, withOptions, type StrengthOptions } from '../lib/strengthOptions'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
-import { goalFor, nextGradeCaption } from '../lib/strengthGoal'
+import { goalFor, nextGradeCaption, nextPhaseName, phaseCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
 import { CAMPUS_V2_ON, CAMPUS_FEET_ON, SCORE_BODY_ON, V182_ON } from '../lib/flags'
 import { gapTone, barFill, sharedMax, areaOrder } from '../lib/gradeBars'
@@ -475,9 +475,24 @@ export function ClimbingProfile({
         })()}
       </div>
       <ul className="strength-list area-body">
-        {tests.filter((t) => t.area === a.area).map((t) => (
+        {tests.filter((t) => t.area === a.area && !t.finerOf && t.phase?.leg !== 'right').map((t) => (
           <li key={t.field} className="strength-row">
-            <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
+            {t.phase ? (
+              <PhaseGroup
+                info={phaseInfo(t.phase.test, options)}
+                legs={tests.filter((x) => x.phase?.test === t.phase!.test)}
+                finer={tests.filter((x) => x.finerOf === t.phase!.test)}
+                form={form}
+                scored={score?.strength.find((x) => x.test === t.phase!.test || x.test === t.key)}
+                weightKg={row?.weight_kg ?? null}
+                imperial={imperial}
+                howOpen={openHow === t.phase.test}
+                onHow={() => setOpenHow(openHow === t.phase!.test ? null : t.phase!.test)}
+                onChange={setTest}
+              />
+            ) : (
+              <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : t.field === 'openHand' ? { openHandEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
+            )}
           </li>
         ))}
       </ul>
@@ -488,7 +503,7 @@ export function ClimbingProfile({
     return (
       <div className="stack profile-page flow-body" onBlur={onBlur} onFocusCapture={onFocusField}>
         {flow === 'about' && <section className="card profile-section about" aria-label="About you">{aboutFields}</section>}
-        {flow === 'strengths' && strengthSections.filter((x) => x.key !== 'tension' && x.key !== 'board')}
+        {flow === 'strengths' && strengthSections.filter((x) => !OPTIONAL_AREAS.includes(x.key as TestArea))}
         {flow === 'payoff' && (
           <>
             {heroCard}
@@ -624,7 +639,7 @@ function AreaBarList({ estimate, limiterArea, enteredText, pending }: { estimate
 }
 
 /** One test: its label with a "?" that opens the how-to, then the input (stepper for a weighted test, a list for the campus board). */
-function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange, onEdge, onRung, onFeet }: { t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void; onEdge: (n: number) => void; onRung: (n: number) => void; onFeet: (on: boolean) => void }) {
+function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange, onEdge, onRung, onFeet, hideHow }: { hideHow?: boolean; t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void; onEdge: (n: number) => void; onRung: (n: number) => void; onFeet: (on: boolean) => void }) {
   const id = useId()
   const weighted = t.kind === 'load'
   const value = form.tests[t.field]
@@ -638,9 +653,11 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
         <label className="field-label" htmlFor={id}>
           {t.label}
         </label>
-        <button type="button" className="how-btn" aria-expanded={howOpen} aria-controls={`${id}-how`} aria-label={`How to test: ${t.label}`} onClick={onHow}>
-          ?
-        </button>
+        {!hideHow && (
+          <button type="button" className="how-btn" aria-expanded={howOpen} aria-controls={`${id}-how`} aria-label={`How to test: ${t.label}`} onClick={onHow}>
+            ?
+          </button>
+        )}
       </div>
       {howOpen && (
         <p className="muted small" id={`${id}-how`}>
@@ -649,6 +666,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
         </p>
       )}
       {REPEATERS_EDGE_ON && t.field === 'repeaters' && <SizeChips label="Edge size" sizes={EDGES} value={form.repeatersEdge} onChange={onEdge} />}
+      {EDGE_ON && t.field === 'openHand' && <SizeChips label="Edge size" sizes={EDGES} value={form.openHandEdge} onChange={onEdge} />}
       {EDGE_ON && t.field === 'hang1rm' && <SizeChips label="Edge size" sizes={EDGES} value={form.fingerEdge} onChange={onEdge} />}
       {!CAMPUS_V2_ON && EDGE_ON && t.field === 'campus' && <SizeChips label="Rung size" sizes={RUNGS} value={form.campusRung} onChange={onRung} />}
       {!CAMPUS_V2_ON && CAMPUS_FEET_ON && t.field === 'campus' && <FeetChips value={form.campusFeet} onChange={onFeet} />}
@@ -673,6 +691,60 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
         </span>
       )}
       {caption && <p className="next-grade">{caption}</p>}
+    </div>
+  )
+}
+
+/**
+ * A phase test (Foot placement, Ankle & calf; contract v1.99): one picker per leg (the 5 phases or "Not tested"), the "?" help with
+ * the steps, the cue and the phase table, the optional finer numbers, and the caption of the scored row (the weaker leg counts).
+ */
+function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOpen, onHow, onChange }: { info: PhaseInfo; legs: TestDef[]; finer: TestDef[]; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (field: TestField, v: string) => void }) {
+  const id = useId()
+  const names = info.phases.map((p) => p.name)
+  const anyLeg = legs.some((l) => form.tests[l.field].trim() !== '')
+  const caption = anyLeg ? phaseCaption(scored, names) : null
+  const next = anyLeg ? nextPhaseName(scored, names) : null
+  const noop = () => {}
+  return (
+    <div className="field-stack phase-group">
+      <div className="test-label">
+        <span className="field-label">{info.label}</span>
+        <button type="button" className="how-btn" aria-expanded={howOpen} aria-controls={`${id}-how`} aria-label={`How to test: ${info.label}`} onClick={onHow}>
+          ?
+        </button>
+      </div>
+      {howOpen && (
+        <div className="muted small phase-help" id={`${id}-how`}>
+          <p>{info.help}</p>
+          {info.steps.length > 0 && (
+            <ol>
+              {info.steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          )}
+          {info.cue && <p>{info.cue}</p>}
+          <dl className="phase-table">
+            {info.phases.map((p) => (
+              <div key={p.value} className="phase-row">
+                <dt>{p.name}</dt>
+                <dd>{p.description}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      <div className="phase-legs">
+        {legs.map((l) => {
+          const opts = info.phases.map((p) => [String(p.value), p.name] as [string, string])
+          return <TestBox key={l.field} hideHow t={{ ...l, options: [['', 'Not tested'], ...opts] }} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(l.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
+        })}
+      </div>
+      {caption && <p className="next-grade">{caption}{next ? `. Next phase: ${next}` : ''}</p>}
+      {finer.map((f) => (
+        <TestBox key={f.field} t={f} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(f.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
+      ))}
     </div>
   )
 }

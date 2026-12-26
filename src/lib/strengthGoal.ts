@@ -46,8 +46,33 @@ export const campusTarget = (move: string, rungMm?: number | null, feet?: string
 
 const BOARD_TESTS = ['moon_board_v', 'kilter_board_v', 'board_other_v']
 
+/** v1.99: the two phase tests have no number to hit: their row carries the phase of each leg. */
+export const PHASE_ROWS = ['target_tap', 'calf_raise']
+export const isPhaseRow = (s: StrengthGrade | undefined): boolean => !!s && (PHASE_ROWS.includes(s.test) || s.phase !== undefined)
+
+/**
+ * The caption of a phase test: "Intermediate (left) / Advanced (right), scored: Intermediate", "Advanced (both legs)" when the two
+ * agree, "Advanced (left leg)" for one leg alone. `names` = the phase names by value (for a row that carries only numbers).
+ */
+export function phaseCaption(s: StrengthGrade | undefined, names: string[] = []): string | null {
+  if (!s || !isPhaseRow(s)) return null
+  const nm = (v: number | null | undefined, given: string | null | undefined) => given || (typeof v === 'number' ? names[v] : undefined) || null
+  const l = nm(s.left_phase, s.left_name)
+  const r = nm(s.right_phase, s.right_name)
+  const scored = nm(s.phase, s.phase_name) ?? (l && r ? (typeof s.left_phase === 'number' && typeof s.right_phase === 'number' && s.right_phase < s.left_phase ? r : l) : (l ?? r))
+  if (!l && !r) return scored ? `Scored: ${scored}` : null
+  if (l && r) return l === r ? `${l} (both legs)` : `${l} (left) / ${r} (right), scored: ${scored}`
+  return `${l ?? r} (${l ? 'left' : 'right'} leg only)`
+}
+/** The next phase to reach for a phase row: its name, or null at Pro (or with no phase). */
+export function nextPhaseName(s: StrengthGrade | undefined, names: string[]): string | null {
+  const p = s?.phase
+  return typeof p === 'number' && p < names.length - 1 ? names[p + 1] ?? null : null
+}
+
 export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): Goal | null {
   if (!s || s.next_grade === undefined) return null
+  if (isPhaseRow(s)) return null // shown as the phase caption
   // v1.60: the backend names the next thing to try (less assistance, or the next smaller edge), on the user's own edge.
   if (s.next_test) {
     const unit = units === 'imperial' ? 'lb' : 'kg'
@@ -100,7 +125,7 @@ export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | 
  * (the area ring already shows progress). Null when there is nothing to say (no scored row, no weight for a weighted test).
  */
 export function nextGradeCaption(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): string | null {
-  if (!s || s.next_grade === undefined) return null
+  if (!s || s.next_grade === undefined || isPhaseRow(s)) return null
   if (s.next_grade === null) return 'Max grade'
   const unit = units === 'imperial' ? 'lb' : 'kg'
   const mm = (n: number | null | undefined) => (n ? ` on ${n} mm` : '')

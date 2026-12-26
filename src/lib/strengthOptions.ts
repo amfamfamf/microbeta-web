@@ -1,4 +1,4 @@
-import type { TestDef } from './profile.ts'
+import { PHASE_TESTS, type PhaseInfo, type PhaseTestKey, type TestDef } from './profile.ts'
 
 /**
  * `GET /strength/options` (public, static; contract v1.97): the tests with their label, unit, help and limits, and the areas in display
@@ -13,6 +13,8 @@ export interface OptionTest {
 }
 export interface StrengthOptions {
   tests: Map<string, OptionTest>
+  /** v1.99: the two phase tests (`kind: "phase"`) with their phases, steps and cue. */
+  phaseTests: Map<string, PhaseInfo>
   /** Area keys in the backend's display order (`areas[].order`). */
   areaOrder: string[]
 }
@@ -29,12 +31,29 @@ export function parseStrengthOptions(body: unknown): StrengthOptions | null {
     tests.set(text(t.test), { test: text(t.test), label: text(t.label), help: text(t.help), area: text(t.area) })
   }
   if (tests.size === 0) return null
+  const phaseTests = new Map<string, PhaseInfo>()
+  for (const t of body.tests) {
+    if (!isObj(t) || t.kind !== 'phase' || !Array.isArray(t.phases)) continue
+    const key = text(t.test)
+    if (key !== 'target_tap' && key !== 'calf_raise') continue
+    const phases = t.phases.filter(isObj).map((p) => ({ value: Number(p.value), name: text(p.name), description: text(p.description) })).filter((p) => Number.isInteger(p.value) && p.name)
+    if (phases.length === 0) continue
+    const base = PHASE_TESTS[key]
+    phaseTests.set(key, {
+      ...base,
+      label: text(t.label) || base.label,
+      help: text(t.help) || base.help,
+      steps: Array.isArray(t.steps) ? t.steps.map(text).filter(Boolean) : base.steps,
+      cue: text(t.cue) || base.cue,
+      phases,
+    })
+  }
   const areas = Array.isArray(body.areas) ? body.areas.filter(isObj).filter((a) => text(a.area)) : []
   const areaOrder = areas
     .map((a, i) => ({ area: text(a.area), order: typeof a.order === 'number' ? a.order : i + 1 }))
     .sort((a, b) => a.order - b.order)
     .map((a) => a.area)
-  return { tests, areaOrder }
+  return { tests, phaseTests, areaOrder }
 }
 
 /** The built-in tests with the backend's label and help where it sent them. Keys, areas, kinds and limits stay the web's. */
@@ -45,3 +64,6 @@ export function withOptions(tests: TestDef[], o: StrengthOptions | null): TestDe
     return b ? { ...t, label: b.label || t.label, how: b.help || t.how } : t
   })
 }
+
+/** The words of one phase test: the backend's when the options came, else the built-in copy. */
+export const phaseInfo = (key: PhaseTestKey, o: StrengthOptions | null): PhaseInfo => o?.phaseTests.get(key) ?? PHASE_TESTS[key]

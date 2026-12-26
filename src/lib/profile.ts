@@ -36,6 +36,17 @@ export interface StrengthTests {
   lockoff_90_s?: number | null
   /** v1.97: hanging leg raise, strict reps 0-60 (Tension = core). */
   hanging_leg_raise_reps?: number | null
+  /** v1.99: the edge of the open-hand hang, 20 | 25 | 30 | 35 mm (null/missing = 20). */
+  finger_open_hand_edge_mm?: number | null
+  /** v1.99: phase tests, one phase per leg, whole 0..4 (Elderly, Beginner, Intermediate, Advanced, Pro). Foot placement and Ankle & calf. */
+  target_tap_left?: number | null
+  target_tap_right?: number | null
+  calf_raise_left?: number | null
+  calf_raise_right?: number | null
+  /** v1.99: the optional finer numbers (placing a Pro leg inside V10..V13+). */
+  target_tap_hits_pro?: number | null
+  calf_raise_reps_1leg?: number | null
+  calf_raise_added_kg?: number | null
   /** v1.53: campus board max reach, ladder level 0–8. */
   campus_level?: number | null
   /** v1.60: the edge the max hang was tested on, 20 | 25 | 30 | 35 mm (null/missing = 20). */
@@ -60,13 +71,13 @@ export interface StrengthTests {
   tested_at?: string | null
 }
 
-export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'openHand' | 'legRaise' | 'lsit' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard'
+export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'openHand' | 'legRaise' | 'lsit' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard' | 'tapLeft' | 'tapRight' | 'tapHits' | 'calfLeft' | 'calfRight' | 'calfReps' | 'calfAdded'
 /**
  * The six areas of the grade estimate (contract v1.97), in display order (`GET /strength/options` `areas[].order`): Fingers (`max`),
  * Pulling (`general`), Power, Endurance (`power_endurance`), Tension (`tension` = CORE since v1.97: leg raise, L-sit) and Board
  * climbing (`board`: MoonBoard, Kilter, Tension Board; before v1.97 these were `tension`). Aerobic and rope tests are not asked.
  */
-export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board'
+export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board' | 'foot' | 'ankle'
 export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'max', label: 'Fingers' },
   { area: 'general', label: 'Pulling' },
@@ -74,12 +85,16 @@ export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'power_endurance', label: 'Power endurance' },
   { area: 'tension', label: 'Tension' },
   { area: 'board', label: 'Board climbing' },
+  { area: 'foot', label: 'Foot placement' },
+  { area: 'ankle', label: 'Ankle & calf' },
 ]
 /** THE area names (one map for the bars, editor titles, limiter text and plan why; the backend's own labels never override it). */
 export const AREA_LABEL: Record<string, string> = Object.fromEntries(TEST_AREAS.map((a) => [a.area, a.label]))
 /** v1.60: the edge sizes of the max hang, and the campus rung sizes, in mm. 20 is the scale every score is converted to. */
 /** The areas every climber has tests for. Tension and Board climbing are optional: never "missing", never needed for "all rated", and their bar shows once rated. */
-export const CORE_AREAS = TEST_AREAS.filter((a) => a.area !== 'tension' && a.area !== 'board')
+/** The areas every climber is asked about at first; the other four are optional (never "missing"). */
+export const OPTIONAL_AREAS: TestArea[] = ['tension', 'board', 'foot', 'ankle']
+export const CORE_AREAS = TEST_AREAS.filter((a) => !OPTIONAL_AREAS.includes(a.area))
 export const EDGES = [35, 30, 25, 20]
 export const RUNGS = [20, 30]
 /** The lowest added weight a test may hold: its own floor, and never below minus body weight (a DB check on writes). */
@@ -126,7 +141,59 @@ export interface TestDef {
   unit?: 'reps' | 's'
   /** One decimal allowed (the L-sit seconds). */
   decimal?: boolean
+  /** v1.99: one leg of a phase test (the picker shows the 5 phases). */
+  phase?: { test: PhaseTestKey; leg: 'left' | 'right' }
+  /** v1.99: an optional finer number of a phase test (placing a Pro leg inside V10..V13+). */
+  finerOf?: PhaseTestKey
 }
+export type PhaseTestKey = 'target_tap' | 'calf_raise'
+export interface PhaseInfo {
+  test: PhaseTestKey
+  area: TestArea
+  label: string
+  help: string
+  steps: string[]
+  cue: string
+  phases: { value: number; name: string; description: string }[]
+}
+/**
+ * v1.99 phase tests, built in as the fallback (a copy of `GET /strength/options` `tests[]` of the two `kind: "phase"` tests); the page
+ * shows the backend's own words when the fetch works (`phaseInfo` in strengthOptions.ts). Keys, limits and area stay the web's.
+ */
+export const PHASE_TESTS: Record<PhaseTestKey, PhaseInfo> = {
+  target_tap: {
+    test: 'target_tap',
+    area: 'foot',
+    label: 'Target tapping and reaching',
+    help: 'Tap targets on the floor with your free foot while you stand on the other leg. Pick the highest phase where you finish every round with clean form and no pain, for each leg. Do the left and the right leg separately.',
+    steps: ['Place targets on the floor using the distances for your phase.', 'Stand or sit as your phase says.', 'Stay tall on your standing leg.', 'Reach your free foot out and tap the first target with your toe.', 'Keep your eyes on the target until your toe lands.', 'Return to the start, then tap the next target.'],
+    cue: 'This trains aim and reach together: your foot goes to a chosen spot while the standing ankle stays steady.',
+    phases: [
+      { value: 0, name: 'Elderly', description: 'Sit in a sturdy chair. 4 large targets (9-inch paper plates) in front, within easy reach (6-10 in), none to the side or behind, flat floor. 5 taps per foot.' },
+      { value: 1, name: 'Beginner', description: 'Stand beside a counter with one hand on it. 4 saucer-size (6 in) targets in front (10-14 in) and to the side (8-10 in). 2 rounds per leg.' },
+      { value: 2, name: 'Intermediate', description: 'Stand on one leg, no hand support. 6 coin-size (about 1 in) targets: front 12-18 in, side 10-14 in, behind 8-12 in. 2 rounds per leg.' },
+      { value: 3, name: 'Advanced', description: 'Stand on a folded towel. 6 targets farther apart (front 18-24 in, side 14-20 in, behind 12-16 in); a friend calls the order. 3 rounds per leg.' },
+      { value: 4, name: 'Pro', description: 'Stand on a foam pad. Small coin targets (under 1 in), 6 of them: front 24-30 in, side 20-24 in, behind 16-20 in, height 0-6 in (books or a step); a friend calls a random order at one tap per second; hold the last tap 2 s. 3 rounds per leg.' },
+    ],
+  },
+  calf_raise: {
+    test: 'calf_raise',
+    area: 'ankle',
+    label: 'Calf raises',
+    help: 'Rise onto your toes. Pick the highest phase where you finish every set with clean form and no pain, for each leg. Do the left and the right leg separately where the phase is one-leg.',
+    steps: ['Stand with your heels at the edge of a step, or on flat ground in early phases.', 'Rise onto your toes.', 'Pause at the top for 1 second.', 'Lower slowly.'],
+    cue: 'The calf muscle lifts your heel. It drives you onto small footholds.',
+    phases: [
+      { value: 0, name: 'Elderly', description: 'Flat ground, hold a counter with both hands. Rise on both feet, lower over 2 s. 2 sets of 8.' },
+      { value: 1, name: 'Beginner', description: 'Flat ground, touch the counter lightly. Both feet, lower over 3 s. 3 sets of 10.' },
+      { value: 2, name: 'Intermediate', description: 'Both feet on the edge of a step, lower over 3 s. 3 sets of 8-12.' },
+      { value: 3, name: 'Advanced', description: 'One leg on a step, touch a wall for balance only. 3 sets of 8-12 per leg.' },
+      { value: 4, name: 'Pro', description: 'One leg holding a dumbbell, pause 1 s at the top, lower over 3 s. 4 sets of 6-8 per leg.' },
+    ],
+  },
+}
+const phaseOptions = (t: PhaseTestKey): [string, string][] => [['', 'Not tested'], ...PHASE_TESTS[t].phases.map((p) => [String(p.value), p.name] as [string, string])]
+
 /**
  * The tests the form shows and writes (v1.53, 2026-12-17): six bouldering tests in four areas. A weighted test's value
  * is added kg (negative = assisted), scored against body weight: (weight + added) ÷ weight. The v1.31 keys the form no
@@ -172,8 +239,8 @@ export const ALL_TESTS: TestDef[] = [
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: 'Max hang',
-    how: '7 s hang. Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
+    label: 'Half-crimp max hang',
+    how: '7 s hang in a half crimp. Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
   },
   {
     field: 'openHand',
@@ -182,8 +249,8 @@ export const ALL_TESTS: TestDef[] = [
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: 'Open-hand 20 mm max hang',
-    how: 'Hang a 20 mm edge for 10 s with an open hand (fingers straight, not crimped) and the most weight you can. Enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
+    label: 'Open-hand max hang',
+    how: 'Hang for 10 s with an open hand (no thumb wrap, fingers not curled over) and the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
   },
   {
     field: 'campus',
@@ -292,6 +359,88 @@ export const ALL_TESTS: TestDef[] = [
     label: 'Tension Board',
     how: 'Tension Board, or any other board with benchmark problems (Decoy, a home board). Enter the V grade of the hardest one you can finish.',
   },
+  {
+    field: 'tapLeft',
+    key: 'target_tap_left',
+    area: 'foot',
+    kind: 'count',
+    lo: 0,
+    hi: 4,
+    label: 'Left leg',
+    how: PHASE_TESTS.target_tap.help,
+    options: phaseOptions('target_tap'),
+    phase: { test: 'target_tap', leg: 'left' },
+  },
+  {
+    field: 'tapRight',
+    key: 'target_tap_right',
+    area: 'foot',
+    kind: 'count',
+    lo: 0,
+    hi: 4,
+    label: 'Right leg',
+    how: PHASE_TESTS.target_tap.help,
+    options: phaseOptions('target_tap'),
+    phase: { test: 'target_tap', leg: 'right' },
+  },
+  {
+    field: 'tapHits',
+    key: 'target_tap_hits_pro',
+    area: 'foot',
+    kind: 'count',
+    lo: 0,
+    hi: 10,
+    label: 'Taps hit out of 10 at the Pro layout',
+    how: 'Optional. Only used when you reached Pro on your weaker leg: how many of 10 taps landed on the target. 0-3 = V10, 4-6 = V11, 7-9 = V12, 10 = V13+.',
+    finerOf: 'target_tap',
+  },
+  {
+    field: 'calfLeft',
+    key: 'calf_raise_left',
+    area: 'ankle',
+    kind: 'count',
+    lo: 0,
+    hi: 4,
+    label: 'Left leg',
+    how: PHASE_TESTS.calf_raise.help,
+    options: phaseOptions('calf_raise'),
+    phase: { test: 'calf_raise', leg: 'left' },
+  },
+  {
+    field: 'calfRight',
+    key: 'calf_raise_right',
+    area: 'ankle',
+    kind: 'count',
+    lo: 0,
+    hi: 4,
+    label: 'Right leg',
+    how: PHASE_TESTS.calf_raise.help,
+    options: phaseOptions('calf_raise'),
+    phase: { test: 'calf_raise', leg: 'right' },
+  },
+  {
+    field: 'calfReps',
+    key: 'calf_raise_reps_1leg',
+    area: 'ankle',
+    kind: 'count',
+    lo: 0,
+    hi: 60,
+    unit: 'reps',
+    label: 'One-leg calf raise reps',
+    how: 'Optional. Only used when you reached Pro on your weaker leg: clean one-leg reps with a 1 s pause at the top.',
+    finerOf: 'calf_raise',
+  },
+  {
+    field: 'calfAdded',
+    key: 'calf_raise_added_kg',
+    area: 'ankle',
+    kind: 'load',
+    lo: 0,
+    hi: 100,
+    label: 'Added load on the one-leg calf raise',
+    how: 'Optional, with the reps above. Reps x (body weight + added) / body weight places you: under 10 = V10, 10 = V11, 14 = V12, 18 or more = V13+.',
+    finerOf: 'calf_raise',
+  },
 ]
 export const TESTS: TestDef[] = ALL_TESTS.filter((t) => (t.field === 'campus' ? !CAMPUS_V2_ON : t.field === 'campus20' || t.field === 'campus30' ? CAMPUS_V2_ON : true))
 /** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
@@ -345,6 +494,8 @@ export interface ProfileForm {
   tests: Record<TestField, string>
   /** v1.60: the edge of the max hang (20, 25, 30, 35 mm) and the campus rung (20, 30 mm). 20 = the default. */
   fingerEdge: number
+  /** v1.99: the edge of the open-hand hang (20 default). */
+  openHandEdge: number
   /** Repeaters edge (20 default). UI only until the backend takes it (`REPEATERS_EDGE_ON`). */
   repeatersEdge: number
   campusRung: number
@@ -437,7 +588,7 @@ export function clampMaxDays(days: string, trainDays: number[]): string {
 }
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, repeatersEdge: 20, campusRung: 20, campusFeet: false }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, openHandEdge: 20, repeatersEdge: 20, campusRung: 20, campusFeet: false }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -460,6 +611,7 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
     tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
     fingerEdge: EDGES.includes(s.finger_edge_mm ?? 20) ? (s.finger_edge_mm ?? 20) : 20,
+    openHandEdge: EDGES.includes(s.finger_open_hand_edge_mm ?? 20) ? (s.finger_open_hand_edge_mm ?? 20) : 20,
     repeatersEdge: EDGES.includes(s.repeaters_edge_mm ?? 20) ? (s.repeaters_edge_mm ?? 20) : 20,
     campusRung: RUNGS.includes(s.campus_rung_mm ?? 20) ? (s.campus_rung_mm ?? 20) : 20,
     campusFeet: s.campus_feet === 1,
@@ -533,6 +685,7 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   // v1.60: the edge and rung are sent only when they differ from the default (null = 20) and their test has a value.
   if (tests.finger_1rm_added_kg != null && f.fingerEdge !== 20) tests.finger_edge_mm = f.fingerEdge
   if (tests.campus_level != null && f.campusRung !== 20) tests.campus_rung_mm = f.campusRung
+  if (tests.finger_open_hand_added_kg != null && f.openHandEdge !== 20) tests.finger_open_hand_edge_mm = f.openHandEdge
   if (tests.repeaters_reps != null && f.repeatersEdge !== 20) tests.repeaters_edge_mm = f.repeatersEdge
   if (CAMPUS_FEET_ON && tests.campus_level != null && f.campusFeet) tests.campus_feet = 1
   // v1.84: with the two new campus fields, clear the old single campus values once (BE keeps mapping a stored old key until the new one is set).
@@ -541,7 +694,7 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
     if (prev.campus_rung_mm != null) tests.campus_rung_mm = null
     if (prev.campus_feet != null) tests.campus_feet = null
   }
-  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20) || (tests.campus_feet ?? 0) !== (prev?.campus_feet ?? 0)
+  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20) || (tests.finger_open_hand_edge_mm ?? 20) !== (prev?.finger_open_hand_edge_mm ?? 20) || (tests.campus_feet ?? 0) !== (prev?.campus_feet ?? 0)
   const hasAny = Object.keys(tests).length > 0
   if (hasAny) tests.tested_at = changed || !prev?.tested_at ? today : prev.tested_at
 
@@ -707,7 +860,7 @@ export function isSettled(f: ProfileForm): boolean {
  */
 export function planInputsKey(row: ProfileRow): string {
   const t = row.strength_tests ?? {}
-  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20, t.repeaters_edge_mm ?? 20, t.campus_feet ?? 0])
+  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20, t.repeaters_edge_mm ?? 20, t.finger_open_hand_edge_mm ?? 20, t.campus_feet ?? 0])
 }
 
 /**
@@ -752,7 +905,7 @@ export function emptySections(f: ProfileForm, trainDaysOn: boolean): ('about' | 
   const daysEmpty = trainDaysOn ? f.trainDays.length === 0 : f.days.trim() === ''
   if (!f.grade || daysEmpty || !f.height.trim() || !f.weight.trim() || !f.sex) out.push('about')
   for (const { area } of TEST_AREAS) {
-    if (area === 'tension' || area === 'board') continue // optional areas: never "missing"
+    if (OPTIONAL_AREAS.includes(area)) continue // optional areas: never "missing"
     // v1.97: the open-hand hang and the lock-off hold are optional extras next to the original tests: they never make a section "missing".
     const ts = TESTS.filter((t) => t.area === area && t.field !== 'openHand' && t.field !== 'lockoff')
     // v1.84: the two campus fields are alternatives (a gym may have only one rung size): the power area is missing only when both are empty.

@@ -72,6 +72,14 @@ export interface StrengthGrade {
   next_test?: { added_kg: number; edge_mm?: number } | null
   /** v1.73: the least `value` that earns the CURRENT grade (same unit as `value`; 0 below V3). Absent at the top band. Campus: the band number. */
   grade_floor?: number
+  /** v1.99, the two phase tests (target_tap, calf_raise): the weaker leg's phase (0..4) and its name, and each leg's. Missing legs are null. */
+  phase?: number | null
+  phase_name?: string | null
+  left_phase?: number | null
+  right_phase?: number | null
+  left_name?: string | null
+  right_name?: string | null
+  weaker_leg?: 'left' | 'right' | 'both' | null
 }
 /** v1.53 `plan.grade_estimate`: the boulder grade the rated areas point to. null/missing = no area could be rated. */
 export interface GradeEstimate {
@@ -80,14 +88,14 @@ export interface GradeEstimate {
   score: number
   areas_rated: number
   areas_total: number
-  areas: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board'; weight: number; grade: string; score: number; tests: string[]; /** When the backend sends it: 0-100, the share of climbers the user is stronger than in this area. */ percentile?: number | null; /** v1.78: progress to the NEXT grade of this area, 0-1 (0 at the floor of the current grade, 1 at the next; 1 at the top). */ progress?: number | null; /** The top grade of this area's ladder ("V13+"); the profile bars use the smallest as the end of the shared scale. */ max_grade?: string | null }[]
+  areas: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board' | 'foot' | 'ankle'; weight: number; grade: string; score: number; tests: string[]; /** When the backend sends it: 0-100, the share of climbers the user is stronger than in this area. */ percentile?: number | null; /** v1.78: progress to the NEXT grade of this area, 0-1 (0 at the floor of the current grade, 1 at the next; 1 at the top). */ progress?: number | null; /** The top grade of this area's ladder ("V13+"); the profile bars use the smallest as the end of the shared scale. */ max_grade?: string | null }[]
   /** v1.55: the lowest-scoring rated area; null unless 2+ areas are rated; missing on stored plans. */
   /** v1.81: the max grade and band count of the SHORTEST rated area: the end (X) of the shared scale V1..VX. */
   scale_max_grade?: string | null
   scale_bands?: number | null
   /** v1.82: the second-weakest rated area when close to the weakest; null otherwise. Same shape as `limiter`. */
-  secondary_limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board'; grade: string; score: number; tests: string[] } | null
-  limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board'; grade: string; score: number; tests: string[] } | null
+  secondary_limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board' | 'foot' | 'ankle'; grade: string; score: number; tests: string[] } | null
+  limiter?: { area: 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board' | 'foot' | 'ankle'; grade: string; score: number; tests: string[] } | null
 }
 /**
  * The weakest rated area of `plan.grade_estimate` (lowest area score; the first on a tie): the "limiter". null when fewer
