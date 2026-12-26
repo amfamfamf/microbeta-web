@@ -65,6 +65,30 @@ export function areaOrder<K extends string>(keys: readonly K[], rated: readonly 
   return sortByGrade([...keys], (k) => rated?.find((x) => x.area === k)?.grade)
 }
 
+/**
+ * The section order of Edit strength data, FROZEN for the visit (the page must not re-sort under the user's fingers). Pass the order so far
+ * (null at mount): once set it never changes. With nothing set: the user has touched a field -> the standard order (the first score came
+ * too late to apply); else the first estimate with areas -> `areaOrder` (a cached one at mount, or the first fresh score); else null (wait).
+ */
+export function nextFrozenOrder<K extends string>(frozen: readonly K[] | null, keys: readonly K[], rated: readonly { area: string; grade: string }[] | undefined | null, touched: boolean): K[] | null {
+  if (frozen) return [...frozen]
+  if (touched) return [...keys]
+  if (rated && rated.length > 0) return areaOrder(keys, rated)
+  return null
+}
+
+export interface OrderState<K extends string> { visit: string | undefined; order: K[] | null; touched: boolean }
+/**
+ * One step of the frozen order for a render: the state to keep (same object when nothing changes). A new `visit` (the route's section
+ * changed, the page mounted again) starts over from the current estimate; within a visit the order, once set, never changes.
+ */
+export function stepOrder<K extends string>(state: OrderState<K> | null, visit: string | undefined, keys: readonly K[], rated: readonly { area: string; grade: string }[] | undefined | null): OrderState<K> {
+  if (!state || state.visit !== visit) return { visit, order: nextFrozenOrder(null, keys, rated, false), touched: false }
+  if (state.order) return state
+  const first = nextFrozenOrder(null, keys, rated, state.touched)
+  return first ? { ...state, order: first } : state
+}
+
 export type Tone = 'success' | 'warning' | 'danger'
 /** A grade as a whole number for comparing ("below V3" counts as 2, "V10+" as 10); null when unreadable. */
 const whole = (g: string | null | undefined): number | null => {

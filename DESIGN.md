@@ -799,3 +799,7 @@ One set for ALL status (success, warning, error), in `src/styles/tokens.css`: da
 - From options when they load: test labels and help, phase and level names and descriptions, steps, cue. Hard-coded: keys, areas, limits, units, input kinds, the fallback text.
 - Rank-up safety: the `ankle` key vanishing is not a drop; `foot` can gain a second test and change grade only because the user entered data; unrated is never zero.
 - 2026-12-26: the area 'Foot placement' is renamed 'Foot control' (key `foot` unchanged); the older notes above say Foot placement.
+
+### Edit strength data: frozen section order (2026-12-26)
+
+- The section order is computed ONCE per visit (`stepOrder` in `lib/gradeBars.ts`): from the cached estimate at mount, or from the first score if nothing was cached and no field has been focused yet; if the user focused a field first, the standard area order stays. It does not change while typing, saving or on a live score refresh (the rings and "To next grade" still update). A new visit (the page mounts again, or the route section changes) takes the fresh order. The profile page's bars still sort live.

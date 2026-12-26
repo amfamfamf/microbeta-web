@@ -12,7 +12,7 @@ import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from
 import { goalFor, levelCaption, nextGradeCaption, nextPhaseName, phaseCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
 import { CAMPUS_V2_ON, CAMPUS_FEET_ON, SCORE_BODY_ON, V182_ON } from '../lib/flags'
-import { gapTone, barFill, sharedMax, areaOrder } from '../lib/gradeBars'
+import { gapTone, barFill, sharedMax, areaOrder, stepOrder, type OrderState } from '../lib/gradeBars'
 import { gradesWithOverall, areaPercentiles, rankStore, rankUps } from '../lib/rankUp'
 import { AreaRing } from './AreaRing'
 import { EDGE_ON, EQUIPMENT_ON, REPEATERS_EDGE_ON, TRAIN_DAYS_ON } from '../lib/flags'
@@ -78,6 +78,14 @@ export function ClimbingProfile({
   const [score, setScore] = useState<StrengthScore | null>(() => readScoreCache(uid))
   const [scoreWait, setScoreWait] = useState(() => readScoreCache(uid) === null)
   const [openHow, setOpenHow] = useState<string | null>(null)
+  // Edit strength data: the section order is computed ONCE per visit (the cached estimate at mount, else the first score if no field was
+  // touched yet) and kept while the user types, saves and the live score refreshes; the rings still update. A new visit (the route's
+  // section changes, or the page mounts again) takes the fresh order. Derived state, set while rendering and guarded (no effect).
+  const AREA_KEYS = TEST_AREAS.map((t) => t.area)
+  const [orderState, setOrderState] = useState<OrderState<TestArea>>(() => stepOrder(null, section, AREA_KEYS, score?.grade_estimate?.areas))
+  const os = stepOrder(orderState, section, AREA_KEYS, score?.grade_estimate?.areas)
+  if (os !== orderState) setOrderState(os)
+  const frozen = os.order
   // GET /strength/options (public, once per load): the backend's test labels and help text over the built-in ones. null = built-in only.
   const [options, setOptions] = useState<StrengthOptions | null>(null)
   useEffect(() => {
@@ -333,6 +341,7 @@ export function ClimbingProfile({
   const onFocusField = (e: FocusEvent<HTMLElement>) => {
     const t = e.target
     if ((t instanceof HTMLInputElement && t.type !== 'range') || t instanceof HTMLSelectElement) {
+      setOrderState((o) => (o.touched ? o : { ...o, touched: true }))
       window.setTimeout(() => t.scrollIntoView({ block: 'nearest', behavior: 'auto' }), 300)
     }
   }
@@ -460,7 +469,7 @@ export function ClimbingProfile({
 
   /** Every strength input, grouped by area: the onboarding step and the Strength data page. */
   // Same order as the profile bars (areaOrder): lowest grade first, unrated last. Follows the live grade, so it re-sorts after a save.
-  const strengthSections = areaOrder(TEST_AREAS.map((t) => t.area), estimate?.areas).map((k) => TEST_AREAS.find((t) => t.area === k)!).map((a) => (
+  const strengthSections = (frozen ?? TEST_AREAS.map((t) => t.area)).map((k) => TEST_AREAS.find((t) => t.area === k)!).map((a) => (
     <section key={a.area} className="card profile-section" aria-label={a.label}>
       <div className="strength-head">
         <h2 className="flow-area">{a.label}</h2>

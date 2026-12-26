@@ -96,3 +96,34 @@ test('unrated areas (v1.97): all six stay in the list, last, in the standard ord
   assert.equal(sharedMax(rated, null), 13) // unrated areas never shorten the scale
   assert.deepEqual(keys.map((k) => AREA_LABEL[k]), ['Fingers', 'Pulling', 'Power', 'Power endurance', 'Tension', 'Board climbing', 'Foot control'])
 })
+
+test('frozen section order (Edit strength data): fixed for the visit, new order on a new visit', async () => {
+  const { stepOrder } = await import('./gradeBars.ts')
+  const keys = ['max', 'general', 'power'] as const
+  const at = (a: string, b: string, c: string) => [{ area: 'max', grade: a }, { area: 'general', grade: b }, { area: 'power', grade: c }]
+  // Mount with a cached estimate: sorted lowest first, then frozen while the scores change.
+  let st = stepOrder(null, 'strength', keys, at('V5', 'V3', 'V4'))
+  assert.deepEqual(st.order, ['general', 'power', 'max'])
+  const same = stepOrder(st, 'strength', keys, at('V2', 'V9', 'V6')) // a live score refresh / a save changes the grades
+  assert.equal(same, st)
+  assert.deepEqual(same.order, ['general', 'power', 'max'])
+  // A new visit (page mounted again / the section changed) takes the fresh order.
+  st = stepOrder(st, 'about', keys, at('V2', 'V9', 'V6'))
+  st = stepOrder(st, 'strength', keys, at('V2', 'V9', 'V6'))
+  assert.deepEqual(st.order, ['max', 'power', 'general'])
+})
+
+test('frozen section order: no cached estimate -> the first score applies once if nothing was touched, else the standard order stays', async () => {
+  const { stepOrder } = await import('./gradeBars.ts')
+  const keys = ['max', 'general', 'power'] as const
+  const first = [{ area: 'max', grade: 'V6' }, { area: 'general', grade: 'V3' }]
+  let st = stepOrder(null, 'strength', keys, null)
+  assert.equal(st.order, null) // waiting: the page shows the standard order meanwhile
+  const untouched = stepOrder(st, 'strength', keys, first)
+  assert.deepEqual(untouched.order, ['general', 'max', 'power'])
+  assert.equal(stepOrder(untouched, 'strength', keys, [{ area: 'max', grade: 'V1' }]), untouched) // never again
+  // The user focused a field before the first score: the initial (standard) order is kept.
+  st = { ...st, touched: true }
+  const kept = stepOrder(st, 'strength', keys, first)
+  assert.deepEqual(kept.order, ['max', 'general', 'power'])
+})
