@@ -439,7 +439,15 @@ export const BOARD_SHORT: Partial<Record<TestField, string>> = { moonBoard: 'Moo
 /** The value of the Pro phase (the top of the 0..4 pickers). */
 export const PRO_PHASE = 4
 /** v1.99: the finer numbers of a phase test count only when a leg is on Pro (they place a Pro leg inside V10..V13+); otherwise they are hidden and not sent (the typed text stays in the form). */
-export const finerShown = (f: Pick<ProfileForm, 'tests'>, test: PhaseTestKey): boolean => ALL_TESTS.some((t) => t.phase?.test === test && f.tests[t.field].trim() === String(PRO_PHASE))
+export const finerShown = (f: Pick<ProfileForm, 'tests'>, test: PhaseTestKey): boolean => {
+  const legs = ALL_TESTS.filter((t) => t.phase?.test === test).map((t) => f.tests[t.field].trim()).filter((v) => v !== '')
+  return legs.length > 0 && legs.every((v) => v === String(PRO_PHASE))
+}
+/** One leg on Pro and the other below it: the finer numbers are hidden (the backend scores them only when the weaker entered leg is Pro). */
+export const finerMixed = (f: Pick<ProfileForm, 'tests'>, test: PhaseTestKey): boolean => {
+  const legs = ALL_TESTS.filter((t) => t.phase?.test === test).map((t) => f.tests[t.field].trim()).filter((v) => v !== '')
+  return legs.includes(String(PRO_PHASE)) && !legs.every((v) => v === String(PRO_PHASE))
+}
 export const TESTS: TestDef[] = ALL_TESTS.filter((t) => (t.field === 'campus' ? !CAMPUS_V2_ON : t.field === 'campus20' || t.field === 'campus30' ? CAMPUS_V2_ON : true))
 /** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
 export const LEGACY_TEST_KEYS = ['bar_hang_s', 'finger_hang_s'] as const

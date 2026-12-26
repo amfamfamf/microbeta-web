@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ALL_TESTS, PHASE_TESTS, emptyForm, finerShown, emptySections, formFromRow, toRow, scoreBodyOf, type ProfileRow } from './profile.ts'
+import { ALL_TESTS, PHASE_TESTS, emptyForm, finerMixed, finerShown, emptySections, formFromRow, toRow, scoreBodyOf, type ProfileRow } from './profile.ts'
 import { parseStrengthOptions, phaseInfo } from './strengthOptions.ts'
 import { phaseCaption, nextPhaseName, goalFor, nextGradeCaption } from './strengthGoal.ts'
 import { rankUps, areaGrades } from './rankUp.ts'
@@ -9,7 +9,7 @@ import { rankUps, areaGrades } from './rankUp.ts'
 const names = PHASE_TESTS.target_tap.phases.map((p) => p.name)
 
 test('v1.99 phase tests: per-leg keys save as whole phases 0..4, one leg alone is fine, finer numbers go out', () => {
-  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, tapLeft: '4', tapRight: '9', tapHits: '7', calfLeft: '4', calfReps: '12', calfAdded: '8' } }
+  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, tapLeft: '4', tapRight: '4', tapHits: '7', calfLeft: '4', calfReps: '12', calfAdded: '8' } }
   const { row, errors } = toRow(f, '2026-12-25')
   assert.deepEqual(errors, {})
   assert.deepEqual(row!.strength_tests, { target_tap_left: 4, target_tap_right: 4, target_tap_hits_pro: 7, calf_raise_left: 4, calf_raise_reps_1leg: 12, calf_raise_added_kg: 8, tested_at: '2026-12-25' })
@@ -35,7 +35,13 @@ test('v1.99 finer numbers: sent only while a leg is on Pro; typed values stay in
   assert.equal(base.tests.calfReps, '12') // the form still holds it
   const noPro = toRow({ ...base, tests: { ...base.tests, tapLeft: '3' } }).row!.strength_tests!
   assert.equal('target_tap_hits_pro' in noPro, false)
-  assert.equal(finerShown({ ...base, tests: { ...base.tests, calfRight: '4' } }, 'calf_raise'), true) // either leg
+  // v2.00: only when the WEAKER entered leg is Pro: every entered leg on Pro (one leg alone counts).
+  assert.equal(finerShown({ ...base, tests: { ...base.tests, calfRight: '4', calfLeft: '4' } }, 'calf_raise'), true)
+  assert.equal(finerShown({ ...base, tests: { ...base.tests, calfLeft: '4', calfRight: '3' } }, 'calf_raise'), false) // Pro + Advanced: hidden
+  assert.equal(finerMixed({ ...base, tests: { ...base.tests, calfLeft: '4', calfRight: '3' } }, 'calf_raise'), true)
+  assert.equal(finerShown({ ...base, tests: { ...base.tests, calfLeft: '', calfRight: '4' } }, 'calf_raise'), true) // one leg alone
+  assert.equal(finerMixed(base, 'target_tap'), false)
+  assert.equal('target_tap_hits_pro' in toRow({ ...base, tests: { ...base.tests, tapLeft: '4', tapRight: '3' } }).row!.strength_tests!, false)
 })
 
 test('a stored phase 0 (Elderly) still reads back; the caption words it "Beginner or below"', () => {
@@ -88,4 +94,14 @@ test('editor layout rule: short numbers two per row, the three boards three per 
   assert.deepEqual(by('third'), ['moonBoard', 'kilterBoard', 'otherBoard'])
   assert.equal(by('full').includes('pullup1rm' as never) && by('full').includes('fourByFour' as never) && by('full').includes('repeaters' as never) && by('full').includes('hang1rm' as never), true)
   assert.equal(BOARD_SHORT.otherBoard, 'Tension')
+})
+
+test('v2.00 phases: four items with values 1-4 (no Elderly) are read as they are', () => {
+  const o = parseStrengthOptions({ tests: [{ test: 'target_tap', kind: 'phase', label: 'Target tapping', help: 'H', phases: [1, 2, 3, 4].map((v) => ({ value: v, name: ['', 'Beginner', 'Intermediate', 'Advanced', 'Pro'][v], description: 'd' + v })) }] })
+  const info = phaseInfo('target_tap', o)
+  assert.deepEqual(info.phases.map((p) => p.value), [1, 2, 3, 4])
+  const byValue: string[] = []
+  for (const p of info.phases) byValue[p.value] = p.name
+  assert.equal(nextPhaseName({ test: 'target_tap', value: 2, grade: 'V3', percentile: null, gap: false, target_for_your_grade: null, phase: 2 }, byValue), 'Advanced')
+  assert.equal(nextPhaseName({ test: 'target_tap', value: 4, grade: 'V10', percentile: null, gap: false, target_for_your_grade: null, phase: 4 }, byValue), null)
 })

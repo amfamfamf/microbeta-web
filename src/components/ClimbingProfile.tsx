@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { AREA_LABEL, BOARD_SHORT, CORE_AREAS, finerShown, OPTIONAL_AREAS, testLayout, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type PhaseInfo, type TestArea, type TestDef, type TestField, type Units } from '../lib/profile'
+import { AREA_LABEL, BOARD_SHORT, CORE_AREAS, finerMixed, finerShown, OPTIONAL_AREAS, testLayout, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type PhaseInfo, type TestArea, type TestDef, type TestField, type Units } from '../lib/profile'
 import { loadStrengthOptions, type ScoreBody, type StrengthScore } from '../lib/api'
 import { phaseInfo, withOptions, type StrengthOptions } from '../lib/strengthOptions'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
@@ -700,7 +700,8 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
  */
 function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOpen, onHow, onChange }: { info: PhaseInfo; legs: TestDef[]; finer: TestDef[]; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (field: TestField, v: string) => void }) {
   const id = useId()
-  const names = info.phases.map((p) => p.name)
+  const names: string[] = [] // by phase value (the backend now sends values 1-4 without Elderly: not renumbered)
+  for (const p of info.phases) names[p.value] = p.name
   const anyLeg = legs.some((l) => form.tests[l.field].trim() !== '')
   const caption = anyLeg ? phaseCaption(scored, names) : null
   const next = anyLeg ? nextPhaseName(scored, names) : null
@@ -743,6 +744,7 @@ function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOp
         })}
       </div>
       {caption && <p className="next-grade">{caption}{next ? `. Next phase: ${next}` : ''}</p>}
+      {finerMixed(form, info.test) && <p className="next-grade">The extra numbers apply when both legs are Pro.</p>}
       {finerShown(form, info.test) && (
         <div className="phase-finer">
           {finer.map((f) => (
