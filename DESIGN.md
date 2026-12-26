@@ -765,7 +765,7 @@ One set for ALL status (success, warning, error), in `src/styles/tokens.css`: da
 
 - Areas, in the backend's display order (shared by the profile bars and the editor sections): Fingers (`max`), Pulling (`general`), Power, Endurance (`power_endurance`), Tension (`tension`, now CORE), Board climbing (`board`). `areas_total` is 6.
 - New tests: 90° lock-off hold (Pulling, whole seconds 0-120), Hanging leg raise (Tension, reps 0-60), L-sit (Tension, seconds 0-300, one decimal). Board tests moved to Board climbing; the "other board" label is "Tension Board".
-- Tension and Board climbing are optional like before: their bars and sections show once the area is rated; onboarding does not ask for them. The open-hand and lock-off tests are optional extras and never make a section "missing".
+- Tension and Board climbing are optional like before: their bars and sections show once the area is rated; onboarding does not ask for them. The lock-off test is an optional extra and never make a section "missing".
 - Limiter wording: "board strength" (board) and "core tension" (tension) from `AREA_PHRASE`; the backend label wins when sent.
 - Words come from `GET /strength/options` (label and help of each test, loaded once, public) with the built-in definitions as the fallback; limits, area membership and units stay hard-coded.
 - Rank-up safety: `rankUps` compares the same area key only. A new key (`board`) or a missing one is never a rank-up or a drop, and an unrated area is left out, never zero. The score cache prefix is `sendsei.score2.` so a pre-v1.97 estimate (where `tension` meant the board) is never read.
