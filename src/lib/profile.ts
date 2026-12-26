@@ -34,7 +34,7 @@ export interface StrengthTests {
   lockoff_90_s?: number | null
   /** v1.97: hanging leg raise, strict reps 0-60 (Tension = core). */
   hanging_leg_raise_reps?: number | null
-  /** v2.01: Target tapping, one phase per leg, whole 2..4 (Beginner, Intermediate, Advanced; a stored 0 or 1 scores below V3). Foot placement. */
+  /** v2.01: Target tapping, one phase per leg, whole 2..4 (Beginner, Intermediate, Advanced; a stored 0 or 1 scores below V3). Foot control. */
   target_tap_left?: number | null
   target_tap_right?: number | null
   /** v2.01: Calf raises, ONE level 1..4 (2-leg flat, 2-leg step, 1-leg step, 1-leg step weighted); not tested = no key. */
@@ -81,7 +81,7 @@ export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'power_endurance', label: 'Power endurance' },
   { area: 'tension', label: 'Tension' },
   { area: 'board', label: 'Board climbing' },
-  { area: 'foot', label: 'Foot placement' },
+  { area: 'foot', label: 'Foot control' },
 ]
 /** THE area names (one map for the bars, editor titles, limiter text and plan why; the backend's own labels never override it). */
 export const AREA_LABEL: Record<string, string> = Object.fromEntries(TEST_AREAS.map((a) => [a.area, a.label]))
@@ -154,7 +154,7 @@ export interface PhaseInfo {
   phases: { value: number; name: string; description: string }[]
 }
 /**
- * v2.01 Foot placement tests, built in as the fallback (a copy of `GET /strength/options` `tests[]` for `target_tap` (kind "phase", per leg:
+ * v2.01 Foot control tests, built in as the fallback (a copy of `GET /strength/options` `tests[]` for `target_tap` (kind "phase", per leg:
  * Beginner 2, Intermediate 3, Advanced 4) and `calf_raise` (kind "level", one dropdown: 2-leg flat 1 .. 1-leg step weighted 4, held in
  * `phases` here)); the page shows the backend's own words when the fetch works (`phaseInfo` in strengthOptions.ts). Keys, limits and area stay the web's.
  */

@@ -2391,7 +2391,7 @@ html:has(.rec-sticky) { scroll-padding-top: calc(max(var(--sp-3), env(safe-area-
 .plan-ignore { display: flex; flex-direction: column; gap: 4px; }
 .plan-ignore .muted { margin: 0; }
 
-/* Phase tests (Foot placement): one picker per leg side by side, help with steps and the phase table. */
+/* Phase tests (Foot control): one picker per leg side by side, help with steps and the phase table. */
 .phase-legs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3, 12px); }
 .phase-help ol { margin: 6px 0 6px 18px; padding: 0; }
 .phase-help p { margin: 6px 0; }

@@ -94,5 +94,5 @@ test('unrated areas (v1.97): all six stay in the list, last, in the standard ord
   const rated = [{ area: 'general', grade: 'V6', max_grade: 'V13+' }, { area: 'max', grade: 'V3', max_grade: 'V13+' }]
   assert.deepEqual(areaOrder(keys, rated), ['max', 'general', 'power', 'power_endurance', 'tension', 'board', 'foot'])
   assert.equal(sharedMax(rated, null), 13) // unrated areas never shorten the scale
-  assert.deepEqual(keys.map((k) => AREA_LABEL[k]), ['Fingers', 'Pulling', 'Power', 'Power endurance', 'Tension', 'Board climbing', 'Foot placement'])
+  assert.deepEqual(keys.map((k) => AREA_LABEL[k]), ['Fingers', 'Pulling', 'Power', 'Power endurance', 'Tension', 'Board climbing', 'Foot control'])
 })

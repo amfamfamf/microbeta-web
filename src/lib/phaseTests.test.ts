@@ -12,7 +12,7 @@ const calfNames: string[] = []
 for (const p of PHASE_TESTS.calf_raise.phases) calfNames[p.value] = p.name
 const row0 = { height_cm: 175, weight_kg: 70, wingspan_cm: null, max_grade: 'V5', days_per_week: 3, injuries: [] } as const
 
-test('v2.01: seven areas, Foot placement holds Target tapping and Calf raises; no Ankle & calf', () => {
+test('v2.01: seven areas, Foot control holds Target tapping and Calf raises; no Ankle & calf', () => {
   assert.deepEqual(TEST_AREAS.map((a) => a.area), ['max', 'general', 'power', 'power_endurance', 'tension', 'board', 'foot'])
   assert.equal(TEST_AREAS.some((a) => /ankle/i.test(a.label)), false)
   assert.deepEqual(ALL_TESTS.filter((t) => t.area === 'foot').map((t) => t.key), ['target_tap_left', 'target_tap_right', 'target_tap_hits_pro', 'calf_raise_level', 'calf_raise_reps_1leg', 'calf_raise_added_kg'])

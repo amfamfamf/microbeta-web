@@ -708,7 +708,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
 }
 
 /**
- * Target tapping (Foot placement; contract v2.01): one picker per leg (Beginner, Intermediate, Advanced or "Not tested"), the "?" help with
+ * Target tapping (Foot control; contract v2.01): one picker per leg (Beginner, Intermediate, Advanced or "Not tested"), the "?" help with
  * the steps, the cue and the phase table, the optional finer numbers, and the caption of the scored row (the weaker leg counts).
  */
 function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOpen, onHow, onChange }: { info: PhaseInfo; legs: TestDef[]; finer: TestDef[]; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (field: TestField, v: string) => void }) {
