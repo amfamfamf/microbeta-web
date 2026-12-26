@@ -149,9 +149,9 @@ test('profileUpsert: never writes injuries or wingspan, but writes height (v1.53
 
 test('v1.53: six tests in four areas; legacy keys never go out; height round-trips', async () => {
   const { profileUpsert, TESTS, LEGACY_TEST_KEYS, TEST_AREAS } = await import('./profile.ts')
-  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'lockoff_90_s', 'finger_1rm_added_kg', 'campus_20_level', 'campus_30_level', 'four_by_four_grade', 'repeaters_reps', 'hanging_leg_raise_reps', 'lsit_s', 'moon_board_v', 'kilter_board_v', 'board_other_v', 'target_tap_left', 'target_tap_right', 'target_tap_hits_pro', 'calf_raise_left', 'calf_raise_right', 'calf_raise_reps_1leg', 'calf_raise_added_kg'])
+  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'lockoff_90_s', 'finger_1rm_added_kg', 'campus_20_level', 'campus_30_level', 'four_by_four_grade', 'repeaters_reps', 'hanging_leg_raise_reps', 'lsit_s', 'moon_board_v', 'kilter_board_v', 'board_other_v', 'target_tap_left', 'target_tap_right', 'target_tap_hits_pro', 'calf_raise_level', 'calf_raise_reps_1leg', 'calf_raise_added_kg'])
   // v1.97: six areas, in the backend's display order (Fingers first); board climbing is its own area and Tension is core.
-  assert.deepEqual(TEST_AREAS.map((a) => a.area), ['max', 'general', 'power', 'power_endurance', 'tension', 'board', 'foot', 'ankle'])
+  assert.deepEqual(TEST_AREAS.map((a) => a.area), ['max', 'general', 'power', 'power_endurance', 'tension', 'board', 'foot'])
   assert.deepEqual([...new Set(TESTS.map((t) => t.area))].sort(), TEST_AREAS.map((a) => a.area).sort())
   // A stored row with old tests: the form never holds them, toRow never writes them, and unchanged tests keep their date.
   const stored = { bar_hang_s: 45, lsit_s: 20, pullups_max: 12, finger_hang_s: 30, pullup_1rm_added_kg: 15, tested_at: '2026-10-01' }

@@ -9,7 +9,7 @@ import { AREA_LABEL, BOARD_SHORT, CORE_AREAS, finerMixed, finerShown, OPTIONAL_A
 import { loadStrengthOptions, type ScoreBody, type StrengthScore } from '../lib/api'
 import { phaseInfo, withOptions, type StrengthOptions } from '../lib/strengthOptions'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
-import { goalFor, nextGradeCaption, nextPhaseName, phaseCaption } from '../lib/strengthGoal'
+import { goalFor, levelCaption, nextGradeCaption, nextPhaseName, phaseCaption } from '../lib/strengthGoal'
 import { areaProgress, areaProgresses } from '../lib/ringProgress'
 import { CAMPUS_V2_ON, CAMPUS_FEET_ON, SCORE_BODY_ON, V182_ON } from '../lib/flags'
 import { gapTone, barFill, sharedMax, areaOrder } from '../lib/gradeBars'
@@ -477,7 +477,20 @@ export function ClimbingProfile({
       <ul className="strength-list area-body">
         {tests.filter((t) => t.area === a.area && !t.finerOf && t.phase?.leg !== 'right').map((t) => (
           <li key={t.field} className={'strength-row ' + testLayout(t)}>
-            {t.phase ? (
+            {t.level ? (
+              <LevelGroup
+                info={phaseInfo(t.level, options)}
+                def={t}
+                finer={tests.filter((x) => x.finerOf === t.level)}
+                form={form}
+                scored={score?.strength.find((x) => x.test === t.level || x.test === t.key)}
+                weightKg={row?.weight_kg ?? null}
+                imperial={imperial}
+                howOpen={openHow === t.level}
+                onHow={() => setOpenHow(openHow === t.level ? null : t.level!)}
+                onChange={setTest}
+              />
+            ) : t.phase ? (
               <PhaseGroup
                 info={phaseInfo(t.phase.test, options)}
                 legs={tests.filter((x) => x.phase?.test === t.phase!.test)}
@@ -639,7 +652,7 @@ function AreaBarList({ estimate, limiterArea, enteredText, pending }: { estimate
 }
 
 /** One test: its label with a "?" that opens the how-to, then the input (stepper for a weighted test, a list for the campus board). */
-function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange, onEdge, onRung, onFeet, hideHow }: { hideHow?: boolean; t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void; onEdge: (n: number) => void; onRung: (n: number) => void; onFeet: (on: boolean) => void }) {
+function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange, onEdge, onRung, onFeet, hideHow, bare }: { hideHow?: boolean; bare?: boolean; t: TestDef; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (v: string) => void; onEdge: (n: number) => void; onRung: (n: number) => void; onFeet: (on: boolean) => void }) {
   const id = useId()
   const weighted = t.kind === 'load'
   const value = form.tests[t.field]
@@ -649,7 +662,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
   const unit = t.unit === 'reps' ? (value.trim() === '1' ? 'rep' : 'reps') : t.unit === 's' ? 's' : null
   return (
     <div className="field-stack">
-      <div className="test-label">
+      <div className="test-label" hidden={bare}>
         <label className="field-label" htmlFor={id}>
           {BOARD_SHORT[t.field] ?? t.label}
         </label>
@@ -672,7 +685,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
       {t.options ? (
         <span className={'select-wrap' + (value ? '' : ' is-empty')}>
           <span className="select-text">{t.options.find(([v]) => v === value)?.[1] ?? ''}</span>
-          <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+          <select id={id} aria-label={bare ? t.label : undefined} value={value} onChange={(e) => onChange(e.target.value)}>
             {(t.field === 'campus' ? campusOptions(value) : t.options).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
@@ -695,7 +708,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
 }
 
 /**
- * A phase test (Foot placement, Ankle & calf; contract v1.99): one picker per leg (the 5 phases or "Not tested"), the "?" help with
+ * Target tapping (Foot placement; contract v2.01): one picker per leg (Beginner, Intermediate, Advanced or "Not tested"), the "?" help with
  * the steps, the cue and the phase table, the optional finer numbers, and the caption of the scored row (the weaker leg counts).
  */
 function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOpen, onHow, onChange }: { info: PhaseInfo; legs: TestDef[]; finer: TestDef[]; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (field: TestField, v: string) => void }) {
@@ -726,7 +739,7 @@ function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOp
           )}
           {info.cue && <p>{info.cue}</p>}
           <dl className="phase-table">
-            {info.phases.filter((p) => p.value > 0).map((p) => (
+            {info.phases.map((p) => (
               <div key={p.value} className="phase-row">
                 <dt>{p.name}</dt>
                 <dd>{p.description}</dd>
@@ -737,14 +750,68 @@ function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOp
       )}
       <div className="phase-legs">
         {legs.map((l) => {
-          // Elderly (phase 0) is not offered; a stored 0 still shows, as "Beginner or below".
-          const stored0 = form.tests[l.field].trim() === '0'
-          const opts = info.phases.filter((p) => p.value > 0).map((p) => [String(p.value), p.name] as [string, string])
-          return <TestBox key={l.field} hideHow t={{ ...l, options: [['', 'Not tested'], ...(stored0 ? [['0', 'Beginner or below'] as [string, string]] : []), ...opts] }} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(l.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
+          // The removed phases (a stored 0 or 1) are not offered: the picker reads "Not tested" and the note says "Below Beginner".
+          const stored = form.tests[l.field].trim()
+          const below = stored === '0' || stored === '1'
+          const opts = info.phases.map((p) => [String(p.value), p.name] as [string, string])
+          return <TestBox key={l.field} hideHow t={{ ...l, options: [['', 'Not tested'], ...(below ? [[stored, 'Not tested'] as [string, string]] : []), ...opts] }} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(l.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
         })}
       </div>
       {caption && <p className="next-grade">{caption}{next ? `. Next phase: ${next}` : ''}</p>}
-      {finerMixed(form, info.test) && <p className="next-grade">The extra numbers apply when both legs are Pro.</p>}
+      {!caption && legs.some((l) => ['0', '1'].includes(form.tests[l.field].trim())) && <p className="next-grade">Below Beginner</p>}
+      {finerMixed(form, info.test) && <p className="next-grade">The extra number applies when both legs are Advanced.</p>}
+      {finerShown(form, info.test) && (
+        <div className="phase-finer">
+          {finer.map((f) => (
+            <TestBox key={f.field} hideHow t={f} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(f.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Calf raises (contract v2.01, kind "level"): ONE dropdown (Not tested, 2-leg flat .. 1-leg step weighted), the "?" help with the steps, the cue and the
+ * level descriptions (the one-leg levels use the weaker leg), the caption of the scored row, and the two optional numbers at the top level only.
+ */
+function LevelGroup({ info, def, finer, form, scored, weightKg, imperial, howOpen, onHow, onChange }: { info: PhaseInfo; def: TestDef; finer: TestDef[]; form: ProfileForm; scored: StrengthGrade | undefined; weightKg: number | null; imperial: boolean; howOpen: boolean; onHow: () => void; onChange: (field: TestField, v: string) => void }) {
+  const id = useId()
+  const names: string[] = []
+  for (const p of info.phases) names[p.value] = p.name
+  const caption = form.tests[def.field].trim() !== '' ? levelCaption(scored, names) : null
+  const noop = () => {}
+  return (
+    <div className="field-stack phase-group">
+      <div className="test-label">
+        <span className="field-label">{info.label}</span>
+        <button type="button" className="how-btn" aria-expanded={howOpen} aria-controls={`${id}-how`} aria-label={`How to test: ${info.label}`} onClick={onHow}>
+          ?
+        </button>
+      </div>
+      {howOpen && (
+        <div className="muted small phase-help" id={`${id}-how`}>
+          <p>{info.help}</p>
+          {info.steps.length > 0 && (
+            <ol>
+              {info.steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          )}
+          {info.cue && <p>{info.cue}</p>}
+          <dl className="phase-table">
+            {info.phases.map((p) => (
+              <div key={p.value} className="phase-row">
+                <dt>{p.name}</dt>
+                <dd>{p.description}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      <TestBox hideHow t={{ ...def, label: info.label, options: [['', 'Not tested'], ...info.phases.map((p) => [String(p.value), p.name] as [string, string])] }} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(def.field, v)} onEdge={noop} onRung={noop} onFeet={noop} bare />
+      {caption && <p className="next-grade">{caption}</p>}
       {finerShown(form, info.test) && (
         <div className="phase-finer">
           {finer.map((f) => (

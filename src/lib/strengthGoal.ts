@@ -46,18 +46,19 @@ export const campusTarget = (move: string, rungMm?: number | null, feet?: string
 
 const BOARD_TESTS = ['moon_board_v', 'kilter_board_v', 'board_other_v']
 
-/** v1.99: the two phase tests have no number to hit: their row carries the phase of each leg. */
+/** v2.01: Target tapping (a phase per leg) and Calf raises (one level) have no number to hit: their row carries the phase or the level. */
 export const PHASE_ROWS = ['target_tap', 'calf_raise']
-export const isPhaseRow = (s: StrengthGrade | undefined): boolean => !!s && (PHASE_ROWS.includes(s.test) || s.phase !== undefined)
+export const isPhaseRow = (s: StrengthGrade | undefined): boolean => !!s && (PHASE_ROWS.includes(s.test) || s.phase !== undefined || s.level !== undefined)
 
+/** A phase below Beginner (a stored 0 or 1, or the removed Elderly name) is worded "Below Beginner". */
+export const phaseWord = (name: string | null | undefined): string | null => (name === 'Elderly' ? 'Below Beginner' : name ?? null)
 /**
- * The caption of a phase test: "Intermediate (left) / Advanced (right), scored: Intermediate", "Advanced (both legs)" when the two
- * agree, "Advanced (left leg)" for one leg alone. `names` = the phase names by value (for a row that carries only numbers).
+ * The caption of Target tapping: "Beginner (left) / Intermediate (right), scored: Beginner", "Advanced (both legs)" when the two agree,
+ * "Advanced (left leg only)" for one leg alone. `names` = the phase names by value (for a row that carries only numbers).
  */
-export const phaseWord = (name: string | null | undefined): string | null => (name === 'Elderly' ? 'Beginner or below' : name ?? null) // the Elderly phase is no longer offered; a stored 0 reads as the bottom
 export function phaseCaption(s: StrengthGrade | undefined, names: string[] = []): string | null {
-  if (!s || !isPhaseRow(s)) return null
-  const nm = (v: number | null | undefined, given: string | null | undefined) => phaseWord(given || (typeof v === 'number' ? names[v] : undefined) || null)
+  if (!s || !isPhaseRow(s) || s.level !== undefined) return null
+  const nm = (v: number | null | undefined, given: string | null | undefined) => phaseWord(given || (typeof v === 'number' ? (v < 2 ? 'Below Beginner' : names[v]) : undefined) || null)
   const l = nm(s.left_phase, s.left_name)
   const r = nm(s.right_phase, s.right_name)
   const scored = nm(s.phase, s.phase_name) ?? (l && r ? (typeof s.left_phase === 'number' && typeof s.right_phase === 'number' && s.right_phase < s.left_phase ? r : l) : (l ?? r))
@@ -65,10 +66,21 @@ export function phaseCaption(s: StrengthGrade | undefined, names: string[] = [])
   if (l && r) return l === r ? `${l} (both legs)` : `${l} (left) / ${r} (right), scored: ${scored}`
   return `${l ?? r} (${l ? 'left' : 'right'} leg only)`
 }
-/** The next phase to reach for a phase row: its name, or null at Pro (or with no phase). */
+/** The next phase to reach for Target tapping: its name, or null at the top (or with no phase). A phase below Beginner goes to Beginner. */
 export function nextPhaseName(s: StrengthGrade | undefined, names: string[]): string | null {
   const p = s?.phase
-  return typeof p === 'number' && p < names.length - 1 ? names[p + 1] ?? null : null
+  if (typeof p !== 'number') return null
+  const top = names.length - 1
+  if (p >= top) return null
+  return names[Math.max(p + 1, names.findIndex((n) => !!n))] ?? null
+}
+/** The caption of Calf raises (one level): "Level: 1-leg step. Next level: 1-leg step weighted" (no next at the top). `names` by level value. */
+export function levelCaption(s: StrengthGrade | undefined, names: string[] = []): string | null {
+  if (!s || s.level === undefined || s.level === null) return null
+  const now = s.level_name || names[s.level]
+  if (!now) return null
+  const next = s.level < names.length - 1 ? names[s.level + 1] : null
+  return `Level: ${now}.${next ? ` Next level: ${next}` : ''}`.trim()
 }
 
 export function goalFor(s: StrengthGrade | undefined, weightKg: number | null | undefined, units: Units): Goal | null {

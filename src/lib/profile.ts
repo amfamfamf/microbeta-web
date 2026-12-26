@@ -34,11 +34,11 @@ export interface StrengthTests {
   lockoff_90_s?: number | null
   /** v1.97: hanging leg raise, strict reps 0-60 (Tension = core). */
   hanging_leg_raise_reps?: number | null
-  /** v1.99: phase tests, one phase per leg, whole 0..4 (Elderly, Beginner, Intermediate, Advanced, Pro). Foot placement and Ankle & calf. */
+  /** v2.01: Target tapping, one phase per leg, whole 2..4 (Beginner, Intermediate, Advanced; a stored 0 or 1 scores below V3). Foot placement. */
   target_tap_left?: number | null
   target_tap_right?: number | null
-  calf_raise_left?: number | null
-  calf_raise_right?: number | null
+  /** v2.01: Calf raises, ONE level 1..4 (2-leg flat, 2-leg step, 1-leg step, 1-leg step weighted); not tested = no key. */
+  calf_raise_level?: number | null
   /** v1.99: the optional finer numbers (placing a Pro leg inside V10..V13+). */
   target_tap_hits_pro?: number | null
   calf_raise_reps_1leg?: number | null
@@ -67,13 +67,13 @@ export interface StrengthTests {
   tested_at?: string | null
 }
 
-export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'legRaise' | 'lsit' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard' | 'tapLeft' | 'tapRight' | 'tapHits' | 'calfLeft' | 'calfRight' | 'calfReps' | 'calfAdded'
+export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'legRaise' | 'lsit' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard' | 'tapLeft' | 'tapRight' | 'tapHits' | 'calfLevel' | 'calfReps' | 'calfAdded'
 /**
  * The six areas of the grade estimate (contract v1.97), in display order (`GET /strength/options` `areas[].order`): Fingers (`max`),
  * Pulling (`general`), Power, Endurance (`power_endurance`), Tension (`tension` = CORE since v1.97: leg raise, L-sit) and Board
  * climbing (`board`: MoonBoard, Kilter, Tension Board; before v1.97 these were `tension`). Aerobic and rope tests are not asked.
  */
-export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board' | 'foot' | 'ankle'
+export type TestArea = 'general' | 'max' | 'power' | 'power_endurance' | 'tension' | 'board' | 'foot'
 export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'max', label: 'Fingers' },
   { area: 'general', label: 'Pulling' },
@@ -82,14 +82,13 @@ export const TEST_AREAS: { area: TestArea; label: string }[] = [
   { area: 'tension', label: 'Tension' },
   { area: 'board', label: 'Board climbing' },
   { area: 'foot', label: 'Foot placement' },
-  { area: 'ankle', label: 'Ankle & calf' },
 ]
 /** THE area names (one map for the bars, editor titles, limiter text and plan why; the backend's own labels never override it). */
 export const AREA_LABEL: Record<string, string> = Object.fromEntries(TEST_AREAS.map((a) => [a.area, a.label]))
 /** v1.60: the edge sizes of the max hang, and the campus rung sizes, in mm. 20 is the scale every score is converted to. */
 /** The areas every climber has tests for. Tension and Board climbing are optional: never "missing", never needed for "all rated", and their bar shows once rated. */
 /** The areas every climber is asked about at first; the other four are optional (never "missing"). */
-export const OPTIONAL_AREAS: TestArea[] = ['tension', 'board', 'foot', 'ankle']
+export const OPTIONAL_AREAS: TestArea[] = ['tension', 'board', 'foot']
 export const CORE_AREAS = TEST_AREAS.filter((a) => !OPTIONAL_AREAS.includes(a.area))
 export const EDGES = [35, 30, 25, 20]
 export const RUNGS = [20, 30]
@@ -137,8 +136,10 @@ export interface TestDef {
   unit?: 'reps' | 's'
   /** One decimal allowed (the L-sit seconds). */
   decimal?: boolean
-  /** v1.99: one leg of a phase test (the picker shows the 5 phases). */
+  /** v1.99: one leg of a phase test (the picker shows its phases). */
   phase?: { test: PhaseTestKey; leg: 'left' | 'right' }
+  /** v2.01: a one-dropdown level test (Calf raises). */
+  level?: PhaseTestKey
   /** v1.99: an optional finer number of a phase test (placing a Pro leg inside V10..V13+). */
   finerOf?: PhaseTestKey
 }
@@ -153,38 +154,36 @@ export interface PhaseInfo {
   phases: { value: number; name: string; description: string }[]
 }
 /**
- * v1.99 phase tests, built in as the fallback (a copy of `GET /strength/options` `tests[]` of the two `kind: "phase"` tests); the page
- * shows the backend's own words when the fetch works (`phaseInfo` in strengthOptions.ts). Keys, limits and area stay the web's.
+ * v2.01 Foot placement tests, built in as the fallback (a copy of `GET /strength/options` `tests[]` for `target_tap` (kind "phase", per leg:
+ * Beginner 2, Intermediate 3, Advanced 4) and `calf_raise` (kind "level", one dropdown: 2-leg flat 1 .. 1-leg step weighted 4, held in
+ * `phases` here)); the page shows the backend's own words when the fetch works (`phaseInfo` in strengthOptions.ts). Keys, limits and area stay the web's.
  */
 export const PHASE_TESTS: Record<PhaseTestKey, PhaseInfo> = {
   target_tap: {
     test: 'target_tap',
     area: 'foot',
-    label: 'Target tapping and reaching',
+    label: 'Target tapping',
     help: 'Tap targets on the floor with your free foot while you stand on the other leg. Pick the highest phase where you finish every round with clean form and no pain, for each leg. Do the left and the right leg separately.',
-    steps: ['Place targets on the floor using the distances for your phase.', 'Stand or sit as your phase says.', 'Stay tall on your standing leg.', 'Reach your free foot out and tap the first target with your toe.', 'Keep your eyes on the target until your toe lands.', 'Return to the start, then tap the next target.'],
+    steps: ['Place targets on the floor using the distances for your phase.', 'Stand as your phase says.', 'Stay tall on your standing leg.', 'Reach your free foot out and tap the first target with your toe.', 'Keep your eyes on the target until your toe lands.', 'Return to the start, then tap the next target.'],
     cue: 'This trains aim and reach together: your foot goes to a chosen spot while the standing ankle stays steady.',
     phases: [
-      { value: 0, name: 'Elderly', description: 'Sit in a sturdy chair. 4 large targets (9-inch paper plates) in front, within easy reach (6-10 in), none to the side or behind, flat floor. 5 taps per foot.' },
-      { value: 1, name: 'Beginner', description: 'Stand beside a counter with one hand on it. 4 saucer-size (6 in) targets in front (10-14 in) and to the side (8-10 in). 2 rounds per leg.' },
-      { value: 2, name: 'Intermediate', description: 'Stand on one leg, no hand support. 6 coin-size (about 1 in) targets: front 12-18 in, side 10-14 in, behind 8-12 in. 2 rounds per leg.' },
-      { value: 3, name: 'Advanced', description: 'Stand on a folded towel. 6 targets farther apart (front 18-24 in, side 14-20 in, behind 12-16 in); a friend calls the order. 3 rounds per leg.' },
-      { value: 4, name: 'Pro', description: 'Stand on a foam pad. Small coin targets (under 1 in), 6 of them: front 24-30 in, side 20-24 in, behind 16-20 in, height 0-6 in (books or a step); a friend calls a random order at one tap per second; hold the last tap 2 s. 3 rounds per leg.' },
+      { value: 2, name: 'Beginner', description: 'Stand on one leg, no hand support. 6 coin-size (about 1 in) targets: front 12-18 in, side 10-14 in, behind 8-12 in. 2 rounds per leg.' },
+      { value: 3, name: 'Intermediate', description: 'Stand on a folded towel. 6 targets farther apart (front 18-24 in, side 14-20 in, behind 12-16 in); a friend calls the order. 3 rounds per leg.' },
+      { value: 4, name: 'Advanced', description: 'Stand on a foam pad. Small coin targets (under 1 in), 6 of them: front 24-30 in, side 20-24 in, behind 16-20 in, height 0-6 in (books or a step); a friend calls a random order at one tap per second; hold the last tap 2 s. 3 rounds per leg.' },
     ],
   },
   calf_raise: {
     test: 'calf_raise',
-    area: 'ankle',
+    area: 'foot',
     label: 'Calf raises',
-    help: 'Rise onto your toes. Pick the highest phase where you finish every set with clean form and no pain, for each leg. Do the left and the right leg separately where the phase is one-leg.',
-    steps: ['Stand with your heels at the edge of a step, or on flat ground in early phases.', 'Rise onto your toes.', 'Pause at the top for 1 second.', 'Lower slowly.'],
+    help: 'Pick the hardest level where you finish every set with clean form and no pain. For the one-leg levels, use your weaker leg. Choose Not tested if you have not tried them.',
+    steps: ['Stand with your heels at the edge of a step, or on flat ground for the flat level.', 'Rise onto your toes.', 'Pause at the top for 1 second.', 'Lower slowly.'],
     cue: 'The calf muscle lifts your heel. It drives you onto small footholds.',
     phases: [
-      { value: 0, name: 'Elderly', description: 'Flat ground, hold a counter with both hands. Rise on both feet, lower over 2 s. 2 sets of 8.' },
-      { value: 1, name: 'Beginner', description: 'Flat ground, touch the counter lightly. Both feet, lower over 3 s. 3 sets of 10.' },
-      { value: 2, name: 'Intermediate', description: 'Both feet on the edge of a step, lower over 3 s. 3 sets of 8-12.' },
-      { value: 3, name: 'Advanced', description: 'One leg on a step, touch a wall for balance only. 3 sets of 8-12 per leg.' },
-      { value: 4, name: 'Pro', description: 'One leg holding a dumbbell, pause 1 s at the top, lower over 3 s. 4 sets of 6-8 per leg.' },
+      { value: 1, name: '2-leg flat', description: 'Stand on flat ground, rise on both feet, lower over 3 s. 3 sets of 10.' },
+      { value: 2, name: '2-leg step', description: 'Both feet on the edge of a step, lower over 3 s. 3 sets of 8-12.' },
+      { value: 3, name: '1-leg step', description: 'One leg on a step, touch a wall for balance only. 3 sets of 8-12 per leg.' },
+      { value: 4, name: '1-leg step weighted', description: 'One leg holding a dumbbell, pause 1 s at the top, lower over 3 s. 4 sets of 6-8 per leg.' },
     ],
   },
 }
@@ -376,50 +375,38 @@ export const ALL_TESTS: TestDef[] = [
     kind: 'count',
     lo: 0,
     hi: 10,
-    label: 'Taps hit out of 10 at the Pro layout',
-    how: 'Optional. Only used when you reached Pro on your weaker leg: how many of 10 taps landed on the target. 0-3 = V10, 4-6 = V11, 7-9 = V12, 10 = V13+.',
+    label: 'Taps hit out of 10 at the Advanced layout',
+    how: 'Optional. Only used when your weaker leg is Advanced: how many of 10 taps landed on the target. 0-3 = V10, 4-6 = V11, 7-9 = V12, 10 = V13+.',
     finerOf: 'target_tap',
   },
   {
-    field: 'calfLeft',
-    key: 'calf_raise_left',
-    area: 'ankle',
+    field: 'calfLevel',
+    key: 'calf_raise_level',
+    area: 'foot',
     kind: 'count',
-    lo: 0,
+    lo: 1,
     hi: 4,
-    label: 'Left leg',
+    label: 'Calf raises',
     how: PHASE_TESTS.calf_raise.help,
     options: phaseOptions('calf_raise'),
-    phase: { test: 'calf_raise', leg: 'left' },
-  },
-  {
-    field: 'calfRight',
-    key: 'calf_raise_right',
-    area: 'ankle',
-    kind: 'count',
-    lo: 0,
-    hi: 4,
-    label: 'Right leg',
-    how: PHASE_TESTS.calf_raise.help,
-    options: phaseOptions('calf_raise'),
-    phase: { test: 'calf_raise', leg: 'right' },
+    level: 'calf_raise',
   },
   {
     field: 'calfReps',
     key: 'calf_raise_reps_1leg',
-    area: 'ankle',
+    area: 'foot',
     kind: 'count',
     lo: 0,
     hi: 60,
     unit: 'reps',
     label: 'One-leg calf raise reps',
-    how: 'Optional. Only used when you reached Pro on your weaker leg: clean one-leg reps with a 1 s pause at the top.',
+    how: 'Optional. Only used at the 1-leg step weighted level: clean one-leg reps with a 1 s pause at the top.',
     finerOf: 'calf_raise',
   },
   {
     field: 'calfAdded',
     key: 'calf_raise_added_kg',
-    area: 'ankle',
+    area: 'foot',
     kind: 'load',
     lo: 0,
     hi: 100,
@@ -436,15 +423,19 @@ export const testLayout = (t: Pick<TestDef, 'field'>): 'full' | 'half' | 'third'
   t.field === 'moonBoard' || t.field === 'kilterBoard' || t.field === 'otherBoard' ? 'third' : t.field === 'pullupsMax' || t.field === 'lockoff' || t.field === 'legRaise' || t.field === 'lsit' ? 'half' : 'full'
 /** The short labels of the tests that sit two or three per row (so no label wraps); the full names are in the "?" help. */
 export const BOARD_SHORT: Partial<Record<TestField, string>> = { moonBoard: 'Moon', kilterBoard: 'Kilter', otherBoard: 'Tension', lockoff: 'Lock-off 90°', legRaise: 'Leg raise' }
-/** The value of the Pro phase (the top of the 0..4 pickers). */
+/** The top phase / level (Advanced for Target tapping, 1-leg step weighted for Calf raises). */
 export const PRO_PHASE = 4
-/** v1.99: the finer numbers of a phase test count only when a leg is on Pro (they place a Pro leg inside V10..V13+); otherwise they are hidden and not sent (the typed text stays in the form). */
+/**
+ * The finer numbers count only at the top: Target tapping when the weaker ENTERED leg is Advanced (every entered leg on 4; one leg alone counts),
+ * Calf raises at level 4. Otherwise they are hidden and not sent (the typed text stays in the form).
+ */
 export const finerShown = (f: Pick<ProfileForm, 'tests'>, test: PhaseTestKey): boolean => {
-  const legs = ALL_TESTS.filter((t) => t.phase?.test === test).map((t) => f.tests[t.field].trim()).filter((v) => v !== '')
-  return legs.length > 0 && legs.every((v) => v === String(PRO_PHASE))
+  const vals = ALL_TESTS.filter((t) => (t.phase?.test === test || t.level === test)).map((t) => f.tests[t.field].trim()).filter((v) => v !== '')
+  return vals.length > 0 && vals.every((v) => v === String(PRO_PHASE))
 }
-/** One leg on Pro and the other below it: the finer numbers are hidden (the backend scores them only when the weaker entered leg is Pro). */
+/** One leg on Advanced and the other below it (Target tapping only): the finer number is hidden; the page says why. */
 export const finerMixed = (f: Pick<ProfileForm, 'tests'>, test: PhaseTestKey): boolean => {
+  if (test !== 'target_tap') return false
   const legs = ALL_TESTS.filter((t) => t.phase?.test === test).map((t) => f.tests[t.field].trim()).filter((v) => v !== '')
   return legs.includes(String(PRO_PHASE)) && !legs.every((v) => v === String(PRO_PHASE))
 }
