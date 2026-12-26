@@ -61,7 +61,8 @@ export function withOptions(tests: TestDef[], o: StrengthOptions | null): TestDe
   if (!o) return tests
   return tests.map((t) => {
     const b = o.tests.get(t.key)
-    return b ? { ...t, label: b.label || t.label, how: b.help || t.how } : t
+    // The web keeps its own name for the max hang ("Max hang"), whatever the backend calls it.
+    return b ? { ...t, label: t.key === 'finger_1rm_added_kg' ? t.label : b.label || t.label, how: b.help || t.how } : t
   })
 }
 

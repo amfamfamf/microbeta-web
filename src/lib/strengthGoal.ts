@@ -12,8 +12,8 @@ const rungOfKey = (test: string): number | null => (test === 'campus_20_level' ?
  * `POST /strength/score`: `next_grade` and `next_target` on each strength row); this file holds no benchmark tables.
  * For the two 1RM tests `next_target` is the ratio (body + added) ÷ body, so it is turned into ADDED weight here.
  */
-const WEIGHTED = ['finger_1rm_added_kg', 'finger_open_hand_added_kg', 'pullup_1rm_added_kg']
-const FINGER_HANGS = ['finger_1rm_added_kg', 'finger_open_hand_added_kg']
+const WEIGHTED = ['finger_1rm_added_kg', 'pullup_1rm_added_kg']
+const FINGER_HANGS = ['finger_1rm_added_kg']
 const KG_PER_LB = 0.45359237
 
 export interface Goal {
@@ -54,9 +54,10 @@ export const isPhaseRow = (s: StrengthGrade | undefined): boolean => !!s && (PHA
  * The caption of a phase test: "Intermediate (left) / Advanced (right), scored: Intermediate", "Advanced (both legs)" when the two
  * agree, "Advanced (left leg)" for one leg alone. `names` = the phase names by value (for a row that carries only numbers).
  */
+export const phaseWord = (name: string | null | undefined): string | null => (name === 'Elderly' ? 'Beginner or below' : name ?? null) // the Elderly phase is no longer offered; a stored 0 reads as the bottom
 export function phaseCaption(s: StrengthGrade | undefined, names: string[] = []): string | null {
   if (!s || !isPhaseRow(s)) return null
-  const nm = (v: number | null | undefined, given: string | null | undefined) => given || (typeof v === 'number' ? names[v] : undefined) || null
+  const nm = (v: number | null | undefined, given: string | null | undefined) => phaseWord(given || (typeof v === 'number' ? names[v] : undefined) || null)
   const l = nm(s.left_phase, s.left_name)
   const r = nm(s.right_phase, s.right_name)
   const scored = nm(s.phase, s.phase_name) ?? (l && r ? (typeof s.left_phase === 'number' && typeof s.right_phase === 'number' && s.right_phase < s.left_phase ? r : l) : (l ?? r))

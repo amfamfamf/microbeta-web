@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { AREA_LABEL, CORE_AREAS, OPTIONAL_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type PhaseInfo, type TestArea, type TestDef, type TestField, type Units } from '../lib/profile'
+import { AREA_LABEL, CORE_AREAS, finerShown, OPTIONAL_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type PhaseInfo, type TestArea, type TestDef, type TestField, type Units } from '../lib/profile'
 import { loadStrengthOptions, type ScoreBody, type StrengthScore } from '../lib/api'
 import { phaseInfo, withOptions, type StrengthOptions } from '../lib/strengthOptions'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
@@ -491,7 +491,7 @@ export function ClimbingProfile({
                 onChange={setTest}
               />
             ) : (
-              <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : t.field === 'openHand' ? { openHandEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
+              <TestBox t={t} form={form} scored={score?.strength.find((x) => x.test === t.key)} weightKg={row?.weight_kg ?? null} imperial={imperial} howOpen={openHow === t.field} onHow={() => setOpenHow(openHow === t.field ? null : t.field)} onChange={(v) => setTest(t.field, v)} onEdge={(n) => edit(t.field === 'repeaters' ? { repeatersEdge: n } : { fingerEdge: n })} onRung={(n) => edit({ campusRung: n })} onFeet={(on) => edit({ campusFeet: on })} />
             )}
           </li>
         ))}
@@ -666,7 +666,6 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
         </p>
       )}
       {REPEATERS_EDGE_ON && t.field === 'repeaters' && <SizeChips label="Edge size" sizes={EDGES} value={form.repeatersEdge} onChange={onEdge} />}
-      {EDGE_ON && t.field === 'openHand' && <SizeChips label="Edge size" sizes={EDGES} value={form.openHandEdge} onChange={onEdge} />}
       {EDGE_ON && t.field === 'hang1rm' && <SizeChips label="Edge size" sizes={EDGES} value={form.fingerEdge} onChange={onEdge} />}
       {!CAMPUS_V2_ON && EDGE_ON && t.field === 'campus' && <SizeChips label="Rung size" sizes={RUNGS} value={form.campusRung} onChange={onRung} />}
       {!CAMPUS_V2_ON && CAMPUS_FEET_ON && t.field === 'campus' && <FeetChips value={form.campusFeet} onChange={onFeet} />}
@@ -726,7 +725,7 @@ function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOp
           )}
           {info.cue && <p>{info.cue}</p>}
           <dl className="phase-table">
-            {info.phases.map((p) => (
+            {info.phases.filter((p) => p.value > 0).map((p) => (
               <div key={p.value} className="phase-row">
                 <dt>{p.name}</dt>
                 <dd>{p.description}</dd>
@@ -737,13 +736,15 @@ function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOp
       )}
       <div className="phase-legs">
         {legs.map((l) => {
-          const opts = info.phases.map((p) => [String(p.value), p.name] as [string, string])
-          return <TestBox key={l.field} hideHow t={{ ...l, options: [['', 'Not tested'], ...opts] }} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(l.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
+          // Elderly (phase 0) is not offered; a stored 0 still shows, as "Beginner or below".
+          const stored0 = form.tests[l.field].trim() === '0'
+          const opts = info.phases.filter((p) => p.value > 0).map((p) => [String(p.value), p.name] as [string, string])
+          return <TestBox key={l.field} hideHow t={{ ...l, options: [['', 'Not tested'], ...(stored0 ? [['0', 'Beginner or below'] as [string, string]] : []), ...opts] }} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(l.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
         })}
       </div>
       {caption && <p className="next-grade">{caption}{next ? `. Next phase: ${next}` : ''}</p>}
-      {finer.map((f) => (
-        <TestBox key={f.field} t={f} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(f.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
+      {finerShown(form, info.test) && finer.map((f) => (
+        <TestBox key={f.field} hideHow t={f} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(f.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
       ))}
     </div>
   )

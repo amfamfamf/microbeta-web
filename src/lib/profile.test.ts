@@ -149,7 +149,7 @@ test('profileUpsert: never writes injuries or wingspan, but writes height (v1.53
 
 test('v1.53: six tests in four areas; legacy keys never go out; height round-trips', async () => {
   const { profileUpsert, TESTS, LEGACY_TEST_KEYS, TEST_AREAS } = await import('./profile.ts')
-  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'lockoff_90_s', 'finger_1rm_added_kg', 'finger_open_hand_added_kg', 'campus_20_level', 'campus_30_level', 'four_by_four_grade', 'repeaters_reps', 'hanging_leg_raise_reps', 'lsit_s', 'moon_board_v', 'kilter_board_v', 'board_other_v', 'target_tap_left', 'target_tap_right', 'target_tap_hits_pro', 'calf_raise_left', 'calf_raise_right', 'calf_raise_reps_1leg', 'calf_raise_added_kg'])
+  assert.deepEqual(TESTS.map((t) => t.key), ['pullup_1rm_added_kg', 'pullups_max', 'lockoff_90_s', 'finger_1rm_added_kg', 'campus_20_level', 'campus_30_level', 'four_by_four_grade', 'repeaters_reps', 'hanging_leg_raise_reps', 'lsit_s', 'moon_board_v', 'kilter_board_v', 'board_other_v', 'target_tap_left', 'target_tap_right', 'target_tap_hits_pro', 'calf_raise_left', 'calf_raise_right', 'calf_raise_reps_1leg', 'calf_raise_added_kg'])
   // v1.97: six areas, in the backend's display order (Fingers first); board climbing is its own area and Tension is core.
   assert.deepEqual(TEST_AREAS.map((a) => a.area), ['max', 'general', 'power', 'power_endurance', 'tension', 'board', 'foot', 'ankle'])
   assert.deepEqual([...new Set(TESTS.map((t) => t.area))].sort(), TEST_AREAS.map((a) => a.area).sort())
@@ -187,7 +187,7 @@ test('both weighted tests allow assistance, never below minus body weight', () =
   const n = normalizeForm(base)
   assert.deepEqual([n.tests.hang1rm, n.tests.pullup1rm], ['-40', '-10']) // 40 kg climber: floor -40 on the hang
   assert.equal(toRow(base, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -40)
-  assert.equal(clampNote(base), 'Half-crimp max hang: set to -40 kg min.')
+  assert.equal(clampNote(base), 'Max hang: set to -40 kg min.')
   const heavy = { ...base, weight: '80', tests: { ...base.tests, hang1rm: '-60' } }
   assert.equal(toRow(heavy, '2026-12-17').row!.strength_tests!.finger_1rm_added_kg, -50) // the -50 floor
 })
@@ -349,7 +349,7 @@ test('strength options mirror the backend (v1.81)', () => {
   assert.deepEqual(board.map((x) => [x.key, x.label, x.lo, x.hi]), [['moon_board_v', 'MoonBoard', 0, 17], ['kilter_board_v', 'Kilter Board', 0, 17], ['board_other_v', 'Tension Board', 0, 17]])
   // v1.97: Tension is core (leg raise, L-sit); the new Pulling and Fingers tests.
   assert.deepEqual(TESTS.filter((x) => x.area === 'tension').map((x) => [x.key, x.lo, x.hi]), [['hanging_leg_raise_reps', 0, 60], ['lsit_s', 0, 300]])
-  assert.deepEqual(TESTS.filter((x) => x.key === 'lockoff_90_s' || x.key === 'finger_open_hand_added_kg').map((x) => [x.key, x.area, x.label]), [['lockoff_90_s', 'general', '90° lock-off hold'], ['finger_open_hand_added_kg', 'max', 'Open-hand max hang']])
+  assert.deepEqual(TESTS.filter((x) => x.key === 'lockoff_90_s' || x.key === 'finger_1rm_added_kg').map((x) => [x.key, x.area, x.label]), [['lockoff_90_s', 'general', '90° lock-off hold'], ['finger_1rm_added_kg', 'max', 'Max hang']])
 })
 
 // v1.84 (CAMPUS_V2_ON, on): 11 moves, verified against the live GET /strength/options (2026-12-22), two fields under Power (the agreed list).

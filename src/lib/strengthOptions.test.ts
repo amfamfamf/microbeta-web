@@ -25,10 +25,10 @@ test('withOptions: only label and help come from the backend; keys and limits st
 })
 
 test('v1.97 new tests are sent under their keys; L-sit keeps one decimal; labels for the limiter words', () => {
-  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, lockoff: '12', openHand: '15', legRaise: '8', lsit: '14.26', moonBoard: '5' } }
+  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, lockoff: '12', legRaise: '8', lsit: '14.26', moonBoard: '5' } }
   const { row, errors } = toRow(f, '2026-12-25')
   assert.deepEqual(errors, {})
-  assert.deepEqual(row!.strength_tests, { lockoff_90_s: 12, finger_open_hand_added_kg: 15, hanging_leg_raise_reps: 8, lsit_s: 14.3, moon_board_v: 5, tested_at: '2026-12-25' })
+  assert.deepEqual(row!.strength_tests, { lockoff_90_s: 12, hanging_leg_raise_reps: 8, lsit_s: 14.3, moon_board_v: 5, tested_at: '2026-12-25' })
   assert.equal(AREA_LABEL.board, 'Board climbing')
   assert.equal(AREA_LABEL.tension, 'Tension')
 })
@@ -38,5 +38,4 @@ test('goals and captions for the new tests', () => {
   assert.equal(goalFor(row('lockoff_90_s', 12), 70, 'metric')?.action, 'Hold 12 s')
   assert.equal(nextGradeCaption(row('lsit_s', 20), 70, 'metric'), 'Next grade: 20 s')
   assert.equal(goalFor(row('hanging_leg_raise_reps', 8), 70, 'metric')?.action, 'Hit 8 reps')
-  assert.equal(goalFor(row('finger_open_hand_added_kg', 1.1), 70, 'metric')?.action.startsWith('Hit +'), true)
 })

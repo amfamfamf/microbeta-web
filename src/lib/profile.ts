@@ -30,14 +30,10 @@ export interface StrengthTests {
   pullup_1rm_added_kg?: number | null
   finger_hang_s?: number | null
   finger_1rm_added_kg?: number | null
-  /** v1.97: open-hand max hang on a 20 mm edge, kg added (negative = assisted). */
-  finger_open_hand_added_kg?: number | null
   /** v1.97: 90° lock-off hold, whole seconds 0-120 (Pulling). */
   lockoff_90_s?: number | null
   /** v1.97: hanging leg raise, strict reps 0-60 (Tension = core). */
   hanging_leg_raise_reps?: number | null
-  /** v1.99: the edge of the open-hand hang, 20 | 25 | 30 | 35 mm (null/missing = 20). */
-  finger_open_hand_edge_mm?: number | null
   /** v1.99: phase tests, one phase per leg, whole 0..4 (Elderly, Beginner, Intermediate, Advanced, Pro). Foot placement and Ankle & calf. */
   target_tap_left?: number | null
   target_tap_right?: number | null
@@ -71,7 +67,7 @@ export interface StrengthTests {
   tested_at?: string | null
 }
 
-export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'openHand' | 'legRaise' | 'lsit' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard' | 'tapLeft' | 'tapRight' | 'tapHits' | 'calfLeft' | 'calfRight' | 'calfReps' | 'calfAdded'
+export type TestField = 'pullup1rm' | 'pullupsMax' | 'lockoff' | 'hang1rm' | 'legRaise' | 'lsit' | 'campus' | 'campus20' | 'campus30' | 'fourByFour' | 'repeaters' | 'moonBoard' | 'kilterBoard' | 'otherBoard' | 'tapLeft' | 'tapRight' | 'tapHits' | 'calfLeft' | 'calfRight' | 'calfReps' | 'calfAdded'
 /**
  * The six areas of the grade estimate (contract v1.97), in display order (`GET /strength/options` `areas[].order`): Fingers (`max`),
  * Pulling (`general`), Power, Endurance (`power_endurance`), Tension (`tension` = CORE since v1.97: leg raise, L-sit) and Board
@@ -239,18 +235,8 @@ export const ALL_TESTS: TestDef[] = [
     kind: 'load',
     lo: -50,
     hi: 150,
-    label: 'Half-crimp max hang',
-    how: '7 s hang in a half crimp. Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
-  },
-  {
-    field: 'openHand',
-    key: 'finger_open_hand_added_kg',
-    area: 'max',
-    kind: 'load',
-    lo: -50,
-    hi: 150,
-    label: 'Open-hand max hang',
-    how: 'Hang for 10 s with an open hand (no thumb wrap, fingers not curled over) and the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
+    label: 'Max hang',
+    how: '7 s hang. Hang an edge for 7 s with the most weight you can. Pick the edge size, then enter the weight you added. If you need help to hold your body weight, switch to − (minus) and enter how much.',
   },
   {
     field: 'campus',
@@ -442,6 +428,10 @@ export const ALL_TESTS: TestDef[] = [
     finerOf: 'calf_raise',
   },
 ]
+/** The value of the Pro phase (the top of the 0..4 pickers). */
+export const PRO_PHASE = 4
+/** v1.99: the finer numbers of a phase test count only when a leg is on Pro (they place a Pro leg inside V10..V13+); otherwise they are hidden and not sent (the typed text stays in the form). */
+export const finerShown = (f: Pick<ProfileForm, 'tests'>, test: PhaseTestKey): boolean => ALL_TESTS.some((t) => t.phase?.test === test && f.tests[t.field].trim() === String(PRO_PHASE))
 export const TESTS: TestDef[] = ALL_TESTS.filter((t) => (t.field === 'campus' ? !CAMPUS_V2_ON : t.field === 'campus20' || t.field === 'campus30' ? CAMPUS_V2_ON : true))
 /** v1.31 keys the form no longer asks: never written by the web (`pullups_max` counts again since v1.53). */
 export const LEGACY_TEST_KEYS = ['bar_hang_s', 'finger_hang_s'] as const
@@ -494,8 +484,6 @@ export interface ProfileForm {
   tests: Record<TestField, string>
   /** v1.60: the edge of the max hang (20, 25, 30, 35 mm) and the campus rung (20, 30 mm). 20 = the default. */
   fingerEdge: number
-  /** v1.99: the edge of the open-hand hang (20 default). */
-  openHandEdge: number
   /** Repeaters edge (20 default). UI only until the backend takes it (`REPEATERS_EDGE_ON`). */
   repeatersEdge: number
   campusRung: number
@@ -588,7 +576,7 @@ export function clampMaxDays(days: string, trainDays: number[]): string {
 }
 
 export function emptyForm(units: Units = 'metric'): ProfileForm {
-  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, openHandEdge: 20, repeatersEdge: 20, campusRung: 20, campusFeet: false }
+  return { units, height: '', heightIn: '', weight: '', wingspan: '', wingspanIn: '', grade: '', days: '', trainDays: [], equipment: [], sex: '', injuries: [], tests: emptyTests(), fingerEdge: 20, repeatersEdge: 20, campusRung: 20, campusFeet: false }
 }
 
 export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
@@ -611,7 +599,6 @@ export function formFromRow(row: ProfileRow | null, units: Units): ProfileForm {
     injuries: (row.injuries ?? []).map((j) => ({ ...j, note: j.note ?? '' })),
     tests: Object.fromEntries(TESTS.map((t) => [t.field, t.kind === 'load' ? massText(s[t.key], units) : str(s[t.key])])) as Record<TestField, string>,
     fingerEdge: EDGES.includes(s.finger_edge_mm ?? 20) ? (s.finger_edge_mm ?? 20) : 20,
-    openHandEdge: EDGES.includes(s.finger_open_hand_edge_mm ?? 20) ? (s.finger_open_hand_edge_mm ?? 20) : 20,
     repeatersEdge: EDGES.includes(s.repeaters_edge_mm ?? 20) ? (s.repeaters_edge_mm ?? 20) : 20,
     campusRung: RUNGS.includes(s.campus_rung_mm ?? 20) ? (s.campus_rung_mm ?? 20) : 20,
     campusFeet: s.campus_feet === 1,
@@ -673,6 +660,7 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
 
   const tests: StrengthTests = {}
   for (const t of TESTS) {
+    if (t.finerOf && !finerShown(f, t.finerOf)) continue // typed but hidden (no leg on Pro): kept in the form, never sent
     const raw = f.tests[t.field]
     if (t.kind === 'load') {
       const v = clampTo(massKg(raw, u), loadFloor(t, weight_kg), t.hi)
@@ -685,7 +673,6 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
   // v1.60: the edge and rung are sent only when they differ from the default (null = 20) and their test has a value.
   if (tests.finger_1rm_added_kg != null && f.fingerEdge !== 20) tests.finger_edge_mm = f.fingerEdge
   if (tests.campus_level != null && f.campusRung !== 20) tests.campus_rung_mm = f.campusRung
-  if (tests.finger_open_hand_added_kg != null && f.openHandEdge !== 20) tests.finger_open_hand_edge_mm = f.openHandEdge
   if (tests.repeaters_reps != null && f.repeatersEdge !== 20) tests.repeaters_edge_mm = f.repeatersEdge
   if (CAMPUS_FEET_ON && tests.campus_level != null && f.campusFeet) tests.campus_feet = 1
   // v1.84: with the two new campus fields, clear the old single campus values once (BE keeps mapping a stored old key until the new one is set).
@@ -694,7 +681,7 @@ export function toRow(f: ProfileForm, today = new Date().toISOString().slice(0, 
     if (prev.campus_rung_mm != null) tests.campus_rung_mm = null
     if (prev.campus_feet != null) tests.campus_feet = null
   }
-  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20) || (tests.finger_open_hand_edge_mm ?? 20) !== (prev?.finger_open_hand_edge_mm ?? 20) || (tests.campus_feet ?? 0) !== (prev?.campus_feet ?? 0)
+  const changed = TESTS.some((t) => (tests[t.key] ?? null) !== (prev?.[t.key] ?? null)) || (tests.finger_edge_mm ?? 20) !== (prev?.finger_edge_mm ?? 20) || (tests.campus_rung_mm ?? 20) !== (prev?.campus_rung_mm ?? 20) || (tests.repeaters_edge_mm ?? 20) !== (prev?.repeaters_edge_mm ?? 20) || (tests.campus_feet ?? 0) !== (prev?.campus_feet ?? 0)
   const hasAny = Object.keys(tests).length > 0
   if (hasAny) tests.tested_at = changed || !prev?.tested_at ? today : prev.tested_at
 
@@ -860,7 +847,7 @@ export function isSettled(f: ProfileForm): boolean {
  */
 export function planInputsKey(row: ProfileRow): string {
   const t = row.strength_tests ?? {}
-  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20, t.repeaters_edge_mm ?? 20, t.finger_open_hand_edge_mm ?? 20, t.campus_feet ?? 0])
+  return JSON.stringify([row.max_grade, row.days_per_week, cleanTrainDays(row.train_days), cleanEquipment(row.equipment), row.height_cm, row.weight_kg, row.sex ?? null, ...TESTS.map((x) => t[x.key] ?? null), t.finger_edge_mm ?? 20, t.campus_rung_mm ?? 20, t.repeaters_edge_mm ?? 20, t.campus_feet ?? 0])
 }
 
 /**
@@ -906,8 +893,8 @@ export function emptySections(f: ProfileForm, trainDaysOn: boolean): ('about' | 
   if (!f.grade || daysEmpty || !f.height.trim() || !f.weight.trim() || !f.sex) out.push('about')
   for (const { area } of TEST_AREAS) {
     if (OPTIONAL_AREAS.includes(area)) continue // optional areas: never "missing"
-    // v1.97: the open-hand hang and the lock-off hold are optional extras next to the original tests: they never make a section "missing".
-    const ts = TESTS.filter((t) => t.area === area && t.field !== 'openHand' && t.field !== 'lockoff')
+    // v1.97: the lock-off hold is an optional extra next to the original tests: it never makes a section "missing".
+    const ts = TESTS.filter((t) => t.area === area && t.field !== 'lockoff')
     // v1.84: the two campus fields are alternatives (a gym may have only one rung size): the power area is missing only when both are empty.
     const campus = ts.filter((t) => t.field === 'campus20' || t.field === 'campus30')
     const blank = ts.some((t) => !campus.includes(t) && f.tests[t.field].trim() === '') || (campus.length > 0 && campus.every((t) => f.tests[t.field].trim() === ''))

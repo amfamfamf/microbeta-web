@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ALL_TESTS, PHASE_TESTS, emptyForm, emptySections, formFromRow, toRow, scoreBodyOf, type ProfileRow } from './profile.ts'
+import { ALL_TESTS, PHASE_TESTS, emptyForm, finerShown, emptySections, formFromRow, toRow, scoreBodyOf, type ProfileRow } from './profile.ts'
 import { parseStrengthOptions, phaseInfo } from './strengthOptions.ts'
 import { phaseCaption, nextPhaseName, goalFor, nextGradeCaption } from './strengthGoal.ts'
 import { rankUps, areaGrades } from './rankUp.ts'
@@ -9,27 +9,39 @@ import { rankUps, areaGrades } from './rankUp.ts'
 const names = PHASE_TESTS.target_tap.phases.map((p) => p.name)
 
 test('v1.99 phase tests: per-leg keys save as whole phases 0..4, one leg alone is fine, finer numbers go out', () => {
-  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, tapLeft: '2', tapRight: '9', tapHits: '7', calfLeft: '4', calfReps: '12', calfAdded: '8' } }
+  const f = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, tapLeft: '4', tapRight: '9', tapHits: '7', calfLeft: '4', calfReps: '12', calfAdded: '8' } }
   const { row, errors } = toRow(f, '2026-12-25')
   assert.deepEqual(errors, {})
-  assert.deepEqual(row!.strength_tests, { target_tap_left: 2, target_tap_right: 4, target_tap_hits_pro: 7, calf_raise_left: 4, calf_raise_reps_1leg: 12, calf_raise_added_kg: 8, tested_at: '2026-12-25' })
+  assert.deepEqual(row!.strength_tests, { target_tap_left: 4, target_tap_right: 4, target_tap_hits_pro: 7, calf_raise_left: 4, calf_raise_reps_1leg: 12, calf_raise_added_kg: 8, tested_at: '2026-12-25' })
   assert.deepEqual(Object.keys(scoreBodyOf(f)!.strength_tests).sort(), ['calf_raise_added_kg', 'calf_raise_left', 'calf_raise_reps_1leg', 'target_tap_hits_pro', 'target_tap_left', 'target_tap_right'])
 })
 
 test('v1.99 phase tests: a saved row reads back into the pickers; foot and ankle are never "missing"', () => {
-  const row = { height_cm: 175, weight_kg: 70, wingspan_cm: null, max_grade: 'V5', days_per_week: 3, injuries: [], strength_tests: { target_tap_left: 3, calf_raise_right: 1, finger_open_hand_edge_mm: 30 } } as ProfileRow
+  const row = { height_cm: 175, weight_kg: 70, wingspan_cm: null, max_grade: 'V5', days_per_week: 3, injuries: [], strength_tests: { target_tap_left: 3, calf_raise_right: 1 } } as ProfileRow
   const f = formFromRow(row, 'metric')
-  assert.deepEqual([f.tests.tapLeft, f.tests.tapRight, f.tests.calfRight, f.openHandEdge], ['3', '', '1', 30])
+  assert.deepEqual([f.tests.tapLeft, f.tests.tapRight, f.tests.calfRight, f.tests.calfLeft], ['3', '', '1', ''])
   const full = { ...emptyForm('metric'), grade: 'V5', days: '3', trainDays: [0, 2], height: '175', weight: '70', sex: 'male' as const }
   assert.equal(emptySections(full, true).includes('foot' as never), false)
   assert.equal(emptySections(full, true).includes('ankle' as never), false)
 })
 
-test('v1.99 open-hand edge: sent only when not 20 and only with the open-hand value', () => {
-  const base = { ...emptyForm('metric'), weight: '70', openHandEdge: 30, tests: { ...emptyForm().tests, openHand: '10' } }
-  assert.equal(toRow(base).row!.strength_tests!.finger_open_hand_edge_mm, 30)
-  assert.equal('finger_open_hand_edge_mm' in toRow({ ...base, openHandEdge: 20 }).row!.strength_tests!, false)
-  assert.equal(toRow({ ...base, tests: { ...base.tests, openHand: '' }, openHandEdge: 30 }).row!.strength_tests, null)
+test('v1.99 finer numbers: sent only while a leg is on Pro; typed values stay in the form when it is not', () => {
+  const base = { ...emptyForm('metric'), weight: '70', tests: { ...emptyForm().tests, tapLeft: '4', tapHits: '7', calfLeft: '3', calfReps: '12', calfAdded: '5' } }
+  assert.equal(finerShown(base, 'target_tap'), true)
+  assert.equal(finerShown(base, 'calf_raise'), false)
+  const st = toRow(base).row!.strength_tests!
+  assert.equal(st.target_tap_hits_pro, 7)
+  assert.equal('calf_raise_reps_1leg' in st || 'calf_raise_added_kg' in st, false) // hidden: not sent
+  assert.equal(base.tests.calfReps, '12') // the form still holds it
+  const noPro = toRow({ ...base, tests: { ...base.tests, tapLeft: '3' } }).row!.strength_tests!
+  assert.equal('target_tap_hits_pro' in noPro, false)
+  assert.equal(finerShown({ ...base, tests: { ...base.tests, calfRight: '4' } }, 'calf_raise'), true) // either leg
+})
+
+test('a stored phase 0 (Elderly) still reads back; the caption words it "Beginner or below"', () => {
+  const row = { height_cm: 175, weight_kg: 70, wingspan_cm: null, max_grade: 'V5', days_per_week: 3, injuries: [], strength_tests: { target_tap_left: 0 } } as ProfileRow
+  assert.equal(formFromRow(row, 'metric').tests.tapLeft, '0')
+  assert.equal(phaseCaption({ test: 'target_tap', value: 0, grade: 'below V3', percentile: null, gap: true, target_for_your_grade: null, next_grade: 'V3', phase: 0, phase_name: 'Elderly', left_phase: 0, left_name: 'Elderly', right_phase: null, right_name: null }, names), 'Beginner or below (left leg only)')
 })
 
 test('v1.99 phase tests are in the foot and ankle areas, with optional finer numbers', () => {
