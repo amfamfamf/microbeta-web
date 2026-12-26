@@ -80,3 +80,12 @@ test('rank-up safety (v1.99): the new foot and ankle keys only add; an unrated a
   assert.deepEqual(rankUps(prev, next), [])
   assert.deepEqual(rankUps(next, prev), []) // a missing key is not a drop
 })
+
+test('editor layout rule: short numbers two per row, the three boards three per row, the rest full width', async () => {
+  const { testLayout, TESTS, BOARD_SHORT } = await import('./profile.ts')
+  const by = (l: string) => TESTS.filter((t) => testLayout(t) === l).map((t) => t.field)
+  assert.deepEqual(by('half'), ['pullupsMax', 'lockoff', 'legRaise', 'lsit'])
+  assert.deepEqual(by('third'), ['moonBoard', 'kilterBoard', 'otherBoard'])
+  assert.equal(by('full').includes('pullup1rm' as never) && by('full').includes('fourByFour' as never) && by('full').includes('repeaters' as never) && by('full').includes('hang1rm' as never), true)
+  assert.equal(BOARD_SHORT.otherBoard, 'Tension')
+})

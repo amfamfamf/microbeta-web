@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from './Layout'
 import { logEvent } from '../lib/analytics'
 import { createAutosave } from '../lib/autosave'
-import { AREA_LABEL, CORE_AREAS, finerShown, OPTIONAL_AREAS, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type PhaseInfo, type TestArea, type TestDef, type TestField, type Units } from '../lib/profile'
+import { AREA_LABEL, BOARD_SHORT, CORE_AREAS, finerShown, OPTIONAL_AREAS, testLayout, campusOptions, aboutSummary, scoreBodyOf, clampNote, EDGES, RUNGS, emptySections, clampMaxDays, daysFromPicker, EQUIPMENT, toggleEquipment, formFromRow, gradeFromSlider, gradeToSlider, normalizeForm, pctOfBodyweight, planInputsKey, profileReady, switchUnits, TEST_AREAS, TESTS, toggleTrainDay, toRow, WEEKDAY_NAMES, WEEKDAYS, type ProfileForm, type ProfileRow, type PhaseInfo, type TestArea, type TestDef, type TestField, type Units } from '../lib/profile'
 import { loadStrengthOptions, type ScoreBody, type StrengthScore } from '../lib/api'
 import { phaseInfo, withOptions, type StrengthOptions } from '../lib/strengthOptions'
 import { gradeLabel, strengthChip, type GradeEstimate, type StrengthGrade } from '../lib/plan'
@@ -476,7 +476,7 @@ export function ClimbingProfile({
       </div>
       <ul className="strength-list area-body">
         {tests.filter((t) => t.area === a.area && !t.finerOf && t.phase?.leg !== 'right').map((t) => (
-          <li key={t.field} className="strength-row">
+          <li key={t.field} className={'strength-row ' + testLayout(t)}>
             {t.phase ? (
               <PhaseGroup
                 info={phaseInfo(t.phase.test, options)}
@@ -651,7 +651,7 @@ function TestBox({ t, form, scored, weightKg, imperial, howOpen, onHow, onChange
     <div className="field-stack">
       <div className="test-label">
         <label className="field-label" htmlFor={id}>
-          {t.label}
+          {BOARD_SHORT[t.field] ?? t.label}
         </label>
         {!hideHow && (
           <button type="button" className="how-btn" aria-expanded={howOpen} aria-controls={`${id}-how`} aria-label={`How to test: ${t.label}`} onClick={onHow}>
@@ -743,9 +743,13 @@ function PhaseGroup({ info, legs, finer, form, scored, weightKg, imperial, howOp
         })}
       </div>
       {caption && <p className="next-grade">{caption}{next ? `. Next phase: ${next}` : ''}</p>}
-      {finerShown(form, info.test) && finer.map((f) => (
-        <TestBox key={f.field} hideHow t={f} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(f.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
-      ))}
+      {finerShown(form, info.test) && (
+        <div className="phase-finer">
+          {finer.map((f) => (
+            <TestBox key={f.field} hideHow t={f} form={form} scored={undefined} weightKg={weightKg} imperial={imperial} howOpen={false} onHow={noop} onChange={(v) => onChange(f.field, v)} onEdge={noop} onRung={noop} onFeet={noop} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

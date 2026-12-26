@@ -226,7 +226,7 @@ export const ALL_TESTS: TestDef[] = [
     hi: 120,
     unit: 's',
     label: '90° lock-off hold',
-    how: 'Body weight only. Pull up until your elbows are bent 90°, then hold as long as you can. Enter the seconds.',
+    how: '90° lock-off hold. Body weight only. Pull up until your elbows are bent 90°, then hold as long as you can. Enter the seconds.',
   },
   {
     field: 'hang1rm',
@@ -301,7 +301,7 @@ export const ALL_TESTS: TestDef[] = [
     hi: 60,
     unit: 'reps',
     label: 'Hanging leg raise',
-    how: 'Hang from a bar and lift your straight legs until your toes touch the bar. No swinging. Enter how many strict reps you can do.',
+    how: 'Hanging leg raise. Hang from a bar and lift your straight legs until your toes touch the bar. No swinging. Enter how many strict reps you can do.',
   },
   {
     field: 'lsit',
@@ -428,6 +428,14 @@ export const ALL_TESTS: TestDef[] = [
     finerOf: 'calf_raise',
   },
 ]
+/**
+ * How wide a test's row is in the Edit strength data grid (a 6-column grid): short whole numbers (reps, seconds) sit two per row
+ * ('half'), the three boards three per row ('third'), everything else (weights, dropdowns, chips, 4x4, repeaters) is 'full'.
+ */
+export const testLayout = (t: Pick<TestDef, 'field'>): 'full' | 'half' | 'third' =>
+  t.field === 'moonBoard' || t.field === 'kilterBoard' || t.field === 'otherBoard' ? 'third' : t.field === 'pullupsMax' || t.field === 'lockoff' || t.field === 'legRaise' || t.field === 'lsit' ? 'half' : 'full'
+/** The short labels of the tests that sit two or three per row (so no label wraps); the full names are in the "?" help. */
+export const BOARD_SHORT: Partial<Record<TestField, string>> = { moonBoard: 'Moon', kilterBoard: 'Kilter', otherBoard: 'Tension', lockoff: 'Lock-off 90°', legRaise: 'Leg raise' }
 /** The value of the Pro phase (the top of the 0..4 pickers). */
 export const PRO_PHASE = 4
 /** v1.99: the finer numbers of a phase test count only when a leg is on Pro (they place a Pro leg inside V10..V13+); otherwise they are hidden and not sent (the typed text stays in the form). */

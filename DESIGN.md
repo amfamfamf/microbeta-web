@@ -784,3 +784,9 @@ One set for ALL status (success, warning, error), in `src/styles/tokens.css`: da
 - From `GET /strength/options` when it loads: each test's label and help, and for the phase tests the phases (name + description), steps and cue. Built in (fallback and always): keys, area membership, limits, units, input kinds, and a copy of the phase text (`PHASE_TESTS`).
 - Rank-up safety is unchanged: new keys (`foot`, `ankle`) only add, an unrated area is never zero.
 - Phase pickers: Not tested, Beginner, Intermediate, Advanced, Pro. Elderly (phase 0) is not offered and not in the help table; a stored 0 still shows as "Beginner or below" and still scores. The extra numbers (taps hit, one-leg reps, added load) have no "?" and show ONLY while a leg is on Pro; when no leg is Pro they are hidden and NOT sent (the typed text stays in the form, so it comes back if Pro is picked again; a save while hidden drops the stored value).
+
+### Edit strength data layout (2026-12-26)
+
+- A 6-column grid per area. Rule: short numbers (Max pull-ups, Lock-off 90°, Leg raise, L-sit) sit two per row; the three boards sit three per row with the labels Moon, Kilter, Tension (full names are in the "?" help); everything else (weights, dropdowns, chips, 4x4, repeaters, phase pickers) is full width. The short labels never wrap; below 340 px the pairs stack. Order = profile order.
+- Hierarchy: section title + ring = level 1; test label = level 2 (16/24 semi-bold, the same everywhere); caption and helper = muted level 3; inputs are 44 px high with the unit inside. Wide screens (768 px and up): the editor is one centred column, 560 px max.
+- The extra phase numbers sit in a 2-column grid (a single one is full width).
